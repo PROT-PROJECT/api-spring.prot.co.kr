@@ -32,7 +32,15 @@ public class TrainerMeController {
     @GetMapping("/api/trainer/trainers/me")
     Map<String, Object> show(HttpServletRequest request) {
         Account account = CurrentAccount.get().orElseThrow();
-        String header = request.getHeader("X-Center-Id");
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", resource(account, request.getHeader("X-Center-Id")));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** TrainerResource (본인) */
+    public Map<String, Object> resource(Account account, String header) {
         Map<String, Object> t = jdbc.sql("select * from trainers where id = :id").param("id", account.id()).query().listOfRows().get(0);
         Long viewing = trainerCenter.viewing(account, header);
         Map<String, Object> unavailable = centers.unavailableCenter(viewing);
@@ -53,12 +61,7 @@ public class TrainerMeController {
         data.put("created_at", Dates.isoUtc(Dates.plain(ts(t.get("created_at")))));
         data.put("deleted_at", Dates.isoUtc(Dates.plain(ts(t.get("deleted_at")))));
         data.put("trainer_code", t.get("trainer_code"));
-
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("success", true);
-        body.put("data", data);
-        body.put("message", "성공적으로 처리되었습니다.");
-        return body;
+        return data;
     }
 
     private static Object ts(Object v) {

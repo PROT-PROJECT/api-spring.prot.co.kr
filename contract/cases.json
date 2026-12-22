@@ -4475,5 +4475,247 @@
  },
  {
   "path": "/api/trainer/pt-bookings/abc"
+ },
+ {
+  "path": "/api/trainer/conversations",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations"
+ },
+ {
+  "path": "/api/trainer/conversations?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations?per_page=1&page=2"
+ },
+ {
+  "path": "/api/trainer/conversations?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations?per_page=0"
+ },
+ {
+  "path": "/api/trainer/conversations/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/1"
+ },
+ {
+  "path": "/api/trainer/conversations/1/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/1/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/1/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/2"
+ },
+ {
+  "path": "/api/trainer/conversations/2/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/2/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/2/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/3"
+ },
+ {
+  "path": "/api/trainer/conversations/3/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/3/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/3/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/4"
+ },
+ {
+  "path": "/api/trainer/conversations/4/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/4/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/4/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/5"
+ },
+ {
+  "path": "/api/trainer/conversations/5/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/5/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/5/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/6",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/6",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/6"
+ },
+ {
+  "path": "/api/trainer/conversations/6/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/6/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/6/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/7",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/7",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/7"
+ },
+ {
+  "path": "/api/trainer/conversations/7/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/7/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/7/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/8",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/8",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/8"
+ },
+ {
+  "path": "/api/trainer/conversations/8/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/8/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/8/messages"
+ },
+ {
+  "path": "/api/trainer/conversations/1/messages?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/1/messages?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/1/messages?per_page=2&page=2"
+ },
+ {
+  "path": "/api/trainer/conversations/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/9999"
+ },
+ {
+  "path": "/api/trainer/conversations/abc/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/conversations/abc/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/conversations/abc/messages"
  }
 ]
