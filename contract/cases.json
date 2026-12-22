@@ -3232,5 +3232,93 @@
  },
  {
   "path": "/api/trainer/notifications?per_page=0"
+ },
+ {
+  "path": "/api/trainer/reviews",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/reviews",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/reviews"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=waiting",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=waiting",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=waiting"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=replied",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=replied",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=replied"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=private",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=private",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=private"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=x",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=x",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/reviews?tab=x"
+ },
+ {
+  "path": "/api/trainer/reviews?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/reviews?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/reviews?per_page=1&page=2"
+ },
+ {
+  "path": "/api/trainer/reviews/summary",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/reviews/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/reviews/summary"
+ },
+ {
+  "path": "/api/trainer/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/satisfaction"
  }
 ]
