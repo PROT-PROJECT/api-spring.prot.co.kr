@@ -39,6 +39,7 @@ public final class UserRoutes {
             "/api/blocks",
             "/api/coupons",
             "/api/user-coupons",
+            "/api/user-coupons/for-payment",
             "/api/notices",
             "/api/notices/*",
             "/api/points",

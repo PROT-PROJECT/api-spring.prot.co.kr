@@ -132,26 +132,98 @@ public class CouponController {
 
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
-            String target = (String) r.get("target");
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", ((Number) r.get("id")).longValue());
-            m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
-            m.put("name", r.get("name"));
-            m.put("required_point", ((Number) r.get("required_point")).intValue());
-            m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
-            m.put("target", target);
-            m.put("target_label", describeTarget(target, productNames(r.get("pt_products"))));
-            m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
-            m.put("valid_until", text(r.get("valid_until")));
-            m.put("issued_at", text(r.get("issued_at")));
-            m.put("used_at", text(r.get("used_at")));
-            m.put("revoked_at", text(r.get("revoked_at")));
-            m.put("revoke_reason", r.get("revoke_reason"));
-            m.put("status", r.get("revoked_at") != null ? "REVOKED" : r.get("used_at") != null ? "USED"
-                    : ((java.sql.Date) r.get("valid_until")).toLocalDate().isBefore(today) ? "EXPIRED" : "AVAILABLE");
+            Map<String, Object> m = item(r, today);
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    // UserCouponResource
+    private Map<String, Object> item(Map<String, Object> r, LocalDate today) {
+        String target = (String) r.get("target");
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) r.get("id")).longValue());
+        m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
+        m.put("name", r.get("name"));
+        m.put("required_point", ((Number) r.get("required_point")).intValue());
+        m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
+        m.put("target", target);
+        m.put("target_label", describeTarget(target, productNames(r.get("pt_products"))));
+        m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
+        m.put("valid_until", text(r.get("valid_until")));
+        m.put("issued_at", text(r.get("issued_at")));
+        m.put("used_at", text(r.get("used_at")));
+        m.put("revoked_at", text(r.get("revoked_at")));
+        m.put("revoke_reason", r.get("revoke_reason"));
+        m.put("status", r.get("revoked_at") != null ? "REVOKED" : r.get("used_at") != null ? "USED"
+                : ((java.sql.Date) r.get("valid_until")).toLocalDate().isBefore(today) ? "EXPIRED" : "AVAILABLE");
+        return m;
+    }
+
+    /** UserCouponController::forPayment — 결제할 상품에 쓸 수 있는 쿠폰을 앞에, 추천 하나를 표시해서 */
+    @GetMapping("/api/user-coupons/for-payment")
+    Map<String, Object> forPayment(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Rules rules = new Rules(params, Map.of()).required("pt_product_id").integerBetween("pt_product_id", Integer.MIN_VALUE, Integer.MAX_VALUE);
+        rules.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        Map<String, Object> product = jdbc.sql("select id, price from pt_products where center_id = :c and id = :id and deleted_at is null")
+                .param("c", centerId).param("id", Long.parseLong(rules.get("pt_product_id").replaceFirst("^\\+", ""))).query().listOfRows().stream().findFirst().orElse(null);
+        if (product == null) {
+            throw new kr.co.prot.api.common.FailedException("결제할 상품을 찾을 수 없습니다.");
+        }
+        long productId = ((Number) product.get("id")).longValue();
+        long price = ((Number) product.get("price")).longValue();
+        List<Map<String, Object>> rows = jdbc.sql("select * from user_coupons where user_id = :u and center_id = :c and revoked_at is null and used_at is null and valid_until >= :today")
+                .param("u", user.id()).param("c", centerId).param("today", today).query().listOfRows();
+        Map<Long, String> rejected = new java.util.HashMap<>();
+        for (Map<String, Object> r : rows) {
+            rejected.put(((Number) r.get("id")).longValue(), rejectedMessage(r, productId, price));
+        }
+        List<Map<String, Object>> sorted = new ArrayList<>(rows);
+        sorted.sort(java.util.Comparator
+                .<Map<String, Object>, Boolean>comparing(r -> rejected.get(((Number) r.get("id")).longValue()) != null)
+                .thenComparing(r -> -((Number) r.get("discount_amount")).longValue())
+                .thenComparing(r -> text(r.get("valid_until")))
+                .thenComparing(r -> ((Number) r.get("id")).longValue()));
+        Long recommended = sorted.stream().map(r -> ((Number) r.get("id")).longValue()).filter(id -> rejected.get(id) == null).findFirst().orElse(null);
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> r : sorted) {
+            long id = ((Number) r.get("id")).longValue();
+            Map<String, Object> m = item(r, today);
+            m.put("rejected_message", rejected.get(id));
+            m.put("payment_amount", rejected.get(id) == null ? price - ((Number) r.get("discount_amount")).longValue() : null);
+            m.put("is_recommended", recommended != null && recommended == id ? 1 : 0);
+            items.add(m);
+        }
+        return ok(items);
+    }
+
+    // UserCoupon::getRejectedMessageFor (쓸 수 있는 상태의 쿠폰만 온다)
+    private static String rejectedMessage(Map<String, Object> r, long productId, long price) {
+        if ("PRODUCT".equals(r.get("target")) && !productIds(r.get("pt_products")).contains(productId)) {
+            return "이 상품에는 사용할 수 없는 쿠폰이에요.";
+        }
+        long min = ((Number) r.get("min_payment_amount")).longValue();
+        if (price < min) {
+            return NumberFormat.getInstance(Locale.US).format(min) + "원 이상 결제할 때 사용할 수 있어요.";
+        }
+        if (price <= ((Number) r.get("discount_amount")).longValue()) {
+            return "할인 금액이 결제 금액 이상이라 사용할 수 없어요.";
+        }
+        return null;
+    }
+
+    private static List<Long> productIds(Object json) {
+        List<Long> ids = new ArrayList<>();
+        if (json != null) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(json.toString());
+            while (m.find()) {
+                ids.add(Long.parseLong(m.group(1)));
+            }
+        }
+        return ids;
     }
 
     // 쿠폰이 만들어질 때 저장해 둔 pt_products(JSON [{"id":1,"name":"..."}]) 의 상품 이름들

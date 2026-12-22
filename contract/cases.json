@@ -2502,5 +2502,82 @@
  },
  {
   "path": "/api/conversations/abc/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/user-coupons/for-payment",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons/for-payment",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons/for-payment"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=abc"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=0"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=1"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=2"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=3",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=3"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons/for-payment?pt_product_id=9999"
  }
 ]
