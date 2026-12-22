@@ -3342,5 +3342,203 @@
  },
  {
   "path": "/api/trainer/payments"
+ },
+ {
+  "path": "/api/trainer/users",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users"
+ },
+ {
+  "path": "/api/trainer/users?status=ACTIVE",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?status=ACTIVE",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?status=ACTIVE"
+ },
+ {
+  "path": "/api/trainer/users?status=NEW",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?status=NEW",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?status=NEW"
+ },
+ {
+  "path": "/api/trainer/users?status=EXPIRING",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?status=EXPIRING",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?status=EXPIRING"
+ },
+ {
+  "path": "/api/trainer/users?status=EXPIRED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?status=EXPIRED",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?status=EXPIRED"
+ },
+ {
+  "path": "/api/trainer/users?status=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?status=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?status=X"
+ },
+ {
+  "path": "/api/trainer/users?word=김",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?word=김",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?word=김"
+ },
+ {
+  "path": "/api/trainer/users?word=이",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?word=이",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?word=이"
+ },
+ {
+  "path": "/api/trainer/users?sort=name",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?sort=name",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?sort=name"
+ },
+ {
+  "path": "/api/trainer/users?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?per_page=2&page=2"
+ },
+ {
+  "path": "/api/trainer/users?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users?per_page=0"
+ },
+ {
+  "path": "/api/trainer/users/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users/1"
+ },
+ {
+  "path": "/api/trainer/users/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users/2"
+ },
+ {
+  "path": "/api/trainer/users/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users/3"
+ },
+ {
+  "path": "/api/trainer/users/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users/4"
+ },
+ {
+  "path": "/api/trainer/users/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users/5"
+ },
+ {
+  "path": "/api/trainer/users/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users/9999"
+ },
+ {
+  "path": "/api/trainer/users/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/users/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/users/abc"
  }
 ]
