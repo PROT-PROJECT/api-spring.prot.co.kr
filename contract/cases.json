@@ -6609,5 +6609,137 @@
  },
  {
   "path": "/api/owner/notices/abc"
+ },
+ {
+  "path": "/api/owner/inquiries",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries"
+ },
+ {
+  "path": "/api/owner/inquiries?per_page=5&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries?per_page=5&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries?per_page=5&page=2"
+ },
+ {
+  "path": "/api/owner/inquiries?status=PENDING",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries?status=PENDING",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries?status=PENDING"
+ },
+ {
+  "path": "/api/owner/inquiries?status=ANSWERED&per_page=20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries?status=ANSWERED&per_page=20",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries?status=ANSWERED&per_page=20"
+ },
+ {
+  "path": "/api/owner/inquiries?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries?status=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries?status=X"
+ },
+ {
+  "path": "/api/owner/inquiries/summary",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries/summary"
+ },
+ {
+  "path": "/api/owner/inquiries/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries/1"
+ },
+ {
+  "path": "/api/owner/inquiries/2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries/2"
+ },
+ {
+  "path": "/api/owner/inquiries/3",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries/3"
+ },
+ {
+  "path": "/api/owner/inquiries/4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries/4"
+ },
+ {
+  "path": "/api/owner/inquiries/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries/9999"
+ },
+ {
+  "path": "/api/owner/inquiries/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/inquiries/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/inquiries/abc"
  }
 ]
