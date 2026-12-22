@@ -24,14 +24,21 @@ public class CurrentCenter {
      * 보내지 않았으면 저장된 센터. 쓸 수 있는 센터가 아니거나 명부에 없으면 403
      */
     public long idOrFail(Account user, String centerHeader) {
+        long id = centerIdOrFail(user, centerHeader);
+        if (jdbc.sql("select count(*) from center_users where center_id = :c and user_id = :u and deleted_at is null")
+                .param("c", id).param("u", user.id()).query(Long.class).single() == 0) {
+            throw new FailedException(NOT_SELECTED);
+        }
+        return id;
+    }
+
+    /** ApiController::getCurrentCenterOrFail — 쓸 수 있는 지금 센터 (명부 행은 보지 않는다). 없으면 403 */
+    public long centerIdOrFail(Account user, String centerHeader) {
         Long saved = jdbc.sql("select center_id from users where id = :id").param("id", user.id())
                 .query((rs, n) -> { long v = rs.getLong("center_id"); return rs.wasNull() ? null : v; }).optional().orElse(null);
         long requested = CenterService.requestedCenterId(centerHeader);
         Long id = requested >= 0 ? (Long) requested : saved;
-        boolean listed = id != null && centers.canUseCenter(user.id(), saved, id)
-                && jdbc.sql("select count(*) from center_users where center_id = :c and user_id = :u and deleted_at is null")
-                        .param("c", id).param("u", user.id()).query(Long.class).single() > 0;
-        if (!listed) {
+        if (id == null || !centers.canUseCenter(user.id(), saved, id)) {
             throw new FailedException(NOT_SELECTED);
         }
         return id;

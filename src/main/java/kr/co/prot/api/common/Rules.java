@@ -43,6 +43,49 @@ public final class Rules {
         errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", name(field))));
     }
 
+    /** 항목 이름을 따로 주는 오류 (배열 항목 specialties.0 처럼 필드가 params 에 없는 경우) */
+    public Rules addError(String field, String attributeName, String message) {
+        if (!failed(field)) {
+            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+        }
+        return this;
+    }
+
+    /** integer + between:min,max 규칙 (범위 밖이면 "min에서 max 사이" 문구) */
+    public Rules integerWithin(String field, int min, int max) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!INTEGER.matcher(v).matches()) {
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        long n = Long.parseLong(v.replaceFirst("^\\+", ""));
+        if (n < min || n > max) {
+            fail(field, ":attribute(은)는 " + min + "에서 " + max + " 사이여야 합니다.");
+        }
+        return this;
+    }
+
+    /** gt:other — 숫자 필드가 다른 필드보다 커야 한다 (둘 다 정수일 때만 본다) */
+    public Rules greaterThan(String field, String other) {
+        String v = params.get(field);
+        String o = params.get(other);
+        if (v == null || failed(field) || !INTEGER.matcher(v).matches()) {
+            return this;
+        }
+        if (o == null || !INTEGER.matcher(o).matches()) {
+            // 비교할 값이 없거나 숫자가 아니면 통과하지 못한다 (:value 는 다른 필드의 이름)
+            fail(field, ":attribute(은)는 " + name(other) + "보다 커야 합니다.");
+            return this;
+        }
+        if (Long.parseLong(v.replaceFirst("^\\+", "")) <= Long.parseLong(o.replaceFirst("^\\+", ""))) {
+            fail(field, ":attribute(은)는 " + o.replaceFirst("^\\+", "") + "보다 커야 합니다.");
+        }
+        return this;
+    }
+
     private boolean failed(String field) {
         return errors.containsKey(field);
     }

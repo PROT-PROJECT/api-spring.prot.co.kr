@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AvailabilityController {
 
     static final DateTimeFormatter DATETIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    public static final DateTimeFormatter DATETIME_FORMAT = DATETIME;
 
     private final Bookability bookability;
     private final JdbcClient jdbc;
@@ -206,7 +207,7 @@ public class AvailabilityController {
     }
 
     /** Availability::getFreeSlots — 그 날 시작할 수 있는 시각(HH:mm) 목록. 지난 시각과 바쁜 시간과 겹치는 칸은 뺀다 */
-    List<String> freeSlots(long trainerId, long centerId, LocalDate date, int lessonMinutes) {
+    public List<String> freeSlots(long trainerId, long centerId, LocalDate date, Integer lessonMinutes) {
         LocalDateTime dayStart = date.atStartOfDay();
         List<Map<String, Object>> busy = busyRanges(trainerId, dayStart, dayStart.plusDays(1));
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
@@ -218,12 +219,13 @@ public class AvailabilityController {
             }
             int end = minutes((String) a.get("end_time"));
             int step = ((Number) a.get("slot_minutes")).intValue();
+            int length = lessonMinutes != null ? lessonMinutes : step;
             for (int start = minutes((String) a.get("start_time")); start <= end; start += step) {
-                if (start + lessonMinutes > end) {
+                if (start + length > end) {
                     continue;
                 }
                 LocalDateTime startedAt = dayStart.plusMinutes(start);
-                LocalDateTime endedAt = dayStart.plusMinutes(start + lessonMinutes);
+                LocalDateTime endedAt = dayStart.plusMinutes(start + length);
                 if (!startedAt.isAfter(now)) {
                     continue;
                 }

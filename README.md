@@ -42,6 +42,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/trainers/{id}/availabilities | 완료 (그 주 예약 가능 칸과 마감 칸. 격주 반복, 자정 종료 포함) |
 | GET /api/trainers/{id}/availabilities/slots | 완료 (7일 시간 칸, 취소 마감. 현재 시각에 따라 달라지므로 비교 시 경계 시각에 주의) |
 | GET /api/trainers/{id}/booking-options | 완료 (무료 체험 사용 여부, 대기 신청을 뺀 남은 횟수. 운영 여부는 `PROT_ENVIRONMENT=prod` 로 알린다) |
+| GET /api/trainers, /api/trainers/{id} | 완료 (검색, 분야, 경력, 시간 조건, 가까운 시간순, 내 트레이너, 프로필. 목록 링크는 쿼리 문자열을 유지) |
 
 ## 인증
 

@@ -944,5 +944,327 @@
  },
  {
   "path": "/api/trainers/9999/booking-options"
+ },
+ {
+  "path": "/api/trainers",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers"
+ },
+ {
+  "path": "/api/trainers?per_page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?per_page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?per_page=2"
+ },
+ {
+  "path": "/api/trainers?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?per_page=2&page=2"
+ },
+ {
+  "path": "/api/trainers?word=김",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?word=김",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?word=김"
+ },
+ {
+  "path": "/api/trainers?is_mine=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?is_mine=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?is_mine=1"
+ },
+ {
+  "path": "/api/trainers?is_mine=0&per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?is_mine=0&per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?is_mine=0&per_page=1&page=2"
+ },
+ {
+  "path": "/api/trainers?order_by=next_slot",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?order_by=next_slot",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?order_by=next_slot"
+ },
+ {
+  "path": "/api/trainers?order_by=next_slot&per_page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?order_by=next_slot&per_page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?order_by=next_slot&per_page=2"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET&specialties[]=REHAB&per_page=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET&specialties[]=REHAB&per_page=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET&specialties[]=REHAB&per_page=1"
+ },
+ {
+  "path": "/api/trainers?specialties[]=XX",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?specialties[]=XX",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?specialties[]=XX"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET&specialties[]=DIET",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET&specialties[]=DIET",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?specialties[]=DIET&specialties[]=DIET"
+ },
+ {
+  "path": "/api/trainers?career_range=one_to_three",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?career_range=one_to_three",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?career_range=one_to_three"
+ },
+ {
+  "path": "/api/trainers?career_range=eight_or_more",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?career_range=eight_or_more",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?career_range=eight_or_more"
+ },
+ {
+  "path": "/api/trainers?career_range=zzz",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?career_range=zzz",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?career_range=zzz"
+ },
+ {
+  "path": "/api/trainers?start_hour=9&end_hour=12",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?start_hour=9&end_hour=12",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?start_hour=9&end_hour=12"
+ },
+ {
+  "path": "/api/trainers?start_hour=9",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?start_hour=9",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?start_hour=9"
+ },
+ {
+  "path": "/api/trainers?end_hour=12",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?end_hour=12",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?end_hour=12"
+ },
+ {
+  "path": "/api/trainers?start_hour=12&end_hour=9",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?start_hour=12&end_hour=9",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?start_hour=12&end_hour=9"
+ },
+ {
+  "path": "/api/trainers?start_hour=3&end_hour=30",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?start_hour=3&end_hour=30",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?start_hour=3&end_hour=30"
+ },
+ {
+  "path": "/api/trainers?order_by=zzz",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?order_by=zzz",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?order_by=zzz"
+ },
+ {
+  "path": "/api/trainers?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?per_page=0"
+ },
+ {
+  "path": "/api/trainers?is_mine=maybe",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers?is_mine=maybe",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers?is_mine=maybe"
+ },
+ {
+  "path": "/api/trainers/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1"
+ },
+ {
+  "path": "/api/trainers/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/2"
+ },
+ {
+  "path": "/api/trainers/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/3"
+ },
+ {
+  "path": "/api/trainers/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/9999"
+ },
+ {
+  "path": "/api/trainers/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/abc"
+ },
+ {
+  "path": "/api/trainers",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "path": "/api/trainers/1",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
  }
 ]

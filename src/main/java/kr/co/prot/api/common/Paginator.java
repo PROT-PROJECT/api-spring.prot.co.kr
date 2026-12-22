@@ -24,19 +24,24 @@ public final class Paginator {
     }
 
     public static Map<String, Object> of(List<?> items, long total, int page, int perPage, String path) {
+        return of(items, total, page, perPage, path, p -> path + "?page=" + p);
+    }
+
+    /** 링크를 만드는 함수를 받는다 (쿼리 문자열을 유지하는 목록용. PHP 가 paginator 의 query 옵션에 요청 쿼리를 넘기는 경우) */
+    public static Map<String, Object> of(List<?> items, long total, int page, int perPage, String path, java.util.function.IntFunction<String> url) {
         int lastPage = (int) Math.max(1, Math.ceil((double) total / perPage));
 
         Map<String, Object> links = new LinkedHashMap<>();
-        links.put("first", url(path, 1));
-        links.put("last", url(path, lastPage));
-        links.put("prev", page > 1 ? url(path, page - 1) : null);
-        links.put("next", page < lastPage ? url(path, page + 1) : null);
+        links.put("first", url.apply(1));
+        links.put("last", url.apply(lastPage));
+        links.put("prev", page > 1 ? url.apply(page - 1) : null);
+        links.put("next", page < lastPage ? url.apply(page + 1) : null);
 
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("current_page", page);
         meta.put("from", items.isEmpty() ? null : (page - 1) * perPage + 1);
         meta.put("last_page", lastPage);
-        meta.put("links", linkCollection(path, page, lastPage));
+        meta.put("links", linkCollection(url, page, lastPage));
         meta.put("path", path);
         meta.put("per_page", perPage);
         meta.put("to", items.isEmpty() ? null : (page - 1) * perPage + items.size());
@@ -47,10 +52,6 @@ public final class Paginator {
         body.put("links", links);
         body.put("meta", meta);
         return body;
-    }
-
-    private static String url(String path, int page) {
-        return path + "?page=" + page;
     }
 
     private static Map<String, Object> link(String url, String label, Integer page, boolean active) {
@@ -70,9 +71,9 @@ public final class Paginator {
     }
 
     // Laravel UrlWindow 의 숫자 링크 창 (한쪽 3개씩)
-    private static List<Map<String, Object>> linkCollection(String path, int current, int last) {
+    private static List<Map<String, Object>> linkCollection(java.util.function.IntFunction<String> url, int current, int last) {
         List<Map<String, Object>> out = new ArrayList<>();
-        out.add(link(current > 1 ? url(path, current - 1) : null, "&laquo; Previous", current > 1 ? current - 1 : null, false));
+        out.add(link(current > 1 ? url.apply(current - 1) : null, "&laquo; Previous", current > 1 ? current - 1 : null, false));
 
         List<Integer> first;
         List<Integer> slider = null;
@@ -92,23 +93,23 @@ public final class Paginator {
             end = range(last - 1, last);
         }
 
-        addPages(out, path, first, current);
+        addPages(out, url, first, current);
         if (slider != null) {
             out.add(gap());
-            addPages(out, path, slider, current);
+            addPages(out, url, slider, current);
         }
         if (end != null) {
             out.add(gap());
-            addPages(out, path, end, current);
+            addPages(out, url, end, current);
         }
 
-        out.add(link(current < last ? url(path, current + 1) : null, "Next &raquo;", current < last ? current + 1 : null, false));
+        out.add(link(current < last ? url.apply(current + 1) : null, "Next &raquo;", current < last ? current + 1 : null, false));
         return out;
     }
 
-    private static void addPages(List<Map<String, Object>> out, String path, List<Integer> pages, int current) {
+    private static void addPages(List<Map<String, Object>> out, java.util.function.IntFunction<String> url, List<Integer> pages, int current) {
         for (int p : pages) {
-            out.add(link(url(path, p), String.valueOf(p), p, p == current));
+            out.add(link(url.apply(p), String.valueOf(p), p, p == current));
         }
     }
 
