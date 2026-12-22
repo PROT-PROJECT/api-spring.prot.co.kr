@@ -1589,5 +1589,104 @@
  },
  {
   "path": "/api/growth"
+ },
+ {
+  "path": "/api/check-ins",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins"
+ },
+ {
+  "path": "/api/check-ins?month=2026-12",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins?month=2026-12",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins?month=2026-12"
+ },
+ {
+  "path": "/api/check-ins?month=2026-11&per_page=31",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins?month=2026-11&per_page=31",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins?month=2026-11&per_page=31"
+ },
+ {
+  "path": "/api/check-ins?month=2026-13",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins?month=2026-13",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins?month=2026-13"
+ },
+ {
+  "path": "/api/check-ins?month=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins?month=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins?month=abc"
+ },
+ {
+  "path": "/api/check-ins?per_page=2&page=3",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins?per_page=2&page=3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins?per_page=2&page=3"
+ },
+ {
+  "path": "/api/check-ins?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins?per_page=0"
+ },
+ {
+  "path": "/api/check-ins?month=2026-1",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins?month=2026-1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins?month=2026-1"
+ },
+ {
+  "path": "/api/check-ins/reward",
+  "as": "user"
+ },
+ {
+  "path": "/api/check-ins/reward",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/check-ins/reward"
  }
 ]

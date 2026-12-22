@@ -45,9 +45,7 @@ public class GrowthController {
         int xp = ((Number) user.get("xp")).intValue();
 
         // MemberGrowth::of — 이어진 모든 명부 행(지운 것 포함)의 체크인 날짜
-        TreeSet<LocalDate> dates = new TreeSet<>();
-        jdbc.sql("select distinct checked_in_on from check_ins where center_user_id in (select id from center_users where user_id = :u)")
-                .param("u", account.id()).query((rs, n) -> rs.getDate(1).toLocalDate()).list().stream().filter(d -> !d.isAfter(today)).forEach(dates::add);
+        TreeSet<LocalDate> dates = attendanceDates(jdbc, account.id(), today);
         int[] streak = countStreak(dates, today);
 
         List<Map<String, Object>> todayRows = jdbc.sql("select reason, xp from xp_histories where user_id = :u and earned_on = :d and reason in (:r)")
@@ -98,6 +96,14 @@ public class GrowthController {
         return body;
     }
 
+    /** MemberGrowth::getAttendanceDates — 오늘까지의 체크인 날짜 */
+    public static TreeSet<LocalDate> attendanceDates(JdbcClient jdbc, long userId, LocalDate today) {
+        TreeSet<LocalDate> dates = new TreeSet<>();
+        jdbc.sql("select distinct checked_in_on from check_ins where center_user_id in (select id from center_users where user_id = :u)")
+                .param("u", userId).query((rs, n) -> rs.getDate(1).toLocalDate()).list().stream().filter(d -> !d.isAfter(today)).forEach(dates::add);
+        return dates;
+    }
+
     private static Integer threshold(String title) {
         return TITLES.stream().filter(t -> t.getKey().equals(title)).map(Map.Entry::getValue).findFirst().orElse(null);
     }
@@ -117,7 +123,7 @@ public class GrowthController {
     }
 
     /** MemberGrowth::countStreak — [연속 주 수, 이번 주 출석 일수]. 한 주에 3일 이상 나오면 한 주 달성, 4주를 채우면 한 바퀴가 끝나 0 으로 돌아간다 */
-    static int[] countStreak(TreeSet<LocalDate> dates, LocalDate today) {
+    public static int[] countStreak(TreeSet<LocalDate> dates, LocalDate today) {
         if (dates.isEmpty()) {
             return new int[]{0, 0};
         }

@@ -167,6 +167,20 @@ public final class Rules {
         return this;
     }
 
+    /** date_format:Y-m */
+    public Rules dateYm(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        try {
+            java.time.YearMonth.parse(v, java.time.format.DateTimeFormatter.ofPattern("uuuu-MM").withResolverStyle(java.time.format.ResolverStyle.STRICT));
+        } catch (java.time.format.DateTimeParseException e) {
+            fail(field, ":attribute(은)는 Y-m 형식과 일치하지 않습니다.");
+        }
+        return this;
+    }
+
     /** PtBookingRequest::productOrTicketRules — pt_product_id, pt_ticket_id 중 하나만, 정수로 */
     public Rules productOrTicket() {
         integerOnly("pt_product_id");
