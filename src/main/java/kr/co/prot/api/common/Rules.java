@@ -1,0 +1,128 @@
+package kr.co.prot.api.common;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Laravel 검증 규칙의 필요한 부분만 옮긴 검증기. 필드마다 처음 실패한 규칙 하나만 메시지로 낸다 (Laravel 과 같음).
+ * 문구는 PHP resources/lang/ko/validation.php 와 같게 맞춘다.
+ */
+public final class Rules {
+
+    // PHP is_numeric
+    private static final Pattern NUMERIC = Pattern.compile("^\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?\\s*$");
+    private static final Pattern INTEGER = Pattern.compile("^[+-]?\\d+$");
+
+    private final Map<String, String> params;
+    private final Map<String, String> attributes;
+    private final Map<String, List<String>> errors = new LinkedHashMap<>();
+
+    /** params: 요청 값. 공백뿐인 값은 null 로 본다 (Laravel TrimStrings + ConvertEmptyStringsToNull) */
+    public Rules(Map<String, String> params, Map<String, String> attributes) {
+        this.params = new LinkedHashMap<>();
+        params.forEach((k, v) -> this.params.put(k, v == null || v.isBlank() ? null : v.trim()));
+        this.attributes = attributes;
+    }
+
+    public String get(String field) {
+        return params.get(field);
+    }
+
+    public boolean filled(String field) {
+        return params.get(field) != null;
+    }
+
+    private String name(String field) {
+        return attributes.getOrDefault(field, field.replace('_', ' '));
+    }
+
+    private void fail(String field, String message) {
+        errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", name(field))));
+    }
+
+    private boolean failed(String field) {
+        return errors.containsKey(field);
+    }
+
+    public Rules string(String field, int max) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (v.codePointCount(0, v.length()) > max) {
+            fail(field, ":attribute(은)는 " + max + "자를 초과할 수 없습니다.");
+        }
+        return this;
+    }
+
+    public Rules numericBetween(String field, double min, double max, String minText, String maxText) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!NUMERIC.matcher(v).matches()) {
+            fail(field, ":attribute(은)는 숫자여야 합니다.");
+            return this;
+        }
+        double d = Double.parseDouble(v.trim());
+        if (d < min || d > max) {
+            fail(field, ":attribute(은)는 " + minText + "에서 " + maxText + " 사이여야 합니다.");
+        }
+        return this;
+    }
+
+    public Rules requiredWith(String field, String other) {
+        if (params.get(field) == null && params.get(other) != null && !failed(field)) {
+            fail(field, name(other) + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
+        }
+        return this;
+    }
+
+    public Rules integerBetween(String field, int min, int max) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!INTEGER.matcher(v).matches()) {
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        long n = Long.parseLong(v.replaceFirst("^\\+", ""));
+        if (n < min) {
+            fail(field, ":attribute(은)는 최소 " + min + " 이상이어야 합니다.");
+        } else if (n > max) {
+            fail(field, ":attribute(은)는 " + max + " 이하여야 합니다.");
+        }
+        return this;
+    }
+
+    public Rules bool(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!List.of("true", "false", "1", "0").contains(v)) {
+            fail(field, ":attribute(은)는 참 또는 거짓이어야 합니다.");
+        }
+        return this;
+    }
+
+    public boolean isTrue(String field) {
+        String v = params.get(field);
+        return "true".equals(v) || "1".equals(v);
+    }
+
+    public Double decimal(String field) {
+        String v = params.get(field);
+        return v == null ? null : Double.parseDouble(v);
+    }
+
+    public void validate() {
+        if (!errors.isEmpty()) {
+            throw new ValidationFailedException(errors);
+        }
+    }
+}
