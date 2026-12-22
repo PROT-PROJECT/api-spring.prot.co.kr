@@ -37,8 +37,10 @@ public class LessonController {
     private final CenterService centers;
     private final TrainerSummaries trainers;
     private final JdbcClient jdbc;
+    private final kr.co.prot.api.trainer.TrainerAccess trainerAccess;
 
-    public LessonController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc) {
+    public LessonController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.trainer.TrainerAccess trainerAccess) {
+        this.trainerAccess = trainerAccess;
         this.currentCenter = currentCenter;
         this.centers = centers;
         this.trainers = trainers;
@@ -99,6 +101,55 @@ public class LessonController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", resources(rows, user, request.getHeader("X-Center-Id"), true).get(0));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** PHP Api\\LessonSatisfactionController::show — 끝난 내 수업의 만족도 화면 (남기기는 PHP) */
+    @GetMapping("/api/lessons/{lesson}/satisfaction")
+    Map<String, Object> satisfaction(@PathVariable("lesson") String lessonText, HttpServletRequest request) {
+        long lessonId = lessonText.matches("\\d{1,18}") ? Long.parseLong(lessonText) : -1;
+        List<Map<String, Object>> rows = jdbc.sql("select * from lessons where id = :id").param("id", lessonId).query().listOfRows();
+        if (rows.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Lesson", lessonText);
+        }
+        Account user = CurrentAccount.get().orElseThrow();
+        String header = request.getHeader("X-Center-Id");
+        Map<String, Object> row = rows.get(0);
+        Long owner = jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) row.get("center_user_id")).longValue())
+                .query((rs, n) -> { long v = rs.getLong(1); return rs.wasNull() ? null : v; }).optional().orElse(null);
+        if (owner == null || owner != user.id()) {
+            throw new FailedException("본인 수업이 아닙니다.");
+        }
+        if (!"COMPLETED".equals(row.get("status"))) {
+            throw new FailedException("끝난 수업에만 만족도를 남길 수 있어요.");
+        }
+        Map<String, Object> lesson = resources(List.of(row), user, header, true).get(0);
+        lesson.remove("journal");
+        List<String> saved = jdbc.sql("select keyword from lesson_keywords where lesson_id = :id").param("id", lessonId).query(String.class).list();
+        List<String> keywords = List.of("KIND", "PROFESSIONAL", "CLEAR_EXPLANATION", "POSTURE_CARE", "FITS_MY_LEVEL").stream().filter(saved::contains).toList();
+        Map<String, Object> reviewRow = jdbc.sql("select * from reviews where lesson_id = :id").param("id", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+        Map<String, Object> review = null;
+        if (reviewRow != null) {
+            review = new LinkedHashMap<>();
+            review.put("id", ((Number) reviewRow.get("id")).longValue());
+            review.put("trainer_id", ((Number) reviewRow.get("trainer_id")).longValue());
+            review.put("lesson_id", lessonId);
+            review.put("content", reviewRow.get("content"));
+            review.put("reply", reviewRow.get("reply"));
+            review.put("replied_at", Dates.plain(reviewRow.get("replied_at")));
+            review.put("created_at", Dates.isoUtc(Dates.plain(reviewRow.get("created_at") instanceof java.sql.Timestamp t ? t.toLocalDateTime() : reviewRow.get("created_at"))));
+        }
+        Long centerId = centers.respondedCenterId(user.id(), header);
+        long trainerId = ((Number) row.get("trainer_id")).longValue();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("lesson", lesson);
+        data.put("keywords", keywords);
+        data.put("review", review);
+        data.put("is_trainer_viewable", centerId != null && trainerAccess.isViewable(user.id(), trainerId, centerId) ? 1 : 0);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
     }

@@ -54,6 +54,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/notifications, /api/notifications/summary | 완료 (회원 알림 목록, 칩 개수, 다가오는 일정. 읽음 처리는 PHP. 트레이너 알림은 아직) |
 | GET /api/conversations, /api/conversations/{id}, /api/conversations/{id}/messages, /api/conversations/unread-count | 완료 (회원앱 대화 조회. 보내기·읽음·신고·대화 열기와 실시간(Reverb)은 PHP) |
 | GET /api/user-coupons/for-payment | 완료 (결제 상품에 쓸 쿠폰, 추천 표시) |
+| GET /api/lessons/{id}/satisfaction | 완료 (남기기는 PHP) |
 
 ## 인증
 

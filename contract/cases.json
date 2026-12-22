@@ -2579,5 +2579,115 @@
  },
  {
   "path": "/api/user-coupons/for-payment?pt_product_id=9999"
+ },
+ {
+  "path": "/api/lessons/1/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/1/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/1/satisfaction"
+ },
+ {
+  "path": "/api/lessons/2/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/2/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/2/satisfaction"
+ },
+ {
+  "path": "/api/lessons/3/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/3/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/3/satisfaction"
+ },
+ {
+  "path": "/api/lessons/5/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/5/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/5/satisfaction"
+ },
+ {
+  "path": "/api/lessons/9/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/9/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/9/satisfaction"
+ },
+ {
+  "path": "/api/lessons/12/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/12/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/12/satisfaction"
+ },
+ {
+  "path": "/api/lessons/13/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/13/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/13/satisfaction"
+ },
+ {
+  "path": "/api/lessons/20/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/20/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/20/satisfaction"
+ },
+ {
+  "path": "/api/lessons/9999/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/9999/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/9999/satisfaction"
+ },
+ {
+  "path": "/api/lessons/abc/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/abc/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/abc/satisfaction"
  }
 ]
