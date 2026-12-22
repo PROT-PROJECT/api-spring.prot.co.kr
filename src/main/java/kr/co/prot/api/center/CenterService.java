@@ -151,19 +151,45 @@ public class CenterService {
      * 아니면 저장된 센터. 그 센터가 이용요금 결제가 끝나 쓸 수 없으면 null
      */
     public Long respondedCenterId(long userId, String requestedHeader) {
-        Long saved = jdbc.sql("select center_id from users where id = :id").param("id", userId)
-                .query((rs, n) -> { long v = rs.getLong("center_id"); return rs.wasNull() ? null : v; }).optional().orElse(null);
-
-        long requested = requestedCenterId(requestedHeader);
-        Long viewing = saved;
-        if (requested >= 0 && canUseCenter(userId, saved, requested)) {
-            viewing = requested;
-        }
+        Long viewing = viewingCenterId(userId, requestedHeader);
         if (viewing == null) {
             return null;
         }
-        boolean exists = jdbc.sql("select count(*) from centers where id = :id and deleted_at is null").param("id", viewing).query(Long.class).single() > 0;
-        return exists && !isUsable(viewing) ? null : viewing;
+        return centerExists(viewing) && !isUsable(viewing) ? null : viewing;
+    }
+
+    /** HasCurrentCenter::getViewingCenterId — 화면이 보낸 센터를 쓸 수 있으면 그 센터, 아니면 저장된 센터 (이용이 끝났는지는 보지 않는다) */
+    public Long viewingCenterId(long userId, String requestedHeader) {
+        Long saved = jdbc.sql("select center_id from users where id = :id").param("id", userId)
+                .query((rs, n) -> { long v = rs.getLong("center_id"); return rs.wasNull() ? null : v; }).optional().orElse(null);
+        long requested = requestedCenterId(requestedHeader);
+        return requested >= 0 && canUseCenter(userId, saved, requested) ? (Long) requested : saved;
+    }
+
+    /** 지운 센터가 아니고 이용요금 결제가 끝나 이용할 수 없는 센터면 {id, name} (HasCurrentCenter::getUnavailableCenter) */
+    public Map<String, Object> unavailableCenter(Long centerId) {
+        if (centerId == null || !centerExists(centerId) || isUsable(centerId)) {
+            return null;
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        jdbc.sql("select id, name from centers where id = :id").param("id", centerId).query((rs, n) -> { m.put("id", rs.getLong("id")); m.put("name", rs.getString("name")); return null; }).list();
+        return m;
+    }
+
+    /** 계정 응답의 center — 관계를 따로 불러오지 않은 기본 센터 응답 (지운 센터도 보인다). 운영시간, 시설, 상품은 없다 */
+    public Map<String, Object> basic(long centerId, Long respondedCenterId) {
+        List<Map<String, Object>> rows = jdbc.sql("select c.* from centers c where c.id = :id").param("id", centerId).query().listOfRows();
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> m = build(rows, null, null, LocalDate.now(SEOUL), false, respondedCenterId).get(0);
+        m.remove("today_hour");
+        m.remove("hours");
+        return m;
+    }
+
+    private boolean centerExists(long id) {
+        return jdbc.sql("select count(*) from centers where id = :id and deleted_at is null").param("id", id).query(Long.class).single() > 0;
     }
 
     // 화면이 보낸 센터 id. 보내지 않았으면 -1, 1 이상의 정수가 아니면 0 (어느 센터도 아니다)

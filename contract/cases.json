@@ -405,5 +405,99 @@
   "headers": {
    "X-Center-Id": "2"
   }
+ },
+ {
+  "path": "/api/users/me",
+  "as": "user"
+ },
+ {
+  "path": "/api/users/me",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/users/me",
+  "as": "owner"
+ },
+ {
+  "path": "/api/users/me",
+  "as": "logged_out"
+ },
+ {
+  "path": "/api/users/me"
+ },
+ {
+  "path": "/api/users/me",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "path": "/api/users/me",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "99"
+  }
+ },
+ {
+  "path": "/api/users/me",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "abc"
+  }
+ },
+ {
+  "path": "/api/users/me",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "path": "/api/mypage",
+  "as": "user"
+ },
+ {
+  "path": "/api/mypage",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/mypage",
+  "as": "owner"
+ },
+ {
+  "path": "/api/mypage",
+  "as": "logged_out"
+ },
+ {
+  "path": "/api/mypage"
+ },
+ {
+  "path": "/api/mypage",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "path": "/api/mypage",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "99"
+  }
+ },
+ {
+  "path": "/api/mypage",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "abc"
+  }
+ },
+ {
+  "path": "/api/mypage",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "1"
+  }
  }
 ]
