@@ -3,6 +3,8 @@ package kr.co.prot.api.center;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import kr.co.prot.api.auth.AccountType;
+import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
@@ -33,21 +35,25 @@ public class CenterController {
                 .integerBetween("per_page", 1, 100);
         rules.validate();
 
-        // TODO 로그인 인증을 옮기면: is_device_location 이 참이고 위도가 있고 로그인한 계정이면 위치 이용 기록(location_usages)을 남긴다
+        Double latitude = rules.decimal("latitude");
+        // 사람의 위치로 볼 때만, 로그인한 계정이 있을 때만 이용 사실을 남긴다 (LocationUsage::record)
+        if (rules.isTrue("is_device_location") && latitude != null) {
+            CurrentAccount.get().ifPresent(service::recordNearbyCentersUsage);
+        }
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = pageOf(params.get("page"));
-        CenterService.Page result = service.list(rules.get("word"), rules.decimal("latitude"), rules.decimal("longitude"), page, perPage);
+        CenterService.Page result = service.list(rules.get("word"), latitude, rules.decimal("longitude"), page, perPage, respondedCenterId(request));
 
         return Paginator.of(result.items(), result.total(), page, perPage, request.getRequestURL().toString());
     }
 
     @GetMapping("/api/centers/{id}")
-    Map<String, Object> show(@PathVariable String id, @RequestParam Map<String, String> params) {
+    Map<String, Object> show(@PathVariable String id, @RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = locationRules(new Rules(params, ATTRIBUTES));
         rules.validate();
 
         long centerId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
-        Map<String, Object> center = service.show(centerId, rules.decimal("latitude"), rules.decimal("longitude"))
+        Map<String, Object> center = service.show(centerId, rules.decimal("latitude"), rules.decimal("longitude"), respondedCenterId(request))
                 .orElseThrow(() -> new ModelNotFoundException("App\\Models\\Center", id));
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -55,6 +61,14 @@ public class CenterController {
         body.put("data", center);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    // 로그인한 회원이면 그 회원이 지금 보고 있는 센터 (비콘을 내려줄 센터). 회원이 아니면 없다
+    private Long respondedCenterId(HttpServletRequest request) {
+        return CurrentAccount.get()
+                .filter(a -> a.type() == AccountType.USER)
+                .map(a -> service.respondedCenterId(a.id(), request.getHeader("X-Center-Id")))
+                .orElse(null);
     }
 
     // ValidatesLocation::locationRules

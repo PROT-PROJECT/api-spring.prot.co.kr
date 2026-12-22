@@ -1,6 +1,7 @@
 package kr.co.prot.api.center;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,7 +39,7 @@ public class CenterService {
                 or (s.status = 'CANCEL_RESERVED' and s.period_ended_on >= :today)))
             """;
 
-    public Page list(String word, Double latitude, Double longitude, int page, int perPage) {
+    public Page list(String word, Double latitude, Double longitude, int page, int perPage, Long respondedCenterId) {
         LocalDate today = LocalDate.now(SEOUL);
         StringBuilder where = new StringBuilder(" from centers c where c.deleted_at is null and " + USABLE);
         Map<String, Object> bind = new HashMap<>();
@@ -72,20 +73,20 @@ public class CenterService {
         List<Map<String, Object>> rows = jdbc.sql("select c.*" + where + order + " limit :limit offset :offset")
                 .params(bind).query().listOfRows();
 
-        return new Page(build(rows, latitude, longitude, today, false), total);
+        return new Page(build(rows, latitude, longitude, today, false, respondedCenterId), total);
     }
 
-    public Optional<Map<String, Object>> show(long id, Double latitude, Double longitude) {
+    public Optional<Map<String, Object>> show(long id, Double latitude, Double longitude, Long respondedCenterId) {
         LocalDate today = LocalDate.now(SEOUL);
         List<Map<String, Object>> rows = jdbc.sql("select c.* from centers c where c.deleted_at is null and c.id = :id")
                 .param("id", id).query().listOfRows();
         if (rows.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(build(rows, latitude, longitude, today, true).get(0));
+        return Optional.of(build(rows, latitude, longitude, today, true, respondedCenterId).get(0));
     }
 
-    private List<Map<String, Object>> build(List<Map<String, Object>> rows, Double latitude, Double longitude, LocalDate today, boolean detail) {
+    private List<Map<String, Object>> build(List<Map<String, Object>> rows, Double latitude, Double longitude, LocalDate today, boolean detail, Long respondedCenterId) {
         if (rows.isEmpty()) {
             return List.of();
         }
@@ -116,6 +117,11 @@ public class CenterService {
             List<Map<String, Object>> logo = logos.getOrDefault(id, List.of());
             m.put("logo_img", logo.isEmpty() ? null : logo.get(0));
             m.put("photo_imgs", photos.getOrDefault(id, List.of()));
+            // 비콘은 로그인한 회원이 지금 보고 있는 센터일 때만 (CenterResource 의 isBeaconShown. 대표·관리자 경로는 아직 안 옮겼다)
+            if (respondedCenterId != null && respondedCenterId == id) {
+                m.put("beacon_uuid", r.get("beacon_uuid"));
+                m.put("beacon_major", r.get("beacon_major"));
+            }
             m.put("distance", distance(r, latitude, longitude));
             List<Map<String, Object>> opHours = operation.getOrDefault(id, List.of());
             m.put("today_hour", opHours.stream().filter(h -> todayWeekday.equals(h.get("day"))).findFirst().orElse(null));
@@ -128,6 +134,65 @@ public class CenterService {
             out.add(m);
         }
         return out;
+    }
+
+
+    // ---- 로그인한 계정이 필요한 부분 ----
+
+    /** 내 주변 헬스장 조회 이용 기록 (LocationUsage::record). 사람의 위치로 목록을 볼 때만 남긴다 */
+    public void recordNearbyCentersUsage(kr.co.prot.api.auth.Account account) {
+        LocalDateTime now = LocalDateTime.now(SEOUL);
+        jdbc.sql("insert into location_usages (account_type, account_id, type, created_at, updated_at) values (:t, :id, 'NEARBY_CENTERS', :now, :now)")
+                .param("t", account.type().morph()).param("id", account.id()).param("now", now).update();
+    }
+
+    /**
+     * 회원 응답의 지금 센터 id (HasCurrentCenter::getRespondedCenterId). 화면이 X-Center-Id 로 보낸 센터를 쓸 수 있으면 그 센터,
+     * 아니면 저장된 센터. 그 센터가 이용요금 결제가 끝나 쓸 수 없으면 null
+     */
+    public Long respondedCenterId(long userId, String requestedHeader) {
+        Long saved = jdbc.sql("select center_id from users where id = :id").param("id", userId)
+                .query((rs, n) -> { long v = rs.getLong("center_id"); return rs.wasNull() ? null : v; }).optional().orElse(null);
+
+        long requested = requestedCenterId(requestedHeader);
+        Long viewing = saved;
+        if (requested >= 0 && canUseCenter(userId, saved, requested)) {
+            viewing = requested;
+        }
+        if (viewing == null) {
+            return null;
+        }
+        boolean exists = jdbc.sql("select count(*) from centers where id = :id and deleted_at is null").param("id", viewing).query(Long.class).single() > 0;
+        return exists && !isUsable(viewing) ? null : viewing;
+    }
+
+    // 화면이 보낸 센터 id. 보내지 않았으면 -1, 1 이상의 정수가 아니면 0 (어느 센터도 아니다)
+    private static long requestedCenterId(String header) {
+        if (header == null || header.isEmpty()) {
+            return -1;
+        }
+        String v = header.trim();
+        if (!v.matches("[+-]?(0|[1-9]\\d{0,17})")) {
+            return 0;
+        }
+        long n = Long.parseLong(v.replaceFirst("^\\+", ""));
+        return n >= 1 ? n : 0;
+    }
+
+    // User::canUseCenter 와 getCurrentCenter: 지워지지 않았고 이용할 수 있는 센터이고, 저장된 센터이거나 그 센터의 회원 명부에 있다
+    private boolean canUseCenter(long userId, Long savedCenterId, long centerId) {
+        boolean exists = jdbc.sql("select count(*) from centers where id = :id and deleted_at is null").param("id", centerId).query(Long.class).single() > 0;
+        if (!exists || !isUsable(centerId)) {
+            return false;
+        }
+        return (savedCenterId != null && savedCenterId == centerId)
+                || jdbc.sql("select count(*) from center_users where center_id = :c and user_id = :u and deleted_at is null")
+                        .param("c", centerId).param("u", userId).query(Long.class).single() > 0;
+    }
+
+    private boolean isUsable(long centerId) {
+        return jdbc.sql("select count(*) from centers c where c.id = :id and " + USABLE)
+                .param("id", centerId).param("today", LocalDate.now(SEOUL)).query(Long.class).single() > 0;
     }
 
     // 공휴일이면 HOLIDAY, 아니면 그 요일 (Holiday::getWeekdayOf)

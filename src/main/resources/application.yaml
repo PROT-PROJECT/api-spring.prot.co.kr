@@ -31,3 +31,6 @@ prot:
   media:
     # 이미지 주소의 앞부분. 로컬은 PHP 서버의 public 디스크, 운영은 S3/CDN 주소 (PHP 의 MEDIA_DISK 와 같은 곳)
     base-url: ${PROT_MEDIA_BASE_URL:http://localhost:8100/storage}
+  jwt:
+    # PHP 서버의 JWT_SECRET 과 같은 값. 저장소에 두지 않는다 (환경 변수로 받는다)
+    secret: ${JWT_SECRET:}

@@ -7,6 +7,8 @@
 """
 import json
 import math
+import os
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -17,8 +19,53 @@ SPRING = (sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8080").rstrip(
 CASES = json.load(open(__file__.replace("compare.py", "cases.json")))
 
 
-def fetch(base, path):
-    req = urllib.request.Request(base + path, headers={"Accept": "application/json"})
+# 로그인 요청은 {"path": ..., "as": "user", "headers": {...}} 로 쓴다. 토큰은 PHP 서버가 발급한 것을 쓴다 (같은 JWT_SECRET 을 보는지도 확인된다)
+PHP_DIR = os.environ.get("PHP_API_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "api.prot.co.kr"))
+TOKEN_SCRIPT = r"""
+$login = fn ($guard, $model) => auth($guard)->login($model::first());
+$user = $login("api", App\Models\User::class);
+$loggedOut = Tymon\JWTAuth\Facades\JWTAuth::fromUser(App\Models\User::first());
+Tymon\JWTAuth\Facades\JWTAuth::setToken($loggedOut)->invalidate();
+Tymon\JWTAuth\Facades\JWTAuth::unsetToken();
+echo json_encode([
+    "user" => $user,
+    "trainer" => $login("trainer", App\Models\Trainer::class),
+    "owner" => $login("owner", App\Models\Owner::class),
+    "admin" => $login("admin", App\Models\Admin::class),
+    "logged_out" => $loggedOut,
+    "expired" => (function () {
+        // 발급기는 만료된 토큰을 만들지 않으므로 직접 서명한다
+        $b64 = fn ($d) => rtrim(strtr(base64_encode($d), "+/", "-_"), "=");
+        $head = $b64(json_encode(["typ" => "JWT", "alg" => "HS256"]));
+        $prv = sha1(App\Models\User::class);
+        $body = $b64(json_encode(["iss" => "x", "iat" => time() - 100, "exp" => time() - 10, "nbf" => time() - 100, "jti" => "expiredtoken0001", "sub" => "1", "prv" => $prv]));
+        return "$head.$body." . $b64(hash_hmac("sha256", "$head.$body", config("jwt.secret"), true));
+    })(),
+]);
+"""
+
+
+def make_tokens():
+    env = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT": "3307", "DB_DATABASE": "prot", "DB_USERNAME": "root", "DB_PASSWORD": "root"}
+    php = os.environ.get("PHP_BIN", "/opt/homebrew/opt/php@8.5/bin/php")
+    raw = subprocess.run([php, "artisan", "tinker", "--execute", TOKEN_SCRIPT], cwd=PHP_DIR, env=env, capture_output=True, text=True).stdout
+    if "{" not in raw:
+        sys.exit("토큰을 만들지 못했습니다 (PHP 서버 저장소/DB 확인):\n" + raw[:500])
+    tokens = json.loads(raw[raw.index("{"):])
+    tokens["tampered"] = tokens["user"][:-3] + ("AAA" if not tokens["user"].endswith("AAA") else "BBB")
+    tokens["garbage"] = "abc.def.ghi"
+    return tokens
+
+
+TOKENS = make_tokens() if any(isinstance(c, dict) for c in CASES) else {}
+
+
+def fetch(base, case):
+    path = case["path"] if isinstance(case, dict) else case
+    headers = {"Accept": "application/json", **(case.get("headers", {}) if isinstance(case, dict) else {})}
+    if isinstance(case, dict) and case.get("as"):
+        headers["Authorization"] = "Bearer " + TOKENS[case["as"]]
+    req = urllib.request.Request(base + path, headers=headers)
     try:
         with urllib.request.urlopen(req) as r:
             return r.status, json.loads(r.read())
@@ -65,9 +112,10 @@ def diff(a, b, path=""):
 
 
 failed = 0
-for path in CASES:
-    sa, ja = fetch(PHP, path)
-    sb, jb = fetch(SPRING, path)
+for case in CASES:
+    path = case["path"] + "  [" + case.get("as", "") + " " + json.dumps(case.get("headers", {}), ensure_ascii=False) + "]" if isinstance(case, dict) else case
+    sa, ja = fetch(PHP, case)
+    sb, jb = fetch(SPRING, case)
     if sa >= 400 and isinstance(ja, dict):
         ja = {k: v for k, v in ja.items() if k not in DEBUG_KEYS}
     problems = [] if sa == sb else [f"상태 코드 PHP {sa} / Spring {sb}"]

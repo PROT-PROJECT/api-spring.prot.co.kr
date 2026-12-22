@@ -30,11 +30,33 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 
 | 경로 | 상태 |
 |------|------|
-| GET /api/centers | 완료 (로그인 시 위치 이용 기록은 인증을 옮길 때 같이) |
-| GET /api/centers/{id} | 완료 (로그인 시 비콘 필드는 인증을 옮길 때 같이) |
+| GET /api/centers | 완료 (로그인한 계정의 위치 이용 기록 포함) |
+| GET /api/centers/{id} | 완료 (로그인한 회원의 비콘 필드, X-Center-Id 처리 포함) |
+
+## 인증
+
+PHP(tymon/jwt-auth)가 발급한 JWT 를 그대로 읽는다 (`auth/JwtAuthFilter`). 로그인 화면과 토큰 발급은 아직 PHP 가 한다.
+
+- 서명 HS256, **`JWT_SECRET` 환경 변수가 PHP 서버와 같아야 한다** (저장소에 두지 않는다)
+- 확인하는 것: 서명, 만료·시작 시각(여유 0초), `prv`(sha1 of 계정 모델 → 회원/트레이너/대표/관리자), 블랙리스트, 지워진 계정
+- 로그아웃·갱신한 토큰의 블랙리스트는 DB 테이블 `jwt_blacklists` 다 (PHP PR #5). 예전에는 PHP 서버의 파일 캐시라 Spring 이 읽을 수 없었다
+- 토큰이 없거나 틀리면 로그인하지 않은 요청으로 넘긴다. 로그인이 필요한 경로만 401 `{"message":"로그인이 필요합니다.","status_code":401}`
+
+**운영에 Spring 을 붙이기 전에**
+1. PHP PR #5 가 운영(main)에 올라가 있어야 한다. 그 전에 로그아웃한 토큰은 PHP 의 파일 캐시에만 있어 Spring 이 모른다 → PR #5 를 운영에 올린 뒤 토큰 수명(`JWT_TTL`, 30일)이 지날 때까지는 Spring 이 로그인이 필요한 경로를 받지 않게 하거나, 그 전에 모두 로그아웃시킨다
+2. 운영 `.env` 의 `JWT_SECRET` 을 Spring 에도 같은 값으로 준다
+3. 운영 `CACHE_DRIVER` 를 확인한다 (코드상 기본값은 file)
+
+## 테스트
+
+```bash
+JAVA_HOME=<jdk21> gradle test        # 검증 문구, 조사, 페이지 링크(Laravel 실제 출력과 비교), 토큰의 계정 종류
+python3 contract/compare.py          # PHP 와 응답 비교 (위 참고, 로그인 요청 포함 50건)
+```
 
 ## 구조
 
 - `common/` Laravel 과 같은 검증 메시지(`Rules`, `Josa`), 422·404 응답, 페이지네이션(`Paginator`)
+- `auth/` PHP 가 발급한 JWT 읽기 (`JwtAuthFilter`), 계정 종류, 현재 로그인 계정
 - `center/` 센터 목록·자세히보기
 - 응답은 `Map` 으로 만든다 (필드 순서와 생략 규칙을 PHP Resource 와 똑같이 맞추기 위해)

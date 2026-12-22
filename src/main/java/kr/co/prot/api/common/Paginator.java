@@ -68,7 +68,7 @@ public final class Paginator {
             end = range(last - 1, last);
         } else if (current > last - window) {
             first = range(1, 2);
-            end = range(last - (ON_EACH_SIDE * 2) - 2, last);
+            end = range(last - (window + (ON_EACH_SIDE - 1)), last);
         } else {
             first = range(1, 2);
             slider = range(current - ON_EACH_SIDE, current + ON_EACH_SIDE);
