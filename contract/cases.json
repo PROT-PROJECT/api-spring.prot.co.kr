@@ -4915,5 +4915,95 @@
  },
  {
   "path": "/api/trainer/lessons/abc"
+ },
+ {
+  "path": "/api/owner/owners/me",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/owners/me",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/owners/me",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/owners/me"
+ },
+ {
+  "path": "/api/owner/centers",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/centers",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/centers",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/centers"
+ },
+ {
+  "path": "/api/owner/center",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/center"
+ },
+ {
+  "path": "/api/owner/subscription/payments",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/subscription/payments",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/subscription/payments",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/subscription/payments"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=1&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=1&page=2"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/subscription/payments?per_page=0"
  }
 ]

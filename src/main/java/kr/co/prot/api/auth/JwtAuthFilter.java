@@ -61,10 +61,20 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (type.isEmpty() || sub == null || !sub.matches("\\d{1,18}") || jti == null || isBlacklisted(jti) || !exists(type.get(), Long.parseLong(sub))) {
                 return Optional.empty();
             }
+            if (type.get() == AccountType.OWNER && issuedBeforePasswordChange(Long.parseLong(sub), jwt.getIssuedAt())) {
+                return Optional.empty();
+            }
             return Optional.of(new Account(type.get(), Long.parseLong(sub)));
         } catch (JwtException e) {
             return Optional.empty();
         }
+    }
+
+    // OwnerMiddleware: 비밀번호를 바꾸기 전에 발급한 대표 토큰은 막는다 (바꾼 그 초에 발급한 토큰은 통과)
+    private boolean issuedBeforePasswordChange(long ownerId, Instant issuedAt) {
+        java.time.LocalDateTime changed = jdbc.sql("select password_changed_at from owners where id = :id").param("id", ownerId)
+                .query((rs, n) -> rs.getObject(1, java.time.LocalDateTime.class)).optional().orElse(null);
+        return changed != null && (issuedAt == null ? 0 : issuedAt.getEpochSecond()) < changed.atZone(java.time.ZoneId.of("Asia/Seoul")).toEpochSecond();
     }
 
     // tymon Blacklist::has — 영원히 무효이거나 valid_until 이 지났으면 무효
