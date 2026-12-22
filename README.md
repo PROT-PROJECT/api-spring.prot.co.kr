@@ -39,6 +39,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/coupons, /api/user-coupons | 완료 (교환 가능 상태, 한 달 한도, 내 쿠폰 탭. 교환과 결제용 쿠폰은 쓰기·상품 판정이라 PHP) |
 | GET /api/memberships/current, /api/pt-tickets/current | 완료 (지금 회원권, 지금 PT 이용권) |
 | GET /api/blocks | 완료 (차단한 트레이너 목록) |
+| GET /api/trainers/{id}/availabilities | 완료 (그 주 예약 가능 칸과 마감 칸. 격주 반복, 자정 종료 포함) |
 
 ## 인증
 

@@ -663,5 +663,128 @@
  },
  {
   "path": "/api/blocks?per_page=0"
+ },
+ {
+  "path": "/api/trainers/1/availabilities",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-30",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-30",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-30"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-17",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-17",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-17"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-02-30",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-02-30",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-02-30"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=abc"
+ },
+ {
+  "path": "/api/trainers/2/availabilities",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/2/availabilities",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/2/availabilities"
+ },
+ {
+  "path": "/api/trainers/9999/availabilities",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/9999/availabilities",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/9999/availabilities"
+ },
+ {
+  "path": "/api/trainers/abc/availabilities",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/abc/availabilities",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/abc/availabilities"
+ },
+ {
+  "path": "/api/trainers/1/availabilities",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-21",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-21"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-28",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-28"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-14",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2026-12-14"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2027-01-04",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities?date=2027-01-04"
  }
 ]

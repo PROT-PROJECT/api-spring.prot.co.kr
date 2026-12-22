@@ -110,6 +110,20 @@ public final class Rules {
         return this;
     }
 
+    /** date_format:Y-m-d — 실제 있는 날짜여야 한다 */
+    public Rules dateYmd(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        try {
+            java.time.LocalDate.parse(v, java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(java.time.format.ResolverStyle.STRICT));
+        } catch (java.time.format.DateTimeParseException e) {
+            fail(field, ":attribute(은)는 Y-m-d 형식과 일치하지 않습니다.");
+        }
+        return this;
+    }
+
     public Rules required(String field) {
         if (params.get(field) == null) {
             fail(field, ":attribute(을)를 입력해주세요.");
