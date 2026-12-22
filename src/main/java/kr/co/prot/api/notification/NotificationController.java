@@ -40,14 +40,32 @@ public class NotificationController {
 
     private final JdbcClient jdbc;
     private final LessonController lessons;
+    private final kr.co.prot.api.center.CenterService centers;
+    private final kr.co.prot.api.trainerapp.TrainerCenter trainerCenter;
 
-    public NotificationController(JdbcClient jdbc, LessonController lessons) {
+    public NotificationController(JdbcClient jdbc, LessonController lessons, kr.co.prot.api.center.CenterService centers, kr.co.prot.api.trainerapp.TrainerCenter trainerCenter) {
         this.jdbc = jdbc;
         this.lessons = lessons;
+        this.centers = centers;
+        this.trainerCenter = trainerCenter;
     }
 
     @GetMapping("/api/notifications")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        return list(params, request, false);
+    }
+
+    @GetMapping("/api/trainer/notifications")
+    Map<String, Object> trainerIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        return list(params, request, true);
+    }
+
+    @GetMapping("/api/trainer/notifications/summary")
+    Map<String, Object> trainerSummary(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        return summaryOf(params, request, true);
+    }
+
+    private Map<String, Object> list(Map<String, String> params, HttpServletRequest request, boolean trainerApp) {
         Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "category", "category")).in("category", CATEGORIES).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         Account user = CurrentAccount.get().orElseThrow();
@@ -55,7 +73,7 @@ public class NotificationController {
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
         List<String> types = category == null ? null : typesOf(category);
-        String where = " from notifications where account_type = 'user' and account_id = :u and created_at >= :keep" + (types == null ? "" : " and type in (:types)");
+        String where = " from notifications where account_type = '" + (trainerApp ? "trainer" : "user") + "' and account_id = :u and created_at >= :keep" + (types == null ? "" : " and type in (:types)");
         Map<String, Object> bind = new HashMap<>();
         bind.put("u", user.id());
         bind.put("keep", LocalDateTime.now(Dates.SEOUL).minusDays(30));
@@ -76,8 +94,11 @@ public class NotificationController {
             m.put("read_at", Dates.plain(r.get("read_at")));
             m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at") instanceof java.sql.Timestamp t ? t.toLocalDateTime() : r.get("created_at"))));
             m.put("category", CATEGORY_OF.get(type));
-            m.put("url", url(type, (String) r.get("notifiable_type"), r.get("notifiable_id") == null ? null : ((Number) r.get("notifiable_id")).longValue()));
-            m.put("center_id", null);
+            String notifiableType = (String) r.get("notifiable_type");
+            Long notifiableId = r.get("notifiable_id") == null ? null : ((Number) r.get("notifiable_id")).longValue();
+            String url = url(type, notifiableType, notifiableId, trainerApp);
+            m.put("url", url);
+            m.put("center_id", trainerApp ? trainerCenterId(type, url, notifiableType, notifiableId, user.id()) : null);
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
@@ -85,6 +106,10 @@ public class NotificationController {
 
     @GetMapping("/api/notifications/summary")
     Map<String, Object> summary(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        return summaryOf(params, request, false);
+    }
+
+    private Map<String, Object> summaryOf(Map<String, String> params, HttpServletRequest request, boolean trainerApp) {
         Rules rules = new Rules(params, Map.of("category", "category")).in("category", CATEGORIES);
         rules.validate();
         Account user = CurrentAccount.get().orElseThrow();
@@ -93,7 +118,8 @@ public class NotificationController {
         List<Map<String, Object>> byType = jdbc.sql("""
                 select type, count(*) total_count, sum(case when read_at is null then 1 else 0 end) unread_count,
                        sum(case when created_at >= :today and read_at is null then 1 else 0 end) today_unread_count
-                from notifications where account_type = 'user' and account_id = :u and created_at >= :keep group by type""")
+                from notifications where account_type = :at and account_id = :u and created_at >= :keep group by type""")
+                .param("at", trainerApp ? "trainer" : "user")
                 .param("u", user.id()).param("keep", now.minusDays(30)).param("today", LocalDate.now(Dates.SEOUL).atStartOfDay()).query().listOfRows();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("total_count", sum(byType, "total_count", null));
@@ -104,10 +130,11 @@ public class NotificationController {
         data.put("category_counts", counts);
         data.put("today_unread_count", sum(byType, "today_unread_count", category == null ? null : typesOf(category)));
         data.put("unread_count", sum(byType, "unread_count", null));
-        Map<String, Object> lesson = jdbc.sql("""
-                select * from lessons where center_user_id in (select id from center_users where user_id = :u) and status = 'SCHEDULED' and scheduled_ended_at > :now
-                order by scheduled_started_at, id limit 1""").param("u", user.id()).param("now", now).query().listOfRows().stream().findFirst().orElse(null);
-        data.put("upcoming_lesson", lesson == null ? null : lessons.summaryResource(lesson, user, request.getHeader("X-Center-Id")));
+        Map<String, Object> lesson = jdbc.sql(trainerApp
+                ? "select * from lessons where trainer_id = :u and status = 'SCHEDULED' and scheduled_ended_at > :now order by scheduled_started_at, id limit 1"
+                : "select * from lessons where center_user_id in (select id from center_users where user_id = :u) and status = 'SCHEDULED' and scheduled_ended_at > :now order by scheduled_started_at, id limit 1")
+                .param("u", user.id()).param("now", now).query().listOfRows().stream().findFirst().orElse(null);
+        data.put("upcoming_lesson", lesson == null ? null : trainerApp ? trainerLesson(lesson) : lessons.summaryResource(lesson, user, request.getHeader("X-Center-Id")));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", data);
@@ -123,8 +150,52 @@ public class NotificationController {
         return rows.stream().filter(r -> types == null || types.contains(r.get("type"))).mapToLong(r -> ((Number) r.get(column)).longValue()).sum();
     }
 
-    // NotificationType::getUrl (회원앱: appPath 가 비어 있다). 가리키는 행이 필요한 종류는 그 행을 읽는다
-    private String url(String type, String notifiableType, Long id) {
+    // 트레이너 경로의 LessonResource: 회원 이름, 센터
+    private Map<String, Object> trainerLesson(Map<String, Object> row) {
+        Map<String, Object> m = kr.co.prot.api.trainerapp.TrainerLessonView.of(row);
+        Map<String, Object> cu = jdbc.sql("select id, name from center_users where id = :id").param("id", ((Number) row.get("center_user_id")).longValue()).query().listOfRows().get(0);
+        Map<String, Object> member = new LinkedHashMap<>();
+        member.put("id", ((Number) cu.get("id")).longValue());
+        member.put("name", cu.get("name"));
+        m.put("center_user", member);
+        m.put("center", centers.basic(((Number) row.get("center_id")).longValue(), null));
+        return m;
+    }
+
+    private static final java.util.Set<String> TRAINER_CENTER_SCREEN = java.util.Set.of("LESSON_REMINDER", "JOURNAL_MISSING", "CHECK_IN", "USER_ASSIGNED",
+            "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED");
+
+    // NotificationType::getCenterId — 트레이너의 지금 센터만 여는 화면이면 그 센터 (그 트레이너가 쓸 수 있는 센터일 때만)
+    private Long trainerCenterId(String type, String url, String notifiableType, Long id, long trainerId) {
+        if (!TRAINER_CENTER_SCREEN.contains(type) || url == null || id == null) {
+            return null;
+        }
+        String table = switch (notifiableType == null ? "" : notifiableType) {
+            case "lesson" -> "lessons";
+            case "check_in" -> "check_ins";
+            case "notice" -> "notices";
+            case "pt_booking" -> "pt_bookings";
+            case "trainer_user" -> "trainer_users";
+            default -> null;
+        };
+        if (table == null) {
+            return null;
+        }
+        String sql = "USER_ASSIGNED".equals(type)
+                ? "select cu.center_id from trainer_users x join center_users cu on cu.id = x.center_user_id where x.id = :id"
+                : "select x.center_id from " + table + " x where x.id = :id";
+        Long centerId = jdbc.sql(sql).param("id", id).query((rs, n) -> rs.getLong(1)).optional().orElse(null);
+        return centerId != null && trainerCenter.canUse(trainerId, centerId) ? centerId : null;
+    }
+
+    // NotificationType::getUrl. 가리키는 행이 필요한 종류는 그 행을 읽는다 (회원앱은 appPath 가 비어 있고, 트레이너앱은 /trainer)
+    private String url(String type, String notifiableType, Long id, boolean trainerApp) {
+        String app = trainerApp ? "/trainer" : "";
+        String path = urlPath(type, notifiableType, id, trainerApp);
+        return path == null ? null : app + path;
+    }
+
+    private String urlPath(String type, String notifiableType, Long id, boolean trainerApp) {
         if ("MESSAGE_RECEIVED".equals(type) || "conversation".equals(notifiableType)) {
             return "/messages/" + id;
         }
@@ -135,7 +206,7 @@ public class NotificationController {
             case "ROUTINE_REMINDER": return "/routine";
             case "PT_BOOKING_ACCEPTED", "PT_BOOKING_REJECTED": return "/pt/requests/" + id;
             case "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED": return "/schedule/requests/" + id;
-            case "LESSON_REMINDER": return "/pt";
+            case "LESSON_REMINDER": if (!trainerApp) { return "/pt"; } break;
             case "JOURNAL_MISSING": return "/lessons/records";
             case "INQUIRY_ANSWERED": return "/mypage/inquiry/history";
             case "POINT_EXPIRING": return "/mypage/points?center_id=" + id;
@@ -149,8 +220,8 @@ public class NotificationController {
             List<Map<String, Object>> rows = jdbc.sql("select a.trainer_id from availabilities a join trainers t on t.id = a.trainer_id and t.deleted_at is null where a.id = :id").param("id", id).query().listOfRows();
             return rows.isEmpty() ? null : "/trainers/" + ((Number) rows.get(0).get("trainer_id")).longValue() + "/schedule";
         }
-        if ("CHECK_IN".equals(type) || "USER_ASSIGNED".equals(type)) {
-            String table = "CHECK_IN".equals(type) ? "check_ins" : "trainer_users";
+        if ("CHECK_IN".equals(type) || "USER_ASSIGNED".equals(type) || "LESSON_REMINDER".equals(type)) {
+            String table = "CHECK_IN".equals(type) ? "check_ins" : "LESSON_REMINDER".equals(type) ? "lessons" : "trainer_users";
             List<Map<String, Object>> rows = jdbc.sql("select x.center_user_id from " + table + " x join center_users cu on cu.id = x.center_user_id and cu.deleted_at is null where x.id = :id").param("id", id).query().listOfRows();
             return rows.isEmpty() ? null : "/users/" + ((Number) rows.get(0).get("center_user_id")).longValue();
         }

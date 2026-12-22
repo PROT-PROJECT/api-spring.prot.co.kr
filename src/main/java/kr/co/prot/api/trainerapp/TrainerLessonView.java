@@ -7,12 +7,12 @@ import java.util.Map;
 import kr.co.prot.api.common.Dates;
 
 /** LessonResource 의 트레이너 경로 모양 (memo 가 있고 satisfaction 이 없다). 관계(center_user 등)는 부르는 쪽이 붙인다 */
-final class TrainerLessonView {
+public final class TrainerLessonView {
 
     private TrainerLessonView() {
     }
 
-    static Map<String, Object> of(Map<String, Object> r) {
+    public static Map<String, Object> of(Map<String, Object> r) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         String status = (String) r.get("status");
         LocalDateTime startedAt = (LocalDateTime) r.get("started_at");

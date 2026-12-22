@@ -62,6 +62,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/trainer/pt-products, /api/trainer/center-trainers | 완료 (등록·수정·추가는 PHP) |
 | GET /api/trainer/home | 완료 (다음 수업, 읽지 않은 대화 수) |
 | GET /api/trainer/notices, /api/trainer/notices/{id} | 완료 (노출 대상에 트레이너가 있는 글. 조회수 올리기는 PHP) |
+| GET /api/trainer/notifications, /api/trainer/notifications/summary | 완료 (읽음 처리는 PHP) |
 
 ## 인증
 
