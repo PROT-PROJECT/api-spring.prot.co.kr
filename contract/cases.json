@@ -2935,5 +2935,170 @@
  },
  {
   "path": "/api/trainer/home"
+ },
+ {
+  "path": "/api/trainer/notices",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices"
+ },
+ {
+  "path": "/api/trainer/notices?type=NOTICE",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices?type=NOTICE",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices?type=NOTICE"
+ },
+ {
+  "path": "/api/trainer/notices?type=EVENT",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices?type=EVENT",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices?type=EVENT"
+ },
+ {
+  "path": "/api/trainer/notices?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices?per_page=1&page=2"
+ },
+ {
+  "path": "/api/trainer/notices?is_banner=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices?is_banner=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices?is_banner=1"
+ },
+ {
+  "path": "/api/trainer/notices?word=a",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices?word=a",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices?word=a"
+ },
+ {
+  "path": "/api/trainer/notices?type=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices?type=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices?type=X"
+ },
+ {
+  "path": "/api/trainer/notices/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/1"
+ },
+ {
+  "path": "/api/trainer/notices/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/2"
+ },
+ {
+  "path": "/api/trainer/notices/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/3"
+ },
+ {
+  "path": "/api/trainer/notices/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/4"
+ },
+ {
+  "path": "/api/trainer/notices/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/5"
+ },
+ {
+  "path": "/api/trainer/notices/6",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/6",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/6"
+ },
+ {
+  "path": "/api/trainer/notices/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/9999"
+ },
+ {
+  "path": "/api/trainer/notices/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notices/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notices/abc"
  }
 ]

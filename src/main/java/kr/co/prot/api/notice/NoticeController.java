@@ -34,11 +34,16 @@ public class NoticeController {
     // 게시중: 게시 시각이 지났고 기간이 끝나지 않았다 (Notice::scopePublished)
     private static final String PUBLISHED = "n.published_at <= :now and (n.ended_on is null or n.ended_on >= :today)";
 
+    // 트레이너앱: 노출 대상에 트레이너가 있는 글 (전체는 회원에게만 자동으로 붙는다)
+    private static final String TRAINER_AUDIENCE = " and json_contains(n.audiences, '\"TRAINER\"')";
+
     private final CurrentCenter currentCenter;
+    private final kr.co.prot.api.trainerapp.TrainerCenter trainerCenter;
     private final JdbcClient jdbc;
     private final MediaUrls media;
 
-    public NoticeController(CurrentCenter currentCenter, JdbcClient jdbc, MediaUrls media) {
+    public NoticeController(CurrentCenter currentCenter, kr.co.prot.api.trainerapp.TrainerCenter trainerCenter, JdbcClient jdbc, MediaUrls media) {
+        this.trainerCenter = trainerCenter;
         this.currentCenter = currentCenter;
         this.jdbc = jdbc;
         this.media = media;
@@ -46,15 +51,29 @@ public class NoticeController {
 
     @GetMapping("/api/notices")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        return list(params, request, false);
+    }
+
+    @GetMapping("/api/trainer/notices")
+    Map<String, Object> trainerIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        return list(params, request, true);
+    }
+
+    @GetMapping("/api/trainer/notices/{id}")
+    Map<String, Object> trainerShow(@PathVariable String id, HttpServletRequest request) {
+        return detail(id, request, true);
+    }
+
+    private Map<String, Object> list(Map<String, String> params, HttpServletRequest request, boolean trainerApp) {
         // PHP NoticeRequest::appIndexRules 의 키 순서
         Rules rules = new Rules(params, Map.of("type", "유형", "word", "검색어", "per_page", "페이지 크기"))
                 .in("type", List.of("NOTICE", "EVENT")).bool("is_banner").string("word", 500)
                 .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         Account user = CurrentAccount.get().orElseThrow();
-        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        long centerId = trainerApp ? trainerCenter.currentOrFail(user, request.getHeader("X-Center-Id")) : currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
 
-        StringBuilder where = new StringBuilder(" from notices n where n.deleted_at is null and n.center_id = :center and " + PUBLISHED + audienceClause(user.id(), centerId));
+        StringBuilder where = new StringBuilder(" from notices n where n.deleted_at is null and n.center_id = :center and " + PUBLISHED + (trainerApp ? TRAINER_AUDIENCE : audienceClause(user.id(), centerId)));
         Map<String, Object> bind = baseBind(centerId);
         if (rules.filled("type")) {
             where.append(" and n.type = :type");
@@ -79,14 +98,18 @@ public class NoticeController {
 
     @GetMapping("/api/notices/{id}")
     Map<String, Object> show(@PathVariable String id, HttpServletRequest request) {
+        return detail(id, request, false);
+    }
+
+    private Map<String, Object> detail(String id, HttpServletRequest request, boolean trainerApp) {
         long noticeId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
         List<Map<String, Object>> found = jdbc.sql("select n.* from notices n where n.id = :id and n.deleted_at is null").param("id", noticeId).query().listOfRows();
         if (found.isEmpty()) {
             throw new ModelNotFoundException("App\\Models\\Notice", id);
         }
         Account user = CurrentAccount.get().orElseThrow();
-        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
-        boolean viewable = jdbc.sql("select count(*) from notices n where n.id = :id and n.deleted_at is null and n.center_id = :center and " + PUBLISHED + audienceClause(user.id(), centerId))
+        long centerId = trainerApp ? trainerCenter.currentOrFail(user, request.getHeader("X-Center-Id")) : currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        boolean viewable = jdbc.sql("select count(*) from notices n where n.id = :id and n.deleted_at is null and n.center_id = :center and " + PUBLISHED + (trainerApp ? TRAINER_AUDIENCE : audienceClause(user.id(), centerId)))
                 .params(baseBind(centerId)).param("id", noticeId).query(Long.class).single() > 0;
         if (!viewable) {
             throw new FailedException(NOT_VIEWABLE);

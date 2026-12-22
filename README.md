@@ -61,6 +61,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/trainer/trainers/me, /api/trainer/notification-settings | 완료 (트레이너앱 첫 경로. 트레이너 토큰만, 정지된 트레이너는 401) |
 | GET /api/trainer/pt-products, /api/trainer/center-trainers | 완료 (등록·수정·추가는 PHP) |
 | GET /api/trainer/home | 완료 (다음 수업, 읽지 않은 대화 수) |
+| GET /api/trainer/notices, /api/trainer/notices/{id} | 완료 (노출 대상에 트레이너가 있는 글. 조회수 올리기는 PHP) |
 
 ## 인증
 
