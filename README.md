@@ -68,6 +68,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/trainer/payments | 완료 |
 | GET /api/trainer/users, /api/trainer/users/{id} | 완료 (코칭 메모 수정은 PHP) |
 | GET /api/trainer/routines, /routines/{id}, /exercises, /library-exercises | 완료 (저장·수정은 PHP) |
+| GET /api/trainer/lessons | 완료 (상세·시작·종료는 PHP). 진행 중 수업의 경과 초가 1초 어긋날 수 있음 |
 
 ## 인증
 

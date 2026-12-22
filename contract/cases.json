@@ -3848,5 +3848,148 @@
  },
  {
   "path": "/api/trainer/library-exercises?per_page=0"
+ },
+ {
+  "path": "/api/trainer/lessons",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-22",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-22",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-22"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-21",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-21",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-21"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-08",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-08",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?date=2026-12-08"
+ },
+ {
+  "path": "/api/trainer/lessons?date=x",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?date=x",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?date=x"
+ },
+ {
+  "path": "/api/trainer/lessons?status=SCHEDULED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?status=SCHEDULED",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?status=SCHEDULED"
+ },
+ {
+  "path": "/api/trainer/lessons?status=COMPLETED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?status=COMPLETED",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?status=COMPLETED"
+ },
+ {
+  "path": "/api/trainer/lessons?status=CANCELED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?status=CANCELED",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?status=CANCELED"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1&status=COMPLETED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1&status=COMPLETED",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1&status=COMPLETED"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=2"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1&date=2026-12-22",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1&date=2026-12-22",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?center_user_id=1&date=2026-12-22"
+ },
+ {
+  "path": "/api/trainer/lessons?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons?per_page=2&page=2"
  }
 ]
