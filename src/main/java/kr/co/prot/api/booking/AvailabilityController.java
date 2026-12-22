@@ -104,11 +104,17 @@ public class AvailabilityController {
 
     /** Availability::getBusyRanges — 그 트레이너의 취소되지 않은 수업과 대기 중인 예약 신청 (센터와 상관없다). 수업이 먼저, 신청이 뒤 */
     List<Map<String, Object>> busyRanges(long trainerId, LocalDateTime from, LocalDateTime to) {
+        return busyRanges(trainerId, from, to, null);
+    }
+
+    /** movingBookingId: 시간을 바꾸는 신청. 그 신청과 그 신청으로 생긴 수업이 차지한 칸은 비운 것으로 본다 (exceptMoving) */
+    List<Map<String, Object>> busyRanges(long trainerId, LocalDateTime from, LocalDateTime to, Long movingBookingId) {
         List<Map<String, Object>> out = new ArrayList<>();
+        long moving = movingBookingId == null ? -1 : movingBookingId;
         for (String sql : List.of(
-                "select scheduled_started_at s, scheduled_ended_at e from lessons where trainer_id = :t and status != 'CANCELED' and scheduled_started_at < :to and scheduled_ended_at > :from order by id",
-                "select scheduled_started_at s, scheduled_ended_at e from pt_bookings where trainer_id = :t and status = 'PENDING' and scheduled_started_at < :to and scheduled_ended_at > :from order by id")) {
-            jdbc.sql(sql).param("t", trainerId).param("from", from).param("to", to).query((rs, n) -> {
+                "select scheduled_started_at s, scheduled_ended_at e from lessons where trainer_id = :t and status != 'CANCELED' and scheduled_started_at < :to and scheduled_ended_at > :from and (pt_booking_id is null or pt_booking_id != :m) order by id",
+                "select scheduled_started_at s, scheduled_ended_at e from pt_bookings where trainer_id = :t and status = 'PENDING' and scheduled_started_at < :to and scheduled_ended_at > :from and id != :m order by id")) {
+            jdbc.sql(sql).param("t", trainerId).param("from", from).param("to", to).param("m", moving).query((rs, n) -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("started_at", rs.getTimestamp("s").toLocalDateTime().format(DATETIME));
                 m.put("ended_at", rs.getTimestamp("e").toLocalDateTime().format(DATETIME));
@@ -169,10 +175,18 @@ public class AvailabilityController {
             days.add(day);
         }
 
-        // withCancelDeadlines — 센터의 취소 정책으로 칸마다 취소 마감을 붙인다
         Map<String, Object> center = jdbc.sql("select booking_cancel_policy p, booking_cancel_hours h from centers where id = :c").param("c", target.centerId()).query().listOfRows().get(0);
-        String policy = (String) center.get("p");
-        Integer hours = center.get("h") == null ? null : ((Number) center.get("h")).intValue();
+        List<Map<String, Object>> out = withCancelDeadlines(days, (String) center.get("p"), center.get("h") == null ? null : ((Number) center.get("h")).intValue());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", out);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** Availability::withCancelDeadlines — 취소 정책으로 칸마다 취소 마감을 붙인다 */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> withCancelDeadlines(List<Map<String, Object>> days, String policy, Integer hours) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> day : days) {
@@ -199,17 +213,17 @@ public class AvailabilityController {
             m.put("cancel_deadlines", deadlines);
             out.add(m);
         }
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("success", true);
-        body.put("data", out);
-        body.put("message", "성공적으로 처리되었습니다.");
-        return body;
+        return out;
     }
 
     /** Availability::getFreeSlots — 그 날 시작할 수 있는 시각(HH:mm) 목록. 지난 시각과 바쁜 시간과 겹치는 칸은 뺀다 */
     public List<String> freeSlots(long trainerId, long centerId, LocalDate date, Integer lessonMinutes) {
+        return freeSlots(trainerId, centerId, date, lessonMinutes, null);
+    }
+
+    public List<String> freeSlots(long trainerId, long centerId, LocalDate date, Integer lessonMinutes, Long movingBookingId) {
         LocalDateTime dayStart = date.atStartOfDay();
-        List<Map<String, Object>> busy = busyRanges(trainerId, dayStart, dayStart.plusDays(1));
+        List<Map<String, Object>> busy = busyRanges(trainerId, dayStart, dayStart.plusDays(1), movingBookingId);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         java.util.TreeSet<String> times = new java.util.TreeSet<>();
         for (Map<String, Object> a : jdbc.sql("select * from availabilities where trainer_id = :t and center_id = :c and started_on <= :d and ended_on >= :d")

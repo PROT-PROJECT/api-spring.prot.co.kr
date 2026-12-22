@@ -1,6 +1,7 @@
 package kr.co.prot.api.ptbooking;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,8 +34,10 @@ public class PtBookingController {
     private final CenterService centers;
     private final TrainerSummaries trainers;
     private final JdbcClient jdbc;
+    private final kr.co.prot.api.booking.AvailabilityController availability;
 
-    public PtBookingController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc) {
+    public PtBookingController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.booking.AvailabilityController availability) {
+        this.availability = availability;
         this.currentCenter = currentCenter;
         this.centers = centers;
         this.trainers = trainers;
@@ -130,7 +133,7 @@ public class PtBookingController {
             m.put("rescheduled_at", Dates.plain(r.get("rescheduled_at")));
             m.put("lesson_status", lesson == null ? null : lesson.get("status"));
             m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at"))));
-            m.put("is_reschedulable", reschedulable(r, status, accepted, lessonScheduled, lessonStartPassed, startedAt, policy, lateCancelNow, deadlinePassed, blockedByTrainer, now) ? 1 : 0);
+            m.put("is_reschedulable", rescheduleRejected(r) == null ? 1 : 0);
             m.put("is_cancelable", cancelable ? 1 : 0);
             m.put("is_cancel_penalized", penalized ? 1 : 0);
             m.put("cancel_policy", policy);
@@ -148,37 +151,117 @@ public class PtBookingController {
         return out;
     }
 
-    // PtBooking::getRescheduleRejectedMessage 가 null 인가
-    private boolean reschedulable(Map<String, Object> r, String status, boolean accepted, boolean lessonScheduled, boolean lessonStartPassed, LocalDateTime startedAt,
-                                  String policy, boolean lateCancelNow, boolean deadlinePassed, boolean blockedByTrainer, LocalDateTime now) {
+    // PtBooking::getRescheduleRejectedMessage — 바꿀 수 없는 이유, 바꿀 수 있으면 null
+    private String rescheduleRejected(Map<String, Object> r) {
+        String status = (String) r.get("status");
+        boolean accepted = "ACCEPTED".equals(status);
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         if (!accepted && !"PENDING".equals(status)) {
-            return false;
+            return "대기 중이거나 승인된 신청만 바꿀 수 있습니다.";
         }
-        boolean hasStarted = accepted ? !lessonScheduled || lessonStartPassed : !startedAt.isAfter(now);
+        long id = ((Number) r.get("id")).longValue();
         long centerId = ((Number) r.get("center_id")).longValue();
-        if (hasStarted || !centers.isUsable(centerId) || blockedByTrainer || r.get("rescheduled_at") != null) {
-            return false;
+        long trainerId = ((Number) r.get("trainer_id")).longValue();
+        Map<String, Object> lesson = jdbc.sql("select status, scheduled_started_at from lessons where pt_booking_id = :id").param("id", id).query().listOfRows().stream().findFirst().orElse(null);
+        LocalDateTime startedAt = (LocalDateTime) r.get("scheduled_started_at");
+        LocalDateTime lessonStart = lesson == null ? null : (LocalDateTime) lesson.get("scheduled_started_at");
+        boolean lessonStartPassed = lessonStart != null && !lessonStart.isAfter(now);
+        boolean hasStarted = accepted ? lesson == null || !"SCHEDULED".equals(lesson.get("status")) || lessonStartPassed : !startedAt.isAfter(now);
+        if (hasStarted) {
+            return "시작 전인 예약만 바꿀 수 있습니다.";
+        }
+        if (!centers.isUsable(centerId)) {
+            return "지금 이용할 수 없는 헬스장입니다.";
+        }
+        Map<String, Object> profile = jdbc.sql("select allows_booking_reschedule from trainer_profiles where trainer_id = :t").param("t", trainerId).query().listOfRows().stream().findFirst().orElse(null);
+        if (accepted && (profile == null || asInt(profile.get("allows_booking_reschedule")) == 0)) {
+            return "트레이너가 확정된 수업의 시간 변경을 받지 않습니다.";
+        }
+        if (r.get("rescheduled_at") != null) {
+            return "예약 변경은 한 번만 할 수 있습니다.";
         }
         if (now.isAfter(ts(r.get("created_at")).plusHours(24))) {
-            return false;
+            return "예약 후 24시간이 지나 바꿀 수 없습니다.";
         }
-        if (accepted && ((policy == null && lateCancelNow) || deadlinePassed)) {
-            return false;
+        String policy = (String) r.get("cancel_policy");
+        if (accepted && policy == null && lessonStart != null && !now.isBefore(lessonStart.minusHours(24))) {
+            return "수업 시작 24시간 이내에는 예약을 바꿀 수 없습니다.";
+        }
+        if (accepted && policy != null) {
+            LocalDateTime base = lessonStart != null ? lessonStart : startedAt;
+            Integer hours = r.get("cancel_hours") == null ? null : ((Number) r.get("cancel_hours")).intValue();
+            LocalDateTime cutoff = switch (policy) {
+                case "PREVIOUS_DAY" -> base.toLocalDate().atStartOfDay();
+                case "HOURS_BEFORE" -> base.minusHours(hours);
+                default -> base;
+            };
+            if (!now.isBefore(cutoff)) {
+                return "취소 마감이 지나 예약을 바꿀 수 없습니다.";
+            }
         }
         boolean memberAlive = jdbc.sql("select count(*) from center_users where id = :id and deleted_at is null").param("id", ((Number) r.get("center_user_id")).longValue()).query(Long.class).single() > 0;
         if (!memberAlive) {
-            return false;
+            return "헬스장 회원 목록에서 삭제되어 예약을 바꿀 수 없습니다.";
         }
         if (r.get("pt_ticket_id") != null) {
-            boolean ticketUsable = jdbc.sql("select count(*) from pt_tickets where id = :id and refunded_at is null and deleted_at is null").param("id", ((Number) r.get("pt_ticket_id")).longValue()).query(Long.class).single() > 0;
-            if (!ticketUsable) {
-                return false;
+            Map<String, Object> t = jdbc.sql("select refunded_at, deleted_at from pt_tickets where id = :id").param("id", ((Number) r.get("pt_ticket_id")).longValue()).query().listOfRows().stream().findFirst().orElse(null);
+            if (t != null && t.get("refunded_at") != null) {
+                return "환불한 이용권입니다.";
+            }
+            if (t != null && t.get("deleted_at") != null) {
+                return "예약할 수 없는 상품입니다.";
             }
         }
-        return jdbc.sql("""
+        boolean bookable = jdbc.sql("""
                 select count(*) from center_trainers ct join trainers t on t.id = ct.trainer_id and t.deleted_at is null and t.suspended_at is null
                 where ct.center_id = :c and ct.trainer_id = :t and ct.status = 'ACTIVE'""")
-                .param("c", centerId).param("t", ((Number) r.get("trainer_id")).longValue()).query(Long.class).single() > 0;
+                .param("c", centerId).param("t", trainerId).query(Long.class).single() > 0;
+        return bookable ? null : "이 헬스장에서 예약할 수 없는 트레이너입니다.";
+    }
+
+    /** PtBookingController::slots — 예약 변경의 시간 칸. 오늘부터 7일, 이 신청이 차지한 칸은 비우고 지금 예약 시각은 뺀다 */
+    @GetMapping("/api/pt-bookings/{id}/slots")
+    Map<String, Object> slots(@PathVariable("id") String idText) {
+        long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
+        List<Map<String, Object>> rows = jdbc.sql("select * from pt_bookings where id = :id").param("id", id).query().listOfRows();
+        if (rows.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\PtBooking", idText);
+        }
+        Map<String, Object> r = rows.get(0);
+        Account user = CurrentAccount.get().orElseThrow();
+        boolean mine = jdbc.sql("select count(*) from center_users where id = :id and user_id = :u").param("id", ((Number) r.get("center_user_id")).longValue()).param("u", user.id()).query(Long.class).single() > 0;
+        if (!mine) {
+            throw new FailedException("내 신청만 바꿀 수 있습니다.");
+        }
+        String rejected = rescheduleRejected(r);
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        long trainerId = ((Number) r.get("trainer_id")).longValue();
+        if (jdbc.sql("select count(*) from trainers where id = :id and deleted_at is null").param("id", trainerId).query(Long.class).single() == 0) {
+            throw new ModelNotFoundException("App\\Models\\Trainer", String.valueOf(trainerId));
+        }
+        long centerId = ((Number) r.get("center_id")).longValue();
+        int minutes = ((Number) r.get("lesson_minutes")).intValue();
+        String current = Dates.plain(r.get("scheduled_started_at"));
+        Map<String, Object> ticket = r.get("pt_ticket_id") == null ? null : jdbc.sql("select started_on, expired_on from pt_tickets where id = :id").param("id", ((Number) r.get("pt_ticket_id")).longValue()).query().listOfRows().stream().findFirst().orElse(null);
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        List<Map<String, Object>> days = new ArrayList<>();
+        for (int offset = 0; offset < 7; offset++) {
+            LocalDate date = today.plusDays(offset);
+            boolean outOfTicket = ticket != null && (date.isBefore(((java.sql.Date) ticket.get("started_on")).toLocalDate()) || date.isAfter(((java.sql.Date) ticket.get("expired_on")).toLocalDate()));
+            List<String> times = outOfTicket ? List.of() : availability.freeSlots(trainerId, centerId, date, minutes, id).stream().filter(t -> !(date + " " + t + ":00").equals(current)).toList();
+            Map<String, Object> day = new LinkedHashMap<>();
+            day.put("date", date.toString());
+            day.put("slots", times);
+            days.add(day);
+        }
+        Integer hours = r.get("cancel_hours") == null ? null : ((Number) r.get("cancel_hours")).intValue();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", availability.withCancelDeadlines(days, (String) r.get("cancel_policy"), hours));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
     }
 
     private static LocalDateTime ts(Object v) {

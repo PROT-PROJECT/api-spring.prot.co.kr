@@ -2689,5 +2689,126 @@
  },
  {
   "path": "/api/lessons/abc/satisfaction"
+ },
+ {
+  "path": "/api/pt-bookings/1/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/1/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/1/slots"
+ },
+ {
+  "path": "/api/pt-bookings/2/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/2/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/2/slots"
+ },
+ {
+  "path": "/api/pt-bookings/3/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/3/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/3/slots"
+ },
+ {
+  "path": "/api/pt-bookings/4/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/4/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/4/slots"
+ },
+ {
+  "path": "/api/pt-bookings/5/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/5/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/5/slots"
+ },
+ {
+  "path": "/api/pt-bookings/6/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/6/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/6/slots"
+ },
+ {
+  "path": "/api/pt-bookings/7/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/7/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/7/slots"
+ },
+ {
+  "path": "/api/pt-bookings/8/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/8/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/8/slots"
+ },
+ {
+  "path": "/api/pt-bookings/9/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/9/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/9/slots"
+ },
+ {
+  "path": "/api/pt-bookings/9999/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/9999/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/9999/slots"
+ },
+ {
+  "path": "/api/pt-bookings/abc/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/abc/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/abc/slots"
  }
 ]
