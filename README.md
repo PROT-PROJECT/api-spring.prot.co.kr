@@ -77,6 +77,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/trainer/profile | 완료 (저장은 PHP) |
 | GET /api/owner/owners/me, /api/owner/centers, /api/owner/center, /api/owner/subscription/payments | 완료 (대표 인증 기반: 비밀번호 변경 전 토큰 차단, 이용요금 미결제 센터 403. subscription 조회는 해지 종료 처리를 하는 GET 이라 PHP) |
 | GET /api/owner/dashboard, /dashboard/trainer-timetable, /dashboard/lesson-journals | 완료 (이용요금 미결제 센터 403 도 PHP 와 같음을 확인) |
+| GET /api/owner/center-hours, /membership-products, /pt-products, /exercises | 완료 (저장·수정은 PHP) |
 
 ## 인증
 

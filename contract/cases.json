@@ -5185,5 +5185,230 @@
  },
  {
   "path": "/api/owner/dashboard/lesson-journals?per_page=0"
+ },
+ {
+  "path": "/api/owner/center-hours",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-hours",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-hours",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/center-hours"
+ },
+ {
+  "path": "/api/owner/center-hours?type=OPERATION",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-hours?type=OPERATION",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-hours?type=OPERATION",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/center-hours?type=OPERATION"
+ },
+ {
+  "path": "/api/owner/center-hours?type=CONSULTATION",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-hours?type=CONSULTATION",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-hours?type=CONSULTATION",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/center-hours?type=CONSULTATION"
+ },
+ {
+  "path": "/api/owner/center-hours?type=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-hours?type=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-hours?type=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/center-hours?type=X"
+ },
+ {
+  "path": "/api/owner/membership-products",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/membership-products",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/membership-products",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/membership-products"
+ },
+ {
+  "path": "/api/owner/pt-products",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/pt-products",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/pt-products",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/pt-products"
+ },
+ {
+  "path": "/api/owner/exercises",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=owned",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=owned",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=owned",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=owned"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=not_owned",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=not_owned",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=not_owned",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=not_owned"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=x",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=x",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=x",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?ownership=x"
+ },
+ {
+  "path": "/api/owner/exercises?part=CHEST",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?part=CHEST",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?part=CHEST",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?part=CHEST"
+ },
+ {
+  "path": "/api/owner/exercises?part=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?part=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?part=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?part=X"
+ },
+ {
+  "path": "/api/owner/exercises?word=바",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?word=바",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?word=바",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?word=바"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=3&page=2"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/exercises?per_page=0"
  }
 ]

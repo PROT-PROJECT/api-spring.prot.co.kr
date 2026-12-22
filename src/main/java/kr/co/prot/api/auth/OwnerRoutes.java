@@ -12,6 +12,10 @@ public final class OwnerRoutes {
             "/api/owner/center",
             "/api/owner/subscription/payments",
             "/api/owner/dashboard",
+            "/api/owner/center-hours",
+            "/api/owner/membership-products",
+            "/api/owner/pt-products",
+            "/api/owner/exercises",
             "/api/owner/dashboard/trainer-timetable",
             "/api/owner/dashboard/lesson-journals",
     };
