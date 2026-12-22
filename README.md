@@ -79,6 +79,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/owner/dashboard, /dashboard/trainer-timetable, /dashboard/lesson-journals | 완료 (이용요금 미결제 센터 403 도 PHP 와 같음을 확인) |
 | GET /api/owner/center-hours, /membership-products, /pt-products, /exercises | 완료 (저장·수정은 PHP) |
 | GET /api/owner/coupons, /points(+/summary, /center-users/{id}/histories), /user-coupons(+/summary) | 완료 |
+| GET /api/owner/consultations(+/counts, /calendar) | 완료 (수락·반려는 PHP) |
 
 ## 인증
 
