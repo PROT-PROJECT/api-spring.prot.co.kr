@@ -6741,5 +6741,159 @@
  },
  {
   "path": "/api/owner/inquiries/abc"
+ },
+ {
+  "path": "/api/owner/lessons/13",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/13",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/13"
+ },
+ {
+  "path": "/api/owner/lessons/873",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/873",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/873"
+ },
+ {
+  "path": "/api/owner/lessons/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/1"
+ },
+ {
+  "path": "/api/owner/lessons/20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/20",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/20"
+ },
+ {
+  "path": "/api/owner/lessons/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/9999"
+ },
+ {
+  "path": "/api/owner/lessons/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/abc"
+ },
+ {
+  "path": "/api/owner/center/app-stats",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center/app-stats",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center/app-stats"
+ },
+ {
+  "path": "/api/owner/lessons/2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/2"
+ },
+ {
+  "path": "/api/owner/lessons/3",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/3"
+ },
+ {
+  "path": "/api/owner/lessons/5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/5"
+ },
+ {
+  "path": "/api/owner/lessons/9",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/9",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/9"
+ },
+ {
+  "path": "/api/owner/lessons/12",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/12",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/12"
+ },
+ {
+  "path": "/api/owner/lessons/30",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/30",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/30"
+ },
+ {
+  "path": "/api/owner/lessons/40",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/lessons/40",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/lessons/40"
  }
 ]

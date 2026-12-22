@@ -190,7 +190,7 @@ public class TrainerLessonController {
         return body;
     }
 
-    static Map<String, Object> journalBase(Map<String, Object> j) {
+    public static Map<String, Object> journalBase(Map<String, Object> j) {
         Map<String, Object> jm = new LinkedHashMap<>();
         jm.put("id", ((Number) j.get("id")).longValue());
         jm.put("lesson_id", ((Number) j.get("lesson_id")).longValue());

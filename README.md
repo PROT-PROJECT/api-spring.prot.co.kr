@@ -86,6 +86,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/owner/payments(+/summary, /{id}) | 완료 (영수증·기록·환불은 PHP) |
 | GET /api/owner/notices(+/summary, /{id}) | 완료 (작성·수정·삭제는 PHP) |
 | GET /api/owner/inquiries(+/summary, /{id}) | 완료 (답변은 PHP) |
+| GET /api/owner/lessons/{id}, /api/owner/center/app-stats | 완료 (링크 미리보기는 PHP) |
 
 ## 인증
 
