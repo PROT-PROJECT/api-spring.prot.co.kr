@@ -50,29 +50,41 @@ public class RoutineController {
         for (Map<String, Object> r : rows) {
             long id = ((Number) r.get("id")).longValue();
             List<Map<String, Object>> list = exercises.getOrDefault(id, List.of());
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", id);
-            m.put("center_user_id", centerUserId);
-            m.put("trainer_id", r.get("trainer_id") == null ? null : ((Number) r.get("trainer_id")).longValue());
-            m.put("title", r.get("title"));
-            m.put("body_part", r.get("body_part"));
-            m.put("difficulty", r.get("difficulty"));
-            m.put("target_minutes", r.get("target_minutes") == null ? null : ((Number) r.get("target_minutes")).intValue());
-            m.put("memo", r.get("memo"));
-            m.put("repeat_weekdays", weekdays(r.get("repeat_weekdays")));
-            m.put("is_start_alarm_on", asInt(r.get("is_start_alarm_on")));
-            m.put("start_alarm_time", r.get("start_alarm_time"));
-            m.put("is_draft", asInt(r.get("is_draft")));
-            m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
-            m.put("updated_at", Dates.isoUtc(Dates.plain(ts(r.get("updated_at")))));
-            m.put("routine_exercises_count", list.size());
-            m.put("routine_exercises", list);
+            Map<String, Object> m = resource(r, list, true);
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
     }
 
-    private Map<Long, List<Map<String, Object>>> exercises(List<Long> routineIds) {
+    /** RoutineResource. 목록 카드는 운동 수를 싣고, 운동 진행(상세)은 싣지 않는다 */
+    public Map<String, Object> resource(Map<String, Object> r, List<Map<String, Object>> list, boolean withCount) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) r.get("id")).longValue());
+        m.put("center_user_id", ((Number) r.get("center_user_id")).longValue());
+        m.put("trainer_id", r.get("trainer_id") == null ? null : ((Number) r.get("trainer_id")).longValue());
+        m.put("title", r.get("title"));
+        m.put("body_part", r.get("body_part"));
+        m.put("difficulty", r.get("difficulty"));
+        m.put("target_minutes", r.get("target_minutes") == null ? null : ((Number) r.get("target_minutes")).intValue());
+        m.put("memo", r.get("memo"));
+        m.put("repeat_weekdays", weekdays(r.get("repeat_weekdays")));
+        m.put("is_start_alarm_on", asInt(r.get("is_start_alarm_on")));
+        m.put("start_alarm_time", r.get("start_alarm_time"));
+        m.put("is_draft", asInt(r.get("is_draft")));
+        m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+        m.put("updated_at", Dates.isoUtc(Dates.plain(ts(r.get("updated_at")))));
+        if (withCount) {
+            m.put("routine_exercises_count", list.size());
+        }
+        m.put("routine_exercises", list);
+        return m;
+    }
+
+    public Map<Long, List<Map<String, Object>>> exercises(List<Long> routineIds) {
+        return exercises(routineIds, false);
+    }
+
+    public Map<Long, List<Map<String, Object>>> exercises(List<Long> routineIds, boolean withSets) {
         Map<Long, List<Map<String, Object>>> out = new HashMap<>();
         if (routineIds.isEmpty()) {
             return out;
@@ -99,6 +111,20 @@ public class RoutineController {
                 m.put("exercise", x);
             } else {
                 m.put("exercise", null);
+            }
+            if (withSets) {
+                List<Map<String, Object>> sets = new ArrayList<>();
+                for (Map<String, Object> st : jdbc.sql("select * from routine_sets where routine_exercise_id = :id order by `order`, id").param("id", ((Number) r.get("id")).longValue()).query().listOfRows()) {
+                    Map<String, Object> sm = new LinkedHashMap<>();
+                    sm.put("id", ((Number) st.get("id")).longValue());
+                    sm.put("routine_exercise_id", ((Number) st.get("routine_exercise_id")).longValue());
+                    sm.put("order", ((Number) st.get("order")).longValue());
+                    sm.put("type", st.get("type"));
+                    sm.put("weight", ((java.math.BigDecimal) st.get("weight")).doubleValue());
+                    sm.put("reps", ((Number) st.get("reps")).intValue());
+                    sets.add(sm);
+                }
+                m.put("routine_sets", sets);
             }
             out.computeIfAbsent(((Number) r.get("routine_id")).longValue(), k -> new ArrayList<>()).add(m);
         }

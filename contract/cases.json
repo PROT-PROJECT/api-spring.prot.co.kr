@@ -1897,5 +1897,93 @@
  },
  {
   "path": "/api/routines?per_page=0"
+ },
+ {
+  "path": "/api/workouts/today",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/today",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/today"
+ },
+ {
+  "path": "/api/workouts/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/1"
+ },
+ {
+  "path": "/api/workouts/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/2"
+ },
+ {
+  "path": "/api/workouts/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/3"
+ },
+ {
+  "path": "/api/workouts/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/4"
+ },
+ {
+  "path": "/api/workouts/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/9999"
+ },
+ {
+  "path": "/api/workouts/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/abc"
+ },
+ {
+  "path": "/api/workouts/9001",
+  "as": "user"
+ },
+ {
+  "path": "/api/workouts/9001",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/workouts/9001"
  }
 ]

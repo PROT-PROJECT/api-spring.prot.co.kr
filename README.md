@@ -50,6 +50,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/check-ins, /api/check-ins/reward | 완료 (출석 달력, 오늘 보상. 체크인 입장은 PHP) |
 | GET /api/pt-bookings, /api/pt-bookings/{id} | 완료 (신청내역, 변경·취소 가능 판정 포함. 신청·변경·취소는 PHP) |
 | GET /api/routines | 완료 (회원 루틴 카드) |
+| GET /api/workouts/today, /api/workouts/{id} | 완료 (홈 운동 카드, 운동 진행 상황. 시작·일시정지·종료·세트 기록은 PHP) |
 
 ## 인증
 
