@@ -630,5 +630,38 @@
   "headers": {
    "X-Center-Id": "2"
   }
+ },
+ {
+  "path": "/api/blocks",
+  "as": "user"
+ },
+ {
+  "path": "/api/blocks",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/blocks"
+ },
+ {
+  "path": "/api/blocks?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/blocks?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/blocks?per_page=1&page=2"
+ },
+ {
+  "path": "/api/blocks?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/blocks?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/blocks?per_page=0"
  }
 ]
