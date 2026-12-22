@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.center.MediaUrls;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Paginator;
@@ -25,10 +26,33 @@ public class InquiryController {
 
     private final JdbcClient jdbc;
     private final MediaUrls media;
+    private final CenterService centers;
 
-    public InquiryController(JdbcClient jdbc, MediaUrls media) {
+    public InquiryController(JdbcClient jdbc, MediaUrls media, CenterService centers) {
         this.jdbc = jdbc;
         this.media = media;
+        this.centers = centers;
+    }
+
+    /** 문의할 헬스장 목록 (02 센터 목록과 같은 거리, 영업시간) */
+    @GetMapping("/api/inquiries/centers")
+    Map<String, Object> centers(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Rules rules = new Rules(params, Map.of("latitude", "위도", "longitude", "경도"))
+                .numericBetween("latitude", -90, 90, "-90", "90")
+                .requiredWith("latitude", "longitude")
+                .numericBetween("longitude", -180, 180, "-180", "180")
+                .requiredWith("longitude", "latitude");
+        rules.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        Double latitude = rules.decimal("latitude");
+        if (latitude != null) {
+            centers.recordLocationUsage(user, "CENTER_DISTANCES");
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", centers.inquiryCenters(user.id(), request.getHeader("X-Center-Id"), latitude, rules.decimal("longitude")));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
     }
 
     @GetMapping("/api/inquiries/summary")

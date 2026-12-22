@@ -141,9 +141,27 @@ public class CenterService {
 
     /** 내 주변 헬스장 조회 이용 기록 (LocationUsage::record). 사람의 위치로 목록을 볼 때만 남긴다 */
     public void recordNearbyCentersUsage(kr.co.prot.api.auth.Account account) {
+        recordLocationUsage(account, "NEARBY_CENTERS");
+    }
+
+    public void recordLocationUsage(kr.co.prot.api.auth.Account account, String type) {
         LocalDateTime now = LocalDateTime.now(SEOUL);
-        jdbc.sql("insert into location_usages (account_type, account_id, type, created_at, updated_at) values (:t, :id, 'NEARBY_CENTERS', :now, :now)")
-                .param("t", account.type().morph()).param("id", account.id()).param("now", now).update();
+        jdbc.sql("insert into location_usages (account_type, account_id, type, created_at, updated_at) values (:t, :id, :type, :now, :now)")
+                .param("t", account.type().morph()).param("id", account.id()).param("type", type).param("now", now).update();
+    }
+
+    /** InquiryController::centers — 내 명부 행이 있는 이용 가능한 센터, 지금 센터 먼저, 나머지는 가입이 최근인 센터부터 (페이지 없음) */
+    public List<Map<String, Object>> inquiryCenters(long userId, String header, Double latitude, Double longitude) {
+        LocalDate today = LocalDate.now(SEOUL);
+        long requested = requestedCenterId(header);
+        Long saved = jdbc.sql("select center_id from users where id = :u").param("u", userId).query((rs, n) -> { long v = rs.getLong(1); return rs.wasNull() ? null : v; }).single();
+        long current = requested != -1 ? requested : saved == null ? -1 : saved;
+        List<Map<String, Object>> rows = jdbc.sql("select c.*, (select max(cu.joined_on) from center_users cu where cu.center_id = c.id and cu.user_id = :u and cu.deleted_at is null) last_joined_on"
+                        + " from centers c where c.deleted_at is null and " + USABLE
+                        + " and exists (select 1 from center_users cu where cu.center_id = c.id and cu.user_id = :u and cu.deleted_at is null)"
+                        + " order by (c.id = :cur) desc, last_joined_on desc, c.id")
+                .param("u", userId).param("today", today).param("cur", current).query().listOfRows();
+        return build(rows, latitude, longitude, today, false, respondedCenterId(userId, header));
     }
 
     /**

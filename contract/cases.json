@@ -2821,5 +2821,60 @@
  },
  {
   "path": "/api/consultations/available-times"
+ },
+ {
+  "path": "/api/inquiries/centers",
+  "as": "user"
+ },
+ {
+  "path": "/api/inquiries/centers",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/inquiries/centers"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=37.5&longitude=127.0",
+  "as": "user"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=37.5&longitude=127.0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=37.5&longitude=127.0"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=100&longitude=127",
+  "as": "user"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=100&longitude=127",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=100&longitude=127"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=37.5",
+  "as": "user"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=37.5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/inquiries/centers?latitude=37.5"
+ },
+ {
+  "path": "/api/inquiries/centers?longitude=127",
+  "as": "user"
+ },
+ {
+  "path": "/api/inquiries/centers?longitude=127",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/inquiries/centers?longitude=127"
  }
 ]
