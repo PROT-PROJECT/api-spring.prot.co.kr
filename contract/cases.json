@@ -3540,5 +3540,313 @@
  },
  {
   "path": "/api/trainer/users/abc"
+ },
+ {
+  "path": "/api/trainer/routines",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&is_draft=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&is_draft=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&is_draft=1"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&is_draft=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&is_draft=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&is_draft=0"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=2"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=9999"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=abc"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines?center_user_id=1&per_page=1&page=2"
+ },
+ {
+  "path": "/api/trainer/routines/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/1"
+ },
+ {
+  "path": "/api/trainer/routines/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/2"
+ },
+ {
+  "path": "/api/trainer/routines/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/3"
+ },
+ {
+  "path": "/api/trainer/routines/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/4"
+ },
+ {
+  "path": "/api/trainer/routines/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/5"
+ },
+ {
+  "path": "/api/trainer/routines/6",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/6",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/6"
+ },
+ {
+  "path": "/api/trainer/routines/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/9999"
+ },
+ {
+  "path": "/api/trainer/routines/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/routines/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/routines/abc"
+ },
+ {
+  "path": "/api/trainer/exercises",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/exercises",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/exercises"
+ },
+ {
+  "path": "/api/trainer/exercises?part=CHEST",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/exercises?part=CHEST",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/exercises?part=CHEST"
+ },
+ {
+  "path": "/api/trainer/exercises?part=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/exercises?part=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/exercises?part=X"
+ },
+ {
+  "path": "/api/trainer/exercises?word=바",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/exercises?word=바",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/exercises?word=바"
+ },
+ {
+  "path": "/api/trainer/exercises?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/exercises?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/exercises?per_page=3&page=2"
+ },
+ {
+  "path": "/api/trainer/exercises?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/exercises?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/exercises?per_page=0"
+ },
+ {
+  "path": "/api/trainer/library-exercises",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/library-exercises",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/library-exercises"
+ },
+ {
+  "path": "/api/trainer/library-exercises?part=CHEST",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/library-exercises?part=CHEST",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/library-exercises?part=CHEST"
+ },
+ {
+  "path": "/api/trainer/library-exercises?part=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/library-exercises?part=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/library-exercises?part=X"
+ },
+ {
+  "path": "/api/trainer/library-exercises?word=바",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/library-exercises?word=바",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/library-exercises?word=바"
+ },
+ {
+  "path": "/api/trainer/library-exercises?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/library-exercises?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/library-exercises?per_page=3&page=2"
+ },
+ {
+  "path": "/api/trainer/library-exercises?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/library-exercises?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/library-exercises?per_page=0"
  }
 ]
