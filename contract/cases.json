@@ -1266,5 +1266,82 @@
   "headers": {
    "X-Center-Id": "2"
   }
+ },
+ {
+  "path": "/api/trainers/1/reviews",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/reviews",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/reviews"
+ },
+ {
+  "path": "/api/trainers/1/reviews?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/reviews?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/reviews?per_page=3&page=2"
+ },
+ {
+  "path": "/api/trainers/1/reviews?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/reviews?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/reviews?per_page=0"
+ },
+ {
+  "path": "/api/trainers/2/reviews",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/2/reviews",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/2/reviews"
+ },
+ {
+  "path": "/api/trainers/9999/reviews",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/9999/reviews",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/9999/reviews"
+ },
+ {
+  "path": "/api/trainers/abc/reviews",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/abc/reviews",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/abc/reviews"
+ },
+ {
+  "path": "/api/trainers/5/reviews",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/5/reviews",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/5/reviews"
  }
 ]

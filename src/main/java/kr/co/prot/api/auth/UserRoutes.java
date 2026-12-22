@@ -14,6 +14,7 @@ public final class UserRoutes {
             "/api/pt-tickets/current",
             "/api/trainers",
             "/api/trainers/*",
+            "/api/trainers/*/reviews",
             "/api/trainers/*/availabilities",
             "/api/trainers/*/availabilities/slots",
             "/api/trainers/*/booking-options",

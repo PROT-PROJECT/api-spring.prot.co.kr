@@ -43,14 +43,16 @@ public class TrainerController {
              where l.status = 'COMPLETED' and l.satisfaction = 'LIKE' and cu.user_id is not null and l.trainer_id = %s)""";
 
     private final CurrentCenter currentCenter;
+    private final TrainerAccess access;
     private final kr.co.prot.api.center.CenterService centers;
     private final JdbcClient jdbc;
     private final MediaUrls media;
     private final TrainerSummaries summaries;
     private final AvailabilityController availability;
 
-    public TrainerController(CurrentCenter currentCenter, kr.co.prot.api.center.CenterService centerService, JdbcClient jdbc, MediaUrls media, TrainerSummaries summaries, AvailabilityController availability) {
+    public TrainerController(CurrentCenter currentCenter, TrainerAccess access, kr.co.prot.api.center.CenterService centerService, JdbcClient jdbc, MediaUrls media, TrainerSummaries summaries, AvailabilityController availability) {
         this.currentCenter = currentCenter;
+        this.access = access;
         this.centers = centerService;
         this.jdbc = jdbc;
         this.media = media;
@@ -168,23 +170,10 @@ public class TrainerController {
     @GetMapping("/api/trainers/{trainer}")
     Map<String, Object> show(@PathVariable("trainer") String trainerText, HttpServletRequest request) {
         long trainerId = trainerText.matches("\\d{1,18}") ? Long.parseLong(trainerText) : -1;
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = access.requireViewable(user, trainerText, request.getHeader("X-Center-Id"));
         List<Map<String, Object>> found = jdbc.sql("select t.*, " + SATISFIED.formatted("t.id") + " as satisfied_user_count from trainers t where t.id = :id and t.deleted_at is null")
                 .param("id", trainerId).query().listOfRows();
-        if (found.isEmpty()) {
-            throw new ModelNotFoundException("App\\Models\\Trainer", trainerText);
-        }
-        Account user = CurrentAccount.get().orElseThrow();
-        long centerId = currentCenter.centerIdOrFail(user, request.getHeader("X-Center-Id"));
-        Long centerUserId = jdbc.sql("select id from center_users where center_id = :c and user_id = :u and deleted_at is null").param("c", centerId).param("u", user.id()).query(Long.class).optional().orElse(null);
-        boolean viewable = jdbc.sql("""
-                select count(*) from trainers t where t.id = :t and t.suspended_at is null and (
-                  exists (select 1 from center_trainers ct where ct.trainer_id = t.id and ct.center_id = :c and ct.status = 'ACTIVE')
-                  or (:cu is not null and exists (select 1 from trainer_users tu where tu.trainer_id = t.id and tu.center_user_id = :cu)
-                      and exists (select 1 from center_trainers ct where ct.trainer_id = t.id and ct.center_id = :c and ct.status != 'RESIGNED')))""")
-                .param("t", trainerId).param("c", centerId).param("cu", centerUserId).query(Long.class).single() > 0;
-        if (!viewable) {
-            throw new FailedException(NOT_CENTER_TRAINER);
-        }
 
         Map<String, Object> t = found.get(0);
         Map<Long, Map<String, Object>> profiles = profiles(List.of(trainerId), true);
