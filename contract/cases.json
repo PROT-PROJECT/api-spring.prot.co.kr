@@ -1688,5 +1688,170 @@
  },
  {
   "path": "/api/check-ins/reward"
+ },
+ {
+  "path": "/api/pt-bookings",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=2"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=2&page=2"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings?per_page=0"
+ },
+ {
+  "path": "/api/pt-bookings/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/1"
+ },
+ {
+  "path": "/api/pt-bookings/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/2"
+ },
+ {
+  "path": "/api/pt-bookings/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/3"
+ },
+ {
+  "path": "/api/pt-bookings/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/4"
+ },
+ {
+  "path": "/api/pt-bookings/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/5"
+ },
+ {
+  "path": "/api/pt-bookings/6",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/6",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/6"
+ },
+ {
+  "path": "/api/pt-bookings/7",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/7",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/7"
+ },
+ {
+  "path": "/api/pt-bookings/8",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/8",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/8"
+ },
+ {
+  "path": "/api/pt-bookings/9",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/9",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/9"
+ },
+ {
+  "path": "/api/pt-bookings/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/9999"
+ },
+ {
+  "path": "/api/pt-bookings/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-bookings/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-bookings/abc"
  }
 ]

@@ -216,7 +216,7 @@ public class CenterService {
                         .param("c", centerId).param("u", userId).query(Long.class).single() > 0;
     }
 
-    private boolean isUsable(long centerId) {
+    public boolean isUsable(long centerId) {
         return jdbc.sql("select count(*) from centers c where c.id = :id and " + USABLE)
                 .param("id", centerId).param("today", LocalDate.now(SEOUL)).query(Long.class).single() > 0;
     }
