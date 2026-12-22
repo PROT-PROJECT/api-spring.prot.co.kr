@@ -363,7 +363,7 @@ public class TrainerLessonController {
     }
 
     // LessonJournalResource (트레이너 경로, 세트만 실음): 총 볼륨까지
-    private Map<Long, Map<String, Object>> journals(List<Long> lessonIds) {
+    public Map<Long, Map<String, Object>> journals(List<Long> lessonIds) {
         Map<Long, Map<String, Object>> out = new HashMap<>();
         if (lessonIds.isEmpty()) {
             return out;

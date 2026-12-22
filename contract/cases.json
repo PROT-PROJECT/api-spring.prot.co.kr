@@ -6103,5 +6103,203 @@
  },
  {
   "path": "/api/owner/center-trainers/summary"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users?per_page=5&page=2&sort=name",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users?per_page=5&page=2&sort=name",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users?per_page=5&page=2&sort=name"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users?status=ACTIVE&word=김",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users?status=ACTIVE&word=김",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users?status=ACTIVE&word=김"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users?status=DORMANT",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users?status=DORMANT",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users?status=DORMANT"
+ },
+ {
+  "path": "/api/owner/center-trainers/9999/users",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/9999/users",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/9999/users"
+ },
+ {
+  "path": "/api/owner/center-trainers/abc/users",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/abc/users",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/abc/users"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/9999"
+ },
+ {
+  "path": "/api/owner/center-trainers/9999/users/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/9999/users/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/9999/users/1"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1/lessons",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1/lessons",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1/lessons"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1/lessons?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1/lessons?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/1/lessons?per_page=3&page=2"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2/lessons",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2/lessons",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2/lessons"
+ },
+ {
+  "path": "/api/owner/center-trainers/1/users/1/routines",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/1/users/1/routines",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/1/users/1/routines"
+ },
+ {
+  "path": "/api/owner/center-trainers/1/users/1/routines?per_page=1&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/1/users/1/routines?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/1/users/1/routines?per_page=1&page=2"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2/routines",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2/routines",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/7/users/2/routines"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users/7/lessons",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users/7/lessons",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users/7/lessons"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users/8",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users/8",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/12/users/8"
  }
 ]

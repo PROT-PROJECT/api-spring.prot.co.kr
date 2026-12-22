@@ -57,7 +57,12 @@ public class TrainerUserController {
         rules.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
         long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
-        List<Map<String, Object>> all = rows(trainer.id(), centerId, null);
+        return list(rules, params, request, trainer.id(), centerId);
+    }
+
+    /** 트레이너앱 회원 목록과 대표 웹 트레이너의 회원 리스트가 같이 쓰는 조회 (ApiController::getTrainerUserList) */
+    public Map<String, Object> list(Rules rules, Map<String, String> params, HttpServletRequest request, long trainerId, long centerId) {
+        List<Map<String, Object>> all = rows(trainerId, centerId, null);
 
         Map<String, Object> counts = new LinkedHashMap<>();
         for (String s : STATUSES) {
@@ -81,6 +86,12 @@ public class TrainerUserController {
         body.put("total_count", (long) all.size());
         body.put("status_counts", counts);
         return body;
+    }
+
+    /** 이 트레이너의 담당 회원 한 행 (오늘의 PT 없이). 담당이 아니면 null */
+    public Map<String, Object> detail(long trainerId, long centerId, long centerUserId) {
+        List<Map<String, Object>> found = rows(trainerId, centerId, centerUserId);
+        return found.isEmpty() ? null : resource(found.get(0), false, null);
     }
 
     @GetMapping("/api/trainer/users/{id}")
