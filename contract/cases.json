@@ -3320,5 +3320,16 @@
  },
  {
   "path": "/api/trainer/satisfaction"
+ },
+ {
+  "path": "/api/trainer/settlement",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/settlement",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/settlement"
  }
 ]

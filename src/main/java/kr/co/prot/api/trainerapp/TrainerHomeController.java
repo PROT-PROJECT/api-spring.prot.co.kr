@@ -65,6 +65,32 @@ public class TrainerHomeController {
         return m;
     }
 
+    @GetMapping("/api/trainer/settlement")
+    Map<String, Object> settlement(HttpServletRequest request) {
+        Account trainer = CurrentAccount.get().orElseThrow();
+        Long centerId = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
+        Map<String, Object> d = new LinkedHashMap<>();
+        if (centerId == null) {
+            d.put("lesson_count", 0);
+            d.put("payment_count", 0);
+            d.put("settlement_amount", 0);
+            return ok(d);
+        }
+        LocalDate first = LocalDate.now(Dates.SEOUL).withDayOfMonth(1);
+        LocalDate last = first.plusMonths(1).minusDays(1);
+        Map<String, Object> sum = jdbc.sql("""
+                select count(*) c, coalesce(sum((t.price - t.price % t.lesson_count) / t.lesson_count), 0) amount
+                from lessons l join pt_tickets t on t.id = l.pt_ticket_id
+                where l.trainer_id = :t and l.center_id = :c and l.status = 'COMPLETED' and l.scheduled_started_at between :f and :to""")
+                .param("t", trainer.id()).param("c", centerId).param("f", first.atStartOfDay()).param("to", last.atTime(23, 59, 59)).query().listOfRows().get(0);
+        long payments = jdbc.sql("select count(*) from payments where trainer_id = :t and center_id = :c and paid_at between :f and :to")
+                .param("t", trainer.id()).param("c", centerId).param("f", first.atStartOfDay()).param("to", last.atTime(23, 59, 59)).query(Long.class).single();
+        d.put("lesson_count", ((Number) sum.get("c")).longValue());
+        d.put("payment_count", payments);
+        d.put("settlement_amount", ((Number) sum.get("amount")).longValue());
+        return ok(d);
+    }
+
     private static Map<String, Object> ok(Object data) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
