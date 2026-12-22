@@ -52,6 +52,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/routines | 완료 (회원 루틴 카드) |
 | GET /api/workouts/today, /api/workouts/{id} | 완료 (홈 운동 카드, 운동 진행 상황. 시작·일시정지·종료·세트 기록은 PHP) |
 | GET /api/notifications, /api/notifications/summary | 완료 (회원 알림 목록, 칩 개수, 다가오는 일정. 읽음 처리는 PHP. 트레이너 알림은 아직) |
+| GET /api/conversations, /api/conversations/{id}, /api/conversations/{id}/messages, /api/conversations/unread-count | 완료 (회원앱 대화 조회. 보내기·읽음·신고·대화 열기와 실시간(Reverb)은 PHP) |
 
 ## 인증
 

@@ -162,7 +162,7 @@ public class LessonController {
     }
 
     // CenterUserResource (본인 응답): 이어진 회원 본인이라 연락처와 이메일이 보인다. 지운 명부 행도 보인다
-    private Map<String, Object> centerUser(long id) {
+    public Map<String, Object> centerUser(long id) {
         Map<String, Object> r = jdbc.sql("select * from center_users where id = :id").param("id", id).query().listOfRows().get(0);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id);

@@ -2117,5 +2117,390 @@
  },
  {
   "path": "/api/notifications?per_page=0"
+ },
+ {
+  "path": "/api/conversations",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations"
+ },
+ {
+  "path": "/api/conversations?per_page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations?per_page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations?per_page=2"
+ },
+ {
+  "path": "/api/conversations?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations?per_page=2&page=2"
+ },
+ {
+  "path": "/api/conversations?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations?per_page=0"
+ },
+ {
+  "path": "/api/conversations/unread-count",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/unread-count",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/unread-count"
+ },
+ {
+  "path": "/api/conversations/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/1"
+ },
+ {
+  "path": "/api/conversations/1/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/1/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/1/messages"
+ },
+ {
+  "path": "/api/conversations/1/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/1/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/1/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/2"
+ },
+ {
+  "path": "/api/conversations/2/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/2/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/2/messages"
+ },
+ {
+  "path": "/api/conversations/2/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/2/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/2/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/3"
+ },
+ {
+  "path": "/api/conversations/3/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/3/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/3/messages"
+ },
+ {
+  "path": "/api/conversations/3/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/3/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/3/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/4"
+ },
+ {
+  "path": "/api/conversations/4/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/4/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/4/messages"
+ },
+ {
+  "path": "/api/conversations/4/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/4/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/4/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/5"
+ },
+ {
+  "path": "/api/conversations/5/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/5/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/5/messages"
+ },
+ {
+  "path": "/api/conversations/5/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/5/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/5/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/6",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/6",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/6"
+ },
+ {
+  "path": "/api/conversations/6/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/6/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/6/messages"
+ },
+ {
+  "path": "/api/conversations/6/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/6/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/6/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/7",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/7",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/7"
+ },
+ {
+  "path": "/api/conversations/7/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/7/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/7/messages"
+ },
+ {
+  "path": "/api/conversations/7/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/7/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/7/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/8",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/8",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/8"
+ },
+ {
+  "path": "/api/conversations/8/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/8/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/8/messages"
+ },
+ {
+  "path": "/api/conversations/8/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/8/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/8/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/9999"
+ },
+ {
+  "path": "/api/conversations/9999/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/9999/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/9999/messages"
+ },
+ {
+  "path": "/api/conversations/9999/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/9999/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/9999/messages?per_page=3&page=2"
+ },
+ {
+  "path": "/api/conversations/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/abc"
+ },
+ {
+  "path": "/api/conversations/abc/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/abc/messages",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/abc/messages"
+ },
+ {
+  "path": "/api/conversations/abc/messages?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/conversations/abc/messages?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/conversations/abc/messages?per_page=3&page=2"
  }
 ]

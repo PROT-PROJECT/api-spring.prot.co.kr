@@ -30,9 +30,18 @@ public class UserController {
     @GetMapping("/api/users/me")
     Map<String, Object> show(HttpServletRequest request) {
         Account account = CurrentAccount.get().orElseThrow();
+        Map<String, Object> data = resource(account, request.getHeader("X-Center-Id"));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** UserResource (본인 응답) */
+    public Map<String, Object> resource(Account account, String header) {
         Map<String, Object> u = jdbc.sql("select * from users where id = :id").param("id", account.id()).query().listOfRows().get(0);
 
-        String header = request.getHeader("X-Center-Id");
         Long viewing = centers.viewingCenterId(account.id(), header);
         Map<String, Object> unavailable = centers.unavailableCenter(viewing);
         Long responded = unavailable == null ? viewing : null;
@@ -51,12 +60,7 @@ public class UserController {
         data.put("img", img.isEmpty() ? null : img.get(0));
         data.put("created_at", Dates.isoUtc(text(u.get("created_at"))));
         data.put("deleted_at", Dates.isoUtc(text(u.get("deleted_at"))));
-
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("success", true);
-        body.put("data", data);
-        body.put("message", "성공적으로 처리되었습니다.");
-        return body;
+        return data;
     }
 
     private static String text(Object v) {
