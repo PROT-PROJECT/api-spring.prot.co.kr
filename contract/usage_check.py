@@ -1,4 +1,4 @@
-"""회원 전용 경로가 센터 앱 사용(center_app_usages)을 PHP 와 같이 남기는지 비교한다. 사용: python3 contract/usage_check.py (compare.py 와 같은 환경)"""
+"""회원 전용 경로가 센터 앱 사용(center_app_usages)을 PHP 와 같이 남기는지 비교한다. 사용: python3 contract/usage_check.py (compare.py 와 같은 환경). 하루 한 번만 남기는 중복 방지가 Spring 은 메모리에 있어서, Spring 을 새로 띄운 직후에 실행한다"""
 import sys,subprocess
 import os
 P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'compare.py')
