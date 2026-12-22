@@ -37,6 +37,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/notices, /api/notices/{id} | 완료 (노출 대상, 게시 기간, 이미지 포함. 조회수 올리기 POST 는 쓰기라 PHP) |
 | GET /api/users/me, /api/mypage | 완료 (지금 센터, 이용이 끝난 센터(unavailable_center), 센터 없음 포함) |
 | GET /api/coupons, /api/user-coupons | 완료 (교환 가능 상태, 한 달 한도, 내 쿠폰 탭. 교환과 결제용 쿠폰은 쓰기·상품 판정이라 PHP) |
+| GET /api/memberships/current, /api/pt-tickets/current | 완료 (지금 회원권, 지금 PT 이용권) |
 
 ## 인증
 

@@ -594,5 +594,41 @@
   "headers": {
    "X-Center-Id": "2"
   }
+ },
+ {
+  "path": "/api/memberships/current",
+  "as": "user"
+ },
+ {
+  "path": "/api/memberships/current",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/memberships/current"
+ },
+ {
+  "path": "/api/memberships/current",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "path": "/api/pt-tickets/current",
+  "as": "user"
+ },
+ {
+  "path": "/api/pt-tickets/current",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/pt-tickets/current"
+ },
+ {
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
  }
 ]
