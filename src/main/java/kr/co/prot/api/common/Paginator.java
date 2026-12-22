@@ -8,6 +8,16 @@ import java.util.Map;
 /** Laravel LengthAwarePaginator 를 리소스 컬렉션으로 내보낸 JSON({data, links, meta}) 과 같은 모양을 만든다 */
 public final class Paginator {
 
+    /** page 쿼리값. 정수가 아니거나 1 보다 작으면 1 (Laravel 의 페이지 해석) */
+    public static int pageOf(String page) {
+        try {
+            return Math.max(1, Integer.parseInt(page.trim()));
+        } catch (RuntimeException e) {
+            return 1;
+        }
+    }
+
+
     private static final int ON_EACH_SIDE = 3;
 
     private Paginator() {

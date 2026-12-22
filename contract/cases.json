@@ -164,5 +164,85 @@
  },
  {
   "path": "/api/notification-settings"
+ },
+ {
+  "path": "/api/points",
+  "as": "user"
+ },
+ {
+  "path": "/api/points",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/points"
+ },
+ {
+  "path": "/api/points/histories",
+  "as": "user"
+ },
+ {
+  "path": "/api/points/histories",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/points/histories"
+ },
+ {
+  "path": "/api/points/histories?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/points/histories?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/points/histories?per_page=2&page=2"
+ },
+ {
+  "path": "/api/points/histories?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/points/histories?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/points/histories?per_page=0"
+ },
+ {
+  "path": "/api/points/histories?page=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/points/histories?page=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/points/histories?page=abc"
+ },
+ {
+  "path": "/api/points/histories?per_page=51",
+  "as": "user"
+ },
+ {
+  "path": "/api/points/histories?per_page=51",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/points/histories?per_page=51"
+ },
+ {
+  "path": "/api/points",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "path": "/api/points",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "99"
+  }
  }
 ]

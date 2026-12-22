@@ -167,7 +167,7 @@ public class CenterService {
     }
 
     // 화면이 보낸 센터 id. 보내지 않았으면 -1, 1 이상의 정수가 아니면 0 (어느 센터도 아니다)
-    private static long requestedCenterId(String header) {
+    static long requestedCenterId(String header) {
         if (header == null || header.isEmpty()) {
             return -1;
         }
@@ -180,7 +180,7 @@ public class CenterService {
     }
 
     // User::canUseCenter 와 getCurrentCenter: 지워지지 않았고 이용할 수 있는 센터이고, 저장된 센터이거나 그 센터의 회원 명부에 있다
-    private boolean canUseCenter(long userId, Long savedCenterId, long centerId) {
+    boolean canUseCenter(long userId, Long savedCenterId, long centerId) {
         boolean exists = jdbc.sql("select count(*) from centers where id = :id and deleted_at is null").param("id", centerId).query(Long.class).single() > 0;
         if (!exists || !isUsable(centerId)) {
             return false;
