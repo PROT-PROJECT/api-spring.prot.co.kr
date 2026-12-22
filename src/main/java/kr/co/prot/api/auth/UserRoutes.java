@@ -10,6 +10,8 @@ public final class UserRoutes {
             "/api/notification-settings",
             "/api/users/me",
             "/api/mypage",
+            "/api/coupons",
+            "/api/user-coupons",
             "/api/notices",
             "/api/notices/*",
             "/api/points",

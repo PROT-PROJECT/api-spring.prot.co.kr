@@ -1,0 +1,197 @@
+package kr.co.prot.api.coupon;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import kr.co.prot.api.auth.Account;
+import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.center.CurrentCenter;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.Paginator;
+import kr.co.prot.api.common.Rules;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** PHP Api\CouponController::index(교환할 수 있는 쿠폰)와 UserCouponController::index(내 쿠폰 탭). 교환, 결제용 쿠폰은 아직 PHP */
+@RestController
+public class CouponController {
+
+    private static final Map<String, String> TARGET_LABELS = Map.of("ALL", "전체 상품", "PT", "PT 상품", "PRODUCT", "특정 상품");
+    private static final String NO_PT_PRODUCT = "사용 가능한 상품 없음";
+    private static final String POINT_DISABLED = "포인트를 사용할 수 없는 매장입니다.";
+    private static final String OK = "성공적으로 처리되었습니다.";
+
+    private final CurrentCenter currentCenter;
+    private final JdbcClient jdbc;
+
+    public CouponController(CurrentCenter currentCenter, JdbcClient jdbc) {
+        this.currentCenter = currentCenter;
+        this.jdbc = jdbc;
+    }
+
+    @GetMapping("/api/coupons")
+    Map<String, Object> coupons(HttpServletRequest request) {
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+
+        long balance = jdbc.sql("select coalesce(sum(remaining_point), 0) from point_histories where user_id = :u and center_id = :c and point > 0 and remaining_point > 0 and expires_on > :today")
+                .param("u", user.id()).param("c", centerId).param("today", today).query(Long.class).single();
+        boolean pointEnabled = jdbc.sql("select is_point_enabled from centers where id = :c").param("c", centerId).query(Integer.class).single() == 1;
+
+        List<Map<String, Object>> rows = jdbc.sql("""
+                select c.*, (select count(*) from user_coupons uc where uc.coupon_id = c.id and uc.user_id = :u
+                              and uc.issued_at >= :from and uc.issued_at <= :to) as issued_this_month_count
+                from coupons c where c.center_id = :c and c.deleted_at is null and c.is_visible = 1
+                  and (c.target != 'PRODUCT' or exists (select 1 from coupon_pt_products cp join pt_products p on p.id = cp.pt_product_id and p.deleted_at is null where cp.coupon_id = c.id))
+                order by c.required_point, c.id""")
+                .param("u", user.id()).param("c", centerId)
+                .param("from", today.withDayOfMonth(1).atStartOfDay()).param("to", today.withDayOfMonth(today.lengthOfMonth()).atTime(23, 59, 59))
+                .query().listOfRows();
+
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            long id = ((Number) r.get("id")).longValue();
+            List<Map<String, Object>> products = jdbc.sql("select p.id, p.name from coupon_pt_products cp join pt_products p on p.id = cp.pt_product_id and p.deleted_at is null where cp.coupon_id = :id order by cp.id")
+                    .param("id", id).query().listOfRows().stream().map(x -> {
+                        Map<String, Object> m = new LinkedHashMap<>();
+                        m.put("id", ((Number) x.get("id")).longValue());
+                        m.put("name", x.get("name"));
+                        return m;
+                    }).toList();
+            String target = (String) r.get("target");
+            int required = ((Number) r.get("required_point")).intValue();
+            Integer monthlyLimit = r.get("monthly_limit") == null ? null : ((Number) r.get("monthly_limit")).intValue();
+            int issued = ((Number) r.get("issued_this_month_count")).intValue();
+
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", id);
+            m.put("name", r.get("name"));
+            m.put("required_point", required);
+            m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
+            m.put("target", target);
+            m.put("target_label", describeTarget(target, products.stream().map(x -> (String) x.get("name")).toList()));
+            m.put("pt_products", products);
+            m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
+            m.put("valid_days", ((Number) r.get("valid_days")).intValue());
+            m.put("monthly_limit", monthlyLimit);
+            m.put("is_visible", asInt(r.get("is_visible")));
+            m.put("created_at", Dates.isoUtc(text(r.get("created_at"))));
+            // 교환 가능 여부 (Coupon::getExchangeRejectedMessage)
+            long shortage = required - balance;
+            boolean limitReached = monthlyLimit != null && issued >= monthlyLimit;
+            String rejected = !pointEnabled ? POINT_DISABLED
+                    : limitReached ? "이번 달에는 더 교환할 수 없어요. (한 달 " + monthlyLimit + "장)"
+                    : shortage > 0 ? NumberFormat.getIntegerInstance(Locale.US).format(shortage) + " P가 모자라요." : null;
+            m.put("issued_this_month_count", issued);
+            m.put("shortage_point", Math.max(0, shortage));
+            m.put("exchange_rejected_message", rejected);
+            m.put("exchange_state", rejected == null ? "available" : (!pointEnabled || limitReached ? "unavailable" : "shortage"));
+            items.add(m);
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("balance", balance);
+        data.put("is_point_enabled", pointEnabled ? 1 : 0);
+        data.put("coupons", items);
+        return ok(data);
+    }
+
+    @GetMapping("/api/user-coupons")
+    Map<String, Object> userCoupons(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기"))
+                .required("tab").in("tab", List.of("available", "used", "expired"))
+                .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, 50);
+        rules.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+
+        // UserCoupon::scopeWhereTab
+        String tab = switch (rules.get("tab")) {
+            case "available" -> "revoked_at is null and used_at is null and valid_until >= :today";
+            case "used" -> "revoked_at is null and used_at is not null";
+            default -> "(revoked_at is null and used_at is null and valid_until < :today) or revoked_at is not null";
+        };
+        String where = " from user_coupons where user_id = :u and center_id = :c and (" + tab + ")";
+        int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 20;
+        int page = Paginator.pageOf(params.get("page"));
+
+        long total = jdbc.sql("select count(*)" + where).param("u", user.id()).param("c", centerId).param("today", today).query(Long.class).single();
+        List<Map<String, Object>> rows = jdbc.sql("select *" + where + " order by issued_at desc, id desc limit :limit offset :offset")
+                .param("u", user.id()).param("c", centerId).param("today", today)
+                .param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            String target = (String) r.get("target");
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", ((Number) r.get("id")).longValue());
+            m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
+            m.put("name", r.get("name"));
+            m.put("required_point", ((Number) r.get("required_point")).intValue());
+            m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
+            m.put("target", target);
+            m.put("target_label", describeTarget(target, productNames(r.get("pt_products"))));
+            m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
+            m.put("valid_until", text(r.get("valid_until")));
+            m.put("issued_at", text(r.get("issued_at")));
+            m.put("used_at", text(r.get("used_at")));
+            m.put("revoked_at", text(r.get("revoked_at")));
+            m.put("revoke_reason", r.get("revoke_reason"));
+            m.put("status", r.get("revoked_at") != null ? "REVOKED" : r.get("used_at") != null ? "USED"
+                    : ((java.sql.Date) r.get("valid_until")).toLocalDate().isBefore(today) ? "EXPIRED" : "AVAILABLE");
+            items.add(m);
+        }
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    // 쿠폰이 만들어질 때 저장해 둔 pt_products(JSON [{"id":1,"name":"..."}]) 의 상품 이름들
+    private static List<String> productNames(Object json) {
+        List<String> names = new ArrayList<>();
+        if (json != null) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json.toString());
+            while (m.find()) {
+                names.add(m.group(1).replace("\\\"", "\"").replace("\\\\", "\\"));
+            }
+        }
+        return names;
+    }
+
+    private static String describeTarget(String target, List<String> names) {
+        if (!"PRODUCT".equals(target)) {
+            return TARGET_LABELS.get(target);
+        }
+        return names.isEmpty() ? NO_PT_PRODUCT : String.join(", ", names);
+    }
+
+    private static Map<String, Object> ok(Object data) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", OK);
+        return body;
+    }
+
+    private static String text(Object v) {
+        if (v == null) {
+            return null;
+        }
+        if (v instanceof LocalDateTime t) {
+            return t.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        }
+        return v.toString();
+    }
+
+    private static int asInt(Object v) {
+        return v instanceof Boolean b ? (b ? 1 : 0) : ((Number) v).intValue();
+    }
+}

@@ -499,5 +499,100 @@
   "headers": {
    "X-Center-Id": "1"
   }
+ },
+ {
+  "path": "/api/coupons",
+  "as": "user"
+ },
+ {
+  "path": "/api/coupons",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/coupons"
+ },
+ {
+  "path": "/api/user-coupons",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons"
+ },
+ {
+  "path": "/api/user-coupons?tab=available",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons?tab=available",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons?tab=available"
+ },
+ {
+  "path": "/api/user-coupons?tab=used",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons?tab=used",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons?tab=used"
+ },
+ {
+  "path": "/api/user-coupons?tab=expired",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons?tab=expired",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons?tab=expired"
+ },
+ {
+  "path": "/api/user-coupons?tab=zzz",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons?tab=zzz",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons?tab=zzz"
+ },
+ {
+  "path": "/api/user-coupons?tab=expired&per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons?tab=expired&per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons?tab=expired&per_page=1&page=2"
+ },
+ {
+  "path": "/api/user-coupons?tab=available&per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/user-coupons?tab=available&per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/user-coupons?tab=available&per_page=0"
+ },
+ {
+  "path": "/api/coupons",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
  }
 ]

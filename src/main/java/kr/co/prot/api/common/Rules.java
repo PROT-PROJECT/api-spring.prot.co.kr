@@ -110,6 +110,13 @@ public final class Rules {
         return this;
     }
 
+    public Rules required(String field) {
+        if (params.get(field) == null) {
+            fail(field, ":attribute(을)를 입력해주세요.");
+        }
+        return this;
+    }
+
     public Rules in(String field, List<String> values) {
         String v = params.get(field);
         if (v == null || failed(field)) {
