@@ -167,6 +167,47 @@ public final class Rules {
         return this;
     }
 
+    /** date — strtotime 으로 읽히는 날짜 (여기서는 Y-m-d 와 시각이 붙은 형식만 받는다) */
+    public Rules date(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (parseDate(v) == null) {
+            fail(field, ":attribute(은)는 유효한 날짜가 아닙니다.");
+        }
+        return this;
+    }
+
+    /** after_or_equal:other — 다른 필드의 날짜와 같거나 뒤여야 한다 (다른 필드가 날짜가 아니면 통과하지 못한다) */
+    public Rules afterOrEqual(String field, String other) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (params.get(other) == null) {
+            return this; // 비교할 값이 없으면 보지 않는다
+        }
+        java.time.LocalDate a = parseDate(v);
+        java.time.LocalDate b = parseDate(params.get(other));
+        if (a == null || b == null || a.isBefore(b)) {
+            fail(field, ":attribute(은)는 " + name(other) + "보다 이후거나 같아야 합니다.");
+        }
+        return this;
+    }
+
+    private static java.time.LocalDate parseDate(String v) {
+        java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})([ T]\\d{1,2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$").matcher(v);
+        if (!m.matches()) {
+            return null;
+        }
+        try {
+            return java.time.LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+        } catch (java.time.DateTimeException e) {
+            return null;
+        }
+    }
+
     /** date_format:Y-m */
     public Rules dateYm(String field) {
         String v = params.get(field);

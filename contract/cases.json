@@ -5005,5 +5005,185 @@
  },
  {
   "path": "/api/owner/subscription/payments?per_page=0"
+ },
+ {
+  "path": "/api/owner/dashboard",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-22",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-22",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-22",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-22"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-11-01&ended_at=2026-11-30",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-11-01&ended_at=2026-11-30",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-11-01&ended_at=2026-11-30",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-11-01&ended_at=2026-11-30"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01"
+ },
+ {
+  "path": "/api/owner/dashboard?ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard?ended_at=2026-12-01",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard?ended_at=2026-12-01",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard?ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-10&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-10&ended_at=2026-12-01",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-10&ended_at=2026-12-01",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-10&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=x&ended_at=y",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=x&ended_at=y",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=x&ended_at=y",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=x&ended_at=y"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-31",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-31",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-31",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard?started_at=2026-12-01&ended_at=2026-12-31"
+ },
+ {
+  "path": "/api/owner/dashboard/trainer-timetable",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard/trainer-timetable",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard/trainer-timetable",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard/trainer-timetable"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=2&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=2&page=2"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/dashboard/lesson-journals?per_page=0"
  }
 ]
