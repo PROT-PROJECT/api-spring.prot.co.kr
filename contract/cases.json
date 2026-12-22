@@ -4717,5 +4717,16 @@
  },
  {
   "path": "/api/trainer/conversations/abc/messages"
+ },
+ {
+  "path": "/api/trainer/profile",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/profile",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/profile"
  }
 ]

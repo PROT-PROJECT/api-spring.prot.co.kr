@@ -175,12 +175,23 @@ public class TrainerController {
         List<Map<String, Object>> found = jdbc.sql("select t.*, " + SATISFIED.formatted("t.id") + " as satisfied_user_count from trainers t where t.id = :id and t.deleted_at is null")
                 .param("id", trainerId).query().listOfRows();
 
-        Map<String, Object> t = found.get(0);
+        Long responded = this.centers.respondedCenterId(user.id(), request.getHeader("X-Center-Id"));
+        Map<String, Object> m = detail(found.get(0), centerId, responded);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", m);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** TrainerDetailResource (next_slots 없음). currentCenterId 는 is_current 기준, beaconCenterId 는 센터 비콘 정보를 줄 센터 */
+    public Map<String, Object> detail(Map<String, Object> t, long currentCenterId, Long beaconCenterId) {
+        long trainerId = ((Number) t.get("id")).longValue();
         Map<Long, Map<String, Object>> profiles = profiles(List.of(trainerId), true);
         Map<String, Object> m = base(t, media.forModels("trainer", "img", List.of(trainerId)), profiles);
         m.put("satisfied_user_count", ((Number) t.get("satisfied_user_count")).longValue());
         m.put("top_keywords", topKeywords(trainerId));
-        Long responded = this.centers.respondedCenterId(user.id(), request.getHeader("X-Center-Id"));
+        Long responded = beaconCenterId;
         List<Map<String, Object>> centers = new ArrayList<>();
         for (Map<String, Object> ct : jdbc.sql("""
                 select ct.* from center_trainers ct join centers c on c.id = ct.center_id and c.deleted_at is null
@@ -191,16 +202,12 @@ public class TrainerController {
             c.put("trainer_id", trainerId);
             c.put("status", ct.get("status"));
             c.put("joined_on", ct.get("joined_on") == null ? null : ct.get("joined_on").toString());
-            c.put("is_current", ((Number) ct.get("center_id")).longValue() == centerId ? 1 : 0);
+            c.put("is_current", ((Number) ct.get("center_id")).longValue() == currentCenterId ? 1 : 0);
             c.put("center", this.centers.basic(((Number) ct.get("center_id")).longValue(), responded));
             centers.add(c);
         }
         m.put("centers", centers);
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("success", true);
-        body.put("data", m);
-        body.put("message", "성공적으로 처리되었습니다.");
-        return body;
+        return m;
     }
 
     // ---- 응답 조각 ----

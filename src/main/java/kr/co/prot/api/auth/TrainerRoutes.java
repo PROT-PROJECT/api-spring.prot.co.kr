@@ -10,6 +10,7 @@ public final class TrainerRoutes {
             "/api/trainer/trainers/me",
             "/api/trainer/notification-settings",
             "/api/trainer/home",
+            "/api/trainer/profile",
             "/api/trainer/conversations",
             "/api/trainer/conversations/*",
             "/api/trainer/conversations/*/messages",
