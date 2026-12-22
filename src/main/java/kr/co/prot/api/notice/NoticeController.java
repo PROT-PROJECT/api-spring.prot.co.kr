@@ -34,8 +34,8 @@ public class NoticeController {
     // 게시중: 게시 시각이 지났고 기간이 끝나지 않았다 (Notice::scopePublished)
     private static final String PUBLISHED = "n.published_at <= :now and (n.ended_on is null or n.ended_on >= :today)";
 
-    // 트레이너앱: 노출 대상에 트레이너가 있는 글 (전체는 회원에게만 자동으로 붙는다)
-    private static final String TRAINER_AUDIENCE = " and json_contains(n.audiences, '\"TRAINER\"')";
+    // 트레이너앱: 노출 대상이 전체(ALL)이거나 트레이너(TRAINER)인 글 (PHP PR #6. 푸시 대상은 TRAINER 만이라 여기와 다르다)
+    private static final String TRAINER_AUDIENCE = " and (json_contains(n.audiences, '\"ALL\"') or json_contains(n.audiences, '\"TRAINER\"'))";
 
     private final CurrentCenter currentCenter;
     private final kr.co.prot.api.trainerapp.TrainerCenter trainerCenter;
