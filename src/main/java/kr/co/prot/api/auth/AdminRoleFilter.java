@@ -1,0 +1,75 @@
+package kr.co.prot.api.auth;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * PHP AdminRoleMiddleware (admin-role:...). 경로 묶음마다 허용 역할이 다르다. 역할이 맞지 않으면 403 이다.
+ * 결제(payments, subscription-payments): SUPER, SETTLEMENT / 관리자 계정, 접근 기록: SUPER / admins/me, centers 목록: 모두 / 나머지: SUPER, GENERAL
+ */
+public class AdminRoleFilter extends OncePerRequestFilter {
+
+    private final JdbcClient jdbc;
+
+    public AdminRoleFilter(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    static List<String> rolesFor(String path) {
+        if (path.equals("/api/admin/admins/me") || path.equals("/api/admin/centers")) {
+            return null;
+        }
+        if (path.startsWith("/api/admin/payments") || path.startsWith("/api/admin/subscription-payments")) {
+            return List.of("SUPER", "SETTLEMENT");
+        }
+        if (path.startsWith("/api/admin/admins") || path.equals("/api/admin/access-logs")) {
+            return List.of("SUPER");
+        }
+        return List.of("SUPER", "GENERAL");
+    }
+
+    // 모델 바인딩은 역할 검사보다 먼저라 없는 id 는 403 이 아니라 404 가 된다 (컨트롤러가 404 를 낸다)
+    private static final java.util.Map<String, String> BOUND = java.util.Map.of("centers", "centers where deleted_at is null");
+
+    private boolean bindingMissing(String path) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/api/admin/([a-z-]+)/([^/]+)$").matcher(path);
+        if (!m.matches() || !BOUND.containsKey(m.group(1))) {
+            return false;
+        }
+        if (!m.group(2).matches("\\d{1,18}")) {
+            return true;
+        }
+        String from = BOUND.get(m.group(1));
+        String sql = "select count(*) from " + from + (from.contains(" where ") ? " and" : " where") + " id = :id";
+        return jdbc.sql(sql).param("id", Long.parseLong(m.group(2))).query(Long.class).single() == 0;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !request.getRequestURI().startsWith("/api/admin/");
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        List<String> roles = rolesFor(request.getRequestURI());
+        if (roles != null && !bindingMissing(request.getRequestURI()) && auth != null && auth.getPrincipal() instanceof Account a && a.type() == AccountType.ADMIN) {
+            String role = jdbc.sql("select role from admins where id = :id").param("id", a.id()).query(String.class).optional().orElse(null);
+            if (role == null || !roles.contains(role)) {
+                response.setStatus(403);
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write("{\"message\":\"권한이 없습니다.\",\"status_code\":403}");
+                return;
+            }
+        }
+        chain.doFilter(request, response);
+    }
+}

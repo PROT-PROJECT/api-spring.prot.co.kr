@@ -1,0 +1,14 @@
+package kr.co.prot.api.auth;
+
+/** Spring 이 처리하는 /api/admin 경로 (읽기). 나머지 관리자 경로는 PHP */
+public final class AdminRoutes {
+
+    private AdminRoutes() {
+    }
+
+    public static final String[] PATTERNS = {
+            "/api/admin/admins/me",
+            "/api/admin/centers",
+            "/api/admin/centers/*",
+    };
+}

@@ -2,6 +2,9 @@ package kr.co.prot.api.config;
 
 import java.nio.charset.StandardCharsets;
 import javax.crypto.spec.SecretKeySpec;
+import kr.co.prot.api.auth.AdminRoleFilter;
+import kr.co.prot.api.auth.AdminRouteGate;
+import kr.co.prot.api.auth.AdminRoutes;
 import kr.co.prot.api.auth.JwtAuthFilter;
 import kr.co.prot.api.auth.OwnerRouteGate;
 import kr.co.prot.api.auth.OwnerRoutes;
@@ -49,7 +52,7 @@ public class SecurityConfig {
 
     // 옮긴 경로만 연다. 나머지는 닫아 둔다 (아직 PHP 가 처리한다)
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc, UserAccess userAccess, TrainerRouteGate trainerGate, OwnerRouteGate ownerGate, kr.co.prot.api.center.CenterService centerService) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc, UserAccess userAccess, TrainerRouteGate trainerGate, OwnerRouteGate ownerGate, AdminRouteGate adminGate, kr.co.prot.api.center.CenterService centerService) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -57,12 +60,14 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new JwtAuthFilter(decoder, jdbc), UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new UsableCenterFilter(jdbc, centerService), JwtAuthFilter.class)
+                .addFilterAfter(new AdminRoleFilter(jdbc), JwtAuthFilter.class)
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/centers", "/api/centers/*").permitAll()
                         .requestMatchers(UserRoutes.PATTERNS).access(userAccess)
                         .requestMatchers(TrainerRoutes.PATTERNS).access(trainerGate)
                         .requestMatchers(OwnerRoutes.PATTERNS).access(ownerGate)
+                        .requestMatchers(AdminRoutes.PATTERNS).access(adminGate)
                         .anyRequest().denyAll())
                 // 로그인하지 않았거나 다른 종류의 토큰이어도 PHP 는 모두 401 이다
                 .exceptionHandling(e -> e
