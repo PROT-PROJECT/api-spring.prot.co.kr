@@ -129,5 +129,40 @@
  {
   "path": "/api/centers/1",
   "as": "expired"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "user"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "owner"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "admin"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "logged_out"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "tampered"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "expired"
+ },
+ {
+  "path": "/api/notification-settings",
+  "as": "garbage"
+ },
+ {
+  "path": "/api/notification-settings"
  }
 ]

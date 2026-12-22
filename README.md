@@ -32,6 +32,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 |------|------|
 | GET /api/centers | 완료 (로그인한 계정의 위치 이용 기록 포함) |
 | GET /api/centers/{id} | 완료 (로그인한 회원의 비콘 필드, X-Center-Id 처리 포함) |
+| GET /api/notification-settings | 완료 (회원 전용 경로의 첫 사례: 접근 제어와 앱 사용 기록 확인용) |
 
 ## 인증
 
@@ -51,8 +52,15 @@ PHP(tymon/jwt-auth)가 발급한 JWT 를 그대로 읽는다 (`auth/JwtAuthFilte
 
 ```bash
 JAVA_HOME=<jdk21> gradle test        # 검증 문구, 조사, 페이지 링크(Laravel 실제 출력과 비교), 토큰의 계정 종류
-python3 contract/compare.py          # PHP 와 응답 비교 (위 참고, 로그인 요청 포함 50건)
+python3 contract/compare.py          # PHP 와 응답 비교 (위 참고, 로그인 요청 포함)
+python3 contract/usage_check.py      # 회원 전용 경로가 센터 앱 사용 기록을 PHP 와 같이 남기는지
 ```
+
+## 회원 전용 경로를 옮기는 법
+
+1. `auth/UserRoutes.PATTERNS` 에 경로를 더한다. 이 경로에 PHP `UserMiddleware`(회원 토큰만, 정지된 회원 401)와 `RecordAppUsage`(센터 앱 사용 기록)가 자동으로 걸린다
+2. 컨트롤러를 만들고, `contract/cases.json` 에 경로를 (토큰 종류별로) 더해 `compare.py` 로 비교한다
+3. 데이터가 달라지는 경우는 `contract/scenarios/` 에 SQL 로 만든다 (예: `suspended.sql`, `notification-settings.sql`)
 
 ## 구조
 

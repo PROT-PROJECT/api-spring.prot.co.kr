@@ -3,6 +3,8 @@ package kr.co.prot.api.config;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.spec.SecretKeySpec;
 import kr.co.prot.api.auth.JwtAuthFilter;
+import kr.co.prot.api.auth.UserAccess;
+import kr.co.prot.api.auth.UserRoutes;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,9 +35,16 @@ public class SecurityConfig {
                 .macAlgorithm(MacAlgorithm.HS256).build();
     }
 
+    private static void unauthenticated(jakarta.servlet.http.HttpServletResponse res) throws java.io.IOException {
+        res.setStatus(401);
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        res.setCharacterEncoding("UTF-8");
+        res.getWriter().write(UNAUTHENTICATED);
+    }
+
     // 옮긴 경로만 연다. 나머지는 닫아 둔다 (아직 PHP 가 처리한다)
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc, UserAccess userAccess) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -45,13 +54,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/centers", "/api/centers/*").permitAll()
+                        .requestMatchers(UserRoutes.PATTERNS).access(userAccess)
                         .anyRequest().denyAll())
-                .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> {
-                    res.setStatus(401);
-                    res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    res.setCharacterEncoding("UTF-8");
-                    res.getWriter().write(UNAUTHENTICATED);
-                }))
+                // 로그인하지 않았거나 다른 종류의 토큰이어도 PHP 는 모두 401 이다
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((req, res, ex) -> unauthenticated(res))
+                        .accessDeniedHandler((req, res, ex) -> unauthenticated(res)))
                 .build();
     }
 }

@@ -1,0 +1,15 @@
+package kr.co.prot.api.auth;
+
+/**
+ * 회원 토큰으로만 열리는 경로 (PHP 의 UserMiddleware + RecordAppUsage 묶음). 경로를 옮길 때마다 여기에 더한다.
+ * 이 경로에는 SecurityConfig 가 접근 제어를, UserRouteAccess 가 센터 앱 사용 기록을 건다.
+ */
+public final class UserRoutes {
+
+    public static final String[] PATTERNS = {
+            "/api/notification-settings",
+    };
+
+    private UserRoutes() {
+    }
+}
