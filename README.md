@@ -40,6 +40,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/memberships/current, /api/pt-tickets/current | 완료 (지금 회원권, 지금 PT 이용권) |
 | GET /api/blocks | 완료 (차단한 트레이너 목록) |
 | GET /api/trainers/{id}/availabilities | 완료 (그 주 예약 가능 칸과 마감 칸. 격주 반복, 자정 종료 포함) |
+| GET /api/trainers/{id}/availabilities/slots | 완료 (7일 시간 칸, 취소 마감. 현재 시각에 따라 달라지므로 비교 시 경계 시각에 주의) |
 
 ## 인증
 

@@ -124,6 +124,28 @@ public final class Rules {
         return this;
     }
 
+    /** PtBookingRequest::productOrTicketRules — pt_product_id, pt_ticket_id 중 하나만, 정수로 */
+    public Rules productOrTicket() {
+        integerOnly("pt_product_id");
+        integerOnly("pt_ticket_id");
+        boolean hasProduct = params.get("pt_product_id") != null;
+        boolean hasTicket = params.get("pt_ticket_id") != null;
+        if (!hasProduct && !hasTicket) {
+            fail("pt_product_id", ":values(이)가 없을 때 :attribute(을)를 입력해주세요.".replace(":values", name("pt_ticket_id")));
+            fail("pt_ticket_id", ":values(이)가 없을 때 :attribute(을)를 입력해주세요.".replace(":values", name("pt_product_id")));
+        } else if (hasProduct && hasTicket && !failed("pt_product_id")) {
+            fail("pt_product_id", ":attribute(이)가 있으면 :other(을)를 입력할 수 없습니다.".replace(":other", name("pt_ticket_id")));
+        }
+        return this;
+    }
+
+    private void integerOnly(String field) {
+        String v = params.get(field);
+        if (v != null && !INTEGER.matcher(v).matches()) {
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+        }
+    }
+
     public Rules required(String field) {
         if (params.get(field) == null) {
             fail(field, ":attribute(을)를 입력해주세요.");

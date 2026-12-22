@@ -786,5 +786,130 @@
  },
  {
   "path": "/api/trainers/1/availabilities?date=2027-01-04"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=1"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=4",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=4"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=1&pt_ticket_id=4",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=1&pt_ticket_id=4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=1&pt_ticket_id=4"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=abc"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=abc"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=9999"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=9999"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_product_id=2"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=1"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=2"
+ },
+ {
+  "path": "/api/trainers/2/availabilities/slots?pt_product_id=1",
+  "as": "user"
  }
 ]

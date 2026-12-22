@@ -128,4 +128,118 @@ public class AvailabilityController {
         m.put("end_time", e.equals(s.plusDays(1).truncatedTo(ChronoUnit.DAYS)) ? "24:00" : e.format(DateTimeFormatter.ofPattern("HH:mm")));
         return m;
     }
+
+    /**
+     * PHP AvailabilityController::slots — 오늘부터 7일, 날짜마다 예약할 수 있는 시작 시각 (시간 칸). 고른 상품 또는 이용권의 1회 시간으로 만든다.
+     * 다회권이면 이용권 기간 밖의 날짜는 칸 없이 내려 준다
+     */
+    @GetMapping("/api/trainers/{trainer}/availabilities/slots")
+    Map<String, Object> slots(@PathVariable("trainer") String trainer, @RequestParam Map<String, String> params, HttpServletRequest request) {
+        Rules rules = new Rules(params, Map.of()).productOrTicket();
+        rules.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        Bookability.Target target = bookability.require(user, trainer, request.getHeader("X-Center-Id"));
+
+        // 예약 옵션에서 고를 수 있는 것만 받는다 (PtProduct::scopeBookableFor, PtTicket::scopeUsableFor)
+        Map<String, Object> choice;
+        boolean isTicket = rules.filled("pt_ticket_id");
+        if (!isTicket) {
+            choice = jdbc.sql("select lesson_minutes from pt_products where id = :id and deleted_at is null and center_id = :c and trainer_id = :t and is_visible = 1")
+                    .param("id", Long.parseLong(rules.get("pt_product_id").replaceFirst("^\\+", ""))).param("c", target.centerId()).param("t", target.trainerId())
+                    .query().listOfRows().stream().findFirst().orElse(null);
+        } else {
+            choice = jdbc.sql("select lesson_minutes, started_on, expired_on from pt_tickets where id = :id and deleted_at is null and center_user_id = :cu and trainer_id = :t and refunded_at is null")
+                    .param("id", Long.parseLong(rules.get("pt_ticket_id").replaceFirst("^\\+", ""))).param("cu", target.centerUserId()).param("t", target.trainerId())
+                    .query().listOfRows().stream().findFirst().orElse(null);
+        }
+        if (choice == null) {
+            throw new kr.co.prot.api.common.FailedException("예약할 수 없는 상품입니다.");
+        }
+        int lessonMinutes = ((Number) choice.get("lesson_minutes")).intValue();
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+
+        List<Map<String, Object>> days = new ArrayList<>();
+        for (int offset = 0; offset < 7; offset++) {
+            LocalDate date = today.plusDays(offset);
+            boolean outOfTicket = isTicket && (date.isBefore(((java.sql.Date) choice.get("started_on")).toLocalDate()) || date.isAfter(((java.sql.Date) choice.get("expired_on")).toLocalDate()));
+            Map<String, Object> day = new LinkedHashMap<>();
+            day.put("date", date.toString());
+            day.put("slots", outOfTicket ? List.of() : freeSlots(target.trainerId(), target.centerId(), date, lessonMinutes));
+            days.add(day);
+        }
+
+        // withCancelDeadlines — 센터의 취소 정책으로 칸마다 취소 마감을 붙인다
+        Map<String, Object> center = jdbc.sql("select booking_cancel_policy p, booking_cancel_hours h from centers where id = :c").param("c", target.centerId()).query().listOfRows().get(0);
+        String policy = (String) center.get("p");
+        Integer hours = center.get("h") == null ? null : ((Number) center.get("h")).intValue();
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> day : days) {
+            Map<String, Object> m = new LinkedHashMap<>(day);
+            m.put("cancel_policy", policy);
+            m.put("cancel_hours", hours);
+            List<Map<String, Object>> deadlines = new ArrayList<>();
+            if (policy != null) {
+                for (String time : (List<String>) day.get("slots")) {
+                    LocalDateTime start = LocalDateTime.parse(day.get("date") + " " + time, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+                    LocalDateTime cutoff = switch (policy) {
+                        case "PREVIOUS_DAY" -> start.truncatedTo(ChronoUnit.DAYS);
+                        case "HOURS_BEFORE" -> start.minusHours(hours);
+                        default -> start;
+                    };
+                    LocalDateTime deadline = "PREVIOUS_DAY".equals(policy) ? cutoff.minusMinutes(1) : cutoff;
+                    Map<String, Object> d = new LinkedHashMap<>();
+                    d.put("start_time", time);
+                    d.put("cancel_deadline_at", deadline.format(DATETIME));
+                    d.put("is_cancel_deadline_passed", !now.isBefore(cutoff) ? 1 : 0);
+                    deadlines.add(d);
+                }
+            }
+            m.put("cancel_deadlines", deadlines);
+            out.add(m);
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", out);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** Availability::getFreeSlots — 그 날 시작할 수 있는 시각(HH:mm) 목록. 지난 시각과 바쁜 시간과 겹치는 칸은 뺀다 */
+    List<String> freeSlots(long trainerId, long centerId, LocalDate date, int lessonMinutes) {
+        LocalDateTime dayStart = date.atStartOfDay();
+        List<Map<String, Object>> busy = busyRanges(trainerId, dayStart, dayStart.plusDays(1));
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        java.util.TreeSet<String> times = new java.util.TreeSet<>();
+        for (Map<String, Object> a : jdbc.sql("select * from availabilities where trainer_id = :t and center_id = :c and started_on <= :d and ended_on >= :d")
+                .param("t", trainerId).param("c", centerId).param("d", date).query().listOfRows()) {
+            if (!occursOn(a, date)) {
+                continue;
+            }
+            int end = minutes((String) a.get("end_time"));
+            int step = ((Number) a.get("slot_minutes")).intValue();
+            for (int start = minutes((String) a.get("start_time")); start <= end; start += step) {
+                if (start + lessonMinutes > end) {
+                    continue;
+                }
+                LocalDateTime startedAt = dayStart.plusMinutes(start);
+                LocalDateTime endedAt = dayStart.plusMinutes(start + lessonMinutes);
+                if (!startedAt.isAfter(now)) {
+                    continue;
+                }
+                String s = startedAt.format(DATETIME);
+                String e = endedAt.format(DATETIME);
+                if (busy.stream().anyMatch(b -> s.compareTo((String) b.get("ended_at")) < 0 && ((String) b.get("started_at")).compareTo(e) < 0)) {
+                    continue;
+                }
+                times.add(String.format("%02d:%02d", start / 60, start % 60));
+            }
+        }
+        return new ArrayList<>(times);
+    }
+
+    private static int minutes(String time) {
+        String[] p = time.split(":");
+        return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
+    }
 }
