@@ -30,6 +30,8 @@ public final class UserRoutes {
             "/api/routines",
             "/api/workouts/today",
             "/api/workouts/*",
+            "/api/notifications",
+            "/api/notifications/summary",
             "/api/blocks",
             "/api/coupons",
             "/api/user-coupons",

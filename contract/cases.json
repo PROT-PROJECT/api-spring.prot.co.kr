@@ -1985,5 +1985,137 @@
  },
  {
   "path": "/api/workouts/9001"
+ },
+ {
+  "path": "/api/notifications",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications"
+ },
+ {
+  "path": "/api/notifications/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications/summary",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications/summary"
+ },
+ {
+  "path": "/api/notifications?category=PT",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications?category=PT",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications?category=PT"
+ },
+ {
+  "path": "/api/notifications/summary?category=PT",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications/summary?category=PT",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications/summary?category=PT"
+ },
+ {
+  "path": "/api/notifications?category=NOTICE",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications?category=NOTICE",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications?category=NOTICE"
+ },
+ {
+  "path": "/api/notifications/summary?category=NOTICE",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications/summary?category=NOTICE",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications/summary?category=NOTICE"
+ },
+ {
+  "path": "/api/notifications?category=EVENT",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications?category=EVENT",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications?category=EVENT"
+ },
+ {
+  "path": "/api/notifications/summary?category=EVENT",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications/summary?category=EVENT",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications/summary?category=EVENT"
+ },
+ {
+  "path": "/api/notifications?category=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications?category=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications?category=X"
+ },
+ {
+  "path": "/api/notifications/summary?category=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications/summary?category=X",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications/summary?category=X"
+ },
+ {
+  "path": "/api/notifications?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications?per_page=1&page=2"
+ },
+ {
+  "path": "/api/notifications?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notifications?per_page=0"
  }
 ]

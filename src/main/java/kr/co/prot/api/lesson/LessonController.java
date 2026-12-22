@@ -103,6 +103,13 @@ public class LessonController {
         return body;
     }
 
+    /** 알림 요약의 다가오는 일정: LessonResource 에 일지 없이 트레이너, 센터만 실어 낸다 */
+    public Map<String, Object> summaryResource(Map<String, Object> row, Account user, String header) {
+        Map<String, Object> m = resources(List.of(row), user, header, false).get(0);
+        m.remove("journal");
+        return m;
+    }
+
     // ---- LessonResource ----
 
     private List<Map<String, Object>> resources(List<Map<String, Object>> rows, Account user, String header, boolean detail) {
