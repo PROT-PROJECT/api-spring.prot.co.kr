@@ -59,6 +59,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/consultations/available-times | 완료 (상담 신청은 PHP) |
 | GET /api/inquiries/centers | 완료 (문의할 헬스장 목록, 위치 이용 기록 남김) |
 | GET /api/trainer/trainers/me, /api/trainer/notification-settings | 완료 (트레이너앱 첫 경로. 트레이너 토큰만, 정지된 트레이너는 401) |
+| GET /api/trainer/pt-products, /api/trainer/center-trainers | 완료 (등록·수정·추가는 PHP) |
 
 ## 인증
 

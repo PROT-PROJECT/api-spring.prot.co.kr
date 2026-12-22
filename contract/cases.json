@@ -2902,5 +2902,27 @@
  },
  {
   "path": "/api/trainer/notification-settings"
+ },
+ {
+  "path": "/api/trainer/pt-products",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-products",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-products"
+ },
+ {
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/center-trainers",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/center-trainers"
  }
 ]

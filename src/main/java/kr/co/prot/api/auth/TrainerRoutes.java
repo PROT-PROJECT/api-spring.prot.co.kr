@@ -9,6 +9,8 @@ public final class TrainerRoutes {
     public static final String[] PATTERNS = {
             "/api/trainer/trainers/me",
             "/api/trainer/notification-settings",
+            "/api/trainer/pt-products",
+            "/api/trainer/center-trainers",
     };
 
     private TrainerRoutes() {
