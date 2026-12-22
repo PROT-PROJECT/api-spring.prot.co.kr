@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 PHP = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8199").rstrip("/")
@@ -65,7 +66,7 @@ def fetch(base, case):
     headers = {"Accept": "application/json", **(case.get("headers", {}) if isinstance(case, dict) else {})}
     if isinstance(case, dict) and case.get("as"):
         headers["Authorization"] = "Bearer " + TOKENS[case["as"]]
-    req = urllib.request.Request(base + path, headers=headers)
+    req = urllib.request.Request(base + urllib.parse.quote(path, safe="/?&=%:+,"), headers=headers)
     try:
         with urllib.request.urlopen(req) as r:
             return r.status, json.loads(r.read())

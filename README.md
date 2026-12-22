@@ -34,6 +34,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/centers/{id} | 완료 (로그인한 회원의 비콘 필드, X-Center-Id 처리 포함) |
 | GET /api/notification-settings | 완료 (회원 전용 경로의 첫 사례: 접근 제어와 앱 사용 기록 확인용) |
 | GET /api/points, /api/points/histories | 완료 (지금 센터 확인은 `center/CurrentCenter`) |
+| GET /api/notices, /api/notices/{id} | 완료 (노출 대상, 게시 기간, 이미지 포함. 조회수 올리기 POST 는 쓰기라 PHP) |
 
 ## 인증
 

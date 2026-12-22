@@ -110,6 +110,17 @@ public final class Rules {
         return this;
     }
 
+    public Rules in(String field, List<String> values) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!values.contains(v)) {
+            fail(field, "선택한 :attribute(이)가 올바르지 않습니다.");
+        }
+        return this;
+    }
+
     public boolean isTrue(String field) {
         String v = params.get(field);
         return "true".equals(v) || "1".equals(v);

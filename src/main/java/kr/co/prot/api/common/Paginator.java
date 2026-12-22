@@ -62,6 +62,13 @@ public final class Paginator {
         return m;
     }
 
+    // 건너뛴 구간 표시는 page 키가 없다
+    private static Map<String, Object> gap() {
+        Map<String, Object> m = link(null, "...", null, false);
+        m.remove("page");
+        return m;
+    }
+
     // Laravel UrlWindow 의 숫자 링크 창 (한쪽 3개씩)
     private static List<Map<String, Object>> linkCollection(String path, int current, int last) {
         List<Map<String, Object>> out = new ArrayList<>();
@@ -87,11 +94,11 @@ public final class Paginator {
 
         addPages(out, path, first, current);
         if (slider != null) {
-            out.add(link(null, "...", null, false));
+            out.add(gap());
             addPages(out, path, slider, current);
         }
         if (end != null) {
-            out.add(link(null, "...", null, false));
+            out.add(gap());
             addPages(out, path, end, current);
         }
 

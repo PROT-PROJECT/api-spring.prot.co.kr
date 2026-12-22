@@ -10,6 +10,7 @@ import java.util.Map;
 import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.center.CurrentCenter;
+import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -102,19 +103,9 @@ public class PointController {
                     m.put("point", point);
                     m.put("remaining_point", point > 0 ? rs.getInt("remaining_point") : null);
                     m.put("expires_on", rs.getString("expires_on"));
-                    m.put("created_at", isoUtc(rs.getString("created_at")));
+                    m.put("created_at", Dates.isoUtc(rs.getString("created_at")));
                     return m;
                 }).list());
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
-    }
-
-    // 리소스가 날짜를 그대로 내보내면 Laravel 은 UTC ISO 8601 (마이크로초 6자리 + Z) 로 직렬화한다
-    private static String isoUtc(String dbValue) {
-        if (dbValue == null) {
-            return null;
-        }
-        return java.time.LocalDateTime.parse(dbValue.substring(0, 19).replace(' ', 'T')).atZone(SEOUL)
-                .withZoneSameInstant(java.time.ZoneOffset.UTC)
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"));
     }
 }

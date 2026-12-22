@@ -8,6 +8,8 @@ public final class UserRoutes {
 
     public static final String[] PATTERNS = {
             "/api/notification-settings",
+            "/api/notices",
+            "/api/notices/*",
             "/api/points",
             "/api/points/histories",
     };

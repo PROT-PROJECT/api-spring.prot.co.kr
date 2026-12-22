@@ -244,5 +244,166 @@
   "headers": {
    "X-Center-Id": "99"
   }
+ },
+ {
+  "path": "/api/notices",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices"
+ },
+ {
+  "path": "/api/notices?type=NOTICE&per_page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?type=NOTICE&per_page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?type=NOTICE&per_page=2"
+ },
+ {
+  "path": "/api/notices?type=EVENT",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?type=EVENT",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?type=EVENT"
+ },
+ {
+  "path": "/api/notices?is_banner=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?is_banner=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?is_banner=1"
+ },
+ {
+  "path": "/api/notices?word=공지",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?word=공지",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?word=공지"
+ },
+ {
+  "path": "/api/notices?type=XX",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?type=XX",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?type=XX"
+ },
+ {
+  "path": "/api/notices?is_banner=maybe",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?is_banner=maybe",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?is_banner=maybe"
+ },
+ {
+  "path": "/api/notices?per_page=0&page=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?per_page=0&page=abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?per_page=0&page=abc"
+ },
+ {
+  "path": "/api/notices?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices?per_page=1&page=2"
+ },
+ {
+  "path": "/api/notices/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices/1"
+ },
+ {
+  "path": "/api/notices/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices/2"
+ },
+ {
+  "path": "/api/notices/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices/3"
+ },
+ {
+  "path": "/api/notices/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices/9999"
+ },
+ {
+  "path": "/api/notices/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/notices/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/notices/abc"
+ },
+ {
+  "path": "/api/notices",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "2"
+  }
  }
 ]
