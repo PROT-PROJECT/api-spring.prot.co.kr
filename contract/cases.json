@@ -1574,5 +1574,20 @@
  },
  {
   "path": "/api/lessons/abc"
+ },
+ {
+  "path": "/api/growth",
+  "as": "user"
+ },
+ {
+  "path": "/api/growth",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/growth",
+  "as": "owner"
+ },
+ {
+  "path": "/api/growth"
  }
 ]

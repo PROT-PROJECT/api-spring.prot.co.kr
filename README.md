@@ -46,6 +46,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/trainers/{id}/reviews | 완료 (공개 리뷰, 작성자 이름 가리기, 내 리뷰 표시) |
 | GET /api/inquiries, /api/inquiries/summary | 완료 (문의내역과 숫자 칸. 접수하기, 문의할 헬스장 목록은 PHP) |
 | GET /api/lessons, /api/lessons/{id} | 완료 (마이피티 일정·지난 수업, 수업일지확인. 진행 중 수업의 경과 시간은 호출 시차로 1초 어긋날 수 있다) |
+| GET /api/growth | 완료 (경험치, 칭호, 연속 출석 주. 대표 칭호 변경은 PHP) |
 
 ## 인증
 
