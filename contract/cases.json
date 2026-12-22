@@ -2924,5 +2924,16 @@
  },
  {
   "path": "/api/trainer/center-trainers"
+ },
+ {
+  "path": "/api/trainer/home",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/home",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/home"
  }
 ]
