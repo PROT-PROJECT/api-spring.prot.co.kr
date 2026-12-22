@@ -911,5 +911,38 @@
  {
   "path": "/api/trainers/2/availabilities/slots?pt_product_id=1",
   "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/booking-options",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/1/booking-options",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/1/booking-options"
+ },
+ {
+  "path": "/api/trainers/2/booking-options",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/2/booking-options",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/2/booking-options"
+ },
+ {
+  "path": "/api/trainers/9999/booking-options",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainers/9999/booking-options",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainers/9999/booking-options"
  }
 ]
