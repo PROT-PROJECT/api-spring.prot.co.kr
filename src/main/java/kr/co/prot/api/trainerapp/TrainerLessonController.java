@@ -95,6 +95,132 @@ public class TrainerLessonController {
         return body;
     }
 
+    static Map<String, Object> journalBase(Map<String, Object> j) {
+        Map<String, Object> jm = new LinkedHashMap<>();
+        jm.put("id", ((Number) j.get("id")).longValue());
+        jm.put("lesson_id", ((Number) j.get("lesson_id")).longValue());
+        jm.put("routine_id", j.get("routine_id") == null ? null : ((Number) j.get("routine_id")).longValue());
+        jm.put("body_part", j.get("body_part"));
+        jm.put("review", j.get("review"));
+        jm.put("link_url", j.get("link_url"));
+        jm.put("saved_at", Dates.plain(j.get("saved_at")));
+        jm.put("written_at", Dates.plain(j.get("written_at")));
+        jm.put("created_at", Dates.isoUtc(Dates.plain(j.get("created_at"))));
+        jm.put("updated_at", Dates.isoUtc(Dates.plain(j.get("updated_at"))));
+        return jm;
+    }
+
+    @GetMapping("/api/trainer/lesson-records")
+    Map<String, Object> records(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기")).integerBetween("per_page", 1, Integer.MAX_VALUE).integerBetween("page", 1, Integer.MAX_VALUE);
+        rules.validate();
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
+        String where = " from lessons l join center_users cu on cu.id = l.center_user_id where l.trainer_id = :t and l.center_id = :c and ((l.status = 'SCHEDULED' and l.scheduled_ended_at <= :now) "
+                + "or (l.status = 'COMPLETED' and not exists (select 1 from lesson_journals j where j.lesson_id = l.id and j.saved_at is not null)))";
+        var now = java.time.LocalDateTime.now(Dates.SEOUL);
+        int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 20;
+        int page = Paginator.pageOf(params.get("page"));
+        long total = jdbc.sql("select count(*)" + where).param("t", trainer.id()).param("c", centerId).param("now", now).query(Long.class).single();
+        List<Map<String, Object>> rows = jdbc.sql("select l.*, cu.name as cu_name" + where + " order by l.scheduled_started_at desc, l.id desc limit :limit offset :offset")
+                .param("t", trainer.id()).param("c", centerId).param("now", now).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            long id = ((Number) r.get("id")).longValue();
+            Map<String, Object> m = TrainerLessonView.of(r);
+            Map<String, Object> cu = new LinkedHashMap<>();
+            cu.put("id", ((Number) r.get("center_user_id")).longValue());
+            cu.put("name", r.get("cu_name"));
+            m.put("center_user", cu);
+            Map<String, Object> j = jdbc.sql("select * from lesson_journals where lesson_id = :id").param("id", id).query().listOfRows().stream().findFirst().orElse(null);
+            long drafts = 0;
+            if (j == null) {
+                m.put("journal", null);
+            } else {
+                Map<String, Object> jm = journalBase(j);
+                drafts = jdbc.sql("select count(*) from lesson_journal_drafts where lesson_journal_id = :id").param("id", ((Number) j.get("id")).longValue()).query(Long.class).single();
+                jm.put("drafts_count", drafts);
+                m.put("journal", jm);
+            }
+            m.put("record_status", "SCHEDULED".equals(r.get("status")) ? "UNCONFIRMED" : drafts > 0 ? "DRAFTED" : "UNWRITTEN");
+            items.add(m);
+        }
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    @GetMapping("/api/trainer/lessons/{id}/journal-drafts")
+    @SuppressWarnings("unchecked")
+    Map<String, Object> drafts(@org.springframework.web.bind.annotation.PathVariable String id, @RequestParam Map<String, String> params, HttpServletRequest request) {
+        long lessonId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
+        Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id").param("id", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+        if (lesson == null) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Lesson", id);
+        }
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기")).integerBetween("per_page", 1, Integer.MAX_VALUE).integerBetween("page", 1, Integer.MAX_VALUE);
+        rules.validate();
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
+        if (((Number) lesson.get("trainer_id")).longValue() != trainer.id() || ((Number) lesson.get("center_id")).longValue() != centerId) {
+            throw new FailedException("본인 수업이 아닙니다.");
+        }
+        int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
+        int page = Paginator.pageOf(params.get("page"));
+        String where = " from lesson_journal_drafts d join lesson_journals j on j.id = d.lesson_journal_id where j.lesson_id = :l";
+        long total = jdbc.sql("select count(*)" + where).param("l", lessonId).query(Long.class).single();
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> d : jdbc.sql("select d.*" + where + " order by d.created_at desc, d.id desc limit :limit offset :offset")
+                .param("l", lessonId).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
+            Map<String, Object> content = JSON.readValue(d.get("content").toString(), Map.class);
+            List<Map<String, Object>> exercises = jdbc.sql("select e.id, x.name from lesson_journal_exercises e left join exercises x on x.id = e.exercise_id where e.lesson_journal_id = :j order by e.`order`, e.id")
+                    .param("j", ((Number) d.get("lesson_journal_id")).longValue()).query().listOfRows();
+            Map<Long, Map<String, Object>> byId = new HashMap<>();
+            for (Object o : (List<Object>) content.getOrDefault("exercises", List.of())) {
+                Map<String, Object> e = (Map<String, Object>) o;
+                byId.put(((Number) e.get("id")).longValue(), e);
+            }
+            Object name = null;
+            Object summary = null;
+            boolean found = false;
+            for (Map<String, Object> e : exercises) {
+                Object comment = byId.getOrDefault(((Number) e.get("id")).longValue(), Map.of()).get("comment");
+                if (comment != null && !comment.toString().isBlank()) {
+                    name = e.get("name");
+                    summary = comment;
+                    found = true;
+                    break;
+                }
+            }
+            Object review = content.get("review");
+            if (!found && (review == null || review.toString().isBlank())) {
+                for (Map<String, Object> e : exercises) {
+                    Map<String, Object> rec = byId.getOrDefault(((Number) e.get("id")).longValue(), Map.of());
+                    if (rec.get("weight") != null) {
+                        double w = ((Number) rec.get("weight")).doubleValue();
+                        String weightText = w == 0.0 ? "맨몸" : (w == Math.rint(w) ? String.valueOf((long) w) : String.valueOf(w)) + "kg";
+                        name = e.get("name");
+                        summary = weightText + ", " + rec.get("reps") + "회";
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                summary = review != null ? review : content.get("link_url");
+            }
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", ((Number) d.get("id")).longValue());
+            m.put("lesson_journal_id", ((Number) d.get("lesson_journal_id")).longValue());
+            m.put("content", content);
+            m.put("created_at", Dates.isoUtc(Dates.plain(d.get("created_at"))));
+            m.put("exercise_name", name);
+            m.put("summary", summary);
+            items.add(m);
+        }
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
     // LessonJournalResource (트레이너 경로, 세트만 실음): 총 볼륨까지
     private Map<Long, Map<String, Object>> journals(List<Long> lessonIds) {
         Map<Long, Map<String, Object>> out = new HashMap<>();
@@ -105,17 +231,7 @@ public class TrainerLessonController {
             long id = ((Number) j.get("id")).longValue();
             double volume = jdbc.sql("select coalesce(sum(s.weight * s.reps), 0) from lesson_journal_sets s join lesson_journal_exercises e on e.id = s.lesson_journal_exercise_id where e.lesson_journal_id = :id")
                     .param("id", id).query(Double.class).single();
-            Map<String, Object> jm = new LinkedHashMap<>();
-            jm.put("id", id);
-            jm.put("lesson_id", ((Number) j.get("lesson_id")).longValue());
-            jm.put("routine_id", j.get("routine_id") == null ? null : ((Number) j.get("routine_id")).longValue());
-            jm.put("body_part", j.get("body_part"));
-            jm.put("review", j.get("review"));
-            jm.put("link_url", j.get("link_url"));
-            jm.put("saved_at", Dates.plain(j.get("saved_at")));
-            jm.put("written_at", Dates.plain(j.get("written_at")));
-            jm.put("created_at", Dates.isoUtc(Dates.plain(j.get("created_at"))));
-            jm.put("updated_at", Dates.isoUtc(Dates.plain(j.get("updated_at"))));
+            Map<String, Object> jm = journalBase(j);
             jm.put("total_volume", volume);
             out.put(((Number) j.get("lesson_id")).longValue(), jm);
         }

@@ -11,6 +11,8 @@ public final class TrainerRoutes {
             "/api/trainer/notification-settings",
             "/api/trainer/home",
             "/api/trainer/lessons",
+            "/api/trainer/lesson-records",
+            "/api/trainer/lessons/*/journal-drafts",
             "/api/trainer/routines",
             "/api/trainer/routines/*",
             "/api/trainer/exercises",

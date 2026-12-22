@@ -3991,5 +3991,236 @@
  },
  {
   "path": "/api/trainer/lessons?per_page=2&page=2"
+ },
+ {
+  "path": "/api/trainer/lesson-records",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lesson-records",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lesson-records"
+ },
+ {
+  "path": "/api/trainer/lesson-records?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lesson-records?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lesson-records?per_page=1&page=2"
+ },
+ {
+  "path": "/api/trainer/lesson-records?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lesson-records?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lesson-records?per_page=0"
+ },
+ {
+  "path": "/api/trainer/lessons/1/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/1/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/1/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/2/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/2/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/2/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/3/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/3/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/3/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/4/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/4/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/4/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/5/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/5/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/5/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/6/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/6/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/6/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/7/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/7/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/7/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/8/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/8/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/8/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/9/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/9/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/9/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/10/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/10/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/10/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/11/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/11/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/11/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/12/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/12/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/12/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/13/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/13/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/13/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/14/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/14/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/14/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/15/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/15/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/15/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/9999/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/9999/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/9999/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/abc/journal-drafts",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/abc/journal-drafts",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/abc/journal-drafts"
+ },
+ {
+  "path": "/api/trainer/lessons/1/journal-drafts?per_page=1&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/lessons/1/journal-drafts?per_page=1&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/lessons/1/journal-drafts?per_page=1&page=2"
  }
 ]
