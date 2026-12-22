@@ -2876,5 +2876,31 @@
  },
  {
   "path": "/api/inquiries/centers?longitude=127"
+ },
+ {
+  "path": "/api/trainer/trainers/me",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/trainers/me",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/trainers/me",
+  "as": "owner"
+ },
+ {
+  "path": "/api/trainer/trainers/me"
+ },
+ {
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/notification-settings",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/notification-settings"
  }
 ]

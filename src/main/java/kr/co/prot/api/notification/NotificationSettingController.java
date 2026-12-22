@@ -23,19 +23,31 @@ public class NotificationSettingController {
         this.jdbc = jdbc;
     }
 
+    // 트레이너앱 화면 순서 (NotificationSettingType::forTrainer)
+    private static final List<String> TRAINER_TYPES = List.of("PUSH", "NEWS", "PROMOTION", "MESSAGE", "ATTENDANCE", "PT_BOOKING");
+
     @GetMapping("/api/notification-settings")
     Map<String, Object> index() {
+        return list("user", "users", USER_TYPES);
+    }
+
+    @GetMapping("/api/trainer/notification-settings")
+    Map<String, Object> trainerIndex() {
+        return list("trainer", "trainers", TRAINER_TYPES);
+    }
+
+    private Map<String, Object> list(String morph, String table, List<String> types) {
         Account user = CurrentAccount.get().orElseThrow();
 
         Map<String, Integer> saved = new LinkedHashMap<>();
-        jdbc.sql("select type, is_enabled from notification_settings where account_type = 'user' and account_id = :id")
+        jdbc.sql("select type, is_enabled from notification_settings where account_type = '" + morph + "' and account_id = :id")
                 .param("id", user.id())
                 .query((rs, n) -> { saved.put(rs.getString("type"), rs.getInt("is_enabled")); return null; }).list();
-        boolean marketingAgreed = jdbc.sql("select count(*) from users where id = :id and marketing_agreed_at is not null")
+        boolean marketingAgreed = jdbc.sql("select count(*) from " + table + " where id = :id and marketing_agreed_at is not null")
                 .param("id", user.id()).query(Long.class).single() > 0;
 
         List<Map<String, Object>> items = new ArrayList<>();
-        for (String type : USER_TYPES) {
+        for (String type : types) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("type", type);
             // 프로모션은 마케팅 수신 동의 여부, 행이 없는 항목은 켜짐 (NotificationSetting::getListOf)

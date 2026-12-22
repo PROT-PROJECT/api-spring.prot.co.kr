@@ -1,0 +1,67 @@
+package kr.co.prot.api.trainerapp;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import kr.co.prot.api.auth.Account;
+import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.center.CenterService;
+import kr.co.prot.api.center.MediaUrls;
+import kr.co.prot.api.common.Dates;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** PHP Api\Trainer\TrainerController::show — 내 정보와 지금 센터 (동의, 탈퇴는 PHP) */
+@RestController
+public class TrainerMeController {
+
+    private final JdbcClient jdbc;
+    private final CenterService centers;
+    private final TrainerCenter trainerCenter;
+    private final MediaUrls media;
+
+    public TrainerMeController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, MediaUrls media) {
+        this.jdbc = jdbc;
+        this.centers = centers;
+        this.trainerCenter = trainerCenter;
+        this.media = media;
+    }
+
+    @GetMapping("/api/trainer/trainers/me")
+    Map<String, Object> show(HttpServletRequest request) {
+        Account account = CurrentAccount.get().orElseThrow();
+        String header = request.getHeader("X-Center-Id");
+        Map<String, Object> t = jdbc.sql("select * from trainers where id = :id").param("id", account.id()).query().listOfRows().get(0);
+        Long viewing = trainerCenter.viewing(account, header);
+        Map<String, Object> unavailable = centers.unavailableCenter(viewing);
+        Long responded = unavailable == null ? viewing : null;
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", account.id());
+        data.put("name", t.get("name"));
+        data.put("contact", t.get("contact"));
+        data.put("gender", t.get("gender"));
+        data.put("center_id", responded);
+        data.put("center", responded == null ? null : centers.basic(responded, null));
+        data.put("unavailable_center", unavailable);
+        data.put("marketing_agreed_at", Dates.plain(t.get("marketing_agreed_at")));
+        data.put("location_agreed_at", Dates.plain(t.get("location_agreed_at")));
+        List<Map<String, Object>> img = media.forModels("trainer", "img", List.of(account.id())).getOrDefault(account.id(), List.of());
+        data.put("img", img.isEmpty() ? null : img.get(0));
+        data.put("created_at", Dates.isoUtc(Dates.plain(ts(t.get("created_at")))));
+        data.put("deleted_at", Dates.isoUtc(Dates.plain(ts(t.get("deleted_at")))));
+        data.put("trainer_code", t.get("trainer_code"));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    private static Object ts(Object v) {
+        return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
+    }
+}

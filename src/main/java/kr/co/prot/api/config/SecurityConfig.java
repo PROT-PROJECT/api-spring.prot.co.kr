@@ -3,6 +3,8 @@ package kr.co.prot.api.config;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.spec.SecretKeySpec;
 import kr.co.prot.api.auth.JwtAuthFilter;
+import kr.co.prot.api.auth.TrainerRouteGate;
+import kr.co.prot.api.auth.TrainerRoutes;
 import kr.co.prot.api.auth.UserAccess;
 import kr.co.prot.api.auth.UserRoutes;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,7 +46,7 @@ public class SecurityConfig {
 
     // 옮긴 경로만 연다. 나머지는 닫아 둔다 (아직 PHP 가 처리한다)
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc, UserAccess userAccess) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc, UserAccess userAccess, TrainerRouteGate trainerGate) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -55,6 +57,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/centers", "/api/centers/*").permitAll()
                         .requestMatchers(UserRoutes.PATTERNS).access(userAccess)
+                        .requestMatchers(TrainerRoutes.PATTERNS).access(trainerGate)
                         .anyRequest().denyAll())
                 // 로그인하지 않았거나 다른 종류의 토큰이어도 PHP 는 모두 401 이다
                 .exceptionHandling(e -> e

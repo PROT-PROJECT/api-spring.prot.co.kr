@@ -206,12 +206,12 @@ public class CenterService {
         return m;
     }
 
-    private boolean centerExists(long id) {
+    public boolean centerExists(long id) {
         return jdbc.sql("select count(*) from centers where id = :id and deleted_at is null").param("id", id).query(Long.class).single() > 0;
     }
 
     // 화면이 보낸 센터 id. 보내지 않았으면 -1, 1 이상의 정수가 아니면 0 (어느 센터도 아니다)
-    static long requestedCenterId(String header) {
+    public static long requestedCenterId(String header) {
         if (header == null || header.isEmpty()) {
             return -1;
         }

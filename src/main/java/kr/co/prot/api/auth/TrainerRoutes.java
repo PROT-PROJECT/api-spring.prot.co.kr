@@ -1,0 +1,16 @@
+package kr.co.prot.api.auth;
+
+/**
+ * 트레이너 토큰만 여는 경로 (PHP 의 trainer 미들웨어 묶음, /api/trainer 아래).
+ * 새로 옮긴 트레이너 경로는 여기에 더한다. 회원, 대표, 관리자 토큰과 정지된 트레이너는 401 이다
+ */
+public final class TrainerRoutes {
+
+    public static final String[] PATTERNS = {
+            "/api/trainer/trainers/me",
+            "/api/trainer/notification-settings",
+    };
+
+    private TrainerRoutes() {
+    }
+}
