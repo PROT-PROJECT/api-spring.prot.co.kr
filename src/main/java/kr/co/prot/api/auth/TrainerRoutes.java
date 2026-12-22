@@ -10,6 +10,8 @@ public final class TrainerRoutes {
             "/api/trainer/trainers/me",
             "/api/trainer/notification-settings",
             "/api/trainer/home",
+            "/api/trainer/pt-bookings",
+            "/api/trainer/pt-bookings/*",
             "/api/trainer/lessons",
             "/api/trainer/availabilities",
             "/api/trainer/lesson-records",

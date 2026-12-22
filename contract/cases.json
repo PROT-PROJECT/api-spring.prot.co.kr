@@ -4277,5 +4277,203 @@
  },
  {
   "path": "/api/trainer/availabilities?date=x"
+ },
+ {
+  "path": "/api/trainer/pt-bookings",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=0"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=1"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=1&per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=1&per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=1&per_page=2&page=2"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=x",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=x",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?is_responded=x"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?per_page=0&is_responded=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?per_page=0&is_responded=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings?per_page=0&is_responded=0"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/1"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/2"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/3"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/4",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/4",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/4"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/5"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/6",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/6",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/6"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/7",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/7",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/7"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/8",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/8",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/8"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/9",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/9",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/9"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/10",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/10",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/10"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/9999"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/pt-bookings/abc"
  }
 ]

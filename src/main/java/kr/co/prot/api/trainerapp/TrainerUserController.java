@@ -40,7 +40,7 @@ public class TrainerUserController {
               (select max(l.scheduled_started_at) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status != 'CANCELED' and l.scheduled_started_at <= :endOfToday) as last_activity_at,
               (select count(*) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status = 'COMPLETED') as completed_count
             from trainer_users tu join center_users cu on cu.id = tu.center_user_id
-            where tu.trainer_id = :t and cu.center_id = :c and cu.deleted_at is null""";
+            where tu.trainer_id = :t""";
 
     private final JdbcClient jdbc;
     private final TrainerCenter trainerCenter;
@@ -106,9 +106,23 @@ public class TrainerUserController {
 
     private List<Map<String, Object>> rows(long trainerId, long centerId, Long centerUserId) {
         LocalDate today = LocalDate.now(Dates.SEOUL);
-        return jdbc.sql(SELECT + (centerUserId == null ? "" : " and tu.center_user_id = :cu"))
+        return jdbc.sql(SELECT + " and cu.center_id = :c and cu.deleted_at is null" + (centerUserId == null ? "" : " and tu.center_user_id = :cu"))
                 .param("today", today).param("expiring", today.plusDays(7)).param("endOfToday", today.atTime(23, 59, 59)).param("t", trainerId).param("c", centerId)
                 .params(centerUserId == null ? Map.of() : Map.of("cu", centerUserId)).query().listOfRows();
+    }
+
+    /** CenterUser::getTrainerUserStatus — 이 트레이너와 이어진 행이 있으면 그 기준, 없으면 이용 중인지 만료 임박인지만 본다 */
+    public String statusFor(long trainerId, long centerUserId) {
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        List<Map<String, Object>> found = jdbc.sql(SELECT + " and tu.center_user_id = :cu")
+                .param("today", today).param("expiring", today.plusDays(7)).param("endOfToday", today.atTime(23, 59, 59)).param("t", trainerId).param("cu", centerUserId).query().listOfRows();
+        if (!found.isEmpty()) {
+            return statusOf(found.get(0));
+        }
+        Map<String, Object> r = jdbc.sql("select " + SELECT.substring(SELECT.indexOf("exists (select 1 from memberships m"), SELECT.indexOf("(select max(")).replace("cu.id", ":cu").replace(" as ends_after,", " as ends_after")
+                .replace("tu.trainer_id", ":t"))
+                .param("today", today).param("expiring", today.plusDays(7)).param("cu", centerUserId).query().listOfRows().get(0);
+        return !flag(r.get("is_alive")) ? "EXPIRED" : flag(r.get("ends_after")) ? "ACTIVE" : "EXPIRING";
     }
 
     private static boolean flag(Object v) {

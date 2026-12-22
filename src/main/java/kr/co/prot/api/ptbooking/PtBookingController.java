@@ -268,7 +268,7 @@ public class PtBookingController {
         return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : (LocalDateTime) v;
     }
 
-    private static List<String> purposes(Object raw) {
+    public static List<String> purposes(Object raw) {
         if (raw == null) {
             return null;
         }
