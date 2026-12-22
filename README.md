@@ -49,6 +49,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/growth | 완료 (경험치, 칭호, 연속 출석 주. 대표 칭호 변경은 PHP) |
 | GET /api/check-ins, /api/check-ins/reward | 완료 (출석 달력, 오늘 보상. 체크인 입장은 PHP) |
 | GET /api/pt-bookings, /api/pt-bookings/{id} | 완료 (신청내역, 변경·취소 가능 판정 포함. 신청·변경·취소는 PHP) |
+| GET /api/routines | 완료 (회원 루틴 카드) |
 
 ## 인증
 

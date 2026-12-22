@@ -1853,5 +1853,49 @@
  },
  {
   "path": "/api/pt-bookings/abc"
+ },
+ {
+  "path": "/api/routines",
+  "as": "user"
+ },
+ {
+  "path": "/api/routines",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/routines"
+ },
+ {
+  "path": "/api/routines?per_page=3",
+  "as": "user"
+ },
+ {
+  "path": "/api/routines?per_page=3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/routines?per_page=3"
+ },
+ {
+  "path": "/api/routines?per_page=3&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/routines?per_page=3&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/routines?per_page=3&page=2"
+ },
+ {
+  "path": "/api/routines?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/routines?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/routines?per_page=0"
  }
 ]
