@@ -46,6 +46,27 @@ public class TrainerSummaries {
         return out;
     }
 
+    /** 대표 경로의 TrainerResource: name 바로 뒤에 연락처가 있다 */
+    public Map<Long, Map<String, Object>> byIdsWithContact(List<Long> ids) {
+        Map<Long, Map<String, Object>> base = byIds(ids);
+        Map<Long, String> contacts = new java.util.HashMap<>();
+        if (!ids.isEmpty()) {
+            jdbc.sql("select id, contact from trainers where id in (:ids)").param("ids", ids).query().listOfRows().forEach(r -> contacts.put(((Number) r.get("id")).longValue(), (String) r.get("contact")));
+        }
+        Map<Long, Map<String, Object>> out = new LinkedHashMap<>();
+        base.forEach((id, t) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            t.forEach((k, v) -> {
+                m.put(k, v);
+                if ("name".equals(k)) {
+                    m.put("contact", contacts.get(id));
+                }
+            });
+            out.put(id, m);
+        });
+        return out;
+    }
+
     private static String text(Object v) {
         if (v == null) {
             return null;
