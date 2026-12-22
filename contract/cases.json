@@ -6301,5 +6301,159 @@
  },
  {
   "path": "/api/owner/center-trainers/12/users/8"
+ },
+ {
+  "path": "/api/owner/payments",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments"
+ },
+ {
+  "path": "/api/owner/payments?per_page=5&page=3",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments?per_page=5&page=3",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments?per_page=5&page=3"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-01&ended_at=2026-12-22&per_page=50",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-01&ended_at=2026-12-22&per_page=50",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-01&ended_at=2026-12-22&per_page=50"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-22",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-22",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-22"
+ },
+ {
+  "path": "/api/owner/payments?started_at=x",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments?started_at=x",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments?started_at=x"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-22&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-22&ended_at=2026-12-01",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments?started_at=2026-12-22&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/owner/payments/summary",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/summary"
+ },
+ {
+  "path": "/api/owner/payments/summary?started_at=2026-11-01&ended_at=2026-11-30",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/summary?started_at=2026-11-01&ended_at=2026-11-30",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/summary?started_at=2026-11-01&ended_at=2026-11-30"
+ },
+ {
+  "path": "/api/owner/payments/summary?started_at=2026-01-01&ended_at=2026-12-31",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/summary?started_at=2026-01-01&ended_at=2026-12-31",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/summary?started_at=2026-01-01&ended_at=2026-12-31"
+ },
+ {
+  "path": "/api/owner/payments/summary?ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/summary?ended_at=2026-12-01",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/summary?ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/owner/payments/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/1"
+ },
+ {
+  "path": "/api/owner/payments/2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/2"
+ },
+ {
+  "path": "/api/owner/payments/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/9999"
+ },
+ {
+  "path": "/api/owner/payments/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/payments/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/payments/abc"
  }
 ]
