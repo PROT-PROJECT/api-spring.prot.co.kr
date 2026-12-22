@@ -1387,5 +1387,192 @@
  },
  {
   "path": "/api/inquiries/summary"
+ },
+ {
+  "path": "/api/lessons",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons"
+ },
+ {
+  "path": "/api/lessons?status=SCHEDULED",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons?status=SCHEDULED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons?status=SCHEDULED"
+ },
+ {
+  "path": "/api/lessons?status=COMPLETED",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons?status=COMPLETED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons?status=COMPLETED"
+ },
+ {
+  "path": "/api/lessons?status=COMPLETED&per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons?status=COMPLETED&per_page=2&page=2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons?status=COMPLETED&per_page=2&page=2"
+ },
+ {
+  "path": "/api/lessons?status=SCHEDULED&per_page=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons?status=SCHEDULED&per_page=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons?status=SCHEDULED&per_page=1"
+ },
+ {
+  "path": "/api/lessons?status=CANCELED",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons?status=CANCELED",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons?status=CANCELED"
+ },
+ {
+  "path": "/api/lessons?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons?per_page=0",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons?per_page=0"
+ },
+ {
+  "path": "/api/lessons/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/1"
+ },
+ {
+  "path": "/api/lessons/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/2",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/2"
+ },
+ {
+  "path": "/api/lessons/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/3",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/3"
+ },
+ {
+  "path": "/api/lessons/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/5",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/5"
+ },
+ {
+  "path": "/api/lessons/9",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/9",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/9"
+ },
+ {
+  "path": "/api/lessons/12",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/12",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/12"
+ },
+ {
+  "path": "/api/lessons/20",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/20",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/20"
+ },
+ {
+  "path": "/api/lessons/40",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/40",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/40"
+ },
+ {
+  "path": "/api/lessons/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/9999",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/9999"
+ },
+ {
+  "path": "/api/lessons/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/lessons/abc",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/lessons/abc"
  }
 ]

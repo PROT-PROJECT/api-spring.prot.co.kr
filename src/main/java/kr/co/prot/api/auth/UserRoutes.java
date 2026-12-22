@@ -20,6 +20,8 @@ public final class UserRoutes {
             "/api/trainers/*/booking-options",
             "/api/inquiries",
             "/api/inquiries/summary",
+            "/api/lessons",
+            "/api/lessons/*",
             "/api/blocks",
             "/api/coupons",
             "/api/user-coupons",
