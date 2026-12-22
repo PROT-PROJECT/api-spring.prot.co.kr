@@ -70,6 +70,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/trainer/routines, /routines/{id}, /exercises, /library-exercises | 완료 (저장·수정은 PHP) |
 | GET /api/trainer/lessons | 완료 (상세·시작·종료는 PHP). 진행 중 수업의 경과 초가 1초 어긋날 수 있음 |
 | GET /api/trainer/lesson-records, /api/trainer/lessons/{id}/journal-drafts | 완료 (진행 확인·임시저장은 PHP) |
+| GET /api/trainer/availabilities | 완료 (등록은 PHP) |
 
 ## 인증
 

@@ -86,7 +86,7 @@ public class AvailabilityController {
     }
 
     /** Availability::occursOn — 기간 안이고 요일이 같고, 격주면 시작일부터 짝수 번째 주 */
-    static boolean occursOn(Map<String, Object> a, LocalDate date) {
+    public static boolean occursOn(Map<String, Object> a, LocalDate date) {
         LocalDate startedOn = ((java.sql.Date) a.get("started_on")).toLocalDate();
         LocalDate endedOn = ((java.sql.Date) a.get("ended_on")).toLocalDate();
         if (date.isBefore(startedOn) || date.isAfter(endedOn) || !weekday(date).equals(a.get("day"))) {

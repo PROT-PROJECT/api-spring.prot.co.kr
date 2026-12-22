@@ -110,6 +110,52 @@ public class TrainerLessonController {
         return jm;
     }
 
+    @GetMapping("/api/trainer/availabilities")
+    Map<String, Object> availabilities(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Rules rules = new Rules(params, Map.of("date", "날짜")).dateYmd("date");
+        rules.validate();
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
+        LocalDate base = rules.filled("date") ? LocalDate.parse(rules.get("date")) : LocalDate.now(Dates.SEOUL);
+        LocalDate monday = base.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        LocalDate sunday = monday.plusDays(6);
+        List<Map<String, Object>> rows = jdbc.sql("select * from availabilities where trainer_id = :t and center_id = :c and started_on <= :sunday and ended_on >= :monday order by start_time, id")
+                .param("t", trainer.id()).param("c", centerId).param("sunday", sunday).param("monday", monday).query().listOfRows();
+        List<Map<String, Object>> cells = new ArrayList<>();
+        for (int offset = 0; offset < 7; offset++) {
+            LocalDate date = monday.plusDays(offset);
+            for (Map<String, Object> a : rows) {
+                if (kr.co.prot.api.booking.AvailabilityController.occursOn(a, date)) {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("date", date.toString());
+                    m.put("start_time", a.get("start_time"));
+                    m.put("end_time", a.get("end_time"));
+                    cells.add(m);
+                }
+            }
+        }
+        List<Map<String, Object>> lessons = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.sql("select l.*, cu.name as cu_name from lessons l join center_users cu on cu.id = l.center_user_id where l.trainer_id = :t and l.center_id = :c and l.status != 'CANCELED' and l.scheduled_started_at between :f and :to order by l.scheduled_started_at, l.id")
+                .param("t", trainer.id()).param("c", centerId).param("f", monday.atStartOfDay()).param("to", sunday.atTime(23, 59, 59)).query().listOfRows()) {
+            Map<String, Object> m = TrainerLessonView.of(r);
+            Map<String, Object> cu = new LinkedHashMap<>();
+            cu.put("id", ((Number) r.get("center_user_id")).longValue());
+            cu.put("name", r.get("cu_name"));
+            m.put("center_user", cu);
+            lessons.add(m);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("started_on", monday.toString());
+        data.put("ended_on", sunday.toString());
+        data.put("availabilities", cells);
+        data.put("lessons", lessons);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
     @GetMapping("/api/trainer/lesson-records")
     Map<String, Object> records(@RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = new Rules(params, Map.of("per_page", "페이지 크기")).integerBetween("per_page", 1, Integer.MAX_VALUE).integerBetween("page", 1, Integer.MAX_VALUE);
