@@ -56,6 +56,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/user-coupons/for-payment | 완료 (결제 상품에 쓸 쿠폰, 추천 표시) |
 | GET /api/lessons/{id}/satisfaction | 완료 (남기기는 PHP) |
 | GET /api/pt-bookings/{id}/slots | 완료 (예약 변경 시간 칸, 거절 사유 문구 포함) |
+| GET /api/consultations/available-times | 완료 (상담 신청은 PHP) |
 
 ## 인증
 

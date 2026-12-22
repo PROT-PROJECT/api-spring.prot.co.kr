@@ -2810,5 +2810,16 @@
  },
  {
   "path": "/api/pt-bookings/abc/slots"
+ },
+ {
+  "path": "/api/consultations/available-times",
+  "as": "user"
+ },
+ {
+  "path": "/api/consultations/available-times",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/consultations/available-times"
  }
 ]

@@ -222,7 +222,7 @@ public class CenterService {
     }
 
     // 공휴일이면 HOLIDAY, 아니면 그 요일 (Holiday::getWeekdayOf)
-    private String weekdayOf(LocalDate date) {
+    public String weekdayOf(LocalDate date) {
         boolean holiday = jdbc.sql("select count(*) from holidays where date = :d").param("d", date).query(Long.class).single() > 0;
         return holiday ? "HOLIDAY" : WEEKDAYS.get(date.getDayOfWeek().getValue() - 1);
     }

@@ -38,6 +38,7 @@ public final class UserRoutes {
             "/api/conversations/unread-count",
             "/api/conversations/*",
             "/api/conversations/*/messages",
+            "/api/consultations/available-times",
             "/api/blocks",
             "/api/coupons",
             "/api/user-coupons",
