@@ -50,7 +50,7 @@ PHP(tymon/jwt-auth)가 발급한 JWT 를 그대로 읽는다 (`auth/JwtAuthFilte
 **운영에 Spring 을 붙이기 전에**
 1. PHP PR #5 가 운영(main)에 올라가 있어야 한다. 그 전에 로그아웃한 토큰은 PHP 의 파일 캐시에만 있어 Spring 이 모른다 → PR #5 를 운영에 올린 뒤 토큰 수명(`JWT_TTL`, 30일)이 지날 때까지는 Spring 이 로그인이 필요한 경로를 받지 않게 하거나, 그 전에 모두 로그아웃시킨다
 2. 운영 `.env` 의 `JWT_SECRET` 을 Spring 에도 같은 값으로 준다
-3. 운영 `CACHE_DRIVER` 를 확인한다 (코드상 기본값은 file)
+3. 운영 설정 확인 결과: `CACHE_DRIVER=file`, `QUEUE_CONNECTION=database`, `SESSION_DRIVER=file`, 블랙리스트 사용(기본값 true), 파일 캐시 폴더에 데이터 있음. 그래서 PHP PR #5 의 옛 캐시 읽기가 필요하고 위 30일 규칙을 지킨다. 큐가 DB 라서 Spring 이 같은 `jobs` 테이블을 읽고 쓸 수 있다
 
 ## 테스트
 
