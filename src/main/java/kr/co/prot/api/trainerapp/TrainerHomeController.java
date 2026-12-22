@@ -91,6 +91,59 @@ public class TrainerHomeController {
         return ok(d);
     }
 
+    @GetMapping("/api/trainer/payments")
+    Map<String, Object> payments(HttpServletRequest request) {
+        Account trainer = CurrentAccount.get().orElseThrow();
+        Long centerId = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
+        List<Map<String, Object>> items = new java.util.ArrayList<>();
+        if (centerId != null) {
+            LocalDate first = LocalDate.now(Dates.SEOUL).withDayOfMonth(1);
+            LocalDate last = first.plusMonths(1).minusDays(1);
+            for (Map<String, Object> r : jdbc.sql("""
+                    select p.*, cu.name as cu_name, b.status as booking_status from payments p
+                    left join center_users cu on cu.id = p.center_user_id left join pt_bookings b on b.id = p.pt_booking_id
+                    where p.trainer_id = :t and p.center_id = :c and p.paid_at between :f and :to order by p.paid_at desc, p.id desc""")
+                    .param("t", trainer.id()).param("c", centerId).param("f", first.atStartOfDay()).param("to", last.atTime(23, 59, 59)).query().listOfRows()) {
+                long amount = ((Number) r.get("amount")).longValue();
+                Long refund = r.get("refund_amount") == null ? null : ((Number) r.get("refund_amount")).longValue();
+                Long refundTax = refund == null ? null : tax(amount) - tax(amount - refund);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", ((Number) r.get("id")).longValue());
+                m.put("center_user_id", r.get("center_user_id") == null ? null : ((Number) r.get("center_user_id")).longValue());
+                m.put("trainer_id", trainer.id());
+                m.put("membership_id", r.get("membership_id") == null ? null : ((Number) r.get("membership_id")).longValue());
+                m.put("pt_ticket_id", r.get("pt_ticket_id") == null ? null : ((Number) r.get("pt_ticket_id")).longValue());
+                m.put("product_name", r.get("product_name"));
+                m.put("amount", amount);
+                m.put("discount_amount", r.get("discount_amount") == null ? 0 : ((Number) r.get("discount_amount")).longValue());
+                m.put("method", r.get("method"));
+                m.put("installment_months", r.get("installment_months") == null ? null : ((Number) r.get("installment_months")).longValue());
+                m.put("status", r.get("status"));
+                m.put("paid_at", Dates.plain(r.get("paid_at")));
+                m.put("refunded_at", Dates.plain(r.get("refunded_at")));
+                m.put("refund_amount", refund);
+                m.put("supply_amount", amount - tax(amount));
+                m.put("tax_amount", tax(amount));
+                m.put("refund_supply_amount", refundTax == null ? null : refund - refundTax);
+                m.put("refund_tax_amount", refundTax);
+                m.put("is_toss_payment", r.get("toss_payment_key") != null ? 1 : 0);
+                boolean rejected = "REFUNDED".equals(r.get("status")) || (r.get("pt_booking_id") != null && "PENDING".equals(r.get("booking_status")));
+                m.put("is_refundable", rejected ? 0 : 1);
+                Map<String, Object> cu = new LinkedHashMap<>();
+                cu.put("id", m.get("center_user_id"));
+                cu.put("name", r.get("cu_name"));
+                m.put("center_user", cu);
+                items.add(m);
+            }
+        }
+        return Map.of("data", items);
+    }
+
+    // MathUtils::getTaxAmount — 11 로 나눠 반올림
+    private static long tax(long price) {
+        return Math.round(price / 11.0);
+    }
+
     private static Map<String, Object> ok(Object data) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);

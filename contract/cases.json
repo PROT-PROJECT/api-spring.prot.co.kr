@@ -3331,5 +3331,16 @@
  },
  {
   "path": "/api/trainer/settlement"
+ },
+ {
+  "path": "/api/trainer/payments",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/payments",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/payments"
  }
 ]
