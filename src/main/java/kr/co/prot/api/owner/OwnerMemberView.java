@@ -54,7 +54,7 @@ public class OwnerMemberView {
         return copy;
     }
 
-    private Map<Long, Map<String, Object>> users(List<Long> ids) {
+    public Map<Long, Map<String, Object>> users(List<Long> ids) {
         Map<Long, List<Map<String, Object>>> imgs = media.forModels("user", "img", ids);
         Map<Long, Map<String, Object>> out = new LinkedHashMap<>();
         for (Map<String, Object> r : jdbc.sql("select * from users where id in (:ids)").param("ids", ids).query().listOfRows()) {

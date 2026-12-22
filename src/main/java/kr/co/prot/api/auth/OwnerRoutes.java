@@ -12,6 +12,7 @@ public final class OwnerRoutes {
             "/api/owner/center",
             "/api/owner/subscription/payments",
             "/api/owner/dashboard",
+            "/api/owner/conversations/*/messages",
             "/api/owner/lessons/*",
             "/api/owner/center/app-stats",
             "/api/owner/inquiries",

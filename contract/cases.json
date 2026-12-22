@@ -6895,5 +6895,82 @@
  },
  {
   "path": "/api/owner/lessons/40"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages?per_page=2&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages?per_page=2&page=2"
+ },
+ {
+  "path": "/api/owner/conversations/1/messages",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/conversations/1/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/conversations/1/messages"
+ },
+ {
+  "path": "/api/owner/conversations/6/messages",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/conversations/6/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/conversations/6/messages"
+ },
+ {
+  "path": "/api/owner/conversations/9999/messages",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/conversations/9999/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/conversations/9999/messages"
+ },
+ {
+  "path": "/api/owner/conversations/abc/messages",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/conversations/abc/messages",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/conversations/abc/messages"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/conversations/7/messages?per_page=0"
  }
 ]
