@@ -155,7 +155,7 @@ public class NoticeController {
         return sql.append(")").toString();
     }
 
-    private List<Map<String, Object>> resources(List<Map<String, Object>> rows) {
+    public List<Map<String, Object>> resources(List<Map<String, Object>> rows) {
         List<Long> ids = rows.stream().map(r -> ((Number) r.get("id")).longValue()).toList();
         Map<Long, List<Map<String, Object>>> imgs = media.forModels("notice", "imgs", ids);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);

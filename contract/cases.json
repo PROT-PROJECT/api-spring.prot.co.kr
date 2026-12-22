@@ -6455,5 +6455,159 @@
  },
  {
   "path": "/api/owner/payments/abc"
+ },
+ {
+  "path": "/api/owner/notices",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices"
+ },
+ {
+  "path": "/api/owner/notices?per_page=5&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?per_page=5&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?per_page=5&page=2"
+ },
+ {
+  "path": "/api/owner/notices?type=EVENT",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?type=EVENT",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?type=EVENT"
+ },
+ {
+  "path": "/api/owner/notices?status=DRAFT",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?status=DRAFT",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?status=DRAFT"
+ },
+ {
+  "path": "/api/owner/notices?status=SCHEDULED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?status=SCHEDULED",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?status=SCHEDULED"
+ },
+ {
+  "path": "/api/owner/notices?status=PUBLISHED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?status=PUBLISHED",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?status=PUBLISHED"
+ },
+ {
+  "path": "/api/owner/notices?status=ENDED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?status=ENDED",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?status=ENDED"
+ },
+ {
+  "path": "/api/owner/notices?word=점검&per_page=50",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?word=점검&per_page=50",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?word=점검&per_page=50"
+ },
+ {
+  "path": "/api/owner/notices?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices?status=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices?status=X"
+ },
+ {
+  "path": "/api/owner/notices/summary",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices/summary"
+ },
+ {
+  "path": "/api/owner/notices/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices/1"
+ },
+ {
+  "path": "/api/owner/notices/5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices/5",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices/5"
+ },
+ {
+  "path": "/api/owner/notices/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices/9999",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices/9999"
+ },
+ {
+  "path": "/api/owner/notices/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notices/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notices/abc"
  }
 ]

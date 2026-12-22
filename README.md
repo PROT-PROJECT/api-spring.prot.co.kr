@@ -84,6 +84,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/owner/center-trainers(+/summary) | 완료 |
 | GET /api/owner/center-trainers/{id}/users(+/{userId}, /lessons, /routines) | 완료 (트레이너앱 회원 목록 조회를 같이 씀) |
 | GET /api/owner/payments(+/summary, /{id}) | 완료 (영수증·기록·환불은 PHP) |
+| GET /api/owner/notices(+/summary, /{id}) | 완료 (작성·수정·삭제는 PHP) |
 
 ## 인증
 
