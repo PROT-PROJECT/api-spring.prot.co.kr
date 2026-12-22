@@ -17,6 +17,7 @@ public final class TrainerRoutes {
             "/api/trainer/pt-bookings",
             "/api/trainer/pt-bookings/*",
             "/api/trainer/lessons",
+            "/api/trainer/lessons/*",
             "/api/trainer/availabilities",
             "/api/trainer/lesson-records",
             "/api/trainer/lessons/*/journal-drafts",

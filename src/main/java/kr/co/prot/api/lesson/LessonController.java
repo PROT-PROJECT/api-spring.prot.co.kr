@@ -262,7 +262,7 @@ public class LessonController {
         return out;
     }
 
-    private Map<Long, List<Map<String, Object>>> exercises(List<Long> journalIds, boolean withSets) {
+    public Map<Long, List<Map<String, Object>>> exercises(List<Long> journalIds, boolean withSets) {
         Map<Long, List<Map<String, Object>>> out = new HashMap<>();
         if (journalIds.isEmpty()) {
             return out;

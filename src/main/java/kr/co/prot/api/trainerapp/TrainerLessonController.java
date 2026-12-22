@@ -24,10 +24,105 @@ public class TrainerLessonController {
 
     private final JdbcClient jdbc;
     private final TrainerCenter trainerCenter;
+    private final kr.co.prot.api.lesson.LessonController lessons;
+    private final kr.co.prot.api.routine.RoutineController routines;
 
-    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter) {
+    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines) {
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
+        this.lessons = lessons;
+        this.routines = routines;
+    }
+
+    @GetMapping("/api/trainer/lessons/{id}")
+    Map<String, Object> show(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        long lessonId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
+        Map<String, Object> r = jdbc.sql("select * from lessons where id = :id").param("id", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+        if (r == null) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Lesson", id);
+        }
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
+        if (((Number) r.get("trainer_id")).longValue() != trainer.id() || ((Number) r.get("center_id")).longValue() != centerId) {
+            throw new FailedException("본인 수업이 아닙니다.");
+        }
+        Map<String, Object> m = TrainerLessonView.of(r);
+        long cuId = ((Number) r.get("center_user_id")).longValue();
+        Map<String, Object> cu = new LinkedHashMap<>();
+        cu.put("id", cuId);
+        cu.put("name", jdbc.sql("select name from center_users where id = :id").param("id", cuId).query(String.class).single());
+        m.put("center_user", cu);
+        m.put("pt_ticket", r.get("pt_ticket_id") == null ? null : ticket(((Number) r.get("pt_ticket_id")).longValue()));
+        m.put("journal", detailJournal(lessonId));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", m);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    private Map<String, Object> ticket(long id) {
+        Map<String, Object> t = jdbc.sql("select * from pt_tickets where id = :id").param("id", id).query().listOfRows().stream().findFirst().orElse(null);
+        if (t == null) {
+            return null;
+        }
+        long used = jdbc.sql("select count(*) from lessons where pt_ticket_id = :id and (status != 'CANCELED' or is_late_canceled = 1)").param("id", id).query(Long.class).single();
+        int lessonCount = ((Number) t.get("lesson_count")).intValue();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("center_user_id", ((Number) t.get("center_user_id")).longValue());
+        m.put("trainer_id", ((Number) t.get("trainer_id")).longValue());
+        m.put("name", t.get("name"));
+        m.put("type", t.get("type"));
+        m.put("lesson_count", lessonCount);
+        m.put("lesson_minutes", ((Number) t.get("lesson_minutes")).intValue());
+        m.put("price", ((Number) t.get("price")).longValue());
+        m.put("started_on", Dates.plain(t.get("started_on")));
+        m.put("expired_on", Dates.plain(t.get("expired_on")));
+        m.put("refunded_at", Dates.plain(t.get("refunded_at")));
+        m.put("used_count", used);
+        m.put("remaining_count", lessonCount - used);
+        return m;
+    }
+
+    // Lesson::loadTrainerDetail 의 일지: 운동(세트까지), 수업 루틴(운동, 세트까지), 지금 세트, 임시저장 수
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> detailJournal(long lessonId) {
+        Map<String, Object> j = jdbc.sql("select * from lesson_journals where lesson_id = :id").param("id", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+        if (j == null) {
+            return null;
+        }
+        long jid = ((Number) j.get("id")).longValue();
+        Map<String, Object> jm = journalBase(j);
+        List<Map<String, Object>> exercises = lessons.exercises(List.of(jid), true).getOrDefault(jid, List.of());
+        jm.put("exercises", exercises);
+        Long routineId = j.get("routine_id") == null ? null : ((Number) j.get("routine_id")).longValue();
+        Map<String, Object> routine = routineId == null ? null : jdbc.sql("select * from routines where id = :id").param("id", routineId).query().listOfRows().stream().findFirst().orElse(null);
+        List<Map<String, Object>> routineExercises = routine == null ? List.of() : routines.exercises(List.of(routineId), true).getOrDefault(routineId, List.of());
+        jm.put("routine", routine == null ? null : routines.resource(routine, routineExercises, false));
+        java.util.Set<Long> recorded = new java.util.HashSet<>();
+        for (Map<String, Object> e : exercises) {
+            for (Map<String, Object> s : (List<Map<String, Object>>) e.get("sets")) {
+                if (s.get("routine_set_id") != null) {
+                    recorded.add((Long) s.get("routine_set_id"));
+                }
+            }
+        }
+        Long current = null;
+        for (Map<String, Object> re : routineExercises) {
+            for (Map<String, Object> rs : (List<Map<String, Object>>) re.get("routine_sets")) {
+                if (!recorded.contains((Long) rs.get("id"))) {
+                    current = (Long) rs.get("id");
+                    break;
+                }
+            }
+            if (current != null) {
+                break;
+            }
+        }
+        jm.put("current_routine_set_id", current);
+        jm.put("drafts_count", jdbc.sql("select count(*) from lesson_journal_drafts where lesson_journal_id = :id").param("id", jid).query(Long.class).single());
+        return jm;
     }
 
     @GetMapping("/api/trainer/lessons")
