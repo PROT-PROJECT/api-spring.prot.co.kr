@@ -6015,5 +6015,93 @@
  },
  {
   "path": "/api/owner/center-users/summary"
+ },
+ {
+  "path": "/api/owner/center-trainers",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers"
+ },
+ {
+  "path": "/api/owner/center-trainers?per_page=5&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers?per_page=5&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers?per_page=5&page=2"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=ACTIVE&per_page=100",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=ACTIVE&per_page=100",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=ACTIVE&per_page=100"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=ON_LEAVE",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=ON_LEAVE",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=ON_LEAVE"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=RESIGNED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=RESIGNED",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=RESIGNED"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=X",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers?status=X"
+ },
+ {
+  "path": "/api/owner/center-trainers?word=김",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers?word=김",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers?word=김"
+ },
+ {
+  "path": "/api/owner/center-trainers/summary",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/summary"
  }
 ]

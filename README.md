@@ -81,6 +81,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/owner/coupons, /points(+/summary, /center-users/{id}/histories), /user-coupons(+/summary) | 완료 |
 | GET /api/owner/consultations(+/counts, /calendar) | 완료 (수락·반려는 PHP) |
 | GET /api/owner/center-users(+/summary) | 완료 (상태 탭, 이름 검색, 이용권, 결제 포함) |
+| GET /api/owner/center-trainers(+/summary) | 완료 |
 
 ## 인증
 
