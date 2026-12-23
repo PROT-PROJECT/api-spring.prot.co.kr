@@ -9,6 +9,7 @@ public final class OwnerRoutes {
     public static final String[] PATTERNS = {
             "/api/owner/owners/me",
             "/api/owner/centers",
+            "/api/owner/centers/*/select",
             "/api/owner/center",
             "/api/owner/center/booking-cancel-policy",
             "/api/owner/center/point",

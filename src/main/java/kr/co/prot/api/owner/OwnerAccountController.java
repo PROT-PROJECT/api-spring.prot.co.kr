@@ -31,9 +31,29 @@ public class OwnerAccountController {
 
     @GetMapping("/api/owner/owners/me")
     Map<String, Object> me(HttpServletRequest request) {
+        return ok(profile(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id")));
+    }
+
+    /** PHP Owner\\CenterController::select — 지금 센터를 고른다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/centers/{id}/select")
+    Map<String, Object> select(@org.springframework.web.bind.annotation.PathVariable("id") String idText) {
         Account owner = CurrentAccount.get().orElseThrow();
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select id, owner_id from centers where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Center", idText);
+        }
+        if (((Number) found.get(0).get("owner_id")).longValue() != owner.id()) {
+            throw new kr.co.prot.api.common.FailedException("내 헬스장만 선택할 수 있습니다.");
+        }
+        jdbc.sql("update owners set updated_at = if(center_id <=> :c, updated_at, :now), center_id = :c where id = :id")
+                .param("c", ((Number) found.get(0).get("id")).longValue()).param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", owner.id()).update();
+        return ok(profile(owner, null));
+    }
+
+    private Map<String, Object> profile(Account owner, String header) {
         Map<String, Object> o = jdbc.sql("select * from owners where id = :id").param("id", owner.id()).query().listOfRows().get(0);
-        Long responded = ownerCenter.responded(owner, request.getHeader("X-Center-Id"));
+        Long responded = ownerCenter.responded(owner, header);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", owner.id());
         m.put("name", o.get("name"));
@@ -43,7 +63,7 @@ public class OwnerAccountController {
         m.put("center", responded == null ? null : view.resource(responded, false, false));
         m.put("created_at", Dates.isoUtc(Dates.plain(ts(o.get("created_at")))));
         m.put("deleted_at", Dates.isoUtc(Dates.plain(ts(o.get("deleted_at")))));
-        return ok(m);
+        return m;
     }
 
     @GetMapping("/api/owner/centers")

@@ -4429,5 +4429,98 @@
   "method": "POST",
   "path": "/api/reviews/3/reports",
   "as": null
+ },
+ {
+  "name": "owner 센터 선택 다른 지점",
+  "method": "PATCH",
+  "path": "/api/owner/centers/2/select",
+  "as": "owner"
+ },
+ {
+  "name": "owner 센터 선택 같은 센터",
+  "method": "PATCH",
+  "path": "/api/owner/centers/1/select",
+  "as": "owner"
+ },
+ {
+  "name": "owner 센터 선택 남의 센터",
+  "method": "PATCH",
+  "path": "/api/owner/centers/3/select",
+  "as": "owner"
+ },
+ {
+  "name": "owner 센터 선택 없는 센터",
+  "method": "PATCH",
+  "path": "/api/owner/centers/99999/select",
+  "as": "owner"
+ },
+ {
+  "name": "owner 센터 선택 번호 문자",
+  "method": "PATCH",
+  "path": "/api/owner/centers/abc/select",
+  "as": "owner"
+ },
+ {
+  "name": "owner 센터 선택 지운 센터",
+  "method": "PATCH",
+  "path": "/api/owner/centers/2/select",
+  "as": "owner",
+  "before": "update centers set deleted_at=now() where id=2;"
+ },
+ {
+  "name": "owner 센터 선택 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/owner/centers/2/select",
+  "as": null
+ },
+ {
+  "name": "trainer 센터 선택 다른 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/3/select",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 센터 선택 같은 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/1/select",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 센터 선택 근무 안 함",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/2/select",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 센터 선택 퇴사",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/3/select",
+  "as": "trainer",
+  "before": "update center_trainers set status='RESIGNED' where trainer_id=1 and center_id=3;"
+ },
+ {
+  "name": "trainer 센터 선택 없는 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/99999/select",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 센터 선택 번호 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/abc/select",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 센터 선택 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/3/select",
+  "as": null
+ },
+ {
+  "name": "trainer 센터 선택 이용 불가 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/centers/3/select",
+  "as": "trainer",
+  "before": "update center_subscriptions set is_exempt = 0, status = 'ENDED' where center_id = 3;"
  }
 ]

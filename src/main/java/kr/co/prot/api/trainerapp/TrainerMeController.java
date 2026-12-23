@@ -41,6 +41,31 @@ public class TrainerMeController {
         return body;
     }
 
+    /** PHP Trainer\\CenterController::select — 지금 센터를 고른다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/centers/{id}/select")
+    Map<String, Object> select(@org.springframework.web.bind.annotation.PathVariable("id") String idText) {
+        Account account = CurrentAccount.get().orElseThrow();
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select id from centers where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Center", idText);
+        }
+        long centerId = ((Number) found.get(0).get("id")).longValue();
+        if (!centers.isUsable(centerId)) {
+            throw new kr.co.prot.api.common.FailedException("지금 이용할 수 없는 헬스장입니다.");
+        }
+        if (jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'").param("c", centerId).param("t", account.id()).query(Long.class).single() == 0) {
+            throw new kr.co.prot.api.common.FailedException("근무 중인 헬스장만 선택할 수 있습니다.");
+        }
+        jdbc.sql("update trainers set updated_at = if(center_id <=> :c, updated_at, :now), center_id = :c where id = :id")
+                .param("c", centerId).param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", account.id()).update();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", resource(account, null));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
     @org.springframework.web.bind.annotation.PostMapping("/api/trainer/trainers/me/location-agreement")
     Map<String, Object> agreeLocation(HttpServletRequest request) {
         Account account = CurrentAccount.get().orElseThrow();

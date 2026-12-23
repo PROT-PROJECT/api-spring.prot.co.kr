@@ -49,6 +49,7 @@ public final class TrainerRoutes {
             "/api/trainer/notices",
             "/api/trainer/notices/*",
             "/api/trainer/pt-products",
+            "/api/trainer/centers/*/select",
             "/api/trainer/center-exercises",
             "/api/trainer/pt-products/*",
             "/api/trainer/pt-products/*/visibility",
