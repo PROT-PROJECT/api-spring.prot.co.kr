@@ -8609,5 +8609,489 @@
  },
  {
   "path": "/api/admin/exercises?per_page=5&page=3"
+ },
+ {
+  "path": "/api/admin/routines",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines"
+ },
+ {
+  "path": "/api/admin/routines?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/routines?order_by=title&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?order_by=title&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?order_by=title&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/routines?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/routines/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines/1"
+ },
+ {
+  "path": "/api/admin/routines/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines/9999"
+ },
+ {
+  "path": "/api/admin/routines/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines/abc"
+ },
+ {
+  "path": "/api/admin/routines?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/routines?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?started_at=2026-12-01&ended_at=2026-12-20"
+ },
+ {
+  "path": "/api/admin/pt-bookings",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings"
+ },
+ {
+  "path": "/api/admin/pt-bookings?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/pt-bookings?order_by=scheduled_started_at&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?order_by=scheduled_started_at&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?order_by=scheduled_started_at&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/pt-bookings?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/pt-bookings/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings/1"
+ },
+ {
+  "path": "/api/admin/pt-bookings/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings/9999"
+ },
+ {
+  "path": "/api/admin/pt-bookings/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings/abc"
+ },
+ {
+  "path": "/api/admin/pt-bookings?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/pt-bookings?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?started_at=2026-12-01&ended_at=2026-12-20"
+ },
+ {
+  "path": "/api/admin/consultations",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations"
+ },
+ {
+  "path": "/api/admin/consultations?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/consultations?order_by=visited_at&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?order_by=visited_at&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?order_by=visited_at&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/consultations?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/consultations/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations/1"
+ },
+ {
+  "path": "/api/admin/consultations/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations/9999"
+ },
+ {
+  "path": "/api/admin/consultations/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations/abc"
+ },
+ {
+  "path": "/api/admin/consultations?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/consultations?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?started_at=2026-12-01&ended_at=2026-12-20"
+ },
+ {
+  "path": "/api/admin/routines/6",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines/6",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines/6"
+ },
+ {
+  "path": "/api/admin/routines?body_part=LOWER",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?body_part=LOWER",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?body_part=LOWER"
+ },
+ {
+  "path": "/api/admin/routines?body_part=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?body_part=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?body_part=X"
+ },
+ {
+  "path": "/api/admin/routines?difficulty=BEGINNER",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?difficulty=BEGINNER",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?difficulty=BEGINNER"
+ },
+ {
+  "path": "/api/admin/routines?is_draft=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?is_draft=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?is_draft=1"
+ },
+ {
+  "path": "/api/admin/routines?is_draft=true",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?is_draft=true",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?is_draft=true"
+ },
+ {
+  "path": "/api/admin/routines?word=하체&trainer_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?word=하체&trainer_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?word=하체&trainer_id=1"
+ },
+ {
+  "path": "/api/admin/routines?center_user_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/routines?center_user_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/routines?center_user_id=1"
+ },
+ {
+  "path": "/api/admin/pt-bookings?status=PENDING",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?status=PENDING",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?status=PENDING"
+ },
+ {
+  "path": "/api/admin/pt-bookings?status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?status=X"
+ },
+ {
+  "path": "/api/admin/pt-bookings?trainer_id=1&center_user_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?trainer_id=1&center_user_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?trainer_id=1&center_user_id=1"
+ },
+ {
+  "path": "/api/admin/pt-bookings?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-bookings?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-bookings?started_at=2026-12-20&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/admin/consultations?status=ACCEPTED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?status=ACCEPTED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?status=ACCEPTED"
+ },
+ {
+  "path": "/api/admin/consultations?purpose=PT",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?purpose=PT",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?purpose=PT"
+ },
+ {
+  "path": "/api/admin/consultations?purpose=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?purpose=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?purpose=X"
+ },
+ {
+  "path": "/api/admin/consultations?word=김*지",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?word=김*지",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?word=김*지"
+ },
+ {
+  "path": "/api/admin/consultations?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/consultations?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/consultations?started_at=2026-12-20&ended_at=2026-12-01"
  }
 ]

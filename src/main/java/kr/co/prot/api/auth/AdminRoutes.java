@@ -32,5 +32,11 @@ public final class AdminRoutes {
             "/api/admin/pt-products/*",
             "/api/admin/exercises",
             "/api/admin/exercises/*",
+            "/api/admin/routines",
+            "/api/admin/routines/*",
+            "/api/admin/pt-bookings",
+            "/api/admin/pt-bookings/*",
+            "/api/admin/consultations",
+            "/api/admin/consultations/*",
     };
 }
