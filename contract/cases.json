@@ -8136,5 +8136,478 @@
  },
  {
   "path": "/api/admin/pt-tickets?center_user_id=21&started_at=2026-01-01"
+ },
+ {
+  "path": "/api/admin/check-ins",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins"
+ },
+ {
+  "path": "/api/admin/check-ins?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/check-ins?order_by=checked_in_at&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins?order_by=checked_in_at&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins?order_by=checked_in_at&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/check-ins?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/check-ins/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins/1"
+ },
+ {
+  "path": "/api/admin/check-ins/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins/9999"
+ },
+ {
+  "path": "/api/admin/check-ins/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins/abc"
+ },
+ {
+  "path": "/api/admin/membership-products",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products"
+ },
+ {
+  "path": "/api/admin/membership-products?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/membership-products?order_by=price&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products?order_by=price&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products?order_by=price&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/membership-products?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/membership-products/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products/1"
+ },
+ {
+  "path": "/api/admin/membership-products/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products/9999"
+ },
+ {
+  "path": "/api/admin/membership-products/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products/abc"
+ },
+ {
+  "path": "/api/admin/pt-products",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products"
+ },
+ {
+  "path": "/api/admin/pt-products?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/pt-products?order_by=price&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products?order_by=price&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products?order_by=price&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/pt-products?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/pt-products/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products/1"
+ },
+ {
+  "path": "/api/admin/pt-products/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products/9999"
+ },
+ {
+  "path": "/api/admin/pt-products/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products/abc"
+ },
+ {
+  "path": "/api/admin/exercises",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises"
+ },
+ {
+  "path": "/api/admin/exercises?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/exercises?order_by=name&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises?order_by=name&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises?order_by=name&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/exercises?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/exercises/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises/1"
+ },
+ {
+  "path": "/api/admin/exercises/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises/9999"
+ },
+ {
+  "path": "/api/admin/exercises/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises/abc"
+ },
+ {
+  "path": "/api/admin/check-ins?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/check-ins?center_user_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins?center_user_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins?center_user_id=1"
+ },
+ {
+  "path": "/api/admin/check-ins?started_at=2026-12-01&ended_at=2026-12-21",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/check-ins?started_at=2026-12-01&ended_at=2026-12-21",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/check-ins?started_at=2026-12-01&ended_at=2026-12-21"
+ },
+ {
+  "path": "/api/admin/membership-products?center_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products?center_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products?center_id=1"
+ },
+ {
+  "path": "/api/admin/membership-products?word=정기&is_visible=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products?word=정기&is_visible=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products?word=정기&is_visible=1"
+ },
+ {
+  "path": "/api/admin/membership-products?is_visible=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products?is_visible=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products?is_visible=0"
+ },
+ {
+  "path": "/api/admin/membership-products?is_visible=x",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/membership-products?is_visible=x",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/membership-products?is_visible=x"
+ },
+ {
+  "path": "/api/admin/pt-products?center_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products?center_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products?center_id=1"
+ },
+ {
+  "path": "/api/admin/pt-products?trainer_id=1&type=NORMAL",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products?trainer_id=1&type=NORMAL",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products?trainer_id=1&type=NORMAL"
+ },
+ {
+  "path": "/api/admin/pt-products?type=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products?type=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products?type=X"
+ },
+ {
+  "path": "/api/admin/pt-products?word=PT&is_visible=true",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-products?word=PT&is_visible=true",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-products?word=PT&is_visible=true"
+ },
+ {
+  "path": "/api/admin/exercises?part=LOWER",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises?part=LOWER",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises?part=LOWER"
+ },
+ {
+  "path": "/api/admin/exercises?part=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises?part=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises?part=X"
+ },
+ {
+  "path": "/api/admin/exercises?word=스쿼트",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises?word=스쿼트",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises?word=스쿼트"
+ },
+ {
+  "path": "/api/admin/exercises?per_page=5&page=3",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/exercises?per_page=5&page=3",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/exercises?per_page=5&page=3"
  }
 ]

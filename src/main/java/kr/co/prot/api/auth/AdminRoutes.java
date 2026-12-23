@@ -24,5 +24,13 @@ public final class AdminRoutes {
             "/api/admin/memberships/*",
             "/api/admin/pt-tickets",
             "/api/admin/pt-tickets/*",
+            "/api/admin/check-ins",
+            "/api/admin/check-ins/*",
+            "/api/admin/membership-products",
+            "/api/admin/membership-products/*",
+            "/api/admin/pt-products",
+            "/api/admin/pt-products/*",
+            "/api/admin/exercises",
+            "/api/admin/exercises/*",
     };
 }

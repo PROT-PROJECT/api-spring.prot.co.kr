@@ -147,7 +147,7 @@ public final class Rules {
         if (v == null || failed(field)) {
             return this;
         }
-        if (!List.of("true", "false", "1", "0").contains(v)) {
+        if (!List.of("1", "0").contains(v)) {
             fail(field, ":attribute(은)는 참 또는 거짓이어야 합니다.");
         }
         return this;

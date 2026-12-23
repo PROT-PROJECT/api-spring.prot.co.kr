@@ -46,7 +46,7 @@ public class AdminMemberController {
                 .in("order_by", orders).in("order_direction", List.of("asc", "desc")).integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
     }
 
-    private static LocalDate day(String v) {
+    static LocalDate day(String v) {
         String[] p = v.substring(0, Math.min(10, v.length())).split("-");
         return LocalDate.of(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
     }
@@ -91,7 +91,7 @@ public class AdminMemberController {
     }
 
     // 명부 행 (관리자 경로): 이름, 연락처는 가리고 이메일은 없다. withUser 이면 회원 계정을 싣는다
-    private Map<Long, Map<String, Object>> members(List<Long> ids) {
+    Map<Long, Map<String, Object>> membersOf(List<Long> ids) {
         Map<Long, Map<String, Object>> out = new HashMap<>();
         if (ids.isEmpty()) {
             return out;
@@ -212,7 +212,7 @@ public class AdminMemberController {
     // ---- 회원권 ----
 
     private List<Map<String, Object>> memberships(List<Map<String, Object>> rows) {
-        Map<Long, Map<String, Object>> cu = members(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList());
+        Map<Long, Map<String, Object>> cu = membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList());
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         LocalDate today = LocalDate.now(Dates.SEOUL);
         List<Map<String, Object>> out = new ArrayList<>();
@@ -280,7 +280,7 @@ public class AdminMemberController {
     // ---- PT 이용권 ----
 
     private List<Map<String, Object>> ptTickets(List<Map<String, Object>> rows) {
-        Map<Long, Map<String, Object>> cu = members(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList());
+        Map<Long, Map<String, Object>> cu = membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList());
         Map<Long, Map<String, Object>> trainers = accounts.nested("trainer", rows.stream().map(r -> id(r.get("trainer_id"))).distinct().toList(), false);
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         List<Map<String, Object>> out = new ArrayList<>();
