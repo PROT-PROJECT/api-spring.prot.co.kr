@@ -10,6 +10,8 @@ public final class OwnerRoutes {
             "/api/owner/owners/me",
             "/api/owner/centers",
             "/api/owner/center",
+            "/api/owner/center/booking-cancel-policy",
+            "/api/owner/center/point",
             "/api/owner/subscription/payments",
             "/api/owner/dashboard",
             "/api/owner/conversations/*/messages",

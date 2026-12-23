@@ -28,6 +28,20 @@ public class OwnerCenterView {
         this.billingEnabled = billingKey != null && !billingKey.isBlank();
     }
 
+    /** 토스 키만 실은 응답 (PHP 가 tossKey 관계만 불러온 CenterResource) */
+    public Map<String, Object> withTossKey(long centerId) {
+        Map<String, Object> m = resource(centerId, false, false);
+        Map<String, Object> out = new LinkedHashMap<>();
+        Object key = jdbc.sql("select client_key from center_toss_keys where center_id = :id and deleted_at is null").param("id", centerId).query().listOfRows().stream().findFirst().map(r -> r.get("client_key")).orElse(null);
+        m.forEach((k, v) -> {
+            if ("distance".equals(k)) {
+                out.put("toss_client_key", key);
+            }
+            out.put(k, v);
+        });
+        return out;
+    }
+
     /** subscription: 구독을 실은 응답(is_usable, subscription), detail: 센터 상세(토스 키, 시설, 회원·트레이너 수) */
     public Map<String, Object> resource(long centerId, boolean subscription, boolean detail) {
         Map<String, Object> basic = centers.basic(centerId, null);
