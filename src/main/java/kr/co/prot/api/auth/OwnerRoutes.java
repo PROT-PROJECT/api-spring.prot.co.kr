@@ -47,6 +47,7 @@ public final class OwnerRoutes {
             "/api/owner/points/summary",
             "/api/owner/points/center-users/*/histories",
             "/api/owner/user-coupons",
+            "/api/owner/user-coupons/*/revoke",
             "/api/owner/user-coupons/summary",
             "/api/owner/center-hours",
             "/api/owner/center-exercises",

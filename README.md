@@ -145,3 +145,11 @@ python3 contract/usage_check.py      # 회원 전용 경로가 센터 앱 사용
 | PATCH /api/notification-settings, /api/trainer/notification-settings | 완료 (28건 같음). nginx 는 아직 GET 만 Spring 으로 보내므로 쓰기는 PHP 가 처리한다 |
 | PATCH /api/notifications/{id}/read, /read-all, POST/DELETE /api/push-tokens (회원, 트레이너) | 완료 (54건 같음) |
 | POST /api/notices/{id}/view, PATCH /api/users/me, POST /api/users/me/location-agreement, POST /api/trainer/trainers/me/location-agreement | 완료 (전체 79건 같음) |
+| PATCH/DELETE /api/blocks, /api/trainer/blocks (차단) | 완료 |
+| PATCH /api/trainer/users/{id}/coaching-memo | 완료 |
+| 대표 설정: booking-cancel-policy, center/point, center/beacon, center-hours, center-exercises, 쿠폰(만들기, 수정, 노출, 삭제, 회수), 포인트 조정, 회원권 상품, PT 상품 | 완료 |
+| 트레이너: PT 상품 4종, center-exercises, 리뷰 답글·나만보기·신고, satisfaction/check, 센터 선택 | 완료 |
+| 회원: 리뷰 삭제·신고, 쿠폰 교환 | 완료 |
+| 대표, 트레이너 센터 선택 | 완료 |
+
+PHP 에 남기는 쓰기: app-installs, app-install-clicks, client-errors (요청 횟수 제한, 접속 IP 기록이 걸려 있다). 푸시가 걸린 쓰기, 결제, 로그인, 업로드, 실시간은 뒤로 미룬다.

@@ -324,6 +324,49 @@ public class OwnerCouponController {
         return ok(null);
     }
 
+    /** PHP Owner\\UserCouponController::revoke — 아직 쓰지 않은 쿠폰을 회수한다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/user-coupons/{id}/revoke")
+    Map<String, Object> revoke(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from user_coupons where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\UserCoupon", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("reason", "회수 사유"));
+        if (in.get("reason") != null && !(in.get("reason") instanceof String)) {
+            r.addError("reason", "회수 사유", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("reason").string("reason", 100);
+        }
+        r.validate();
+        long centerId = center(request);
+        Map<String, Object> uc = found.get(0);
+        if (((Number) uc.get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 헬스장 쿠폰만 회수할 수 있습니다.");
+        }
+        long id = ((Number) uc.get("id")).longValue();
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        String rejected = tx.execute(status -> {
+            Map<String, Object> locked = jdbc.sql("select * from user_coupons where id = :id for update").param("id", id).query().listOfRows().get(0);
+            LocalDate validUntil = locked.get("valid_until") instanceof java.sql.Date dt ? dt.toLocalDate() : LocalDate.parse(locked.get("valid_until").toString());
+            if (locked.get("revoked_at") != null || locked.get("used_at") != null || validUntil.isBefore(today)) {
+                return "사용 가능한 쿠폰만 회수할 수 있습니다.";
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+            jdbc.sql("update user_coupons set revoked_at = :now, revoke_reason = :r, revoked_owner_id = :o, updated_at = :now where id = :id")
+                    .param("now", now).param("r", r.get("reason")).param("o", CurrentAccount.get().orElseThrow().id()).param("id", id).update();
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> row = jdbc.sql("select uc.*, (select cu.name from center_users cu where cu.center_id = uc.center_id and cu.user_id = uc.user_id order by cu.id limit 1) as center_user_name, "
+                + "p.product_name as p_name, p.amount as p_amount, p.paid_at as p_paid_at, ro.name as revoked_owner_name from user_coupons uc left join payments p on p.id = uc.payment_id left join owners ro on ro.id = uc.revoked_owner_id where uc.id = :id")
+                .param("id", id).query().listOfRows().get(0);
+        return ok(userCouponItem(row, today));
+    }
+
     @GetMapping("/api/owner/points")
     Map<String, Object> points(@RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = new Rules(params, ATTRS).string("word", 50).integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, 50);
@@ -486,39 +529,44 @@ public class OwnerCouponController {
                 + where.replace(" from user_coupons uc", " from user_coupons uc left join payments p on p.id = uc.payment_id left join owners ro on ro.id = uc.revoked_owner_id")
                 + " order by " + order + " desc, uc.id desc limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
-            String target = (String) r.get("target");
-            List<String> names = names(r.get("pt_products"));
-            LocalDate validUntil = r.get("valid_until") instanceof java.sql.Date dt ? dt.toLocalDate() : LocalDate.parse(r.get("valid_until").toString());
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", ((Number) r.get("id")).longValue());
-            m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
-            m.put("name", r.get("name"));
-            m.put("required_point", ((Number) r.get("required_point")).intValue());
-            m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
-            m.put("target", target);
-            m.put("target_label", !"PRODUCT".equals(target) ? TARGET_LABELS.get(target) : names.isEmpty() ? "사용 가능한 상품 없음" : String.join(", ", names));
-            m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
-            m.put("valid_until", validUntil.toString());
-            m.put("issued_at", Dates.plain(ts(r.get("issued_at"))));
-            m.put("used_at", Dates.plain(ts(r.get("used_at"))));
-            m.put("revoked_at", Dates.plain(ts(r.get("revoked_at"))));
-            m.put("revoke_reason", r.get("revoke_reason"));
-            m.put("status", r.get("revoked_at") != null ? "REVOKED" : r.get("used_at") != null ? "USED" : validUntil.isBefore(today) ? "EXPIRED" : "AVAILABLE");
-            m.put("user_name", r.get("center_user_name"));
-            if (r.get("payment_id") == null) {
-                m.put("payment", null);
-            } else {
-                Map<String, Object> p = new LinkedHashMap<>();
-                p.put("id", ((Number) r.get("payment_id")).longValue());
-                p.put("product_name", r.get("p_name"));
-                p.put("amount", ((Number) r.get("p_amount")).intValue());
-                p.put("paid_at", Dates.plain(ts(r.get("p_paid_at"))));
-                m.put("payment", p);
-            }
-            m.put("revoked_owner_name", r.get("revoked_owner_name"));
+            Map<String, Object> m = userCouponItem(r, today);
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    private static Map<String, Object> userCouponItem(Map<String, Object> r, LocalDate today) {
+        String target = (String) r.get("target");
+        List<String> names = names(r.get("pt_products"));
+        LocalDate validUntil = r.get("valid_until") instanceof java.sql.Date dt ? dt.toLocalDate() : LocalDate.parse(r.get("valid_until").toString());
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) r.get("id")).longValue());
+        m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
+        m.put("name", r.get("name"));
+        m.put("required_point", ((Number) r.get("required_point")).intValue());
+        m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
+        m.put("target", target);
+        m.put("target_label", !"PRODUCT".equals(target) ? TARGET_LABELS.get(target) : names.isEmpty() ? "사용 가능한 상품 없음" : String.join(", ", names));
+        m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
+        m.put("valid_until", validUntil.toString());
+        m.put("issued_at", Dates.plain(ts(r.get("issued_at"))));
+        m.put("used_at", Dates.plain(ts(r.get("used_at"))));
+        m.put("revoked_at", Dates.plain(ts(r.get("revoked_at"))));
+        m.put("revoke_reason", r.get("revoke_reason"));
+        m.put("status", r.get("revoked_at") != null ? "REVOKED" : r.get("used_at") != null ? "USED" : validUntil.isBefore(today) ? "EXPIRED" : "AVAILABLE");
+        m.put("user_name", r.get("center_user_name"));
+        if (r.get("payment_id") == null) {
+            m.put("payment", null);
+        } else {
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("id", ((Number) r.get("payment_id")).longValue());
+            p.put("product_name", r.get("p_name"));
+            p.put("amount", ((Number) r.get("p_amount")).intValue());
+            p.put("paid_at", Dates.plain(ts(r.get("p_paid_at"))));
+            m.put("payment", p);
+        }
+        m.put("revoked_owner_name", r.get("revoked_owner_name"));
+        return m;
     }
 
     private static List<String> names(Object json) {
