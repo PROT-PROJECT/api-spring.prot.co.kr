@@ -81,9 +81,11 @@ DEBUG_KEYS = {"exception", "file", "line", "trace"}  # PHP 디버그 모드 오�
 
 def norm_json(v, now, base):
     if isinstance(v, dict):
-        return {k: norm_json(x, now, base) for k, x in v.items() if k not in DEBUG_KEYS}
+        return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
     if isinstance(v, list):
         return [norm_json(x, now, base) for x in v]
+    if isinstance(v, float) and v == int(v):
+        return int(v)
     if isinstance(v, str):
         v = v.replace(base, "<BASE>")
         m = re.fullmatch(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)", v)

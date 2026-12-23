@@ -19,6 +19,10 @@ import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.routine.RoutineController;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import kr.co.prot.api.common.Rules;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,8 +35,10 @@ public class WorkoutController {
     private final CenterService centers;
     private final RoutineController routines;
     private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
 
-    public WorkoutController(CurrentCenter currentCenter, CenterService centers, RoutineController routines, JdbcClient jdbc) {
+    public WorkoutController(CurrentCenter currentCenter, CenterService centers, RoutineController routines, JdbcClient jdbc, TransactionTemplate tx) {
+        this.tx = tx;
         this.currentCenter = currentCenter;
         this.centers = centers;
         this.routines = routines;
@@ -108,6 +114,11 @@ public class WorkoutController {
             throw new FailedException("본인 운동 기록만 볼 수 있습니다.");
         }
 
+        return ok(progress(w));
+    }
+
+    private Map<String, Object> progress(Map<String, Object> w) {
+        long wid = id(w);
         Map<String, Object> routine = null;
         List<Long> routineSetOrder = new ArrayList<>();
         if (w.get("routine_id") != null) {
@@ -150,7 +161,7 @@ public class WorkoutController {
         data.put("routine", routine);
         data.put("workout_sets", sets);
         data.put("current_routine_set_id", w.get("routine_id") == null ? null : routineSetOrder.stream().filter(i -> !done.contains(i)).findFirst().orElse(null));
-        return ok(data);
+        return data;
     }
 
     private static List<String> types(Object raw) {
@@ -183,5 +194,308 @@ public class WorkoutController {
         body.put("data", data);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    // ---- 쓰기 (PHP WorkoutController, WorkoutSetController) ----
+
+    private static final List<String> TYPES = List.of("LOWER", "UPPER", "SHOULDER", "CARDIO", "CORE", "STRETCHING");
+    private static boolean isTrue(Object v) {
+        return v instanceof Boolean b ? b : v != null && ((Number) v).intValue() == 1;
+    }
+
+    private static LocalDateTime now() {
+        return LocalDateTime.now(Dates.SEOUL).withNano(0);
+    }
+
+    private long centerUserId(HttpServletRequest request) {
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        return jdbc.sql("select id from center_users where center_id = :c and user_id = :u and deleted_at is null").param("c", centerId).param("u", user.id()).query(Long.class).single();
+    }
+
+    private Map<String, Object> workoutOrFail(String idText) {
+        long wid = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
+        return jdbc.sql("select * from workouts where id = :id").param("id", wid).query().listOfRows().stream().findFirst()
+                .orElseThrow(() -> new ModelNotFoundException("App\\Models\\Workout", idText));
+    }
+
+    private Map<String, Object> lock(long wid) {
+        return jdbc.sql("select * from workouts where id = :id for update").param("id", wid).query().listOfRows().stream().findFirst()
+                .orElseThrow(() -> new ModelNotFoundException("App\\Models\\Workout", String.valueOf(wid)));
+    }
+
+    /** TracksPausedTime::resume — 멈춘 시간을 더하고 멈춤을 푼다 */
+    private void resume(Map<String, Object> w) {
+        if (w.get("paused_at") == null) {
+            return;
+        }
+        LocalDateTime now = now();
+        long add = Math.max(0, Duration.between((LocalDateTime) w.get("paused_at"), now).getSeconds());
+        jdbc.sql("update workouts set paused_at = null, paused_seconds = paused_seconds + :a, updated_at = :now where id = :id").param("a", add).param("now", now).param("id", id(w)).update();
+    }
+
+    /** Workout::end */
+    private void end(Map<String, Object> w) {
+        resume(w);
+        LocalDateTime now = now();
+        jdbc.sql("update workouts set ended_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id(w)).update();
+    }
+
+    /** CenterUser::checkOutAfterWorkout — 운동을 끝낸 시각을 그날 출석의 퇴장으로 남긴다 */
+    private void checkOutAfterWorkout(long centerUserId, long wid) {
+        tx.executeWithoutResult(status -> {
+            jdbc.sql("select id from center_users where id = :id for update").param("id", centerUserId).query().listOfRows();
+            Map<String, Object> w = jdbc.sql("select * from workouts where id = :id").param("id", wid).query().listOfRows().get(0);
+            Map<String, Object> ci = jdbc.sql("select * from check_ins where center_user_id = :cu and checked_in_on = :d for update")
+                    .param("cu", centerUserId).param("d", ((LocalDateTime) w.get("started_at")).toLocalDate()).query().listOfRows().stream().findFirst().orElse(null);
+            if (ci == null) {
+                return;
+            }
+            LocalDateTime checkedIn = (LocalDateTime) ci.get("checked_in_at");
+            LocalDateTime endedAt = (LocalDateTime) w.get("ended_at");
+            if (endedAt.isBefore(checkedIn) || endedAt.isAfter(checkedIn.plusHours(12))) {
+                return;
+            }
+            LocalDateTime out = (LocalDateTime) ci.get("checked_out_at");
+            boolean auto = isTrue(ci.get("is_auto_checked_out"));
+            if (out != null && !(auto && !((LocalDateTime) w.get("started_at")).isAfter(out))) {
+                return;
+            }
+            jdbc.sql("update check_ins set checked_out_at = :o, is_auto_checked_out = 0, updated_at = :now where id = :id")
+                    .param("o", endedAt).param("now", now()).param("id", ((Number) ci.get("id")).longValue()).update();
+        });
+    }
+
+    /** CenterUser::resumeTodayCheckIn — 퇴장 뒤 30분 안에 운동을 다시 시작하면 퇴장을 지운다 */
+    private void resumeTodayCheckIn(long centerUserId) {
+        Map<String, Object> ci = jdbc.sql("select * from check_ins where center_user_id = :cu and checked_in_on = :d").param("cu", centerUserId).param("d", LocalDate.now(Dates.SEOUL)).query().listOfRows().stream().findFirst().orElse(null);
+        if (ci == null || ci.get("checked_out_at") == null || isTrue(ci.get("is_auto_checked_out"))) {
+            return;
+        }
+        LocalDateTime out = (LocalDateTime) ci.get("checked_out_at");
+        LocalDateTime now = now();
+        if (!now.isBefore(out) && !now.isAfter(out.plusMinutes(30)) && now.isBefore(((LocalDateTime) ci.get("checked_in_at")).plusHours(6))) {
+            jdbc.sql("update check_ins set checked_out_at = null, updated_at = :now where id = :id").param("now", now).param("id", ((Number) ci.get("id")).longValue()).update();
+        }
+    }
+
+    @PostMapping("/api/workouts")
+    Map<String, Object> start(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Rules r = Rules.ofBody(body == null ? Map.of() : body, Map.of());
+        r.integerBetween("routine_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        long cuId = centerUserId(request);
+        Long routineId = r.filled("routine_id") ? Long.parseLong(r.get("routine_id").replaceFirst("^\\+", "")) : null;
+        if (routineId != null) {
+            boolean mine = jdbc.sql("select count(*) from routines where id = :id and center_user_id = :cu and is_draft = 0 and deleted_at is null").param("id", routineId).param("cu", cuId).query(Long.class).single() > 0;
+            if (!mine) {
+                throw new FailedException("본인 루틴만 시작할 수 있습니다.");
+            }
+            if (jdbc.sql("select count(*) from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where re.routine_id = :id").param("id", routineId).query(Long.class).single() == 0) {
+                throw new FailedException("운동이 없는 루틴입니다.");
+            }
+        }
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        long wid = tx.execute(status -> {
+            jdbc.sql("select id from center_users where id = :id for update").param("id", cuId).query().listOfRows();
+            resumeTodayCheckIn(cuId);
+            String inProgressSql = "select * from workouts where center_user_id = :cu and ended_at is null and started_at between :f and :t order by started_at desc, id desc";
+            List<Map<String, Object>> open = jdbc.sql(inProgressSql + " for update").param("cu", cuId).param("f", today.atStartOfDay()).param("t", today.atTime(23, 59, 59)).query().listOfRows();
+            Map<String, Object> current = open.isEmpty() ? null : open.get(0);
+            if (current != null && (routineId == null || (current.get("routine_id") != null && ((Number) current.get("routine_id")).longValue() == routineId))) {
+                return id(current);
+            }
+            if (current != null && current.get("routine_id") == null) {
+                jdbc.sql("update workouts set routine_id = :r, updated_at = :now where id = :id").param("r", routineId).param("now", now()).param("id", id(current)).update();
+                return id(current);
+            }
+            for (Map<String, Object> other : open) {
+                end(other);
+            }
+            LocalDateTime now = now();
+            org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+            jdbc.sql("insert into workouts (center_id, center_user_id, routine_id, started_at, ended_at, created_at, updated_at) values (:c, :cu, :r, :now, null, :now, :now)")
+                    .param("c", centerId).param("cu", cuId).param("r", routineId, java.sql.Types.BIGINT).param("now", now).update(keys);
+            return keys.getKey().longValue();
+        });
+        return ok(progress(jdbc.sql("select * from workouts where id = :id").param("id", wid).query().listOfRows().get(0)));
+    }
+
+    private Map<String, Object> change(String idText, HttpServletRequest request, java.util.function.Function<Map<String, Object>, String> update, boolean checkOut) {
+        Map<String, Object> w = workoutOrFail(idText);
+        long cuId = centerUserId(request);
+        if (((Number) w.get("center_user_id")).longValue() != cuId) {
+            throw new FailedException("본인 운동만 바꿀 수 있습니다.");
+        }
+        String rejected = tx.execute(status -> {
+            Map<String, Object> locked = lock(id(w));
+            if (locked.get("ended_at") != null) {
+                return "이미 끝난 운동입니다.";
+            }
+            return update.apply(locked);
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        if (checkOut) {
+            checkOutAfterWorkout(cuId, id(w));
+        }
+        return ok(progress(jdbc.sql("select * from workouts where id = :id").param("id", id(w)).query().listOfRows().get(0)));
+    }
+
+    @PostMapping("/api/workouts/{workout}/pause")
+    Map<String, Object> pause(@PathVariable("workout") String idText, HttpServletRequest request) {
+        return change(idText, request, w -> {
+            if (w.get("paused_at") != null) {
+                return "이미 멈춘 운동입니다.";
+            }
+            jdbc.sql("update workouts set paused_at = :now, updated_at = :now where id = :id").param("now", now()).param("id", id(w)).update();
+            return null;
+        }, false);
+    }
+
+    @PostMapping("/api/workouts/{workout}/resume")
+    Map<String, Object> resumeWorkout(@PathVariable("workout") String idText, HttpServletRequest request) {
+        return change(idText, request, w -> {
+            if (w.get("paused_at") == null) {
+                return "멈추지 않은 운동입니다.";
+            }
+            resume(w);
+            return null;
+        }, false);
+    }
+
+    @PostMapping("/api/workouts/{workout}/end")
+    Map<String, Object> endWorkout(@PathVariable("workout") String idText, HttpServletRequest request) {
+        return change(idText, request, w -> {
+            end(w);
+            return null;
+        }, true);
+    }
+
+    @PostMapping("/api/workouts/{workout}/record")
+    Map<String, Object> record(@PathVariable("workout") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> w = workoutOrFail(idText);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = new Rules(new java.util.HashMap<>(), Map.of());
+        Object raw = in.get("types");
+        List<String> types = new ArrayList<>();
+        if (raw == null) {
+            r.addError("types", "types", ":attribute(을)를 입력해주세요.");
+        } else if (!(raw instanceof List<?> list)) {
+            r.addError("types", "types", ":attribute(은)는 배열이어야 합니다.");
+        } else if (list.isEmpty()) {
+            r.addError("types", "types", ":attribute(을)를 입력해주세요.");
+        } else {
+            if (list.size() > TYPES.size()) {
+                r.addError("types", "types", ":attribute(은)는 " + TYPES.size() + "개를 초과할 수 없습니다.");
+            }
+            Map<String, Integer> counts = new java.util.HashMap<>();
+            for (Object v : list) {
+                counts.merge(String.valueOf(v), 1, Integer::sum);
+            }
+            for (int i = 0; i < list.size(); i++) {
+                String key = "types." + i;
+                Object v = list.get(i);
+                String text = v == null ? null : v instanceof Boolean b ? (b ? "1" : "0") : v.toString();
+                if (text == null || text.isEmpty()) {
+                    r.addError(key, "types." + i, ":attribute(을)를 입력해주세요.");
+                } else if (!TYPES.contains(text)) {
+                    r.addError(key, "types." + i, "선택한 :attribute(이)가 올바르지 않습니다.");
+                } else {
+                    types.add(text);
+                    if (counts.get(text) > 1) {
+                        r.addError(key, "types." + i, ":attribute에 중복된 값이 있습니다.");
+                    }
+                }
+            }
+        }
+        r.validate();
+        long cuId = centerUserId(request);
+        if (((Number) w.get("center_user_id")).longValue() != cuId) {
+            throw new FailedException("본인 운동만 바꿀 수 있습니다.");
+        }
+        boolean ended = tx.execute(status -> {
+            Map<String, Object> locked = lock(id(w));
+            boolean hasEnded = locked.get("ended_at") == null;
+            if (hasEnded) {
+                end(locked);
+            }
+            String json = "[" + String.join(",", TYPES.stream().filter(types::contains).map(t -> "\"" + t + "\"").toList()) + "]";
+            jdbc.sql("update workouts set updated_at = if(types <=> cast(:t as json), updated_at, :now), types = cast(:t as json) where id = :id").param("t", json).param("now", now()).param("id", id(w)).update();
+            return hasEnded;
+        });
+        if (ended) {
+            checkOutAfterWorkout(cuId, id(w));
+        }
+        return ok(progress(jdbc.sql("select * from workouts where id = :id").param("id", id(w)).query().listOfRows().get(0)));
+    }
+
+    @PostMapping("/api/workouts/{workout}/sets")
+    Map<String, Object> addSet(@PathVariable("workout") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> w = workoutOrFail(idText);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of());
+        r.required("routine_set_id").integerBetween("routine_set_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.required("weight");
+        if (r.filled("weight")) {
+            String v = r.get("weight");
+            if (!v.matches("-?\\d+(\\.\\d+)?")) {
+                r.addError("weight", "weight", ":attribute(은)는 숫자여야 합니다.").addErrorAlso("weight", "weight", ":attribute(은)는 소수점 아래 0-1자리여야 합니다.");
+            } else {
+                String frac = v.contains(".") ? v.substring(v.indexOf('.') + 1) : "";
+                if (frac.length() > 1) {
+                    r.addError("weight", "weight", ":attribute(은)는 소수점 아래 0-1자리여야 합니다.");
+                }
+                double d = Double.parseDouble(v);
+                if (d < 0) {
+                    r.addErrorAlso("weight", "weight", ":attribute(은)는 최소 0 이상이어야 합니다.");
+                } else if (d > 999.9) {
+                    r.addErrorAlso("weight", "weight", ":attribute(은)는 999.9 이하여야 합니다.");
+                }
+            }
+        }
+        r.required("reps").integerBetween("reps", 0, 999);
+        r.validate();
+        long cuId = centerUserId(request);
+        if (((Number) w.get("center_user_id")).longValue() != cuId) {
+            throw new FailedException("본인 운동 기록만 남길 수 있습니다.");
+        }
+        long routineSetId = Long.parseLong(r.get("routine_set_id").replaceFirst("^\\+", ""));
+        boolean[] ended = {false};
+        String rejected = tx.execute(status -> {
+            Map<String, Object> locked = lock(id(w));
+            if (locked.get("ended_at") != null) {
+                return "이미 끝난 운동입니다.";
+            }
+            Map<String, Object> rs = locked.get("routine_id") == null ? null : jdbc.sql("select rs.id, re.exercise_id from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where rs.id = :id and re.routine_id = :r")
+                    .param("id", routineSetId).param("r", ((Number) locked.get("routine_id")).longValue()).query().listOfRows().stream().findFirst().orElse(null);
+            if (rs == null) {
+                return "이 루틴의 세트가 아닙니다.";
+            }
+            if (jdbc.sql("select count(*) from workout_sets where workout_id = :w and routine_set_id = :r").param("w", id(w)).param("r", routineSetId).query(Long.class).single() > 0) {
+                return "이미 완료한 세트입니다.";
+            }
+            resume(locked);
+            LocalDateTime now = now();
+            jdbc.sql("insert into workout_sets (workout_id, routine_set_id, exercise_id, weight, reps, created_at, updated_at) values (:w, :rs, :e, :wt, :rp, :now, :now)")
+                    .param("w", id(w)).param("rs", routineSetId).param("e", ((Number) rs.get("exercise_id")).longValue()).param("wt", new java.math.BigDecimal(r.get("weight"))).param("rp", Integer.parseInt(r.get("reps").replaceFirst("^\\+", ""))).param("now", now).update();
+            long remaining = jdbc.sql("select count(*) from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where re.routine_id = :r and not exists (select 1 from workout_sets ws where ws.routine_set_id = rs.id and ws.workout_id = :w)")
+                    .param("r", ((Number) locked.get("routine_id")).longValue()).param("w", id(w)).query(Long.class).single();
+            if (remaining == 0) {
+                end(jdbc.sql("select * from workouts where id = :id").param("id", id(w)).query().listOfRows().get(0));
+                ended[0] = true;
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        if (ended[0]) {
+            checkOutAfterWorkout(cuId, id(w));
+        }
+        return ok(progress(jdbc.sql("select * from workouts where id = :id").param("id", id(w)).query().listOfRows().get(0)));
     }
 }
