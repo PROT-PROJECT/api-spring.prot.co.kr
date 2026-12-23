@@ -66,6 +66,12 @@ public final class Rules {
         return this;
     }
 
+    /** 같은 항목에 오류가 이미 있어도 덧붙인다 (규칙마다 따로 실패하는 경우) */
+    public Rules addErrorAlso(String field, String attributeName, String message) {
+        errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+        return this;
+    }
+
     /** integer + between:min,max 규칙 (범위 밖이면 "min에서 max 사이" 문구) */
     public Rules integerWithin(String field, int min, int max) {
         String v = params.get(field);

@@ -1235,5 +1235,1203 @@
   "method": "DELETE",
   "path": "/api/owner/center/beacon",
   "as": null
+ },
+ {
+  "name": "owner 영업시간 저장",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 상담 시간 저장",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "CONSULTATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  },
+  "before": "delete from center_hours where center_id=1 and type='CONSULTATION' and day in ('SUN','HOLIDAY');"
+ },
+ {
+  "name": "owner 영업시간 휴무 포함",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "00:00",
+     "end_time": "01:00",
+     "is_closed": true
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 같은 값 다시",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  },
+  "before": "update center_hours set start_time='09:00', end_time='18:00', is_closed=0, updated_at='2026-12-01 10:00:00' where center_id=1 and type='OPERATION';"
+ },
+ {
+  "name": "owner 영업시간 24:00 끝",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "24:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner 영업시간 type 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "X",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 hours 문자",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": "a"
+  }
+ },
+ {
+  "name": "owner 영업시간 hours 7개",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 hours 9개",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 day 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "X",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 day 중복",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 시작 형식",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "9:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 끝 0000",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "00:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 is_closed 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00"
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 is_closed 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": "x"
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 is_closed 문자 1",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": "1"
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 시작 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": 900,
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 순서 틀림",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "19:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 순서 틀림 휴무는 통과",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "19:00",
+     "end_time": "18:00",
+     "is_closed": true
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 오류 둘",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": "owner",
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "x",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "X",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "owner 영업시간 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-hours",
+  "as": null,
+  "json": {
+   "type": "OPERATION",
+   "hours": [
+    {
+     "day": "MON",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "TUE",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "WED",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "THU",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "FRI",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SAT",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "SUN",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    },
+    {
+     "day": "HOLIDAY",
+     "start_time": "09:00",
+     "end_time": "18:00",
+     "is_closed": false
+    }
+   ]
+  }
  }
 ]

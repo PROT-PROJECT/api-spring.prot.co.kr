@@ -38,8 +38,12 @@ public class OwnerCatalogController {
         Rules rules = new Rules(params, Map.of("type", "유형")).required("type").in("type", List.of("OPERATION", "CONSULTATION"));
         rules.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        return Map.of("data", hourItems(centerId, rules.get("type")));
+    }
+
+    private List<Map<String, Object>> hourItems(long centerId, String type) {
         List<Map<String, Object>> rows = jdbc.sql("select * from center_hours where center_id = :c and type = :t order by id")
-                .param("c", centerId).param("t", rules.get("type")).query().listOfRows();
+                .param("c", centerId).param("t", type).query().listOfRows();
         rows.sort((a, b) -> Integer.compare(WEEKDAYS.indexOf((String) a.get("day")), WEEKDAYS.indexOf((String) b.get("day"))));
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
@@ -52,7 +56,106 @@ public class OwnerCatalogController {
             m.put("is_closed", asInt(r.get("is_closed")));
             items.add(m);
         }
-        return Map.of("data", items);
+        return items;
+    }
+
+    private static final Map<String, String> DAY_LABEL = Map.of("MON", "월요일", "TUE", "화요일", "WED", "수요일", "THU", "목요일", "FRI", "금요일", "SAT", "토요일", "SUN", "일요일", "HOLIDAY", "공휴일");
+    private static final java.util.regex.Pattern START = java.util.regex.Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
+    private static final java.util.regex.Pattern END = java.util.regex.Pattern.compile("^(?!00:00$)(([01]\\d|2[0-3]):[0-5]\\d|24:00)$");
+
+    /** PHP Owner\CenterHourController::update — 8줄을 한 번에 저장한다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/center-hours")
+    Map<String, Object> updateHours(@org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules rules = Rules.ofBody(in, Map.of("type", "유형")).required("type").in("type", List.of("OPERATION", "CONSULTATION"));
+        Object hoursRaw = in.get("hours");
+        boolean isList = hoursRaw instanceof List<?>;
+        if (hoursRaw == null || (hoursRaw instanceof String str && str.isBlank())) {
+            rules.addError("hours", "hours", ":attribute(을)를 입력해주세요.");
+        } else {
+            if (!isList) {
+                rules.addErrorAlso("hours", "hours", ":attribute(은)는 배열이어야 합니다.");
+            }
+            if (!isList || ((List<?>) hoursRaw).size() != 8) {
+                rules.addErrorAlso("hours", "hours", ":attribute(은)는 8개여야 합니다.");
+            }
+        }
+        List<Map<String, Object>> hours = new ArrayList<>();
+        if (isList) {
+            for (Object o : (List<?>) hoursRaw) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                if (o instanceof Map<?, ?> om) {
+                    om.forEach((k, v) -> m.put(String.valueOf(k), v));
+                }
+                hours.add(m);
+            }
+            for (String field : List.of("day", "start_time", "end_time", "is_closed")) {
+                for (int i = 0; i < hours.size(); i++) {
+                    String key = "hours." + i + "." + field;
+                    Object v = hours.get(i).get(field);
+                    boolean blank = v == null || (v instanceof String sv && sv.isBlank());
+                    if (blank) {
+                        rules.addErrorAlso(key, key, ":attribute(을)를 입력해주세요.");
+                        continue;
+                    }
+                    if ("is_closed".equals(field)) {
+                        boolean okBool = v instanceof Boolean || (v instanceof Number n && (n.intValue() == 0 || n.intValue() == 1) && n.doubleValue() == n.intValue()) || "0".equals(v) || "1".equals(v);
+                        if (!okBool) {
+                            rules.addErrorAlso(key, key, ":attribute(은)는 참 또는 거짓이어야 합니다.");
+                        }
+                        continue;
+                    }
+                    boolean isString = v instanceof String;
+                    if (!isString) {
+                        rules.addErrorAlso(key, key, ":attribute(은)는 문자열이어야 합니다.");
+                    }
+                    String text = String.valueOf(v);
+                    if ("day".equals(field)) {
+                        if (!DAY_LABEL.containsKey(text)) {
+                            rules.addErrorAlso(key, key, "선택한 :attribute(이)가 올바르지 않습니다.");
+                        }
+                        final String dayText = text;
+                        long same = hours.stream().filter(h -> h.get("day") != null && String.valueOf(h.get("day")).equals(dayText)).count();
+                        if (same > 1) {
+                            rules.addErrorAlso(key, key, ":attribute에 중복된 값이 있습니다.");
+                        }
+                    } else if (!("start_time".equals(field) ? START : END).matcher(text).matches()) {
+                        rules.addErrorAlso(key, key, ":attribute 형식이 올바르지 않습니다.");
+                    }
+                }
+            }
+        }
+        rules.validate();
+
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        for (Map<String, Object> h : hours) {
+            if (!closed(h) && ((String) h.get("start_time")).compareTo((String) h.get("end_time")) >= 0) {
+                throw new kr.co.prot.api.common.FailedException(DAY_LABEL.get((String) h.get("day")) + " 시작 시간은 끝 시간보다 빨라야 합니다.");
+            }
+        }
+        String type = rules.get("type");
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL);
+        for (Map<String, Object> h : hours) {
+            Object existing = jdbc.sql("select id from center_hours where center_id = :c and type = :t and day = :d").param("c", centerId).param("t", type).param("d", h.get("day")).query(Long.class).optional().orElse(null);
+            int isClosed = closed(h) ? 1 : 0;
+            if (existing == null) {
+                jdbc.sql("insert into center_hours (center_id, type, day, start_time, end_time, is_closed, created_at, updated_at) values (:c, :t, :d, :s, :e, :x, :now, :now)")
+                        .param("c", centerId).param("t", type).param("d", h.get("day")).param("s", h.get("start_time")).param("e", h.get("end_time")).param("x", isClosed).param("now", now).update();
+            } else {
+                jdbc.sql("update center_hours set updated_at = if(start_time <=> :s and end_time <=> :e and is_closed <=> :x, updated_at, :now), start_time = :s, end_time = :e, is_closed = :x where id = :id")
+                        .param("s", h.get("start_time")).param("e", h.get("end_time")).param("x", isClosed).param("now", now).param("id", existing).update();
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", hourItems(centerId, type));
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    private static boolean closed(Map<String, Object> h) {
+        Object v = h.get("is_closed");
+        return Boolean.TRUE.equals(v) || "1".equals(String.valueOf(v)) || (v instanceof Number n && n.intValue() == 1);
     }
 
     @GetMapping("/api/owner/membership-products")
