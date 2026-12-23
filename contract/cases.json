@@ -10193,5 +10193,181 @@
  },
  {
   "path": "/api/admin/conversations?started_at=2026-12-20&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/admin/lessons",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons"
+ },
+ {
+  "path": "/api/admin/lessons?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/lessons?order_by=scheduled_started_at&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?order_by=scheduled_started_at&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?order_by=scheduled_started_at&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/lessons?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/lessons/12",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons/12",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons/12"
+ },
+ {
+  "path": "/api/admin/lessons/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons/1"
+ },
+ {
+  "path": "/api/admin/lessons/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons/9999"
+ },
+ {
+  "path": "/api/admin/lessons/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons/abc"
+ },
+ {
+  "path": "/api/admin/lessons?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/lessons?trainer_id=1&status=COMPLETED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?trainer_id=1&status=COMPLETED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?trainer_id=1&status=COMPLETED"
+ },
+ {
+  "path": "/api/admin/lessons?status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?status=X"
+ },
+ {
+  "path": "/api/admin/lessons?status=SCHEDULED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?status=SCHEDULED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?status=SCHEDULED"
+ },
+ {
+  "path": "/api/admin/lessons?status=CANCELED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?status=CANCELED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?status=CANCELED"
+ },
+ {
+  "path": "/api/admin/lessons?center_user_id=1&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?center_user_id=1&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?center_user_id=1&per_page=5"
+ },
+ {
+  "path": "/api/admin/lessons?started_at=2026-12-10&ended_at=2026-12-20&per_page=20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?started_at=2026-12-10&ended_at=2026-12-20&per_page=20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?started_at=2026-12-10&ended_at=2026-12-20&per_page=20"
+ },
+ {
+  "path": "/api/admin/lessons?started_at=2026-12-20&ended_at=2026-12-10",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/lessons?started_at=2026-12-20&ended_at=2026-12-10",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/lessons?started_at=2026-12-20&ended_at=2026-12-10"
  }
 ]

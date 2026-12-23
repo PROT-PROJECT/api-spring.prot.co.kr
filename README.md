@@ -96,6 +96,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/admin/trainer-profiles, trainer-certificates, reviews (+/{id}) | 완료 |
 | GET /api/admin/notices, inquiries (+/{id}) | 완료 |
 | GET /api/admin/conversations (+/{id}) | 완료 (원문 보기, 배정, 신고 처리는 PHP) |
+| GET /api/admin/lessons (+/{id}) | 완료 (수정은 PHP) |
 
 ## 인증
 
