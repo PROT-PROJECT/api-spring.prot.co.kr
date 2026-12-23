@@ -52,6 +52,7 @@ public class WorkoutController {
             data.put("ended_workout_id", null);
             data.put("ended_workout_routine_id", null);
             data.put("ended_workout_has_types", null);
+            data.put("ended_workouts", List.of());
             data.put("is_checked_in", 0);
             return ok(data);
         }
@@ -77,6 +78,18 @@ public class WorkoutController {
         data.put("ended_workout_id", ended == null ? null : id(ended));
         data.put("ended_workout_routine_id", ended == null || ended.get("routine_id") == null ? null : ((Number) ended.get("routine_id")).longValue());
         data.put("ended_workout_has_types", ended == null ? null : ended.get("types") != null ? 1 : 0);
+        // 오늘 시작해서 끝낸 운동 전부 (진행 중인 운동이 있어도 담긴다)
+        List<Map<String, Object>> endedWorkouts = new java.util.ArrayList<>();
+        for (Map<String, Object> e : jdbc.sql("select id, routine_id, types, started_at from workouts where center_user_id = :cu and ended_at is not null and started_at between :f and :t order by started_at, id")
+                .param("cu", centerUserId).param("f", from).param("t", to).query().listOfRows()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", id(e));
+            m.put("routine_id", e.get("routine_id") == null ? null : ((Number) e.get("routine_id")).longValue());
+            m.put("has_types", e.get("types") != null ? 1 : 0);
+            m.put("started_at", Dates.plain(e.get("started_at")));
+            endedWorkouts.add(m);
+        }
+        data.put("ended_workouts", endedWorkouts);
         data.put("is_checked_in", jdbc.sql("select count(*) from check_ins where center_user_id = :cu and checked_in_on = :d").param("cu", centerUserId).param("d", today).query(Long.class).single() > 0 ? 1 : 0);
         return ok(data);
     }
