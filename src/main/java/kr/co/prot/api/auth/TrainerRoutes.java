@@ -22,6 +22,7 @@ public final class TrainerRoutes {
             "/api/trainer/push-tokens",
             "/api/trainer/home",
             "/api/trainer/profile",
+            "/api/trainer/booking-policy",
             "/api/trainer/conversations",
             "/api/trainer/conversations/*",
             "/api/trainer/conversations/*/messages",

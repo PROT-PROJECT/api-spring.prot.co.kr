@@ -224,7 +224,7 @@ public class TrainerController {
         return m;
     }
 
-    private Map<Long, Map<String, Object>> profiles(List<Long> trainerIds, boolean withCertificates) {
+    public Map<Long, Map<String, Object>> profiles(List<Long> trainerIds, boolean withCertificates) {
         Map<Long, Map<String, Object>> out = new java.util.HashMap<>();
         if (trainerIds.isEmpty()) {
             return out;

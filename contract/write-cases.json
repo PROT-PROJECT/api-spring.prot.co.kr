@@ -5414,5 +5414,95 @@
   "path": "/api/trainer/center-trainers/1",
   "as": null,
   "before": "update lessons set status='COMPLETED' where trainer_id=1 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_bookings set status='CANCELED' where trainer_id=1 and center_id=1 and status='PENDING';"
+ },
+ {
+  "name": "trainer 예약설정 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {
+   "allows_booking_reschedule": false
+  }
+ },
+ {
+  "name": "trainer 예약설정 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {
+   "allows_booking_reschedule": true
+  },
+  "before": "update trainer_profiles set allows_booking_reschedule=0 where trainer_id=1;"
+ },
+ {
+  "name": "trainer 예약설정 같은 값",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {
+   "allows_booking_reschedule": true
+  },
+  "before": "update trainer_profiles set allows_booking_reschedule=1, updated_at='2026-12-01 10:00:00' where trainer_id=1;"
+ },
+ {
+  "name": "trainer 예약설정 숫자 0",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {
+   "allows_booking_reschedule": 0
+  }
+ },
+ {
+  "name": "trainer 예약설정 문자 1",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {
+   "allows_booking_reschedule": "1"
+  }
+ },
+ {
+  "name": "trainer 예약설정 문자 yes",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {
+   "allows_booking_reschedule": "yes"
+  }
+ },
+ {
+  "name": "trainer 예약설정 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 예약설정 null",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "trainer",
+  "json": {
+   "allows_booking_reschedule": null
+  }
+ },
+ {
+  "name": "trainer 예약설정 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": null,
+  "json": {
+   "allows_booking_reschedule": true
+  }
+ },
+ {
+  "name": "trainer 예약설정 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/trainer/booking-policy",
+  "as": "user",
+  "json": {
+   "allows_booking_reschedule": true
+  }
  }
 ]
