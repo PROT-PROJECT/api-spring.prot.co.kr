@@ -4169,5 +4169,265 @@
   "path": "/api/owner/center-exercises",
   "as": "owner",
   "json": {}
+ },
+ {
+  "name": "trainer 리뷰 답글 달기",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/reply",
+  "as": "trainer",
+  "json": {
+   "reply": "감사합니다"
+  }
+ },
+ {
+  "name": "trainer 리뷰 답글 수정",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/2/reply",
+  "as": "trainer",
+  "json": {
+   "reply": "수정 답글"
+  }
+ },
+ {
+  "name": "trainer 리뷰 답글 같은 내용",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/2/reply",
+  "as": "trainer",
+  "json": {
+   "reply": "동일"
+  },
+  "before": "update reviews set reply='동일', replied_at='2026-12-01 10:00:00' where id=2;"
+ },
+ {
+  "name": "trainer 리뷰 답글 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/reply",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 리뷰 답글 501자",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/reply",
+  "as": "trainer",
+  "json": {
+   "reply": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "trainer 리뷰 답글 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/reply",
+  "as": "trainer",
+  "json": {
+   "reply": 5
+  }
+ },
+ {
+  "name": "trainer 리뷰 답글 남의 리뷰",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/900/reply",
+  "as": "trainer",
+  "json": {
+   "reply": "x"
+  },
+  "before": "insert into reviews (id,center_id,center_user_id,trainer_id,lesson_id,content,is_private,created_at,updated_at) select 900,1,id,2,(select l.id from lessons l left join reviews r on r.lesson_id=l.id where r.id is null limit 1),'c',0,now(),now() from center_users where id=1;"
+ },
+ {
+  "name": "trainer 리뷰 답글 없는 리뷰",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/99999/reply",
+  "as": "trainer",
+  "json": {
+   "reply": "x"
+  }
+ },
+ {
+  "name": "trainer 리뷰 답글 번호 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/abc/reply",
+  "as": "trainer",
+  "json": {
+   "reply": "x"
+  }
+ },
+ {
+  "name": "trainer 리뷰 답글 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/reply",
+  "as": null,
+  "json": {
+   "reply": "x"
+  }
+ },
+ {
+  "name": "trainer 리뷰 답글 지우기",
+  "method": "DELETE",
+  "path": "/api/trainer/reviews/2/reply",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 리뷰 답글 지울 것 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/reviews/1/reply",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 리뷰 답글 지우기 없는 리뷰",
+  "method": "DELETE",
+  "path": "/api/trainer/reviews/99999/reply",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 리뷰 나만보기 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/private",
+  "as": "trainer",
+  "json": {
+   "is_private": true
+  }
+ },
+ {
+  "name": "trainer 리뷰 나만보기 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/4/private",
+  "as": "trainer",
+  "json": {
+   "is_private": false
+  }
+ },
+ {
+  "name": "trainer 리뷰 나만보기 같은 값",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/private",
+  "as": "trainer",
+  "json": {
+   "is_private": 0
+  }
+ },
+ {
+  "name": "trainer 리뷰 나만보기 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/private",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 리뷰 나만보기 잘못",
+  "method": "PATCH",
+  "path": "/api/trainer/reviews/1/private",
+  "as": "trainer",
+  "json": {
+   "is_private": "x"
+  }
+ },
+ {
+  "name": "trainer 리뷰 신고",
+  "method": "POST",
+  "path": "/api/trainer/reviews/1/reports",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 리뷰 신고 나만보기도 가능",
+  "method": "POST",
+  "path": "/api/trainer/reviews/4/reports",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 리뷰 신고 이미 함",
+  "method": "POST",
+  "path": "/api/trainer/reviews/1/reports",
+  "as": "trainer",
+  "before": "insert into review_reports (review_id,trainer_id,created_at,updated_at) values (1,1,now(),now());"
+ },
+ {
+  "name": "trainer 리뷰 신고 없는 리뷰",
+  "method": "POST",
+  "path": "/api/trainer/reviews/99999/reports",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 만족도 확인",
+  "method": "PATCH",
+  "path": "/api/trainer/satisfaction/check",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 만족도 확인 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/satisfaction/check",
+  "as": null
+ },
+ {
+  "name": "user 리뷰 지우기",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "trainer",
+  "json": "user"
+ },
+ {
+  "name": "user 리뷰 지우기 남의 것",
+  "method": "DELETE",
+  "path": "/api/reviews/3",
+  "as": "trainer",
+  "json": "user"
+ },
+ {
+  "name": "user 리뷰 지우기 없는 것",
+  "method": "DELETE",
+  "path": "/api/reviews/99999",
+  "as": "trainer",
+  "json": "user"
+ },
+ {
+  "name": "user 리뷰 지우기 번호 문자",
+  "method": "DELETE",
+  "path": "/api/reviews/abc",
+  "as": "trainer",
+  "json": "user"
+ },
+ {
+  "name": "user 리뷰 신고",
+  "method": "POST",
+  "path": "/api/reviews/3/reports",
+  "as": "user"
+ },
+ {
+  "name": "user 리뷰 신고 내 리뷰",
+  "method": "POST",
+  "path": "/api/reviews/1/reports",
+  "as": "user"
+ },
+ {
+  "name": "user 리뷰 신고 나만보기",
+  "method": "POST",
+  "path": "/api/reviews/4/reports",
+  "as": "user"
+ },
+ {
+  "name": "user 리뷰 신고 이미 함",
+  "method": "POST",
+  "path": "/api/reviews/3/reports",
+  "as": "user",
+  "before": "insert into review_reports (review_id,user_id,created_at,updated_at) values (3,1,now(),now());"
+ },
+ {
+  "name": "user 리뷰 신고 없는 리뷰",
+  "method": "POST",
+  "path": "/api/reviews/99999/reports",
+  "as": "user"
+ },
+ {
+  "name": "user 리뷰 신고 다른 센터 트레이너",
+  "method": "POST",
+  "path": "/api/reviews/3/reports",
+  "as": "user",
+  "before": "update center_trainers set status='RESIGNED' where trainer_id=1 and center_id=1;"
+ },
+ {
+  "name": "user 리뷰 신고 토큰 없음",
+  "method": "POST",
+  "path": "/api/reviews/3/reports",
+  "as": null
  }
 ]

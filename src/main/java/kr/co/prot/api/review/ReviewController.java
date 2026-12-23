@@ -12,7 +12,14 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerAccess;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.ModelNotFoundException;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -77,5 +84,59 @@ public class ReviewController {
             return t.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         }
         return v.toString();
+    }
+
+    // ---- 쓰기 (PHP Api\\ReviewController destroy, report) ----
+
+    private Map<String, Object> reviewOrFail(String idText) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select r.*, cu.user_id as author_user_id from reviews r join center_users cu on cu.id = r.center_user_id where r.id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Review", idText);
+        }
+        return found.get(0);
+    }
+
+    private static boolean writtenBy(Map<String, Object> review, long userId) {
+        return review.get("author_user_id") != null && ((Number) review.get("author_user_id")).longValue() == userId;
+    }
+
+    private static Map<String, Object> nothing() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    @DeleteMapping("/api/reviews/{id}")
+    Map<String, Object> destroy(@PathVariable("id") String idText) {
+        Map<String, Object> review = reviewOrFail(idText);
+        if (!writtenBy(review, CurrentAccount.get().orElseThrow().id())) {
+            throw new FailedException("내가 쓴 리뷰만 지울 수 있습니다.");
+        }
+        jdbc.sql("delete from reviews where id = :id").param("id", ((Number) review.get("id")).longValue()).update();
+        return nothing();
+    }
+
+    @PostMapping("/api/reviews/{id}/reports")
+    Map<String, Object> report(@PathVariable("id") String idText, HttpServletRequest request) {
+        Map<String, Object> review = reviewOrFail(idText);
+        Account user = CurrentAccount.get().orElseThrow();
+        access.requireViewable(user, String.valueOf(((Number) review.get("trainer_id")).longValue()), request.getHeader("X-Center-Id"));
+        Object priv = review.get("is_private");
+        if (priv instanceof Boolean b ? b : ((Number) priv).intValue() == 1) {
+            throw new FailedException("신고할 수 없는 리뷰입니다.");
+        }
+        if (writtenBy(review, user.id())) {
+            throw new FailedException("내가 쓴 리뷰는 신고할 수 없습니다.");
+        }
+        long id = ((Number) review.get("id")).longValue();
+        if (jdbc.sql("select count(*) from review_reports where review_id = :r and user_id = :u").param("r", id).param("u", user.id()).query(Long.class).single() > 0) {
+            throw new FailedException("이미 신고한 리뷰입니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("insert into review_reports (review_id, user_id, created_at, updated_at) values (:r, :u, :now, :now)").param("r", id).param("u", user.id()).param("now", now).update();
+        return nothing();
     }
 }
