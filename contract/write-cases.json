@@ -5243,5 +5243,176 @@
   "path": "/api/owner/center-trainers/4",
   "as": null,
   "before": "update lessons set status='COMPLETED' where trainer_id=3 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_tickets set refunded_at=now() where trainer_id=3 and center_id=1; update pt_bookings set status='CANCELED' where trainer_id=3 and center_id=1 and status='PENDING';"
+ },
+ {
+  "name": "trainer 근무센터 코드로 추가",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ"
+  }
+ },
+ {
+  "name": "trainer 근무센터 소문자 기호 섞인 코드",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "kj-rwj"
+  }
+ },
+ {
+  "name": "trainer 근무센터 코드 틀림",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "ZZZZZ"
+  }
+ },
+ {
+  "name": "trainer 근무센터 코드 4자",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRW"
+  }
+ },
+ {
+  "name": "trainer 근무센터 코드 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 근무센터 코드 숫자",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": 12345
+  }
+ },
+ {
+  "name": "trainer 근무센터 센터 번호 다름",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "center_id": 2
+  }
+ },
+ {
+  "name": "trainer 근무센터 센터 번호 맞음",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "center_id": 4
+  }
+ },
+ {
+  "name": "trainer 근무센터 센터 번호 문자",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "center_id": "a"
+  }
+ },
+ {
+  "name": "trainer 근무센터 이미 근무",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KS482"
+  }
+ },
+ {
+  "name": "trainer 근무센터 퇴사 처리",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KS482"
+  },
+  "before": "update center_trainers set status='RESIGNED' where center_id=1 and trainer_id=1;"
+ },
+ {
+  "name": "trainer 근무센터 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": null,
+  "json": {
+   "code": "KJRWJ"
+  }
+ },
+ {
+  "name": "trainer 근무센터 회원 토큰",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "user",
+  "json": {
+   "code": "KJRWJ"
+  }
+ },
+ {
+  "name": "trainer 근무센터 나가기",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/1",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where trainer_id=1 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_bookings set status='CANCELED' where trainer_id=1 and center_id=1 and status='PENDING';"
+ },
+ {
+  "name": "trainer 근무센터 나가기 수업 남음",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/1",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 근무센터 나가기 대기 신청",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/1",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where trainer_id=1 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_bookings set status='PENDING', trainer_id=1, center_id=1, scheduled_started_at=date_add(curdate(),interval 2 day) where id=1;"
+ },
+ {
+  "name": "trainer 근무센터 나가기 퇴사 상태",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/1",
+  "as": "trainer",
+  "before": "update center_trainers set status='RESIGNED' where id=1;"
+ },
+ {
+  "name": "trainer 근무센터 나가기 남의 소속",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/3",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 근무센터 나가기 없는 소속",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/99999",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 근무센터 나가기 번호 문자",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/abc",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 근무센터 나가기 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/center-trainers/1",
+  "as": null,
+  "before": "update lessons set status='COMPLETED' where trainer_id=1 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_bookings set status='CANCELED' where trainer_id=1 and center_id=1 and status='PENDING';"
  }
 ]

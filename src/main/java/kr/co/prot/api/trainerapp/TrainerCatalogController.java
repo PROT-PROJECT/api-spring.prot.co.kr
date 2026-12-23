@@ -29,8 +29,12 @@ public class TrainerCatalogController {
     private final JdbcClient jdbc;
     private final CenterService centers;
     private final TrainerCenter trainerCenter;
+    private final kr.co.prot.api.trainer.CenterTrainerService membership;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public TrainerCatalogController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter) {
+    public TrainerCatalogController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, kr.co.prot.api.trainer.CenterTrainerService membership, org.springframework.transaction.support.TransactionTemplate tx) {
+        this.membership = membership;
+        this.tx = tx;
         this.jdbc = jdbc;
         this.centers = centers;
         this.trainerCenter = trainerCenter;
@@ -185,20 +189,117 @@ public class TrainerCatalogController {
         return done(null);
     }
 
+    private Map<String, Object> centerTrainerItem(Map<String, Object> r) {
+        long centerId = ((Number) r.get("center_id")).longValue();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) r.get("id")).longValue());
+        m.put("center_id", centerId);
+        m.put("trainer_id", ((Number) r.get("trainer_id")).longValue());
+        m.put("status", r.get("status"));
+        m.put("joined_on", Dates.plain(r.get("joined_on")));
+        m.put("center", withUsable(centers.basic(centerId, null), centers.isUsable(centerId)));
+        return m;
+    }
+
+    /** PHP Trainer\\CenterTrainerController::store — 헬스장 코드로 근무 센터를 더한다 */
+    @PostMapping("/api/trainer/center-trainers")
+    Map<String, Object> joinCenter(@RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("code", "인증번호", "center_id", "헬스장"));
+        if (in.get("code") != null && !(in.get("code") instanceof String)) {
+            r.addError("code", "인증번호", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("code");
+            if (r.filled("code") && r.get("code").codePointCount(0, r.get("code").length()) != 5) {
+                r.addError("code", "인증번호", ":attribute(은)는 5자여야 합니다.");
+            }
+        }
+        r.integerBetween("center_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.validate();
+        Account trainer = CurrentAccount.get().orElseThrow();
+        String code = r.get("code").toUpperCase().replaceAll("[^A-Z0-9]", "");
+        List<Map<String, Object>> found = jdbc.sql("select id from centers where code = :c and deleted_at is null").param("c", code).query().listOfRows();
+        if (found.isEmpty()) {
+            throw new FailedException("헬스장 코드를 다시 확인해주세요.");
+        }
+        long centerId = ((Number) found.get(0).get("id")).longValue();
+        if (r.filled("center_id") && centerId != Long.parseLong(r.get("center_id").replaceFirst("^\\+", ""))) {
+            throw new FailedException("선택하신 헬스장의 가입 코드가 아닙니다.");
+        }
+        if (!centers.isUsable(centerId)) {
+            throw new FailedException("지금 이용할 수 없는 헬스장입니다.");
+        }
+        Object result = tx.execute(status -> {
+            jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
+            if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
+                return "헬스장을 찾을 수 없습니다.";
+            }
+            List<Map<String, Object>> existing = jdbc.sql("select status from center_trainers where center_id = :c and trainer_id = :t").param("c", centerId).param("t", trainer.id()).query().listOfRows();
+            if (!existing.isEmpty()) {
+                return "RESIGNED".equals(existing.get(0).get("status")) ? "퇴사 처리된 헬스장입니다. 대표님께 문의해주세요." : "이미 근무 중인 헬스장입니다.";
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+            jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on, created_at, updated_at) values (:c, :t, 'ACTIVE', :d, :now, :now)")
+                    .param("c", centerId).param("t", trainer.id()).param("d", now.toLocalDate()).param("now", now).update();
+            membership.reassignCurrentCenter(trainer.id());
+            return (Object) jdbc.sql("select * from center_trainers where center_id = :c and trainer_id = :t").param("c", centerId).param("t", trainer.id()).query().listOfRows().get(0);
+        });
+        if (result instanceof String message) {
+            throw new FailedException(message);
+        }
+        @SuppressWarnings("unchecked") Map<String, Object> row = (Map<String, Object>) result;
+        return done(centerTrainerItem(row));
+    }
+
+    /** PHP Trainer\\CenterTrainerController::destroy — 내 근무 센터를 지운다 */
+    @DeleteMapping("/api/trainer/center-trainers/{id}")
+    Map<String, Object> leaveCenter(@PathVariable("id") String idText) {
+        Account trainer = CurrentAccount.get().orElseThrow();
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from center_trainers where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\CenterTrainer", idText);
+        }
+        Map<String, Object> ct = found.get(0);
+        String notMine = "내 근무 센터만 삭제할 수 있습니다.";
+        if (((Number) ct.get("trainer_id")).longValue() != trainer.id()) {
+            throw new FailedException(notMine);
+        }
+        long id = ((Number) ct.get("id")).longValue();
+        long centerId = ((Number) ct.get("center_id")).longValue();
+        String message = tx.execute(status -> {
+            jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
+            Map<String, Object> fresh = membership.row(id);
+            if (fresh == null) {
+                throw new ModelNotFoundException("App\\Models\\CenterTrainer", idText);
+            }
+            if ("RESIGNED".equals(fresh.get("status"))) {
+                return notMine;
+            }
+            boolean usable = centers.isUsable(centerId);
+            if (usable && membership.hasUnfinishedLesson(centerId, trainer.id())) {
+                return "예정된 수업이 있는 헬스장은 삭제할 수 없습니다.";
+            }
+            if (usable && membership.hasAwaitingBooking(centerId, trainer.id())) {
+                return "대기 중인 예약 신청이 있는 헬스장은 삭제할 수 없습니다.";
+            }
+            jdbc.sql("delete from center_trainers where id = :id").param("id", id).update();
+            membership.reassignCurrentCenter(trainer.id());
+            return null;
+        });
+        if (message != null) {
+            throw new FailedException(message);
+        }
+        return done(null);
+    }
+
     @GetMapping("/api/trainer/center-trainers")
     Map<String, Object> centerTrainers() {
         Account trainer = CurrentAccount.get().orElseThrow();
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : jdbc.sql("select ct.* from center_trainers ct join centers c on c.id = ct.center_id and c.deleted_at is null where ct.trainer_id = :t and ct.status != 'RESIGNED' order by ct.created_at desc, ct.id desc")
                 .param("t", trainer.id()).query().listOfRows()) {
-            long centerId = ((Number) r.get("center_id")).longValue();
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", ((Number) r.get("id")).longValue());
-            m.put("center_id", centerId);
-            m.put("trainer_id", trainer.id());
-            m.put("status", r.get("status"));
-            m.put("joined_on", Dates.plain(r.get("joined_on")));
-            m.put("center", withUsable(centers.basic(centerId, null), centers.isUsable(centerId)));
+            Map<String, Object> m = centerTrainerItem(r);
             items.add(m);
         }
         return ok(items);
