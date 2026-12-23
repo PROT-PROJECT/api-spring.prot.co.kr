@@ -3634,5 +3634,311 @@
    "trainer_id": 1
   },
   "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 등록",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 보조문구 없음",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 체험",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 0,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 값 없음",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer PT상품 등록 이름 51자",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 보조문구 51자",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 보조문구 숫자",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": 5,
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 시간 0",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 0,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 가격 음수",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": -5,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 가격 11자리",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 10000000000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": null,
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 등록 회원 권한 없음",
+  "method": "POST",
+  "path": "/api/trainer/pt-products",
+  "as": "user",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 수정",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/900",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 0,
+   "valid_months": 3
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 수정 같은 값",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/900",
+  "as": "trainer",
+  "json": {
+   "name": "기존",
+   "lesson_count": 10,
+   "lesson_minutes": 60,
+   "price": 500000,
+   "valid_months": 3
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 수정 남의 것",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/901",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 수정 다른 센터 것",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/902",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 수정 없는 것",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/99999",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  }
+ },
+ {
+  "name": "trainer PT상품 수정 값 잘못",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/900",
+  "as": "trainer",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "보조",
+   "lesson_count": 0,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 3
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 노출 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/900/visibility",
+  "as": "trainer",
+  "json": {
+   "is_visible": false
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 노출 같은 값",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/900/visibility",
+  "as": "trainer",
+  "json": {
+   "is_visible": true
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 노출 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/900/visibility",
+  "as": "trainer",
+  "json": {},
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 노출 남의 것",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-products/901/visibility",
+  "as": "trainer",
+  "json": {
+   "is_visible": false
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 삭제",
+  "method": "DELETE",
+  "path": "/api/trainer/pt-products/900",
+  "as": "trainer",
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 삭제 남의 것",
+  "method": "DELETE",
+  "path": "/api/trainer/pt-products/901",
+  "as": "trainer",
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,1,2,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(902,2,1,'NORMAL','다른센터',10,500000,3,902,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer PT상품 삭제 없는 것",
+  "method": "DELETE",
+  "path": "/api/trainer/pt-products/99999",
+  "as": "trainer"
  }
 ]
