@@ -262,6 +262,15 @@ public final class Rules {
         return this;
     }
 
+    /** in 규칙이 앞 규칙(integer 등)에 실패했어도 따로 검사한다 (Laravel 은 bail 이 없으면 모든 규칙을 본다) */
+    public Rules inAlso(String field, List<String> values) {
+        String v = params.get(field);
+        if (v != null && !values.contains(v)) {
+            fail(field, "선택한 :attribute(이)가 올바르지 않습니다.");
+        }
+        return this;
+    }
+
     public boolean isTrue(String field) {
         String v = params.get(field);
         return "true".equals(v) || "1".equals(v);

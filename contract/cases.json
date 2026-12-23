@@ -10369,5 +10369,214 @@
  },
  {
   "path": "/api/admin/lessons?started_at=2026-12-20&ended_at=2026-12-10"
+ },
+ {
+  "path": "/api/admin/center-app-stats",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=14",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=14",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=14"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=abc"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=7",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=7",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=7"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=30",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=30",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=30"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=14",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=14",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=14"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats/summary?period=abc"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30&word=스트롱",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30&word=스트롱",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30&word=스트롱"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30&word=KS482",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30&word=KS482",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=30&word=KS482"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=name&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=name&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=name&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=app_member_count&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=app_member_count&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=app_member_count&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=web_member_count",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=web_member_count",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=web_member_count"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=check_in_count",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=check_in_count",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=check_in_count"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=install_click_count&order_direction=desc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=install_click_count&order_direction=desc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=install_click_count&order_direction=desc"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-app-stats?period=7&order_by=zzz"
  }
 ]

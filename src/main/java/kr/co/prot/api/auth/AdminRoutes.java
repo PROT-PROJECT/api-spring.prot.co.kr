@@ -52,5 +52,7 @@ public final class AdminRoutes {
             "/api/admin/conversations/*",
             "/api/admin/lessons",
             "/api/admin/lessons/*",
+            "/api/admin/center-app-stats",
+            "/api/admin/center-app-stats/summary",
     };
 }
