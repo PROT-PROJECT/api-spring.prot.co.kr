@@ -356,7 +356,7 @@ public class TrainerController {
         return String.join("&", parts);
     }
 
-    private static List<String> jsonStrings(String json) {
+    public static List<String> jsonStrings(String json) {
         List<String> out = new ArrayList<>();
         Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         while (m.find()) {

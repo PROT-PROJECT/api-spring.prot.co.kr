@@ -9093,5 +9093,456 @@
  },
  {
   "path": "/api/admin/consultations?started_at=2026-12-20&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/admin/trainer-profiles",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?order_by=career_started_year&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?order_by=career_started_year&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?order_by=career_started_year&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/1"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/9999"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles/abc"
+ },
+ {
+  "path": "/api/admin/trainer-certificates",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?order_by=acquired_year&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?order_by=acquired_year&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?order_by=acquired_year&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/1"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/9999"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates/abc"
+ },
+ {
+  "path": "/api/admin/reviews",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews"
+ },
+ {
+  "path": "/api/admin/reviews?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/reviews?order_by=report_count&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?order_by=report_count&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?order_by=report_count&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/reviews?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/reviews/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews/1"
+ },
+ {
+  "path": "/api/admin/reviews/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews/9999"
+ },
+ {
+  "path": "/api/admin/reviews/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews/abc"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?word=김",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?word=김",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?word=김"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?specialty=REHAB",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?specialty=REHAB",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?specialty=REHAB"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?specialty=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?specialty=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?specialty=X"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=four_to_seven",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=four_to_seven",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=four_to_seven"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=eight_or_more",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=eight_or_more",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=eight_or_more"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=x",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=x",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-profiles?career_range=x"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?word=NSCA",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?word=NSCA",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?word=NSCA"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=1"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=0"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=true",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=true",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?is_verified=true"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?word=김민수",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?word=김민수",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainer-certificates?word=김민수"
+ },
+ {
+  "path": "/api/admin/reviews?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/reviews?trainer_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?trainer_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?trainer_id=1"
+ },
+ {
+  "path": "/api/admin/reviews?is_private=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?is_private=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?is_private=1"
+ },
+ {
+  "path": "/api/admin/reviews?is_private=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?is_private=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?is_private=0"
+ },
+ {
+  "path": "/api/admin/reviews?is_reported=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?is_reported=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?is_reported=1"
+ },
+ {
+  "path": "/api/admin/reviews?is_reported=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?is_reported=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?is_reported=0"
+ },
+ {
+  "path": "/api/admin/reviews?word=스쿼트",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?word=스쿼트",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?word=스쿼트"
+ },
+ {
+  "path": "/api/admin/reviews?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?started_at=2026-12-01&ended_at=2026-12-20"
+ },
+ {
+  "path": "/api/admin/reviews?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/reviews?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/reviews?started_at=2026-12-20&ended_at=2026-12-01"
  }
 ]
