@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""쓰기 경로 비교: 같은 요청을 PHP 와 Spring 에 따로 보내고 응답과 DB 변경을 비교한다.
+요청마다 기준 DB 를 되돌려 놓고 시작하므로 서로 영향을 주지 않는다 (케이스당 약 3초).
+사용: python3 contract/write_compare.py [케이스 이름 일부]  (PHP 8199, Spring 8080, Docker MySQL 3307 이 떠 있어야 한다)
+케이스: contract/write-cases.json  {name, method, path, as, json, before(SQL, 선택)}"""
+import json, os, re, subprocess, sys, time, urllib.request, urllib.error, datetime, pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+PHP, SPRING = "http://localhost:8199", "http://localhost:8080"
+MYSQL = ["docker", "exec", "-i", "api-springprotcokr-mysql-1", "mysql", "-uroot", "-proot", "prot"]
+DUMP = ["docker", "exec", "api-springprotcokr-mysql-1", "mysqldump", "-uroot", "-proot", "--single-transaction", "prot"]
+# center_app_usages 는 PHP 가 캐시로 하루 한 번만 쓰므로 DB 를 되돌려도 다시 쓰지 않아 비교에서 뺀다 (읽기 비교에서 확인했다)
+SKIP_TABLES = {"center_app_usages", "jwt_blacklists", "migrations", "failed_jobs", "cache", "cache_locks", "sessions"}
+
+# 토큰은 compare.py 의 PHP 코드를 그대로 쓴다 (import 하면 비교가 돌아가므로 앞부분만 실행)
+_src = (HERE / "compare.py").read_text()
+_g = {"__name__": "x", "__file__": str(HERE / "compare.py")}
+exec(_src[:_src.index("TOKENS = make_tokens()")], _g)
+TOKENS = _g["make_tokens"]()
+
+
+def sh(cmd, stdin=None):
+    r = subprocess.run(cmd, input=stdin, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f"명령 실패: {' '.join(cmd[:4])}\n{r.stderr[:400]}")
+    return r.stdout
+
+
+def baseline():
+    path = HERE / ".baseline.sql"
+    if not path.exists():
+        path.write_text(sh(DUMP))
+    return path.read_text()
+
+
+def restore(sql):
+    sh(MYSQL, sql)
+
+
+def snapshot(now):
+    out = sh(DUMP + ["--skip-extended-insert", "--compact", "--no-create-info"] + [f"--ignore-table=prot.{t}" for t in SKIP_TABLES])
+    lines = []
+    for line in out.splitlines():
+        if line.startswith("INSERT INTO"):
+            lines.append(normalize_times(line, now))
+    return sorted(lines)
+
+
+def normalize_times(text, now):
+    def sub(m):
+        try:
+            t = datetime.datetime.strptime(m.group(0)[1:-1], "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return m.group(0)
+        # datetime 칸은 서울 시각, timestamp 칸은 mysqldump 가 UTC 로 내보낸다
+        near = min(abs((t - now).total_seconds()), abs((t - now + datetime.timedelta(hours=9)).total_seconds()), abs((t - now - datetime.timedelta(hours=9)).total_seconds()))
+        return "'<NOW>'" if near < 120 else m.group(0)
+    return re.sub(r"'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d'", sub, text)
+
+
+def call(base, case):
+    data = json.dumps(case["json"]).encode() if "json" in case else None
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if case.get("as"):
+        headers["Authorization"] = "Bearer " + TOKENS[case["as"]]
+    headers.update(case.get("headers", {}))
+    req = urllib.request.Request(base + case["path"], data=data, method=case["method"], headers=headers)
+    try:
+        with urllib.request.urlopen(req) as r:
+            status, body = r.status, r.read()
+    except urllib.error.HTTPError as e:
+        status, body = e.code, e.read()
+    try:
+        return status, json.loads(body)
+    except ValueError:
+        return status, body.decode(errors="replace")[:200]
+
+
+def norm_json(v, now, base):
+    if isinstance(v, dict):
+        return {k: norm_json(x, now, base) for k, x in v.items()}
+    if isinstance(v, list):
+        return [norm_json(x, now, base) for x in v]
+    if isinstance(v, str):
+        v = v.replace(base, "<BASE>")
+        m = re.fullmatch(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)", v)
+        iso = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z", v)
+        try:
+            if m:
+                t = datetime.datetime.strptime(v, "%Y-%m-%d %H:%M:%S")
+            elif iso:
+                t = datetime.datetime.strptime(iso.group(1), "%Y-%m-%dT%H:%M:%S") + datetime.timedelta(hours=9)
+            else:
+                return v
+            return "<NOW>" if abs((t - now).total_seconds()) < 120 else v
+        except ValueError:
+            return v
+    return v
+
+
+def diff(a, b, path=""):
+    if type(a) != type(b):
+        return [f"{path}: PHP {a!r:.80} / Spring {b!r:.80}"]
+    if isinstance(a, dict):
+        out = []
+        for k in sorted(set(a) | set(b)):
+            if k not in a:
+                out.append(f"{path}.{k}: PHP 에 없음")
+            elif k not in b:
+                out.append(f"{path}.{k}: Spring 에 없음")
+            else:
+                out += diff(a[k], b[k], f"{path}.{k}")
+        return out
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return [f"{path}: 길이 PHP {len(a)} / Spring {len(b)}"]
+        return [d for i, (x, y) in enumerate(zip(a, b)) for d in diff(x, y, f"{path}[{i}]")]
+    return [] if a == b else [f"{path}: PHP {a!r:.80} / Spring {b!r:.80}"]
+
+
+def run(case, base_sql):
+    results = []
+    for name, base in (("php", PHP), ("spring", SPRING)):
+        restore(base_sql)
+        if case.get("before"):
+            sh(MYSQL, case["before"])
+        now = datetime.datetime.now()
+        status, body = call(base, case)
+        time.sleep(0.5)  # PHP 는 응답을 보낸 뒤에 앱 사용 기록을 남긴다
+        results.append((status, norm_json(body, now, base), snapshot(now)))
+    (sa, ba, da), (sb, bb, db) = results
+    problems = []
+    if sa != sb:
+        problems.append(f"상태 코드 PHP {sa} / Spring {sb}")
+    problems += diff(ba, bb)
+    for line in sorted(set(da) - set(db)):
+        problems.append("DB PHP 에만: " + line[:230])
+    for line in sorted(set(db) - set(da)):
+        problems.append("DB Spring 에만: " + line[:230])
+    return problems
+
+
+if __name__ == "__main__":
+    cases = json.loads((HERE / "write-cases.json").read_text())
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    base_sql = baseline()
+    bad = 0
+    ran = 0
+    for case in cases:
+        if only not in case["name"]:
+            continue
+        ran += 1
+        problems = run(case, base_sql)
+        print(("OK   " if not problems else "FAIL ") + case["name"])
+        for p in problems[:8]:
+            print("      " + p)
+        bad += bool(problems)
+    restore(base_sql)
+    print(f"{ran - bad}/{ran} 같음")
+    sys.exit(1 if bad else 0)

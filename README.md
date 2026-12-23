@@ -135,3 +135,11 @@ python3 contract/usage_check.py      # 회원 전용 경로가 센터 앱 사용
 - `auth/` PHP 가 발급한 JWT 읽기 (`JwtAuthFilter`), 계정 종류, 현재 로그인 계정
 - `center/` 센터 목록·자세히보기
 - 응답은 `Map` 으로 만든다 (필드 순서와 생략 규칙을 PHP Resource 와 똑같이 맞추기 위해)
+
+## 쓰기 경로
+
+쓰기는 `contract/write_compare.py` 로 비교한다. 같은 요청을 PHP 와 Spring 에 따로 보내고 응답과 DB 변경(요청마다 기준 DB 로 되돌린 뒤)을 모두 비교한다. 케이스는 `contract/write-cases.json`.
+
+| 경로 | 상태 |
+|---|---|
+| PATCH /api/notification-settings, /api/trainer/notification-settings | 완료 (28건 같음). nginx 는 아직 GET 만 Spring 으로 보내므로 쓰기는 PHP 가 처리한다 |

@@ -1,0 +1,288 @@
+[
+ {
+  "name": "user 알림설정 끄기",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": false
+  }
+ },
+ {
+  "name": "user 알림설정 켜기 숫자",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "MESSAGE",
+   "is_enabled": 1
+  }
+ },
+ {
+  "name": "user 알림설정 프로모션 켜기",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  },
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "user 알림설정 프로모션 켜기 플랫폼 없음",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "user 알림설정 프로모션 이미 동의 후 끄기",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": false
+  },
+  "before": "update users set marketing_agreed_at='2026-12-01 10:00:00' where id=1; insert into consent_records (account_type, account_id, document, version, platform, agreed_at, created_at, updated_at) select 'user', 1, 'MARKETING', '2027-01-01', 'IOS', '2026-12-01 10:00:00', now(), now();"
+ },
+ {
+  "name": "user 알림설정 프로모션 이미 켜진 상태에서 켜기",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  },
+  "before": "update users set marketing_agreed_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "user 알림설정 프로모션 꺼진 상태에서 끄기",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": false
+  }
+ },
+ {
+  "name": "user 알림설정 잘못된 유형",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "X",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "user 알림설정 다른 앱 유형",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PT_BOOKING",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "user 알림설정 값 없음",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "user 알림설정 is_enabled 문자열",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": "true"
+  }
+ },
+ {
+  "name": "user 알림설정 is_enabled 숫자 문자열",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": "0"
+  }
+ },
+ {
+  "name": "user 알림설정 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": null,
+  "json": {
+   "type": "PUSH",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "user 알림설정 반복(기존 행 갱신)",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": false
+  },
+  "before": "insert into notification_settings (account_type, account_id, type, is_enabled, created_at, updated_at) select 'user', 1, 'PUSH', 1, '2026-12-01 10:00:00', '2026-12-01 10:00:00';"
+ },
+ {
+  "name": "trainer 알림설정 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": false
+  }
+ },
+ {
+  "name": "trainer 알림설정 켜기 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PT_BOOKING",
+   "is_enabled": 1
+  }
+ },
+ {
+  "name": "trainer 알림설정 프로모션 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  },
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "trainer 알림설정 프로모션 켜기 플랫폼 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "trainer 알림설정 프로모션 이미 동의 후 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": false
+  },
+  "before": "update trainers set marketing_agreed_at='2026-12-01 10:00:00' where id=1; insert into consent_records (account_type, account_id, document, version, platform, agreed_at, created_at, updated_at) select 'trainer', 1, 'MARKETING', '2027-01-01', 'IOS', '2026-12-01 10:00:00', now(), now();"
+ },
+ {
+  "name": "trainer 알림설정 프로모션 이미 켜진 상태에서 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  },
+  "before": "update trainers set marketing_agreed_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "trainer 알림설정 프로모션 꺼진 상태에서 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": false
+  }
+ },
+ {
+  "name": "trainer 알림설정 잘못된 유형",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "X",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "trainer 알림설정 다른 앱 유형",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PT_REQUEST_RESULT",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "trainer 알림설정 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 알림설정 is_enabled 문자열",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": "true"
+  }
+ },
+ {
+  "name": "trainer 알림설정 is_enabled 숫자 문자열",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": "0"
+  }
+ },
+ {
+  "name": "trainer 알림설정 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": null,
+  "json": {
+   "type": "PUSH",
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "trainer 알림설정 반복(기존 행 갱신)",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": false
+  },
+  "before": "insert into notification_settings (account_type, account_id, type, is_enabled, created_at, updated_at) select 'trainer', 1, 'PUSH', 1, '2026-12-01 10:00:00', '2026-12-01 10:00:00';"
+ }
+]
