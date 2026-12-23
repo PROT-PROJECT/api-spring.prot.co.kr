@@ -5014,5 +5014,234 @@
    "reason": "x"
   },
   "before": "insert ignore into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,is_visible,created_at,updated_at) values (1,1,'c',1,1,'ALL',0,1,1,now(),now());insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,created_at,updated_at) values (900,1,1,1,'k900','쿠폰',100,1000,'ALL',0,date_add(curdate(),interval 5 day),now(),now(),now());"
+ },
+ {
+  "name": "owner 트레이너소속 이름 바꾸기",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "새이름",
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 휴직으로",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "정지훈",
+   "status": "ON_LEAVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 같은 값",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "고정이름",
+   "status": "ACTIVE"
+  },
+  "before": "update trainers set name='고정이름', updated_at='2026-12-01 10:00:00' where id=3; update center_trainers set updated_at='2026-12-01 10:00:00' where id=4;"
+ },
+ {
+  "name": "owner 트레이너소속 퇴사",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "퇴사자",
+   "status": "RESIGNED"
+  },
+  "before": "update lessons set status='COMPLETED' where trainer_id=3 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_tickets set refunded_at=now() where trainer_id=3 and center_id=1; update pt_bookings set status='CANCELED' where trainer_id=3 and center_id=1 and status='PENDING';"
+ },
+ {
+  "name": "owner 트레이너소속 퇴사 수업 남음",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/3",
+  "as": "owner",
+  "json": {
+   "name": "x",
+   "status": "RESIGNED"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 퇴사 대기 신청",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "x",
+   "status": "RESIGNED"
+  },
+  "before": "update lessons set status='COMPLETED' where trainer_id=3 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_tickets set refunded_at=now() where trainer_id=3 and center_id=1; update pt_bookings set status='CANCELED' where trainer_id=3 and center_id=1 and status='PENDING';update pt_bookings set status='PENDING', trainer_id=3, center_id=1, scheduled_started_at=date_add(curdate(),interval 2 day), scheduled_ended_at=date_add(curdate(),interval 2 day) where id=1;"
+ },
+ {
+  "name": "owner 트레이너소속 퇴사에서 활동으로",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/7",
+  "as": "owner",
+  "json": {
+   "name": "복귀",
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 탈퇴 후 7일 지난 이름 바꾸기",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "다른이름",
+   "status": "ACTIVE"
+  },
+  "before": "update trainers set deleted_at=date_sub(curdate(), interval 10 day), name='알 수 없음' where id=3;"
+ },
+ {
+  "name": "owner 트레이너소속 탈퇴 후 7일 지난 이름 그대로",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "알 수 없음",
+   "status": "ON_LEAVE"
+  },
+  "before": "update trainers set deleted_at=date_sub(curdate(), interval 10 day), name='알 수 없음' where id=3;"
+ },
+ {
+  "name": "owner 트레이너소속 탈퇴 3일 된 이름 바꾸기",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "다른이름",
+   "status": "ACTIVE"
+  },
+  "before": "update trainers set deleted_at=date_sub(curdate(), interval 3 day), name='알 수 없음' where id=3;"
+ },
+ {
+  "name": "owner 트레이너소속 다른 센터",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/2",
+  "as": "owner",
+  "json": {
+   "name": "x",
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 없는 소속",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/99999",
+  "as": "owner",
+  "json": {
+   "name": "x",
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 번호 문자",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/abc",
+  "as": "owner",
+  "json": {
+   "name": "x",
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner 트레이너소속 이름 51자",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 상태 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": "x",
+   "status": "X"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 이름 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "json": {
+   "name": 5,
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-trainers/4",
+  "as": null,
+  "json": {
+   "name": "x",
+   "status": "ACTIVE"
+  }
+ },
+ {
+  "name": "owner 트레이너소속 삭제",
+  "method": "DELETE",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED' where trainer_id=3 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_tickets set refunded_at=now() where trainer_id=3 and center_id=1; update pt_bookings set status='CANCELED' where trainer_id=3 and center_id=1 and status='PENDING';"
+ },
+ {
+  "name": "owner 트레이너소속 삭제 지금 센터 다시 정함",
+  "method": "DELETE",
+  "path": "/api/owner/center-trainers/1",
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED' where trainer_id=1 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_tickets set refunded_at=now() where trainer_id=1 and center_id=1; update pt_bookings set status='CANCELED' where trainer_id=1 and center_id=1 and status='PENDING';"
+ },
+ {
+  "name": "owner 트레이너소속 삭제 이용권 남음",
+  "method": "DELETE",
+  "path": "/api/owner/center-trainers/4",
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED' where trainer_id=3 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_bookings set status='CANCELED' where trainer_id=3 and center_id=1 and status='PENDING';"
+ },
+ {
+  "name": "owner 트레이너소속 삭제 수업 남음",
+  "method": "DELETE",
+  "path": "/api/owner/center-trainers/3",
+  "as": "owner"
+ },
+ {
+  "name": "owner 트레이너소속 삭제 다른 센터",
+  "method": "DELETE",
+  "path": "/api/owner/center-trainers/2",
+  "as": "owner"
+ },
+ {
+  "name": "owner 트레이너소속 삭제 없는 소속",
+  "method": "DELETE",
+  "path": "/api/owner/center-trainers/99999",
+  "as": "owner"
+ },
+ {
+  "name": "owner 트레이너소속 삭제 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/owner/center-trainers/4",
+  "as": null,
+  "before": "update lessons set status='COMPLETED' where trainer_id=3 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); update pt_tickets set refunded_at=now() where trainer_id=3 and center_id=1; update pt_bookings set status='CANCELED' where trainer_id=3 and center_id=1 and status='PENDING';"
  }
 ]

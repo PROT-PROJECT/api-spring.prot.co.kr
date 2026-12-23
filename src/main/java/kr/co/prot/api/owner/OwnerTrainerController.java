@@ -14,7 +14,16 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerSummaries;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.trainer.CenterTrainerService;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,8 +36,12 @@ public class OwnerTrainerController {
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
     private final TrainerSummaries trainers;
+    private final CenterTrainerService membership;
+    private final TransactionTemplate tx;
 
-    public OwnerTrainerController(JdbcClient jdbc, OwnerCenter ownerCenter, TrainerSummaries trainers) {
+    public OwnerTrainerController(JdbcClient jdbc, OwnerCenter ownerCenter, TrainerSummaries trainers, CenterTrainerService membership, TransactionTemplate tx) {
+        this.membership = membership;
+        this.tx = tx;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.trainers = trainers;
@@ -55,6 +68,13 @@ public class OwnerTrainerController {
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
+        List<Map<String, Object>> items = board(where, bind, " order by ct.joined_on desc, ct.id desc limit :limit offset :offset", perPage, (long) (page - 1) * perPage);
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    /** 트레이너 표의 줄 (index 와 수정 응답이 같이 쓴다) */
+    private List<Map<String, Object>> board(String where, Map<String, Object> bind, String tail, int limit, long offset) {
+        LocalDate today = LocalDate.now(Dates.SEOUL);
         bind.put("from", today.withDayOfMonth(1).atStartOfDay());
         bind.put("to", today.atTime(23, 59, 59));
         bind.put("fromDay", today.withDayOfMonth(1));
@@ -68,8 +88,8 @@ public class OwnerTrainerController {
                 + "(select count(*) from trainer_users tu where tu.trainer_id = ct.trainer_id and " + sameCenter.formatted(" and cu.deleted_at >= :from and cu.deleted_at <= :to") + ") as left_user_count, "
                 + "(select count(*) " + single + ") as single_pt_count, "
                 + "(select coalesce(sum(p.amount), 0) " + single + ") as single_pt_amount"
-                + where + " order by ct.joined_on desc, ct.id desc limit :limit offset :offset")
-                .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+                + where + tail)
+                .params(bind).param("limit", limit).param("offset", offset).query().listOfRows();
         Map<Long, Map<String, Object>> trainerById = trainers.byIdsWithContact(rows.stream().map(r -> ((Number) r.get("trainer_id")).longValue()).distinct().toList());
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
@@ -89,7 +109,107 @@ public class OwnerTrainerController {
             m.put("trainer", trainerById.get(trainerId));
             items.add(m);
         }
-        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+        return items;
+    }
+
+    private static final String NOT_MY = "자기 센터 트레이너만 관리할 수 있습니다.";
+
+    private Map<String, Object> centerTrainerOrFail(String idText) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from center_trainers where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\CenterTrainer", idText);
+        }
+        return found.get(0);
+    }
+
+    /** PHP Owner\\CenterTrainerController::update — 트레이너 이름과 이 센터 소속 상태. 퇴사로 바꾸면 지금 센터를 다시 정한다 */
+    @PatchMapping("/api/owner/center-trainers/{id}")
+    Map<String, Object> update(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> ct = centerTrainerOrFail(idText);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("name", "이름", "status", "상태"));
+        if (in.get("name") != null && !(in.get("name") instanceof String)) {
+            r.addError("name", "이름", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("name").string("name", 50);
+        }
+        r.required("status").in("status", STATUSES);
+        r.validate();
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) ct.get("center_id")).longValue() != centerId) {
+            throw new FailedException(NOT_MY);
+        }
+        long id = ((Number) ct.get("id")).longValue();
+        long trainerId = ((Number) ct.get("trainer_id")).longValue();
+        String message = tx.execute(status -> {
+            Map<String, Object> trainer = jdbc.sql("select * from trainers where id = :id for update").param("id", trainerId).query().listOfRows().get(0);
+            Map<String, Object> fresh = membership.row(id);
+            if (fresh == null) {
+                return NOT_MY;
+            }
+            Object deletedAt = trainer.get("deleted_at");
+            if (deletedAt != null && trainer.get("name").equals("알 수 없음")
+                    && !(deletedAt instanceof java.sql.Timestamp ts ? ts.toLocalDateTime() : (LocalDateTime) deletedAt).isAfter(LocalDateTime.now(Dates.SEOUL).minusDays(7))
+                    && !r.get("name").equals(trainer.get("name"))) {
+                return "탈퇴하고 7일이 지난 트레이너의 이름은 바꿀 수 없습니다.";
+            }
+            boolean resigning = "RESIGNED".equals(r.get("status")) && !"RESIGNED".equals(fresh.get("status"));
+            String rejected = resigning ? membership.resignRejectedMessage(centerId, trainerId) : null;
+            if (rejected != null) {
+                return rejected;
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+            jdbc.sql("update trainers set updated_at = if(name <=> :n, updated_at, :now), name = :n where id = :id").param("n", r.get("name")).param("now", now).param("id", trainerId).update();
+            jdbc.sql("update center_trainers set updated_at = if(status <=> :s, updated_at, :now), status = :s where id = :id").param("s", r.get("status")).param("now", now).param("id", id).update();
+            membership.reassignCurrentCenter(trainerId);
+            return null;
+        });
+        if (message != null) {
+            throw new FailedException(message);
+        }
+        Map<String, Object> bind = new HashMap<>();
+        bind.put("id", id);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", board(" from center_trainers ct where ct.id = :id", bind, "", 1, 0).get(0));
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    /** PHP Owner\\CenterTrainerController::destroy — 소속을 지운다 (계정, 지난 수업, 결제는 그대로) */
+    @DeleteMapping("/api/owner/center-trainers/{id}")
+    Map<String, Object> destroy(@PathVariable("id") String idText, HttpServletRequest request) {
+        Map<String, Object> ct = centerTrainerOrFail(idText);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) ct.get("center_id")).longValue() != centerId) {
+            throw new FailedException(NOT_MY);
+        }
+        long id = ((Number) ct.get("id")).longValue();
+        long trainerId = ((Number) ct.get("trainer_id")).longValue();
+        String message = tx.execute(status -> {
+            jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
+            if (membership.row(id) == null) {
+                return null;
+            }
+            if (membership.hasUnfinishedTicket(centerId, trainerId) || membership.hasUnfinishedLesson(centerId, trainerId)) {
+                return "담당 회원의 PT 가 남아 있어 삭제할 수 없습니다.";
+            }
+            if (membership.hasAwaitingBooking(centerId, trainerId)) {
+                return "대기 중인 예약 신청이 있어 삭제할 수 없습니다.";
+            }
+            jdbc.sql("delete from center_trainers where id = :id").param("id", id).update();
+            membership.reassignCurrentCenter(trainerId);
+            return null;
+        });
+        if (message != null) {
+            throw new FailedException(message);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 
     @GetMapping("/api/owner/center-trainers/summary")
