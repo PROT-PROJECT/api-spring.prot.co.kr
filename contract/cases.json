@@ -10578,5 +10578,588 @@
  },
  {
   "path": "/api/admin/center-app-stats?period=7&order_by=zzz"
+ },
+ {
+  "path": "/api/admin/payments",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments"
+ },
+ {
+  "path": "/api/admin/payments?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/payments?order_by=amount&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?order_by=amount&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?order_by=amount&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/payments?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/payments?per_page=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?per_page=0"
+ },
+ {
+  "path": "/api/admin/payments/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments/1"
+ },
+ {
+  "path": "/api/admin/payments/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments/9999"
+ },
+ {
+  "path": "/api/admin/payments/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments/abc"
+ },
+ {
+  "path": "/api/admin/subscription-payments",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments"
+ },
+ {
+  "path": "/api/admin/subscription-payments?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/subscription-payments?order_by=amount&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?order_by=amount&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?order_by=amount&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/subscription-payments?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/subscription-payments?per_page=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?per_page=0"
+ },
+ {
+  "path": "/api/admin/subscription-payments/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments/1"
+ },
+ {
+  "path": "/api/admin/subscription-payments/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments/9999"
+ },
+ {
+  "path": "/api/admin/subscription-payments/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments/abc"
+ },
+ {
+  "path": "/api/admin/admins",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins"
+ },
+ {
+  "path": "/api/admin/admins?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/admins?order_by=name&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins?order_by=name&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins?order_by=name&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/admins?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/admins?per_page=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins?per_page=0"
+ },
+ {
+  "path": "/api/admin/admins/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins/1"
+ },
+ {
+  "path": "/api/admin/admins/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins/9999"
+ },
+ {
+  "path": "/api/admin/admins/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins/abc"
+ },
+ {
+  "path": "/api/admin/access-logs",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs"
+ },
+ {
+  "path": "/api/admin/access-logs?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/access-logs?order_by=created_at&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?order_by=created_at&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?order_by=created_at&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/access-logs?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/access-logs?per_page=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?per_page=0"
+ },
+ {
+  "path": "/api/admin/payments?center_id=1&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?center_id=1&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?center_id=1&per_page=5"
+ },
+ {
+  "path": "/api/admin/payments?status=REFUNDED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?status=REFUNDED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?status=REFUNDED"
+ },
+ {
+  "path": "/api/admin/payments?status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?status=X"
+ },
+ {
+  "path": "/api/admin/payments?method=CARD",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?method=CARD",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?method=CARD"
+ },
+ {
+  "path": "/api/admin/payments?method=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?method=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?method=X"
+ },
+ {
+  "path": "/api/admin/payments?started_at=2026-12-01&ended_at=2026-12-22&per_page=3",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?started_at=2026-12-01&ended_at=2026-12-22&per_page=3",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?started_at=2026-12-01&ended_at=2026-12-22&per_page=3"
+ },
+ {
+  "path": "/api/admin/payments?started_at=2026-12-22&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/payments?started_at=2026-12-22&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/payments?started_at=2026-12-22&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/admin/subscription-payments?status=PAID",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?status=PAID",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?status=PAID"
+ },
+ {
+  "path": "/api/admin/subscription-payments?status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?status=X"
+ },
+ {
+  "path": "/api/admin/subscription-payments?center_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?center_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?center_id=1"
+ },
+ {
+  "path": "/api/admin/subscription-payments?started_at=2026-11-01&ended_at=2026-11-30",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments?started_at=2026-11-01&ended_at=2026-11-30",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments?started_at=2026-11-01&ended_at=2026-11-30"
+ },
+ {
+  "path": "/api/admin/subscription-payments/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments/1"
+ },
+ {
+  "path": "/api/admin/subscription-payments/3",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/subscription-payments/3",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/subscription-payments/3"
+ },
+ {
+  "path": "/api/admin/admins?role=SUPER",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins?role=SUPER",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins?role=SUPER"
+ },
+ {
+  "path": "/api/admin/admins?role=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins?role=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins?role=X"
+ },
+ {
+  "path": "/api/admin/admins?word=admin",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins?word=admin",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins?word=admin"
+ },
+ {
+  "path": "/api/admin/admins/2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins/2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins/2"
+ },
+ {
+  "path": "/api/admin/admins/901",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins/901",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins/901"
+ },
+ {
+  "path": "/api/admin/admins/903",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/admins/903",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/admins/903"
+ },
+ {
+  "path": "/api/admin/access-logs?admin_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?admin_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?admin_id=1"
+ },
+ {
+  "path": "/api/admin/access-logs?target_type=INQUIRY",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?target_type=INQUIRY",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?target_type=INQUIRY"
+ },
+ {
+  "path": "/api/admin/access-logs?target_type=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?target_type=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?target_type=X"
+ },
+ {
+  "path": "/api/admin/access-logs?started_at=2026-12-11&ended_at=2026-12-31",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?started_at=2026-12-11&ended_at=2026-12-31",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?started_at=2026-12-11&ended_at=2026-12-31"
+ },
+ {
+  "path": "/api/admin/access-logs?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/access-logs?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/access-logs?started_at=2026-12-20&ended_at=2026-12-01"
  }
 ]

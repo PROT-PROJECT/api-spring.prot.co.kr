@@ -121,7 +121,7 @@ public class AdminCenterController {
 
     /** 계정(회원, 트레이너, 대표)에 딸려 가는 센터: 이용 가능 여부와 이용요금은 싣지 않는다 */
     public Map<String, Object> embedded(long centerId) {
-        return resource(centerId, true, false, false);
+        return resource(centerId, isOperation(), false, false);
     }
 
     private Map<String, Object> resource(long centerId, boolean operation, boolean detail, boolean withUsable) {

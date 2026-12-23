@@ -51,7 +51,7 @@ public class AdminRoleFilter extends OncePerRequestFilter {
             java.util.Map.entry("exercises", "exercises where deleted_at is null"),
             java.util.Map.entry("routines", "routines where deleted_at is null"), java.util.Map.entry("pt-bookings", "pt_bookings"), java.util.Map.entry("consultations", "consultations"),
             java.util.Map.entry("trainer-profiles", "trainer_profiles"), java.util.Map.entry("trainer-certificates", "trainer_certificates"), java.util.Map.entry("reviews", "reviews"),
-            java.util.Map.entry("notices", "notices where deleted_at is null"), java.util.Map.entry("inquiries", "inquiries"), java.util.Map.entry("conversations", "conversations"), java.util.Map.entry("lessons", "lessons"));
+            java.util.Map.entry("notices", "notices where deleted_at is null"), java.util.Map.entry("inquiries", "inquiries"), java.util.Map.entry("conversations", "conversations"), java.util.Map.entry("lessons", "lessons"), java.util.Map.entry("payments", "payments"), java.util.Map.entry("subscription-payments", "subscription_payments"), java.util.Map.entry("admins", "admins where deleted_at is null"));
 
     private boolean bindingMissing(String path) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/api/admin/([a-z-]+)/([^/]+)$").matcher(path);
