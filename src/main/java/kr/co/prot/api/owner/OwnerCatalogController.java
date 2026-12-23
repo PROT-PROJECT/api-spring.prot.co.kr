@@ -175,6 +175,38 @@ public class OwnerCatalogController {
         return Map.of("data", items);
     }
 
+    private Map<String, Object> ptItem(Map<String, Object> r, Map<Long, Map<String, Object>> trainerById) {
+        long price = ((Number) r.get("price")).longValue();
+        long count = ((Number) r.get("lesson_count")).longValue();
+        long trainerId = ((Number) r.get("trainer_id")).longValue();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) r.get("id")).longValue());
+        m.put("trainer_id", trainerId);
+        m.put("type", r.get("type"));
+        m.put("name", r.get("name"));
+        m.put("subtitle", r.get("subtitle"));
+        m.put("lesson_count", count);
+        m.put("lesson_minutes", ((Number) r.get("lesson_minutes")).longValue());
+        m.put("price", price);
+        m.put("valid_months", ((Number) r.get("valid_months")).longValue());
+        m.put("is_visible", asInt(r.get("is_visible")));
+        m.put("order", ((Number) r.get("order")).longValue());
+        m.put("price_per_lesson", price / count);
+        Map<String, Object> t = trainerById.get(trainerId);
+        if (t != null) {
+            Map<String, Object> withContact = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> e : t.entrySet()) {
+                withContact.put(e.getKey(), e.getValue());
+                if ("name".equals(e.getKey())) {
+                    withContact.put("contact", jdbc.sql("select contact from trainers where id = :id").param("id", trainerId).query(String.class).single());
+                }
+            }
+            t = withContact;
+        }
+        m.put("trainer", t);
+        return m;
+    }
+
     // ---- 회원권 상품 쓰기 (PHP Owner\\MembershipProductController) ----
 
     private static final String NOT_CURRENT = "지금 센터의 상품만 수정할 수 있습니다.";
@@ -277,6 +309,88 @@ public class OwnerCatalogController {
         return done(null);
     }
 
+    private Map<String, Object> ptItemById(long id) {
+        Map<String, Object> r = jdbc.sql("select * from pt_products where id = :id").param("id", id).query().listOfRows().get(0);
+        return ptItem(r, trainers.byIds(List.of(((Number) r.get("trainer_id")).longValue())));
+    }
+
+    private Rules ptRules(Map<String, Object> body) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("name", "이름"));
+        if (in.get("name") != null && !(in.get("name") instanceof String)) {
+            r.addError("name", "이름", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("name").string("name", 50);
+        }
+        r.required("lesson_count").integerBetween("lesson_count", 1, 999);
+        r.required("price").integerBetween("price", 0L, Long.MAX_VALUE);
+        if (r.filled("price") && (!r.get("price").matches("[0-9]+") || r.get("price").length() > 10)) {
+            r.addErrorAlso("price", "price", ":attribute(은)는 10자리 이하의 숫자여야 합니다.");
+        }
+        r.required("valid_months").integerBetween("valid_months", 1, 999);
+        r.required("trainer_id").integerBetween("trainer_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.validate();
+        return r;
+    }
+
+    private String trainerRejected(long centerId, long trainerId) {
+        Map<String, Object> t = jdbc.sql("select suspended_at from trainers where id = :id and deleted_at is null").param("id", trainerId).query().listOfRows().stream().findFirst().orElse(null);
+        long working = jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'").param("c", centerId).param("t", trainerId).query(Long.class).single();
+        if (t == null || working == 0) {
+            return "이 헬스장 트레이너만 고를 수 있습니다.";
+        }
+        return t.get("suspended_at") != null ? "이용이 정지된 트레이너는 담당으로 선택할 수 없습니다." : null;
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/owner/pt-products")
+    Map<String, Object> ptStore(@org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Rules r = ptRules(body);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        long trainerId = Long.parseLong(r.get("trainer_id").replaceFirst("^\\+", ""));
+        String rejected = trainerRejected(centerId, trainerId);
+        if (rejected != null) {
+            throw new kr.co.prot.api.common.FailedException(rejected);
+        }
+        long price = Long.parseLong(r.get("price").replaceFirst("^\\+", ""));
+        Long max = jdbc.sql("select max(`order`) from pt_products where deleted_at is null").query(Long.class).optional().orElse(null);
+        long order = max == null || max == 0 ? 1 : max + 1;
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL);
+        jdbc.sql("insert into pt_products (center_id, trainer_id, type, name, lesson_count, price, valid_months, `order`, created_at, updated_at) values (:c, :t, :type, :n, :lc, :p, :vm, :o, :now, :now)")
+                .param("c", centerId).param("t", trainerId).param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name"))
+                .param("lc", Integer.parseInt(r.get("lesson_count").replaceFirst("^\\+", ""))).param("p", price).param("vm", Integer.parseInt(r.get("valid_months").replaceFirst("^\\+", ""))).param("o", order).param("now", now).update();
+        return done(ptItemById(jdbc.sql("select max(id) from pt_products where center_id = :c").param("c", centerId).query(Long.class).single()));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/pt-products/{id}")
+    Map<String, Object> ptUpdate(@org.springframework.web.bind.annotation.PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from pt_products where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\PtProduct", idText);
+        }
+        Map<String, Object> product = found.get(0);
+        Rules r = ptRules(body);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) product.get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException("자기 헬스장 상품만 고칠 수 있습니다.");
+        }
+        long trainerId = Long.parseLong(r.get("trainer_id").replaceFirst("^\\+", ""));
+        if (trainerId != ((Number) product.get("trainer_id")).longValue()) {
+            String rejected = trainerRejected(centerId, trainerId);
+            if (rejected != null) {
+                throw new kr.co.prot.api.common.FailedException(rejected);
+            }
+        }
+        long price = Long.parseLong(r.get("price").replaceFirst("^\\+", ""));
+        long id = ((Number) product.get("id")).longValue();
+        jdbc.sql("update pt_products set updated_at = if(trainer_id <=> :t and type <=> :type and name <=> :n and lesson_count <=> :lc and price <=> :p and valid_months <=> :vm, updated_at, :now), "
+                + "trainer_id = :t, type = :type, name = :n, lesson_count = :lc, price = :p, valid_months = :vm where id = :id")
+                .param("t", trainerId).param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name"))
+                .param("lc", Integer.parseInt(r.get("lesson_count").replaceFirst("^\\+", ""))).param("p", price).param("vm", Integer.parseInt(r.get("valid_months").replaceFirst("^\\+", "")))
+                .param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
+        return done(ptItemById(id));
+    }
+
     @GetMapping("/api/owner/pt-products")
     Map<String, Object> ptProducts(HttpServletRequest request) {
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
@@ -284,35 +398,7 @@ public class OwnerCatalogController {
         Map<Long, Map<String, Object>> trainerById = trainers.byIds(rows.stream().map(r -> ((Number) r.get("trainer_id")).longValue()).distinct().toList());
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
-            long price = ((Number) r.get("price")).longValue();
-            long count = ((Number) r.get("lesson_count")).longValue();
-            long trainerId = ((Number) r.get("trainer_id")).longValue();
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", ((Number) r.get("id")).longValue());
-            m.put("trainer_id", trainerId);
-            m.put("type", r.get("type"));
-            m.put("name", r.get("name"));
-            m.put("subtitle", r.get("subtitle"));
-            m.put("lesson_count", count);
-            m.put("lesson_minutes", ((Number) r.get("lesson_minutes")).longValue());
-            m.put("price", price);
-            m.put("valid_months", ((Number) r.get("valid_months")).longValue());
-            m.put("is_visible", asInt(r.get("is_visible")));
-            m.put("order", ((Number) r.get("order")).longValue());
-            m.put("price_per_lesson", price / count);
-            Map<String, Object> t = trainerById.get(trainerId);
-            if (t != null) {
-                Map<String, Object> withContact = new LinkedHashMap<>();
-                for (Map.Entry<String, Object> e : t.entrySet()) {
-                    withContact.put(e.getKey(), e.getValue());
-                    if ("name".equals(e.getKey())) {
-                        withContact.put("contact", jdbc.sql("select contact from trainers where id = :id").param("id", trainerId).query(String.class).single());
-                    }
-                }
-                t = withContact;
-            }
-            m.put("trainer", t);
-            items.add(m);
+            items.add(ptItem(r, trainerById));
         }
         return Map.of("data", items);
     }

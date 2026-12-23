@@ -3292,5 +3292,347 @@
   "method": "DELETE",
   "path": "/api/owner/membership-products/99999",
   "as": "owner"
+ },
+ {
+  "name": "owner PT상품 추가",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 체험(0원)",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 0,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 값 없음",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner PT상품 추가 이름 51자",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 횟수 0",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 0,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 횟수 1000",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 1000,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 가격 음수",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": -1,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 가격 11자리",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 10000000000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 가격 10자리",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 9999999999,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 개월 0",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 0,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 추가 트레이너 문자",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": "a"
+  }
+ },
+ {
+  "name": "owner PT상품 추가 없는 트레이너",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 99999
+  }
+ },
+ {
+  "name": "owner PT상품 추가 다른 센터 트레이너",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 20
+  }
+ },
+ {
+  "name": "owner PT상품 추가 퇴사한 트레이너",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "update center_trainers set status='RESIGNED' where center_id=1 and trainer_id=1;"
+ },
+ {
+  "name": "owner PT상품 추가 정지 트레이너",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "update trainers set suspended_at=now() where id=1;"
+ },
+ {
+  "name": "owner PT상품 추가 탈퇴한 트레이너",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "update trainers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "owner PT상품 추가 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/pt-products",
+  "as": null,
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 수정",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/900",
+  "as": "owner",
+  "json": {
+   "name": "수정",
+   "lesson_count": 10,
+   "price": 0,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner PT상품 수정 같은 값",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/900",
+  "as": "owner",
+  "json": {
+   "name": "기존",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner PT상품 수정 트레이너 바꿈",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/900",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 2
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner PT상품 수정 정지 트레이너 그대로",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/900",
+  "as": "owner",
+  "json": {
+   "name": "기존",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');update trainers set suspended_at=now() where id=1;"
+ },
+ {
+  "name": "owner PT상품 수정 정지 트레이너로 바꿈",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/900",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 2
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');update trainers set suspended_at=now() where id=2;"
+ },
+ {
+  "name": "owner PT상품 수정 남의 것",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/901",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner PT상품 수정 없는 것",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/99999",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 수정 번호 문자",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/abc",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "owner PT상품 수정 값 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/900",
+  "as": "owner",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 0,
+   "price": 500000,
+   "valid_months": 3,
+   "trainer_id": 1
+  },
+  "before": "insert into pt_products (id,center_id,trainer_id,type,name,lesson_count,price,valid_months,`order`,created_at,updated_at) values (900,1,1,'NORMAL','기존',10,500000,3,900,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,1,'NORMAL','남의',10,500000,3,901,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
  }
 ]

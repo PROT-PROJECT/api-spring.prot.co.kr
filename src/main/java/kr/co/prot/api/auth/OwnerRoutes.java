@@ -51,6 +51,7 @@ public final class OwnerRoutes {
             "/api/owner/membership-products/*",
             "/api/owner/membership-products/*/visibility",
             "/api/owner/pt-products",
+            "/api/owner/pt-products/*",
             "/api/owner/exercises",
             "/api/owner/dashboard/trainer-timetable",
             "/api/owner/dashboard/lesson-journals",
