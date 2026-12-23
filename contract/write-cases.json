@@ -3940,5 +3940,234 @@
   "method": "DELETE",
   "path": "/api/trainer/pt-products/99999",
   "as": "trainer"
+ },
+ {
+  "name": "owner 보유운동 담기",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": [
+    1,
+    2,
+    3
+   ]
+  },
+  "before": "delete from center_exercises where center_id=1 and exercise_id in (1,2,3);"
+ },
+ {
+  "name": "owner 보유운동 이미 있음 포함",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": [
+    1,
+    1,
+    2
+   ]
+  },
+  "before": "delete from center_exercises where center_id=1 and exercise_id=2;"
+ },
+ {
+  "name": "owner 보유운동 문자 숫자",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": [
+    "4"
+   ]
+  }
+ },
+ {
+  "name": "owner 보유운동 없는 운동",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": [
+    1,
+    999999
+   ]
+  }
+ },
+ {
+  "name": "owner 보유운동 값 없음",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner 보유운동 빈 배열",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": []
+  }
+ },
+ {
+  "name": "owner 보유운동 배열 아님",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": 5
+  }
+ },
+ {
+  "name": "owner 보유운동 항목 문자",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": [
+    "a",
+    null
+   ]
+  }
+ },
+ {
+  "name": "owner 보유운동 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/center-exercises",
+  "as": null,
+  "json": {
+   "exercise_ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "trainer 보유운동 담기",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {
+   "exercise_ids": [
+    1,
+    2,
+    3
+   ]
+  },
+  "before": "delete from center_exercises where center_id=1 and exercise_id in (1,2,3);"
+ },
+ {
+  "name": "trainer 보유운동 이미 있음 포함",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {
+   "exercise_ids": [
+    1,
+    1,
+    2
+   ]
+  },
+  "before": "delete from center_exercises where center_id=1 and exercise_id=2;"
+ },
+ {
+  "name": "trainer 보유운동 문자 숫자",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {
+   "exercise_ids": [
+    "4"
+   ]
+  }
+ },
+ {
+  "name": "trainer 보유운동 없는 운동",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {
+   "exercise_ids": [
+    1,
+    999999
+   ]
+  }
+ },
+ {
+  "name": "trainer 보유운동 값 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 보유운동 빈 배열",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {
+   "exercise_ids": []
+  }
+ },
+ {
+  "name": "trainer 보유운동 배열 아님",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {
+   "exercise_ids": 5
+  }
+ },
+ {
+  "name": "trainer 보유운동 항목 문자",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": "trainer",
+  "json": {
+   "exercise_ids": [
+    "a",
+    null
+   ]
+  }
+ },
+ {
+  "name": "trainer 보유운동 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-exercises",
+  "as": null,
+  "json": {
+   "exercise_ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "owner 보유운동 빼기",
+  "method": "DELETE",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": [
+    1,
+    2
+   ]
+  },
+  "before": "insert ignore into center_exercises (center_id,exercise_id,created_at,updated_at) values (1,1,now(),now()),(1,2,now(),now());"
+ },
+ {
+  "name": "owner 보유운동 빼기 없는 것",
+  "method": "DELETE",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {
+   "exercise_ids": [
+    999999
+   ]
+  }
+ },
+ {
+  "name": "owner 보유운동 빼기 값 없음",
+  "method": "DELETE",
+  "path": "/api/owner/center-exercises",
+  "as": "owner",
+  "json": {}
  }
 ]
