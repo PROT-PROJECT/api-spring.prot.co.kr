@@ -44,5 +44,9 @@ public final class AdminRoutes {
             "/api/admin/trainer-certificates/*",
             "/api/admin/reviews",
             "/api/admin/reviews/*",
+            "/api/admin/notices",
+            "/api/admin/notices/*",
+            "/api/admin/inquiries",
+            "/api/admin/inquiries/*",
     };
 }

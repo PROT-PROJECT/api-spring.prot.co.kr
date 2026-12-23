@@ -1,0 +1,267 @@
+package kr.co.prot.api.admin;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.center.MediaUrls;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.common.Paginator;
+import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.notice.NoticeController;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** PHP Api\\Admin\\NoticeController, InquiryController 의 index, show */
+@RestController
+public class AdminBoardController {
+
+    private static final Map<String, String> ATTRS = Map.ofEntries(
+            Map.entry("per_page", "페이지 크기"), Map.entry("word", "검색어"), Map.entry("status", "상태"), Map.entry("type", "유형"), Map.entry("started_at", "시작일"),
+            Map.entry("ended_at", "종료일"), Map.entry("order_by", "정렬 기준"), Map.entry("order_direction", "정렬 방향"), Map.entry("is_anonymous", "is anonymous"), Map.entry("assignee", "담당자"));
+
+    private final JdbcClient jdbc;
+    private final MediaUrls media;
+    private final AdminCenterController centers;
+    private final AdminMemberController members;
+    private final NoticeController notices;
+
+    public AdminBoardController(JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices) {
+        this.jdbc = jdbc;
+        this.media = media;
+        this.centers = centers;
+        this.members = members;
+        this.notices = notices;
+    }
+
+    private static long id(Object v) {
+        return ((Number) v).longValue();
+    }
+
+    private static Object ts(Object v) {
+        return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
+    }
+
+    /** AdminResource (탈퇴한 관리자도 보인다) */
+    static Map<Long, Map<String, Object>> admins(JdbcClient jdbc, List<Long> ids) {
+        Map<Long, Map<String, Object>> out = new HashMap<>();
+        if (ids.isEmpty()) {
+            return out;
+        }
+        for (Map<String, Object> a : jdbc.sql("select * from admins where id in (:ids)").param("ids", ids).query().listOfRows()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", id(a.get("id")));
+            m.put("email", a.get("email"));
+            m.put("name", a.get("name"));
+            m.put("role", a.get("role"));
+            m.put("created_at", Dates.isoUtc(Dates.plain(ts(a.get("created_at")))));
+            m.put("updated_at", Dates.isoUtc(Dates.plain(ts(a.get("updated_at")))));
+            m.put("deleted_at", Dates.isoUtc(Dates.plain(ts(a.get("deleted_at")))));
+            out.put(id(a.get("id")), m);
+        }
+        return out;
+    }
+
+    private Rules head(Map<String, String> params) {
+        return new Rules(params, ATTRS).integerBetween("center_id", Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
+    private Rules tail(Rules r, List<String> orders) {
+        return r.string("word", 500).date("started_at").date("ended_at").afterOrEqual("ended_at", "started_at")
+                .in("order_by", orders).in("order_direction", List.of("asc", "desc")).integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
+    }
+
+    private void common(Rules rules, Map<String, Object> bind, StringBuilder w) {
+        if (rules.filled("center_id")) {
+            w.append(" and t.center_id = :c");
+            bind.put("c", Long.parseLong(rules.get("center_id").trim()));
+        }
+        if (rules.filled("started_at")) {
+            w.append(" and t.created_at >= :from");
+            bind.put("from", AdminMemberController.day(rules.get("started_at")).atStartOfDay());
+        }
+        if (rules.filled("ended_at")) {
+            w.append(" and t.created_at <= :to");
+            bind.put("to", AdminMemberController.day(rules.get("ended_at")).atTime(23, 59, 59));
+        }
+    }
+
+    private Map<String, Object> list(String select, String table, String where, Map<String, Object> bind, Rules rules, Map<String, String> params, HttpServletRequest request,
+            Function<List<Map<String, Object>>, List<Map<String, Object>>> render) {
+        String order = " order by t.created_at desc, t.id desc";
+        if (rules.filled("order_by")) {
+            String dir = "asc".equals(rules.get("order_direction")) ? "asc" : "desc";
+            String col = rules.get("order_by");
+            order = " order by t.`" + col + "` " + dir + ("id".equals(col) ? "" : ", t.id " + dir);
+        }
+        int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
+        int page = Paginator.pageOf(params.get("page"));
+        long total = jdbc.sql("select count(*) from " + table + " t" + where).params(bind).query(Long.class).single();
+        List<Map<String, Object>> rows = jdbc.sql("select " + select + " from " + table + " t" + where + order + " limit :limit offset :offset").params(bind)
+                .param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        return Paginator.of(render.apply(rows), total, page, perPage, request.getRequestURL().toString());
+    }
+
+    private Map<String, Object> show(String select, String table, String idText, String model, boolean soft, Function<List<Map<String, Object>>, List<Map<String, Object>>> render) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select " + select + " from " + table + " t where t.id = :id" + (soft ? " and t.deleted_at is null" : "")).param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\" + model, idText);
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", render.apply(found).get(0));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    // ---- 소식 ----
+
+    private static final String NOTICE_SELECT = "t.*, (select count(*) from notice_views v where v.notice_id = t.id) as view_count";
+
+    private List<Map<String, Object>> noticeList(List<Map<String, Object>> rows) {
+        List<Map<String, Object>> base = notices.resources(rows);
+        List<Long> ownerIds = rows.stream().map(r -> id(r.get("owner_id"))).distinct().toList();
+        Map<Long, Map<String, Object>> owners = new HashMap<>();
+        if (!ownerIds.isEmpty()) {
+            for (Map<String, Object> o : jdbc.sql("select * from owners where id in (:ids)").param("ids", ownerIds).query().listOfRows()) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", id(o.get("id")));
+                m.put("name", o.get("name"));
+                m.put("contact", o.get("contact"));
+                m.put("email", o.get("email"));
+                m.put("center_id", o.get("center_id") == null ? null : id(o.get("center_id")));
+                m.put("created_at", Dates.isoUtc(Dates.plain(ts(o.get("created_at")))));
+                m.put("deleted_at", Dates.isoUtc(Dates.plain(ts(o.get("deleted_at")))));
+                owners.put(id(o.get("id")), m);
+            }
+        }
+        Map<Long, Map<String, Object>> cache = new HashMap<>();
+        for (int i = 0; i < rows.size(); i++) {
+            Map<String, Object> m = base.get(i);
+            m.put("owner", owners.get(id(rows.get(i).get("owner_id"))));
+            m.put("center", cache.computeIfAbsent(id(rows.get(i).get("center_id")), centers::embedded));
+            m.put("view_count", id(rows.get(i).get("view_count")));
+        }
+        return base;
+    }
+
+    @GetMapping("/api/admin/notices")
+    Map<String, Object> noticeIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        List<String> orders = List.of("id", "title", "published_at", "created_at");
+        Rules rules = tail(head(params).in("type", List.of("NOTICE", "EVENT")).in("status", List.of("PUBLISHED", "SCHEDULED", "ENDED", "DRAFT")), orders);
+        rules.validate();
+        Map<String, Object> bind = new HashMap<>();
+        StringBuilder w = new StringBuilder(" where t.deleted_at is null");
+        common(rules, bind, w);
+        if (rules.filled("type")) {
+            w.append(" and t.type = :type");
+            bind.put("type", rules.get("type"));
+        }
+        if (rules.filled("status")) {
+            bind.put("now", LocalDateTime.now(Dates.SEOUL));
+            bind.put("today", LocalDate.now(Dates.SEOUL));
+            w.append(switch (rules.get("status")) {
+                case "DRAFT" -> " and t.published_at is null";
+                case "SCHEDULED" -> " and t.published_at > :now";
+                case "PUBLISHED" -> " and t.published_at <= :now and (t.ended_on is null or t.ended_on >= :today)";
+                default -> " and t.published_at <= :now and t.ended_on < :today";
+            });
+        }
+        if (rules.filled("word")) {
+            w.append(" and t.title like :word");
+            bind.put("word", "%" + rules.get("word") + "%");
+        }
+        return list(NOTICE_SELECT, "notices", w.toString(), bind, rules, params, request, this::noticeList);
+    }
+
+    @GetMapping("/api/admin/notices/{id}")
+    Map<String, Object> noticeShow(@PathVariable("id") String id) {
+        return show(NOTICE_SELECT, "notices", id, "Notice", true, this::noticeList);
+    }
+
+    // ---- 문의 ----
+
+    private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter) {
+        Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList());
+        Map<Long, Map<String, Object>> admins = admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
+        Map<Long, List<Map<String, Object>>> photos = media.forModels("inquiry", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
+        Map<Long, Map<String, Object>> cache = new HashMap<>();
+        long me = CurrentAccount.get().orElseThrow().id();
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            boolean open = r.get("answered_at") == null;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", id(r.get("id")));
+            m.put("center_id", id(r.get("center_id")));
+            m.put("center_user_id", id(r.get("center_user_id")));
+            m.put("type", r.get("type"));
+            m.put("title", r.get("title"));
+            m.put("description", r.get("description"));
+            m.put("is_anonymous", r.get("is_anonymous") instanceof Boolean b ? (b ? 1 : 0) : ((Number) r.get("is_anonymous")).intValue());
+            m.put("answer", r.get("answer"));
+            m.put("answered_at", Dates.plain(ts(r.get("answered_at"))));
+            m.put("status", open ? "PENDING" : "ANSWERED");
+            m.put("photo_imgs", photos.getOrDefault(id(r.get("id")), List.of()));
+            m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+            if (withCenter) {
+                m.put("center", cache.computeIfAbsent(id(r.get("center_id")), centers::embedded));
+            }
+            m.put("center_user", cu.get(id(r.get("center_user_id"))));
+            Long assigned = r.get("assigned_admin_id") == null ? null : id(r.get("assigned_admin_id"));
+            m.put("assigned_admin", assigned == null ? null : admins.get(assigned));
+            m.put("can_view_original", assigned != null && assigned == me && open ? 1 : 0);
+            out.add(m);
+        }
+        return out;
+    }
+
+    @GetMapping("/api/admin/inquiries")
+    Map<String, Object> inquiryIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        List<String> orders = List.of("id", "created_at", "answered_at");
+        Rules rules = tail(head(params).in("type", List.of("FACILITY", "HYGIENE", "PROGRAM", "MEMBERSHIP", "SUGGESTION", "ETC")).in("status", List.of("PENDING", "ANSWERED"))
+                .bool("is_anonymous").in("assignee", List.of("me", "unassigned")), orders);
+        rules.validate();
+        Map<String, Object> bind = new HashMap<>();
+        StringBuilder w = new StringBuilder(" where 1 = 1");
+        common(rules, bind, w);
+        if (rules.filled("assignee")) {
+            if ("me".equals(rules.get("assignee"))) {
+                w.append(" and t.assigned_admin_id = :me");
+                bind.put("me", CurrentAccount.get().orElseThrow().id());
+            } else {
+                w.append(" and t.assigned_admin_id is null");
+            }
+        }
+        if (rules.filled("status")) {
+            w.append("PENDING".equals(rules.get("status")) ? " and t.answered_at is null" : " and t.answered_at is not null");
+        }
+        if (rules.filled("type")) {
+            w.append(" and t.type = :type");
+            bind.put("type", rules.get("type"));
+        }
+        if (rules.filled("is_anonymous")) {
+            w.append(" and t.is_anonymous = ").append("1".equals(rules.get("is_anonymous").trim()) ? 1 : 0);
+        }
+        if (rules.filled("word")) {
+            w.append(" and (t.title like :word or t.description like :word)");
+            bind.put("word", "%" + rules.get("word") + "%");
+        }
+        return list("t.*", "inquiries", w.toString(), bind, rules, params, request, rows -> inquiryList(rows, false));
+    }
+
+    @GetMapping("/api/admin/inquiries/{id}")
+    Map<String, Object> inquiryShow(@PathVariable("id") String id) {
+        return show("t.*", "inquiries", id, "Inquiry", false, rows -> inquiryList(rows, true));
+    }
+}

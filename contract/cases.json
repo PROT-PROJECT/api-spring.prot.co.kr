@@ -9544,5 +9544,423 @@
  },
  {
   "path": "/api/admin/reviews?started_at=2026-12-20&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/admin/notices",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices"
+ },
+ {
+  "path": "/api/admin/notices?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/notices?order_by=title&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?order_by=title&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?order_by=title&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/notices?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/notices/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices/1"
+ },
+ {
+  "path": "/api/admin/notices/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices/9999"
+ },
+ {
+  "path": "/api/admin/notices/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices/abc"
+ },
+ {
+  "path": "/api/admin/notices?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/notices?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?started_at=2026-12-01&ended_at=2026-12-20"
+ },
+ {
+  "path": "/api/admin/notices?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?started_at=2026-12-20&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/admin/notices?word=샤워",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?word=샤워",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?word=샤워"
+ },
+ {
+  "path": "/api/admin/inquiries",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries"
+ },
+ {
+  "path": "/api/admin/inquiries?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/inquiries?order_by=answered_at&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?order_by=answered_at&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?order_by=answered_at&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/inquiries?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/inquiries/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries/1"
+ },
+ {
+  "path": "/api/admin/inquiries/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries/9999"
+ },
+ {
+  "path": "/api/admin/inquiries/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries/abc"
+ },
+ {
+  "path": "/api/admin/inquiries?center_id=1&per_page=4",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?center_id=1&per_page=4",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?center_id=1&per_page=4"
+ },
+ {
+  "path": "/api/admin/inquiries?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?started_at=2026-12-01&ended_at=2026-12-20"
+ },
+ {
+  "path": "/api/admin/inquiries?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?started_at=2026-12-20&ended_at=2026-12-01"
+ },
+ {
+  "path": "/api/admin/inquiries?word=샤워",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?word=샤워",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?word=샤워"
+ },
+ {
+  "path": "/api/admin/notices?type=EVENT",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?type=EVENT",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?type=EVENT"
+ },
+ {
+  "path": "/api/admin/notices?type=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?type=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?type=X"
+ },
+ {
+  "path": "/api/admin/notices?status=PUBLISHED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?status=PUBLISHED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?status=PUBLISHED"
+ },
+ {
+  "path": "/api/admin/notices?status=SCHEDULED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?status=SCHEDULED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?status=SCHEDULED"
+ },
+ {
+  "path": "/api/admin/notices?status=ENDED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?status=ENDED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?status=ENDED"
+ },
+ {
+  "path": "/api/admin/notices?status=DRAFT",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?status=DRAFT",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?status=DRAFT"
+ },
+ {
+  "path": "/api/admin/notices?status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/notices?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/notices?status=X"
+ },
+ {
+  "path": "/api/admin/inquiries?type=HYGIENE",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?type=HYGIENE",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?type=HYGIENE"
+ },
+ {
+  "path": "/api/admin/inquiries?type=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?type=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?type=X"
+ },
+ {
+  "path": "/api/admin/inquiries?status=PENDING",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?status=PENDING",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?status=PENDING"
+ },
+ {
+  "path": "/api/admin/inquiries?status=ANSWERED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?status=ANSWERED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?status=ANSWERED"
+ },
+ {
+  "path": "/api/admin/inquiries?is_anonymous=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?is_anonymous=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?is_anonymous=1"
+ },
+ {
+  "path": "/api/admin/inquiries?is_anonymous=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?is_anonymous=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?is_anonymous=0"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=me",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=me",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=me"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=unassigned",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=unassigned",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=unassigned"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=x",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=x",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=x"
  }
 ]
