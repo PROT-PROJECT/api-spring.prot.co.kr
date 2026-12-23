@@ -143,3 +143,4 @@ python3 contract/usage_check.py      # 회원 전용 경로가 센터 앱 사용
 | 경로 | 상태 |
 |---|---|
 | PATCH /api/notification-settings, /api/trainer/notification-settings | 완료 (28건 같음). nginx 는 아직 GET 만 Spring 으로 보내므로 쓰기는 PHP 가 처리한다 |
+| PATCH /api/notifications/{id}/read, /read-all, POST/DELETE /api/push-tokens (회원, 트레이너) | 완료 (54건 같음) |

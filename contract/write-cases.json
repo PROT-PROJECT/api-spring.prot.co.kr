@@ -284,5 +284,215 @@
    "is_enabled": false
   },
   "before": "insert into notification_settings (account_type, account_id, type, is_enabled, created_at, updated_at) select 'trainer', 1, 'PUSH', 1, '2026-12-01 10:00:00', '2026-12-01 10:00:00';"
+ },
+ {
+  "name": "user 알림 한 건 읽음",
+  "method": "PATCH",
+  "path": "/api/notifications/900001/read",
+  "as": "user",
+  "before": "insert into notifications (id, account_type, account_id, type, title, message, created_at, updated_at) values (900001, 'user', 1, 'NOTICE', 't', 'b', now(), now()), (900002, 'user', 1, 'NOTICE', 't2', 'b2', now(), now()), (900003, 'user', 2, 'NOTICE', 'other', 'b3', now(), now());"
+ },
+ {
+  "name": "user 알림 모두 읽음",
+  "method": "PATCH",
+  "path": "/api/notifications/read-all",
+  "as": "user",
+  "before": "insert into notifications (account_type, account_id, type, title, message, created_at, updated_at) values ('user', 1, 'NOTICE', 't', 'b', now(), now()), ('user', 1, 'NOTICE', 't2', 'b2', now(), now()), ('user', 2, 'NOTICE', 'other', 'b3', now(), now());"
+ },
+ {
+  "name": "user 알림 없는 번호",
+  "method": "PATCH",
+  "path": "/api/notifications/999999/read",
+  "as": "user"
+ },
+ {
+  "name": "user 알림 숫자 아님",
+  "method": "PATCH",
+  "path": "/api/notifications/abc/read",
+  "as": "user"
+ },
+ {
+  "name": "user 알림 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/notifications/read-all",
+  "as": null
+ },
+ {
+  "name": "user 푸시토큰 등록",
+  "method": "POST",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {
+   "token": "tok-abc"
+  }
+ },
+ {
+  "name": "user 푸시토큰 다른 계정이 쓰던 기기",
+  "method": "POST",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {
+   "token": "tok-abc"
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','trainer',9,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "user 푸시토큰 값 없음",
+  "method": "POST",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "user 푸시토큰 숫자",
+  "method": "POST",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {
+   "token": 0
+  }
+ },
+ {
+  "name": "user 푸시토큰 너무 김",
+  "method": "POST",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {
+   "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+ },
+ {
+  "name": "user 푸시토큰 지우기",
+  "method": "DELETE",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {
+   "token": "tok-abc"
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','user',1,now(),now());"
+ },
+ {
+  "name": "user 푸시토큰 남의 토큰 지우기",
+  "method": "DELETE",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {
+   "token": "tok-abc"
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','trainer',1,now(),now());"
+ },
+ {
+  "name": "user 푸시토큰 지우기 없음",
+  "method": "DELETE",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {
+   "token": "nope"
+  }
+ },
+ {
+  "name": "trainer 알림 한 건 읽음",
+  "method": "PATCH",
+  "path": "/api/trainer/notifications/900001/read",
+  "as": "trainer",
+  "before": "insert into notifications (id, account_type, account_id, type, title, message, created_at, updated_at) values (900001, 'trainer', 1, 'NOTICE', 't', 'b', now(), now()), (900002, 'trainer', 1, 'NOTICE', 't2', 'b2', now(), now()), (900003, 'trainer', 2, 'NOTICE', 'other', 'b3', now(), now());"
+ },
+ {
+  "name": "trainer 알림 모두 읽음",
+  "method": "PATCH",
+  "path": "/api/trainer/notifications/read-all",
+  "as": "trainer",
+  "before": "insert into notifications (account_type, account_id, type, title, message, created_at, updated_at) values ('trainer', 1, 'NOTICE', 't', 'b', now(), now()), ('trainer', 1, 'NOTICE', 't2', 'b2', now(), now()), ('trainer', 2, 'NOTICE', 'other', 'b3', now(), now());"
+ },
+ {
+  "name": "trainer 알림 없는 번호",
+  "method": "PATCH",
+  "path": "/api/trainer/notifications/999999/read",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 알림 숫자 아님",
+  "method": "PATCH",
+  "path": "/api/trainer/notifications/abc/read",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 알림 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/notifications/read-all",
+  "as": null
+ },
+ {
+  "name": "trainer 푸시토큰 등록",
+  "method": "POST",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {
+   "token": "tok-abc"
+  }
+ },
+ {
+  "name": "trainer 푸시토큰 다른 계정이 쓰던 기기",
+  "method": "POST",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {
+   "token": "tok-abc"
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','user',9,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "trainer 푸시토큰 값 없음",
+  "method": "POST",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 푸시토큰 숫자",
+  "method": "POST",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {
+   "token": 0
+  }
+ },
+ {
+  "name": "trainer 푸시토큰 너무 김",
+  "method": "POST",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {
+   "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+ },
+ {
+  "name": "trainer 푸시토큰 지우기",
+  "method": "DELETE",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {
+   "token": "tok-abc"
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','trainer',1,now(),now());"
+ },
+ {
+  "name": "trainer 푸시토큰 남의 토큰 지우기",
+  "method": "DELETE",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {
+   "token": "tok-abc"
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','user',1,now(),now());"
+ },
+ {
+  "name": "trainer 푸시토큰 지우기 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {
+   "token": "nope"
+  }
  }
 ]

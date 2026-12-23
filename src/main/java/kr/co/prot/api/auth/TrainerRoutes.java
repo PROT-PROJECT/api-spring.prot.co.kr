@@ -9,6 +9,9 @@ public final class TrainerRoutes {
     public static final String[] PATTERNS = {
             "/api/trainer/trainers/me",
             "/api/trainer/notification-settings",
+            "/api/trainer/notifications/read-all",
+            "/api/trainer/notifications/*/read",
+            "/api/trainer/push-tokens",
             "/api/trainer/home",
             "/api/trainer/profile",
             "/api/trainer/conversations",

@@ -76,9 +76,12 @@ def call(base, case):
         return status, body.decode(errors="replace")[:200]
 
 
+DEBUG_KEYS = {"exception", "file", "line", "trace"}  # PHP 디버그 모드 오류 본문
+
+
 def norm_json(v, now, base):
     if isinstance(v, dict):
-        return {k: norm_json(x, now, base) for k, x in v.items()}
+        return {k: norm_json(x, now, base) for k, x in v.items() if k not in DEBUG_KEYS}
     if isinstance(v, list):
         return [norm_json(x, now, base) for x in v]
     if isinstance(v, str):

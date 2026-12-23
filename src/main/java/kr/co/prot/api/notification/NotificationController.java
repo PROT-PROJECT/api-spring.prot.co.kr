@@ -15,7 +15,11 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.lesson.LessonController;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.ModelNotFoundException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -226,5 +230,58 @@ public class NotificationController {
             return rows.isEmpty() ? null : "/users/" + ((Number) rows.get(0).get("center_user_id")).longValue();
         }
         return null;
+    }
+
+    // ---- 읽음 처리 (PHP NotificationController::read, readAll) ----
+
+    @PatchMapping("/api/notifications/{id}/read")
+    Map<String, Object> read(@PathVariable("id") String id) {
+        return markRead(id, "user");
+    }
+
+    @PatchMapping("/api/trainer/notifications/{id}/read")
+    Map<String, Object> trainerRead(@PathVariable("id") String id) {
+        return markRead(id, "trainer");
+    }
+
+    @PatchMapping("/api/notifications/read-all")
+    Map<String, Object> readAll() {
+        return markAllRead("user");
+    }
+
+    @PatchMapping("/api/trainer/notifications/read-all")
+    Map<String, Object> trainerReadAll() {
+        return markAllRead("trainer");
+    }
+
+    private Map<String, Object> markRead(String idText, String morph) {
+        Account me = CurrentAccount.get().orElseThrow();
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select id, account_type, account_id from notifications where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Notification", idText);
+        }
+        Map<String, Object> n = found.get(0);
+        if (!morph.equals(n.get("account_type")) || ((Number) n.get("account_id")).longValue() != me.id()) {
+            throw new FailedException("내 알림만 읽을 수 있습니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("update notifications set read_at = :now, updated_at = :now where id = :id and read_at is null").param("now", now).param("id", ((Number) n.get("id")).longValue()).update();
+        return ok();
+    }
+
+    private Map<String, Object> markAllRead(String morph) {
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("update notifications set read_at = :now, updated_at = :now where account_type = :t and account_id = :id and read_at is null")
+                .param("now", now).param("t", morph).param("id", CurrentAccount.get().orElseThrow().id()).update();
+        return ok();
+    }
+
+    static Map<String, Object> ok() {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", null);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
     }
 }
