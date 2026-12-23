@@ -842,5 +842,102 @@
   "method": "DELETE",
   "path": "/api/trainer/blocks/99999",
   "as": "trainer"
+ },
+ {
+  "name": "trainer 코칭메모 수정",
+  "method": "PATCH",
+  "path": "/api/trainer/users/1/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": "새 메모\n두 줄"
+  }
+ },
+ {
+  "name": "trainer 코칭메모 처음",
+  "method": "PATCH",
+  "path": "/api/trainer/users/2/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": "처음"
+  }
+ },
+ {
+  "name": "trainer 코칭메모 비움",
+  "method": "PATCH",
+  "path": "/api/trainer/users/1/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": ""
+  }
+ },
+ {
+  "name": "trainer 코칭메모 null",
+  "method": "PATCH",
+  "path": "/api/trainer/users/1/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": null
+  }
+ },
+ {
+  "name": "trainer 코칭메모 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/users/1/coaching-memo",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "trainer 코칭메모 1001자",
+  "method": "PATCH",
+  "path": "/api/trainer/users/1/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "trainer 코칭메모 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/users/1/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": 5
+  }
+ },
+ {
+  "name": "trainer 코칭메모 담당 아님",
+  "method": "PATCH",
+  "path": "/api/trainer/users/3/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": "x"
+  }
+ },
+ {
+  "name": "trainer 코칭메모 없는 회원",
+  "method": "PATCH",
+  "path": "/api/trainer/users/99999/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": "x"
+  }
+ },
+ {
+  "name": "trainer 코칭메모 번호 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/users/abc/coaching-memo",
+  "as": "trainer",
+  "json": {
+   "coaching_memo": "x"
+  }
+ },
+ {
+  "name": "trainer 코칭메모 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/users/1/coaching-memo",
+  "as": null,
+  "json": {
+   "coaching_memo": "x"
+  }
  }
 ]

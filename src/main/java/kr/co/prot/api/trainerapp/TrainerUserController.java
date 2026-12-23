@@ -17,6 +17,8 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -113,6 +115,36 @@ public class TrainerUserController {
         body.put("data", resource(row, true, todayLesson(trainer.id(), centerUserId)));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    /** PHP Trainer\\TrainerUserController::updateCoachingMemo — 비워 보내면 지우고, 수정 시각을 남긴다 */
+    @PatchMapping("/api/trainer/users/{id}/coaching-memo")
+    Map<String, Object> updateCoachingMemo(@PathVariable String id, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Rules rules = Rules.ofBody(body, Map.of());
+        if (body != null && body.get("coaching_memo") != null && !(body.get("coaching_memo") instanceof String)) {
+            rules.addError("coaching_memo", "coaching memo", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            rules.string("coaching_memo", 1000);
+        }
+        rules.validate();
+        long centerUserId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
+        boolean exists = jdbc.sql("select count(*) from center_users where id = :id and deleted_at is null").param("id", centerUserId).query(Long.class).single() > 0;
+        if (!exists) {
+            throw new ModelNotFoundException("App\\Models\\CenterUser", id);
+        }
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
+        if (rows(trainer.id(), centerId, centerUserId).isEmpty()) {
+            throw new FailedException(NOT_MANAGED);
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("update trainer_users set coaching_memo = :m, memo_updated_at = :now, updated_at = :now where trainer_id = :t and center_user_id = :cu")
+                .param("m", rules.get("coaching_memo"), java.sql.Types.VARCHAR).param("now", now).param("t", trainer.id()).param("cu", centerUserId).update();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", resource(rows(trainer.id(), centerId, centerUserId).get(0), false, null));
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 
     private List<Map<String, Object>> rows(long trainerId, long centerId, Long centerUserId) {

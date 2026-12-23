@@ -34,6 +34,7 @@ public final class TrainerRoutes {
             "/api/trainer/library-exercises",
             "/api/trainer/users",
             "/api/trainer/users/*",
+            "/api/trainer/users/*/coaching-memo",
             "/api/trainer/payments",
             "/api/trainer/settlement",
             "/api/trainer/reviews",
