@@ -36,7 +36,8 @@ public class AdminRoleFilter extends OncePerRequestFilter {
     }
 
     // 모델 바인딩은 역할 검사보다 먼저라 없는 id 는 403 이 아니라 404 가 된다 (컨트롤러가 404 를 낸다)
-    private static final java.util.Map<String, String> BOUND = java.util.Map.of("centers", "centers where deleted_at is null", "users", "users", "trainers", "trainers", "owners", "owners where deleted_at is null");
+    private static final java.util.Map<String, String> BOUND = java.util.Map.of("centers", "centers where deleted_at is null", "users", "users", "trainers", "trainers", "owners", "owners where deleted_at is null",
+            "center-trainers", "center_trainers", "center-users", "center_users", "memberships", "memberships where deleted_at is null", "pt-tickets", "pt_tickets where deleted_at is null");
 
     private boolean bindingMissing(String path) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/api/admin/([a-z-]+)/([^/]+)$").matcher(path);

@@ -16,5 +16,13 @@ public final class AdminRoutes {
             "/api/admin/trainers/*",
             "/api/admin/owners",
             "/api/admin/owners/*",
+            "/api/admin/center-trainers",
+            "/api/admin/center-trainers/*",
+            "/api/admin/center-users",
+            "/api/admin/center-users/*",
+            "/api/admin/memberships",
+            "/api/admin/memberships/*",
+            "/api/admin/pt-tickets",
+            "/api/admin/pt-tickets/*",
     };
 }

@@ -154,7 +154,7 @@ public class AdminAccountController {
         long total = jdbc.sql("select count(*)" + from).params(bind).query(Long.class).single();
         List<Map<String, Object>> rows = jdbc.sql("select t.*" + from + order + " limit :limit offset :offset").params(bind)
                 .param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
-        return Paginator.of(render(kind, rows, masked, false), total, page, perPage, request.getRequestURL().toString());
+        return Paginator.of(render(kind, rows, masked, false, true), total, page, perPage, request.getRequestURL().toString());
     }
 
     private Map<String, Object> show(String table, String kind, String idText, boolean withTrashed, boolean consents) {
@@ -165,12 +165,26 @@ public class AdminAccountController {
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
-        body.put("data", render(kind, found, "user".equals(kind), consents).get(0));
+        body.put("data", render(kind, found, "user".equals(kind), consents, true).get(0));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
     }
 
-    private List<Map<String, Object>> render(String kind, List<Map<String, Object>> rows, boolean masked, boolean consents) {
+    /** 다른 행에 딸려 가는 계정 (센터와 동의 기록 없이). id 로 찾는다 (탈퇴한 계정도) */
+    public Map<Long, Map<String, Object>> nested(String kind, List<Long> ids, boolean masked) {
+        Map<Long, Map<String, Object>> out = new HashMap<>();
+        if (ids.isEmpty()) {
+            return out;
+        }
+        List<Map<String, Object>> rows = jdbc.sql("select * from " + kind + "s where id in (:ids)").param("ids", ids).query().listOfRows();
+        List<Map<String, Object>> rendered = render(kind, rows, masked, false, false);
+        for (int i = 0; i < rows.size(); i++) {
+            out.put(((Number) rows.get(i).get("id")).longValue(), rendered.get(i));
+        }
+        return out;
+    }
+
+    private List<Map<String, Object>> render(String kind, List<Map<String, Object>> rows, boolean masked, boolean consents, boolean withCenter) {
         List<Long> ids = rows.stream().map(r -> ((Number) r.get("id")).longValue()).toList();
         Map<Long, List<Map<String, Object>>> imgs = "owner".equals(kind) ? Map.of() : media.forModels(kind, "img", ids);
         Map<Long, Map<String, Object>> centerById = new HashMap<>();
@@ -194,7 +208,9 @@ public class AdminAccountController {
             }
             Long centerId = r.get("center_id") == null ? null : ((Number) r.get("center_id")).longValue();
             m.put("center_id", centerId);
-            m.put("center", centerId == null ? null : centerById.computeIfAbsent(centerId, centers::embedded));
+            if (withCenter) {
+                m.put("center", centerId == null ? null : centerById.computeIfAbsent(centerId, centers::embedded));
+            }
             if (!"owner".equals(kind)) {
                 m.put("marketing_agreed_at", Dates.plain(ts(r.get("marketing_agreed_at"))));
                 List<Map<String, Object>> img = imgs.getOrDefault(id, List.of());
@@ -244,7 +260,7 @@ public class AdminAccountController {
     }
 
     // StringUtils::maskNameMiddle (글자 수는 코드포인트 기준)
-    static String maskName(String name) {
+    public static String maskName(String name) {
         int[] cp = name.codePoints().toArray();
         if (cp.length <= 1) {
             return "*";
@@ -256,7 +272,7 @@ public class AdminAccountController {
     }
 
     // StringUtils::maskContact (addHyphen 으로 3 토막이 되면 가운데만 가린다)
-    static String maskContact(String contact) {
+    public static String maskContact(String contact) {
         String hyphen = addHyphen(contact);
         String[] parts = hyphen.split("-", -1);
         if (parts.length == 3) {

@@ -7674,5 +7674,467 @@
  },
  {
   "path": "/api/admin/owners?word=owner@naver"
+ },
+ {
+  "path": "/api/admin/center-trainers",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers"
+ },
+ {
+  "path": "/api/admin/center-trainers?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/center-trainers?center_id=2&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers?center_id=2&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers?center_id=2&per_page=5"
+ },
+ {
+  "path": "/api/admin/center-trainers?order_by=joined_on&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers?order_by=joined_on&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers?order_by=joined_on&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/center-trainers?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers/1"
+ },
+ {
+  "path": "/api/admin/center-trainers/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers/9999"
+ },
+ {
+  "path": "/api/admin/center-trainers/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers/abc"
+ },
+ {
+  "path": "/api/admin/center-users",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users"
+ },
+ {
+  "path": "/api/admin/center-users?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/center-users?center_id=2&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?center_id=2&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?center_id=2&per_page=5"
+ },
+ {
+  "path": "/api/admin/center-users?order_by=joined_on&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?order_by=joined_on&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?order_by=joined_on&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/center-users?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/center-users/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users/1"
+ },
+ {
+  "path": "/api/admin/center-users/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users/9999"
+ },
+ {
+  "path": "/api/admin/center-users/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users/abc"
+ },
+ {
+  "path": "/api/admin/memberships",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships"
+ },
+ {
+  "path": "/api/admin/memberships?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/memberships?center_id=2&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships?center_id=2&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships?center_id=2&per_page=5"
+ },
+ {
+  "path": "/api/admin/memberships?order_by=ended_on&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships?order_by=ended_on&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships?order_by=ended_on&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/memberships?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/memberships/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships/1"
+ },
+ {
+  "path": "/api/admin/memberships/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships/9999"
+ },
+ {
+  "path": "/api/admin/memberships/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships/abc"
+ },
+ {
+  "path": "/api/admin/pt-tickets",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets"
+ },
+ {
+  "path": "/api/admin/pt-tickets?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/pt-tickets?center_id=2&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets?center_id=2&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets?center_id=2&per_page=5"
+ },
+ {
+  "path": "/api/admin/pt-tickets?order_by=expired_on&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets?order_by=expired_on&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets?order_by=expired_on&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/pt-tickets?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/pt-tickets/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets/1"
+ },
+ {
+  "path": "/api/admin/pt-tickets/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets/9999"
+ },
+ {
+  "path": "/api/admin/pt-tickets/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets/abc"
+ },
+ {
+  "path": "/api/admin/center-trainers?status=ACTIVE",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers?status=ACTIVE",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers?status=ACTIVE"
+ },
+ {
+  "path": "/api/admin/center-trainers?status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-trainers?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-trainers?status=X"
+ },
+ {
+  "path": "/api/admin/center-users?word=이*훈",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?word=이*훈",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?word=이*훈"
+ },
+ {
+  "path": "/api/admin/center-users?word=01010000022",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?word=01010000022",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?word=01010000022"
+ },
+ {
+  "path": "/api/admin/center-users?started_at=2026-04-01&ended_at=2026-05-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?started_at=2026-04-01&ended_at=2026-05-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?started_at=2026-04-01&ended_at=2026-05-01"
+ },
+ {
+  "path": "/api/admin/center-users?started_at=2026-05-01&ended_at=2026-04-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/center-users?started_at=2026-05-01&ended_at=2026-04-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/center-users?started_at=2026-05-01&ended_at=2026-04-01"
+ },
+ {
+  "path": "/api/admin/memberships?center_user_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships?center_user_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships?center_user_id=1"
+ },
+ {
+  "path": "/api/admin/memberships?started_at=2027-01-01&ended_at=2027-12-31",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/memberships?started_at=2027-01-01&ended_at=2027-12-31",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/memberships?started_at=2027-01-01&ended_at=2027-12-31"
+ },
+ {
+  "path": "/api/admin/pt-tickets?trainer_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets?trainer_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets?trainer_id=1"
+ },
+ {
+  "path": "/api/admin/pt-tickets?center_user_id=21&started_at=2026-01-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/pt-tickets?center_user_id=21&started_at=2026-01-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/pt-tickets?center_user_id=21&started_at=2026-01-01"
  }
 ]
