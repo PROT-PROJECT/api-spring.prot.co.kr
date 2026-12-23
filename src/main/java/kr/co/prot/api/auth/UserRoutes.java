@@ -33,6 +33,7 @@ public final class UserRoutes {
             "/api/lessons/*",
             "/api/lessons/*/satisfaction",
             "/api/growth",
+            "/api/growth/representative-title",
             "/api/check-ins",
             "/api/check-ins/reward",
             "/api/pt-bookings",

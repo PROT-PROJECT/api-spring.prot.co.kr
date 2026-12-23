@@ -8,11 +8,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
-import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.Dates;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.Rules;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /** PHP Api\GrowthController::show + Services\MemberGrowth — 출석으로 쌓는 경험치와 칭호. 계정 단위라 지금 센터가 없어도 준다 (대표 칭호 변경은 쓰기라 PHP) */
@@ -39,17 +42,51 @@ public class GrowthController {
 
     @GetMapping("/api/growth")
     Map<String, Object> show() {
-        Account account = CurrentAccount.get().orElseThrow();
+        return ok(data(CurrentAccount.get().orElseThrow().id()));
+    }
+
+    private static Map<String, Object> ok(Object data) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** PHP GrowthController::updateRepresentativeTitle — 얻은 칭호만 대표로 고른다 */
+    @PatchMapping("/api/growth/representative-title")
+    Map<String, Object> updateRepresentativeTitle(@RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of());
+        if (in.get("representative_title") != null && !(in.get("representative_title") instanceof String)) {
+            r.addError("representative_title", "representative title", ":attribute(은)는 문자열이어야 합니다.")
+                    .addErrorAlso("representative_title", "representative title", "선택한 :attribute(이)가 올바르지 않습니다.");
+        } else {
+            r.required("representative_title").in("representative_title", TITLES.stream().map(Map.Entry::getKey).toList());
+        }
+        r.validate();
+        long userId = CurrentAccount.get().orElseThrow().id();
+        int xp = ((Number) jdbc.sql("select xp from users where id = :id").param("id", userId).query().listOfRows().get(0).get("xp")).intValue();
+        String title = r.get("representative_title");
+        if (xp < threshold(title)) {
+            throw new FailedException("아직 얻지 않은 칭호입니다.");
+        }
+        jdbc.sql("update users set updated_at = if(representative_title <=> :t, updated_at, :now), representative_title = :t where id = :id")
+                .param("t", title).param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", userId).update();
+        return ok(data(userId));
+    }
+
+    private Map<String, Object> data(long userId) {
         LocalDate today = LocalDate.now(Dates.SEOUL);
-        Map<String, Object> user = jdbc.sql("select xp, representative_title from users where id = :id").param("id", account.id()).query().listOfRows().get(0);
+        Map<String, Object> user = jdbc.sql("select xp, representative_title from users where id = :id").param("id", userId).query().listOfRows().get(0);
         int xp = ((Number) user.get("xp")).intValue();
 
         // MemberGrowth::of — 이어진 모든 명부 행(지운 것 포함)의 체크인 날짜
-        TreeSet<LocalDate> dates = attendanceDates(jdbc, account.id(), today);
+        TreeSet<LocalDate> dates = attendanceDates(jdbc, userId, today);
         int[] streak = countStreak(dates, today);
 
         List<Map<String, Object>> todayRows = jdbc.sql("select reason, xp from xp_histories where user_id = :u and earned_on = :d and reason in (:r)")
-                .param("u", account.id()).param("d", today).param("r", REWARD_REASONS).query().listOfRows();
+                .param("u", userId).param("d", today).param("r", REWARD_REASONS).query().listOfRows();
         boolean checkedInToday = todayRows.stream().anyMatch(r -> "CHECK_IN".equals(r.get("reason")));
         Integer todayXp = checkedInToday ? todayRows.stream().mapToInt(r -> ((Number) r.get("xp")).intValue()).sum() : null;
 
@@ -88,12 +125,7 @@ public class GrowthController {
             xpTitles.add(m);
         }
         data.put("xp_titles", xpTitles);
-
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("success", true);
-        body.put("data", data);
-        body.put("message", "성공적으로 처리되었습니다.");
-        return body;
+        return data;
     }
 
     /** MemberGrowth::getAttendanceDates — 오늘까지의 체크인 날짜 */

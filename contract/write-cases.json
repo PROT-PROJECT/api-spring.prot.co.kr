@@ -5504,5 +5504,131 @@
   "json": {
    "allows_booking_reschedule": true
   }
+ },
+ {
+  "name": "user 대표칭호 얻은 칭호",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "HELLINI"
+  },
+  "before": "update users set xp=100 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 같은 칭호",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "HELLINI"
+  },
+  "before": "update users set xp=100, representative_title='HELLINI', updated_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "user 대표칭호 경계 xp 정확히",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "NOVICE"
+  },
+  "before": "update users set xp=70 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 경계 xp 1 모자람",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "NOVICE"
+  },
+  "before": "update users set xp=69 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 못 얻은 칭호",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "MASTER"
+  },
+  "before": "update users set xp=100 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 xp 0",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "STARTER"
+  },
+  "before": "update users set xp=0 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 없는 칭호",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "KING"
+  },
+  "before": "update users set xp=100 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 소문자",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": "starter"
+  },
+  "before": "update users set xp=100 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 숫자",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": 5
+  },
+  "before": "update users set xp=100 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 값 없음",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {},
+  "before": "update users set xp=100 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 null",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "user",
+  "json": {
+   "representative_title": null
+  },
+  "before": "update users set xp=100 where id=1;"
+ },
+ {
+  "name": "user 대표칭호 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": null,
+  "json": {
+   "representative_title": "STARTER"
+  }
+ },
+ {
+  "name": "user 대표칭호 트레이너 토큰",
+  "method": "PATCH",
+  "path": "/api/growth/representative-title",
+  "as": "trainer",
+  "json": {
+   "representative_title": "STARTER"
+  }
  }
 ]
