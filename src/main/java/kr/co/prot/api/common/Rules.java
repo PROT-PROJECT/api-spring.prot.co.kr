@@ -27,6 +27,21 @@ public final class Rules {
         this.attributes = attributes;
     }
 
+    /** JSON 본문의 값(글자, 숫자, 참거짓)을 폼 값처럼 글자로 바꿔 만든다. 참거짓은 "1"/"0" */
+    public static Rules ofBody(Map<String, Object> body, Map<String, String> attributes) {
+        Map<String, String> params = new java.util.HashMap<>();
+        if (body != null) {
+            body.forEach((k, v) -> {
+                if (v instanceof Boolean b) {
+                    params.put(k, b ? "1" : "0");
+                } else if (v != null) {
+                    params.put(k, v.toString());
+                }
+            });
+        }
+        return new Rules(params, attributes);
+    }
+
     public String get(String field) {
         return params.get(field);
     }
