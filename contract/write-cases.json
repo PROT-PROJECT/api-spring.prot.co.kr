@@ -4710,5 +4710,193 @@
    "exchange_key": "k"
   },
   "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "owner 포인트조정 적립",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 500,
+   "memo": "이벤트"
+  }
+ },
+ {
+  "name": "owner 포인트조정 차감 여러 묶음",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": -400,
+   "memo": "정정"
+  },
+  "before": "delete from point_histories where user_id=1 and center_id=1;insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());"
+ },
+ {
+  "name": "owner 포인트조정 차감 잔액 모자람",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": -9999,
+   "memo": "정정"
+  },
+  "before": "delete from point_histories where user_id=1 and center_id=1;insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());"
+ },
+ {
+  "name": "owner 포인트조정 차감 잔액 0",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": -1,
+   "memo": "정정"
+  },
+  "before": "delete from point_histories where user_id=1 and center_id=1;"
+ },
+ {
+  "name": "owner 포인트조정 0 포인트",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 0,
+   "memo": "x"
+  }
+ },
+ {
+  "name": "owner 포인트조정 범위 초과",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 1000001,
+   "memo": "x"
+  }
+ },
+ {
+  "name": "owner 포인트조정 범위 미만",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": -1000001,
+   "memo": "x"
+  }
+ },
+ {
+  "name": "owner 포인트조정 사유 없음",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 10
+  }
+ },
+ {
+  "name": "owner 포인트조정 사유 101자",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 10,
+   "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "owner 포인트조정 값 없음",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner 포인트조정 회원 문자",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": "a",
+   "point": 10,
+   "memo": "x"
+  }
+ },
+ {
+  "name": "owner 포인트조정 없는 회원",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 99999,
+   "point": 10,
+   "memo": "x"
+  }
+ },
+ {
+  "name": "owner 포인트조정 앱 연동 안 된 회원",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 10,
+   "memo": "x"
+  },
+  "before": "update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "owner 포인트조정 다른 센터 회원",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 10,
+   "memo": "x"
+  },
+  "before": "update center_users set center_id=2 where id=1;"
+ },
+ {
+  "name": "owner 포인트조정 지운 회원",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "point": 10,
+   "memo": "x"
+  },
+  "before": "update center_users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "owner 포인트조정 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": null,
+  "json": {
+   "center_user_id": 1,
+   "point": 10,
+   "memo": "x"
+  }
+ },
+ {
+  "name": "owner 포인트조정 트레이너 권한 없음",
+  "method": "POST",
+  "path": "/api/owner/points/adjustments",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "point": 10,
+   "memo": "x"
+  }
  }
 ]

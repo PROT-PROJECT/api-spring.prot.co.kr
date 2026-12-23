@@ -36,10 +36,61 @@ public class OwnerCouponController {
 
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
+    private final kr.co.prot.api.point.PointWallet wallet;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public OwnerCouponController(JdbcClient jdbc, OwnerCenter ownerCenter) {
+    public OwnerCouponController(JdbcClient jdbc, OwnerCenter ownerCenter, kr.co.prot.api.point.PointWallet wallet, org.springframework.transaction.support.TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
+        this.wallet = wallet;
+        this.tx = tx;
+    }
+
+    /** PHP Owner\\PointController::adjust — 회원 포인트를 직원이 더하거나 뺀다 */
+    @PostMapping("/api/owner/points/adjustments")
+    Map<String, Object> adjust(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("center_user_id", "회원", "point", "조정 포인트", "memo", "조정 사유"));
+        r.required("center_user_id").integerBetween("center_user_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.required("point").integerBetween("point", -1000000L, 1000000L);
+        if (r.filled("point") && r.get("point").matches("[+-]?\\d+") && Long.parseLong(r.get("point").replaceFirst("^\\+", "")) == 0) {
+            r.addErrorAlso("point", "조정 포인트", "선택한 :attribute(이)가 올바르지 않습니다.");
+        }
+        if (in.get("memo") != null && !(in.get("memo") instanceof String)) {
+            r.addError("memo", "조정 사유", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("memo").string("memo", 100);
+        }
+        r.validate();
+        long centerId = center(request);
+        kr.co.prot.api.auth.Account owner = CurrentAccount.get().orElseThrow();
+        long centerUserId = Long.parseLong(r.get("center_user_id").replaceFirst("^\\+", ""));
+        List<Map<String, Object>> cu = jdbc.sql("select user_id from center_users where id = :id and center_id = :c and user_id is not null and deleted_at is null").param("id", centerUserId).param("c", centerId).query().listOfRows();
+        if (cu.isEmpty()) {
+            throw new FailedException("회원앱 계정과 이어진 지금 헬스장 회원만 포인트를 조정할 수 있습니다.");
+        }
+        long userId = ((Number) cu.get(0).get("user_id")).longValue();
+        int point = Integer.parseInt(r.get("point").replaceFirst("^\\+", ""));
+        Object result = tx.execute(status -> {
+            jdbc.sql("select id from users where id = :u for update").param("u", userId).query().listOfRows();
+            if (point > 0) {
+                return (Object) wallet.earn(userId, centerId, "ADJUST", point, Map.of("memo", r.get("memo"), "owner_id", owner.id()));
+            }
+            long balance = wallet.balance(userId, centerId);
+            if (-point > balance) {
+                return "회원의 포인트 잔액(" + String.format("%,d", balance) + " P)보다 많이 뺄 수 없습니다.";
+            }
+            return (Object) wallet.spend(userId, centerId, "ADJUST", -point, null, owner.id(), r.get("memo"));
+        });
+        if (result instanceof String message) {
+            throw new FailedException(message);
+        }
+        Map<String, Object> row = jdbc.sql("select h.*, uc.name as coupon_name, o.name as owner_name from point_histories h left join user_coupons uc on uc.id = h.user_coupon_id left join owners o on o.id = h.owner_id where h.id = :id")
+                .param("id", (Long) result).query().listOfRows().get(0);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("point_history", historyItem(row));
+        data.put("point_balance", wallet.balance(userId, centerId));
+        return ok(data);
     }
 
     private long center(HttpServletRequest request) {
@@ -342,26 +393,31 @@ public class OwnerCouponController {
                 left join user_coupons uc on uc.id = h.user_coupon_id left join owners o on o.id = h.owner_id
                 where h.user_id = :u and h.center_id = :c order by h.id desc limit :limit offset :offset""")
                 .param("u", userId).param("c", centerId).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
-            String reason = (String) r.get("reason");
-            String couponName = (String) r.get("coupon_name");
-            int point = ((Number) r.get("point")).intValue();
-            String label = switch (reason) {
-                case "COUPON_EXCHANGE" -> couponName != null ? couponName + " 교환" : REASONS.get(reason);
-                case "ADJUST" -> "직원 조정: " + (r.get("memo") == null ? "" : r.get("memo"));
-                default -> REASONS.get(reason);
-            };
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", ((Number) r.get("id")).longValue());
-            m.put("reason", reason);
-            m.put("reason_label", label);
-            m.put("point", point);
-            m.put("remaining_point", point > 0 ? ((Number) r.get("remaining_point")).intValue() : null);
-            m.put("expires_on", Dates.plain(r.get("expires_on")));
-            m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
-            m.put("owner_name", r.get("owner_name"));
+            Map<String, Object> m = historyItem(r);
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    private static Map<String, Object> historyItem(Map<String, Object> r) {
+        String reason = (String) r.get("reason");
+        String couponName = (String) r.get("coupon_name");
+        int point = ((Number) r.get("point")).intValue();
+        String label = switch (reason) {
+            case "COUPON_EXCHANGE" -> couponName != null ? couponName + " 교환" : REASONS.get(reason);
+            case "ADJUST" -> "직원 조정: " + (r.get("memo") == null ? "" : r.get("memo"));
+            default -> REASONS.get(reason);
+        };
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) r.get("id")).longValue());
+        m.put("reason", reason);
+        m.put("reason_label", label);
+        m.put("point", point);
+        m.put("remaining_point", point > 0 ? ((Number) r.get("remaining_point")).intValue() : null);
+        m.put("expires_on", Dates.plain(r.get("expires_on")));
+        m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+        m.put("owner_name", r.get("owner_name"));
+        return m;
     }
 
     // 쿠폰 탭 조건 (UserCouponController::tabQuery)
