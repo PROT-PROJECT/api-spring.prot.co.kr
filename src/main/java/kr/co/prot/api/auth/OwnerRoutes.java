@@ -39,6 +39,8 @@ public final class OwnerRoutes {
             "/api/owner/consultations/counts",
             "/api/owner/consultations/calendar",
             "/api/owner/coupons",
+            "/api/owner/coupons/*",
+            "/api/owner/coupons/*/visibility",
             "/api/owner/points",
             "/api/owner/points/summary",
             "/api/owner/points/center-users/*/histories",

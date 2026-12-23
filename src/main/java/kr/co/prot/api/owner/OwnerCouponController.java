@@ -15,7 +15,11 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -56,35 +60,217 @@ public class OwnerCouponController {
                        (select count(*) from user_coupons u where u.coupon_id = c.id and u.used_at is not null) as used_count
                 from coupons c where c.center_id = :c and c.deleted_at is null order by c.id desc limit :limit offset :offset""")
                 .param("c", centerId).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
-            long id = ((Number) r.get("id")).longValue();
-            List<Map<String, Object>> products = new ArrayList<>();
-            List<String> names = new ArrayList<>();
-            for (Map<String, Object> p : jdbc.sql("select p.id, p.name from coupon_pt_products cp join pt_products p on p.id = cp.pt_product_id and p.deleted_at is null where cp.coupon_id = :id order by cp.id").param("id", id).query().listOfRows()) {
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("id", ((Number) p.get("id")).longValue());
-                m.put("name", p.get("name"));
-                products.add(m);
-                names.add((String) p.get("name"));
-            }
-            String target = (String) r.get("target");
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", id);
-            m.put("name", r.get("name"));
-            m.put("required_point", ((Number) r.get("required_point")).intValue());
-            m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
-            m.put("target", target);
-            m.put("target_label", !"PRODUCT".equals(target) ? TARGET_LABELS.get(target) : names.isEmpty() ? "사용 가능한 상품 없음" : String.join(", ", names));
-            m.put("pt_products", products);
-            m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
-            m.put("valid_days", ((Number) r.get("valid_days")).intValue());
-            m.put("monthly_limit", r.get("monthly_limit") == null ? null : ((Number) r.get("monthly_limit")).intValue());
-            m.put("is_visible", asInt(r.get("is_visible")));
-            m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
-            m.put("issued_count", ((Number) r.get("issued_count")).intValue());
-            m.put("used_count", ((Number) r.get("used_count")).intValue());
+            Map<String, Object> m = resource(r, true);
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    private Map<String, Object> resource(Map<String, Object> r, boolean counts) {
+        long id = ((Number) r.get("id")).longValue();
+        List<Map<String, Object>> products = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (Map<String, Object> p : jdbc.sql("select p.id, p.name from coupon_pt_products cp join pt_products p on p.id = cp.pt_product_id and p.deleted_at is null where cp.coupon_id = :id order by cp.id").param("id", id).query().listOfRows()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", ((Number) p.get("id")).longValue());
+            m.put("name", p.get("name"));
+            products.add(m);
+            names.add((String) p.get("name"));
+        }
+        String target = (String) r.get("target");
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("name", r.get("name"));
+        m.put("required_point", ((Number) r.get("required_point")).intValue());
+        m.put("discount_amount", ((Number) r.get("discount_amount")).intValue());
+        m.put("target", target);
+        m.put("target_label", !"PRODUCT".equals(target) ? TARGET_LABELS.get(target) : names.isEmpty() ? "사용 가능한 상품 없음" : String.join(", ", names));
+        m.put("pt_products", products);
+        m.put("min_payment_amount", ((Number) r.get("min_payment_amount")).intValue());
+        m.put("valid_days", ((Number) r.get("valid_days")).intValue());
+        m.put("monthly_limit", r.get("monthly_limit") == null ? null : ((Number) r.get("monthly_limit")).intValue());
+        m.put("is_visible", asInt(r.get("is_visible")));
+        m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+        if (counts) {
+            m.put("issued_count", ((Number) r.get("issued_count")).intValue());
+            m.put("used_count", ((Number) r.get("used_count")).intValue());
+        }
+        return m;
+    }
+
+    // ---- 쓰기 (PHP Owner\\CouponController store, update, updateVisibility, destroy) ----
+
+    private static final Map<String, String> INPUT_ATTRS = Map.of("name", "쿠폰 이름", "required_point", "필요 포인트", "discount_amount", "할인 금액", "target", "쓸 수 있는 상품",
+            "pt_product_ids", "상품", "min_payment_amount", "최소 결제 금액", "valid_days", "유효기간", "monthly_limit", "한 달 교환 한도", "is_visible", "노출");
+
+    private Rules couponRules(Map<String, Object> body) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, INPUT_ATTRS);
+        if (in.get("name") != null && !(in.get("name") instanceof String)) {
+            r.addError("name", "쿠폰 이름", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("name").string("name", 50);
+        }
+        r.required("required_point").integerBetween("required_point", 1, 1000000);
+        r.required("discount_amount").integerBetween("discount_amount", 1, 10000000);
+        r.required("target");
+        if (in.get("target") != null && !(in.get("target") instanceof String)) {
+            r.addError("target", "쓸 수 있는 상품", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.in("target", List.of("ALL", "PT", "PRODUCT"));
+        }
+        Object ids = in.get("pt_product_ids");
+        if (ids == null || (ids instanceof List<?> l0 && l0.isEmpty())) {
+            if ("PRODUCT".equals(r.get("target"))) {
+                r.addError("pt_product_ids", "상품", ":attribute(을)를 입력해주세요.");
+            }
+        } else if (!(ids instanceof List<?>)) {
+            r.addError("pt_product_ids", "상품", ":attribute(은)는 배열이어야 합니다.");
+        } else {
+            List<?> list = (List<?>) ids;
+            for (int i = 0; i < list.size(); i++) {
+                String key = "pt_product_ids." + i;
+                Object v = list.get(i);
+                boolean isInt = v instanceof Integer || v instanceof Long || (v instanceof String sv && sv.trim().matches("[+-]?\\d+"));
+                if (v == null || (v instanceof String sv2 && sv2.isBlank())) {
+                    continue;
+                }
+                if (!isInt) {
+                    r.addErrorAlso(key, key, ":attribute(은)는 정수여야 합니다.");
+                }
+                final String text = String.valueOf(v).trim();
+                if (list.stream().filter(x -> x != null && String.valueOf(x).trim().equals(text)).count() > 1) {
+                    r.addErrorAlso(key, key, ":attribute에 중복된 값이 있습니다.");
+                }
+            }
+        }
+        r.integerBetween("min_payment_amount", 0, 10000000);
+        r.required("valid_days").integerBetween("valid_days", 1, 365);
+        r.integerBetween("monthly_limit", 1, 100);
+        r.required("is_visible").integerWithin("is_visible", Integer.MIN_VALUE, Integer.MAX_VALUE).inAlso("is_visible", List.of("0", "1"));
+        r.validate();
+        return r;
+    }
+
+    private static int intOf(Rules r, String field) {
+        return r.filled(field) ? Integer.parseInt(r.get(field).replaceFirst("^\\+", "")) : 0;
+    }
+
+    /** 상품 쿠폰이면 고른 상품이 모두 이 센터 상품이어야 한다. 아니면 null */
+    private List<Long> ptProductIds(Rules r, Map<String, Object> body, long centerId) {
+        if (!"PRODUCT".equals(r.get("target"))) {
+            return List.of();
+        }
+        List<Long> ids = new ArrayList<>();
+        for (Object o : (List<?>) body.get("pt_product_ids")) {
+            if (o != null && !String.valueOf(o).isBlank()) {
+                Long v = Long.valueOf(String.valueOf(o).trim().replaceFirst("^\\+", ""));
+                if (!ids.contains(v)) {
+                    ids.add(v);
+                }
+            }
+        }
+        if (ids.isEmpty()) {
+            return ids;
+        }
+        long count = jdbc.sql("select count(*) from pt_products where center_id = :c and deleted_at is null and id in (:ids)").param("c", centerId).param("ids", ids).query(Long.class).single();
+        return count == ids.size() ? ids : null;
+    }
+
+    private void sync(long couponId, List<Long> ids, LocalDateTime now) {
+        List<Long> have = jdbc.sql("select pt_product_id from coupon_pt_products where coupon_id = :c").param("c", couponId).query(Long.class).list();
+        for (Long h : have) {
+            if (!ids.contains(h)) {
+                jdbc.sql("delete from coupon_pt_products where coupon_id = :c and pt_product_id = :p").param("c", couponId).param("p", h).update();
+            }
+        }
+        for (Long id : ids) {
+            if (!have.contains(id)) {
+                jdbc.sql("insert into coupon_pt_products (coupon_id, pt_product_id) values (:c, :p)").param("c", couponId).param("p", id).update();
+            }
+        }
+    }
+
+    private Map<String, Object> couponResource(long id) {
+        return resource(jdbc.sql("select * from coupons where id = :id").param("id", id).query().listOfRows().get(0), false);
+    }
+
+    @PostMapping("/api/owner/coupons")
+    Map<String, Object> store(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Rules r = couponRules(body);
+        long centerId = center(request);
+        List<Long> ids = ptProductIds(r, body, centerId);
+        if (ids == null) {
+            throw new FailedException("지금 헬스장의 PT 상품만 고를 수 있습니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("insert into coupons (center_id, name, required_point, discount_amount, target, min_payment_amount, valid_days, monthly_limit, is_visible, created_at, updated_at) values (:c, :n, :rp, :da, :t, :mp, :vd, :ml, :v, :now, :now)")
+                .param("c", centerId).param("n", r.get("name")).param("rp", intOf(r, "required_point")).param("da", intOf(r, "discount_amount")).param("t", r.get("target"))
+                .param("mp", intOf(r, "min_payment_amount")).param("vd", intOf(r, "valid_days")).param("ml", r.filled("monthly_limit") ? intOf(r, "monthly_limit") : null, java.sql.Types.INTEGER)
+                .param("v", intOf(r, "is_visible")).param("now", now).update();
+        long couponId = jdbc.sql("select max(id) from coupons where center_id = :c").param("c", centerId).query(Long.class).single();
+        sync(couponId, ids, now);
+        return ok(couponResource(couponId));
+    }
+
+    private Map<String, Object> findCoupon(String idText) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from coupons where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Coupon", idText);
+        }
+        return found.get(0);
+    }
+
+    @PatchMapping("/api/owner/coupons/{id}")
+    Map<String, Object> update(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> coupon = findCoupon(idText);
+        Rules r = couponRules(body);
+        long centerId = center(request);
+        if (((Number) coupon.get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 헬스장 쿠폰만 수정할 수 있습니다.");
+        }
+        List<Long> ids = ptProductIds(r, body, centerId);
+        if (ids == null) {
+            throw new FailedException("지금 헬스장의 PT 상품만 고를 수 있습니다.");
+        }
+        long id = ((Number) coupon.get("id")).longValue();
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("update coupons set updated_at = if(name <=> :n and required_point <=> :rp and discount_amount <=> :da and target <=> :t and min_payment_amount <=> :mp and valid_days <=> :vd and monthly_limit <=> :ml and is_visible <=> :v, updated_at, :now), "
+                + "name = :n, required_point = :rp, discount_amount = :da, target = :t, min_payment_amount = :mp, valid_days = :vd, monthly_limit = :ml, is_visible = :v where id = :id")
+                .param("n", r.get("name")).param("rp", intOf(r, "required_point")).param("da", intOf(r, "discount_amount")).param("t", r.get("target"))
+                .param("mp", intOf(r, "min_payment_amount")).param("vd", intOf(r, "valid_days")).param("ml", r.filled("monthly_limit") ? intOf(r, "monthly_limit") : null, java.sql.Types.INTEGER)
+                .param("v", intOf(r, "is_visible")).param("now", now).param("id", id).update();
+        sync(id, ids, now);
+        return ok(couponResource(id));
+    }
+
+    @PatchMapping("/api/owner/coupons/{id}/visibility")
+    Map<String, Object> visibility(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> coupon = findCoupon(idText);
+        Rules r = Rules.ofBody(body, INPUT_ATTRS);
+        r.required("is_visible").integerWithin("is_visible", Integer.MIN_VALUE, Integer.MAX_VALUE).inAlso("is_visible", List.of("0", "1"));
+        r.validate();
+        long centerId = center(request);
+        if (((Number) coupon.get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 헬스장 쿠폰만 수정할 수 있습니다.");
+        }
+        long id = ((Number) coupon.get("id")).longValue();
+        jdbc.sql("update coupons set updated_at = if(is_visible <=> :v, updated_at, :now), is_visible = :v where id = :id")
+                .param("v", intOf(r, "is_visible")).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", id).update();
+        return ok(couponResource(id));
+    }
+
+    @DeleteMapping("/api/owner/coupons/{id}")
+    Map<String, Object> destroy(@PathVariable("id") String idText, HttpServletRequest request) {
+        Map<String, Object> coupon = findCoupon(idText);
+        long centerId = center(request);
+        if (((Number) coupon.get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 헬스장 쿠폰만 삭제할 수 있습니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("update coupons set deleted_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ((Number) coupon.get("id")).longValue()).update();
+        return ok(null);
     }
 
     @GetMapping("/api/owner/points")

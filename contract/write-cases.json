@@ -2433,5 +2433,587 @@
     }
    ]
   }
+ },
+ {
+  "name": "owner 쿠폰 만들기",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 전부 채움",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 0,
+   "min_payment_amount": 10000,
+   "monthly_limit": 3
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 상품 지정",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 상품 지정인데 ALL이면 무시",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": [
+    1,
+    99999
+   ]
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 남의 센터 상품",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": [
+    1,
+    99999
+   ]
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 상품 비어 있음",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": []
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 상품 없음",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 상품 중복",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 상품 문자",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": [
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 상품 배열 아님",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": "x"
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 값 없음",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner 쿠폰 만들기 이름 51자",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 포인트 0",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 0,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 포인트 초과",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 1000001,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 할인 초과",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 10000001,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 유효 366",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 366,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 한도 101",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1,
+   "monthly_limit": 101
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 최소결제 음수",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1,
+   "min_payment_amount": -1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 노출 2",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 2
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 노출 문자",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": "x"
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 대상 잘못",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "X",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": null,
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 만들기 트레이너 권한 없음",
+  "method": "POST",
+  "path": "/api/owner/coupons",
+  "as": "trainer",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 수정",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "json": {
+   "name": "수정됨",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 수정 PATCH",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "json": {
+   "name": "수정됨",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 수정 같은 값",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "json": {
+   "name": "기존",
+   "required_point": 100,
+   "discount_amount": 1000,
+   "target": "ALL",
+   "valid_days": 10,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 수정 상품 바꾸기",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "PRODUCT",
+   "valid_days": 30,
+   "is_visible": 1,
+   "pt_product_ids": [
+    2,
+    3
+   ]
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');insert into coupon_pt_products (coupon_id,pt_product_id) values (900,1),(900,2);"
+ },
+ {
+  "name": "owner 쿠폰 수정 상품에서 전체로",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');insert into coupon_pt_products (coupon_id,pt_product_id) values (900,1),(900,2);"
+ },
+ {
+  "name": "owner 쿠폰 수정 남의 쿠폰",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/901",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 수정 없는 쿠폰",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/99999",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 수정 번호 문자",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/abc",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "owner 쿠폰 수정 지운 쿠폰",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 500,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');update coupons set deleted_at=now() where id=900;"
+ },
+ {
+  "name": "owner 쿠폰 수정 값 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 0,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 수정 남의 쿠폰 값 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/901",
+  "as": "owner",
+  "json": {
+   "name": "신규 쿠폰",
+   "required_point": 0,
+   "discount_amount": 3000,
+   "target": "ALL",
+   "valid_days": 30,
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 노출 끄기",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": 0
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 노출 같은 값",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": 1
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 노출 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900/visibility",
+  "as": "owner",
+  "json": {},
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 노출 2",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/900/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": 2
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 노출 남의 쿠폰",
+  "method": "PATCH",
+  "path": "/api/owner/coupons/901/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": 0
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 삭제",
+  "method": "DELETE",
+  "path": "/api/owner/coupons/900",
+  "as": "owner",
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');insert into coupon_pt_products (coupon_id,pt_product_id) values (900,1),(900,2);"
+ },
+ {
+  "name": "owner 쿠폰 삭제 남의 쿠폰",
+  "method": "DELETE",
+  "path": "/api/owner/coupons/901",
+  "as": "owner",
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 쿠폰 삭제 없는 쿠폰",
+  "method": "DELETE",
+  "path": "/api/owner/coupons/99999",
+  "as": "owner"
+ },
+ {
+  "name": "owner 쿠폰 삭제 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/owner/coupons/900",
+  "as": null,
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
  }
 ]
