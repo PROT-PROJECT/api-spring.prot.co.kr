@@ -1094,5 +1094,146 @@
   "json": {
    "is_point_enabled": "x"
   }
+ },
+ {
+  "name": "owner 비콘 등록",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": 100
+  }
+ },
+ {
+  "name": "owner 비콘 소문자 변환",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": 0
+  }
+ },
+ {
+  "name": "owner 비콘 같은 값 다시",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "E2C56DB5-DFFB-48D2-B060-D0F5A71096E0",
+   "beacon_major": 100
+  },
+  "before": "update centers set beacon_uuid='E2C56DB5-DFFB-48D2-B060-D0F5A71096E0', beacon_major=100 where id=1;"
+ },
+ {
+  "name": "owner 비콘 다른 센터와 겹침",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": 100
+  },
+  "before": "update centers set beacon_uuid='E2C56DB5-DFFB-48D2-B060-D0F5A71096E0', beacon_major=100 where id=2;"
+ },
+ {
+  "name": "owner 비콘 다른 센터 major 없음 겹침",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": 5
+  },
+  "before": "update centers set beacon_uuid='E2C56DB5-DFFB-48D2-B060-D0F5A71096E0', beacon_major=null where id=2;"
+ },
+ {
+  "name": "owner 비콘 다른 센터 major 다름",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": 5
+  },
+  "before": "update centers set beacon_uuid='E2C56DB5-DFFB-48D2-B060-D0F5A71096E0', beacon_major=6 where id=2;"
+ },
+ {
+  "name": "owner 비콘 지운 센터와 겹침",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": 100
+  },
+  "before": "update centers set beacon_uuid='E2C56DB5-DFFB-48D2-B060-D0F5A71096E0', beacon_major=100, deleted_at=now() where id=2;"
+ },
+ {
+  "name": "owner 비콘 uuid 형식 아님",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "abc",
+   "beacon_major": 1
+  }
+ },
+ {
+  "name": "owner 비콘 major 범위 밖",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": 65536
+  }
+ },
+ {
+  "name": "owner 비콘 major 음수",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": -1
+  }
+ },
+ {
+  "name": "owner 비콘 major 문자",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {
+   "beacon_uuid": "e2c56db5-dffb-48d2-b060-d0f5a71096e0",
+   "beacon_major": "x"
+  }
+ },
+ {
+  "name": "owner 비콘 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner 비콘 해제",
+  "method": "DELETE",
+  "path": "/api/owner/center/beacon",
+  "as": "owner",
+  "before": "update centers set beacon_uuid='E2C56DB5-DFFB-48D2-B060-D0F5A71096E0', beacon_major=100 where id=1;"
+ },
+ {
+  "name": "owner 비콘 해제 이미 없음",
+  "method": "DELETE",
+  "path": "/api/owner/center/beacon",
+  "as": "owner"
+ },
+ {
+  "name": "owner 비콘 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/owner/center/beacon",
+  "as": null
  }
 ]

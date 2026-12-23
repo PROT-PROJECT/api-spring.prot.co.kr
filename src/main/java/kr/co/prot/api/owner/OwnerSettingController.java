@@ -68,6 +68,36 @@ public class OwnerSettingController {
         return ok(view.withTossKey(centerId));
     }
 
+    @PatchMapping("/api/owner/center/beacon")
+    Map<String, Object> beacon(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Rules rules = Rules.ofBody(body, Map.of("beacon_uuid", "UUID 값", "beacon_major", "Major 값"));
+        rules.required("beacon_uuid").uuid("beacon_uuid").required("beacon_major").integerWithin("beacon_major", 0, 65535);
+        rules.validate();
+        Account owner = CurrentAccount.get().orElseThrow();
+        long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
+        String uuid = rules.get("beacon_uuid").toUpperCase();
+        int major = Integer.parseInt(rules.get("beacon_major").replaceFirst("^\\+", ""));
+        long taken = jdbc.sql("select count(*) from centers where id <> :id and beacon_uuid = :u and (beacon_major is null or beacon_major = :m)")
+                .param("id", centerId).param("u", uuid).param("m", major).query(Long.class).single();
+        if (taken > 0) {
+            throw new FailedException("다른 헬스장이 쓰고 있는 비콘입니다. 비콘 설정 앱에서 UUID 나 Major 를 바꾼 뒤 다시 등록해주세요.");
+        }
+        saveBeacon(centerId, uuid, major);
+        return ok(view.resource(centerId, false, false));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/owner/center/beacon")
+    Map<String, Object> beaconDestroy(HttpServletRequest request) {
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        saveBeacon(centerId, null, null);
+        return ok(view.resource(centerId, false, false));
+    }
+
+    private void saveBeacon(long centerId, String uuid, Integer major) {
+        jdbc.sql("update centers set updated_at = if(beacon_uuid <=> :u and beacon_major <=> :m, updated_at, :now), beacon_uuid = :u, beacon_major = :m where id = :id")
+                .param("u", uuid, java.sql.Types.VARCHAR).param("m", major, java.sql.Types.INTEGER).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).update();
+    }
+
     private static Map<String, Object> ok(Object data) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);

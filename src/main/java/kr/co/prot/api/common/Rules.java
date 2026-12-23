@@ -266,6 +266,15 @@ public final class Rules {
         return this;
     }
 
+    /** uuid — 8-4-4-4-12 자리 16진수 (대소문자 모두) */
+    public Rules uuid(String field) {
+        String v = params.get(field);
+        if (v != null && !failed(field) && !v.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+            fail(field, ":attribute(은)는 유효한 UUID여야 합니다.");
+        }
+        return this;
+    }
+
     public Rules in(String field, List<String> values) {
         String v = params.get(field);
         if (v == null || failed(field)) {
