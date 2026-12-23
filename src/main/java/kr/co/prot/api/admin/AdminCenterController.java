@@ -116,6 +116,15 @@ public class AdminCenterController {
 
     // CenterResource (관리자 경로). 운영 관리자(SUPER, GENERAL)만 코드, 사업자 번호, 비콘, 이용요금을 본다
     private Map<String, Object> resource(long centerId, boolean operation, boolean detail) {
+        return resource(centerId, operation, detail, true);
+    }
+
+    /** 계정(회원, 트레이너, 대표)에 딸려 가는 센터: 이용 가능 여부와 이용요금은 싣지 않는다 */
+    public Map<String, Object> embedded(long centerId) {
+        return resource(centerId, true, false, false);
+    }
+
+    private Map<String, Object> resource(long centerId, boolean operation, boolean detail, boolean withUsable) {
         Map<String, Object> basic = centers.basic(centerId, null);
         Map<String, Object> row = jdbc.sql("select * from centers where id = :id").param("id", centerId).query().listOfRows().get(0);
         Map<String, Object> m = new LinkedHashMap<>();
@@ -132,8 +141,10 @@ public class AdminCenterController {
             m.put("check_in_code", row.get("check_in_code"));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(row.get("created_at")))));
         }
-        m.put("is_usable", centers.isUsable(centerId) ? 1 : 0);
-        if (operation) {
+        if (withUsable) {
+            m.put("is_usable", centers.isUsable(centerId) ? 1 : 0);
+        }
+        if (operation && withUsable) {
             Map<String, Object> sub = view.subscription(centerId);
             if (sub != null) {
                 sub.remove("customer_key");

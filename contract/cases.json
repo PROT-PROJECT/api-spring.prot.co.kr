@@ -7201,5 +7201,478 @@
  {
   "path": "/api/admin/centers?subscription_status=ACTIVE",
   "as": "admin"
+ },
+ {
+  "path": "/api/admin/users",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users"
+ },
+ {
+  "path": "/api/admin/users?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/users?word=김",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?word=김",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?word=김"
+ },
+ {
+  "path": "/api/admin/users?center_id=2&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?center_id=2&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?center_id=2&per_page=5"
+ },
+ {
+  "path": "/api/admin/users?order_by=name&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?order_by=name&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?order_by=name&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/users?started_at=2026-12-22&ended_at=2026-12-22&per_page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?started_at=2026-12-22&ended_at=2026-12-22&per_page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?started_at=2026-12-22&ended_at=2026-12-22&per_page=2"
+ },
+ {
+  "path": "/api/admin/users?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/users/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users/1"
+ },
+ {
+  "path": "/api/admin/users/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users/9999"
+ },
+ {
+  "path": "/api/admin/users/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users/abc"
+ },
+ {
+  "path": "/api/admin/trainers",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers"
+ },
+ {
+  "path": "/api/admin/trainers?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/trainers?word=김",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?word=김",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?word=김"
+ },
+ {
+  "path": "/api/admin/trainers?center_id=2&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?center_id=2&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?center_id=2&per_page=5"
+ },
+ {
+  "path": "/api/admin/trainers?order_by=name&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?order_by=name&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?order_by=name&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/trainers?started_at=2026-12-22&ended_at=2026-12-22&per_page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?started_at=2026-12-22&ended_at=2026-12-22&per_page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?started_at=2026-12-22&ended_at=2026-12-22&per_page=2"
+ },
+ {
+  "path": "/api/admin/trainers?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/trainers/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers/1"
+ },
+ {
+  "path": "/api/admin/trainers/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers/9999"
+ },
+ {
+  "path": "/api/admin/trainers/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers/abc"
+ },
+ {
+  "path": "/api/admin/owners",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners"
+ },
+ {
+  "path": "/api/admin/owners?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/owners?word=김",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners?word=김",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners?word=김"
+ },
+ {
+  "path": "/api/admin/owners?center_id=2&per_page=5",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners?center_id=2&per_page=5",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners?center_id=2&per_page=5"
+ },
+ {
+  "path": "/api/admin/owners?order_by=name&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners?order_by=name&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners?order_by=name&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/owners?started_at=2026-12-22&ended_at=2026-12-22&per_page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners?started_at=2026-12-22&ended_at=2026-12-22&per_page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners?started_at=2026-12-22&ended_at=2026-12-22&per_page=2"
+ },
+ {
+  "path": "/api/admin/owners?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/owners/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners/1"
+ },
+ {
+  "path": "/api/admin/owners/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners/9999"
+ },
+ {
+  "path": "/api/admin/owners/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners/abc"
+ },
+ {
+  "path": "/api/admin/users?word=이*훈",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?word=이*훈",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?word=이*훈"
+ },
+ {
+  "path": "/api/admin/users?word=01010000022",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?word=01010000022",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?word=01010000022"
+ },
+ {
+  "path": "/api/admin/users?word=010-1000-0022",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?word=010-1000-0022",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?word=010-1000-0022"
+ },
+ {
+  "path": "/api/admin/users?status=ACTIVE",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?status=ACTIVE",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?status=ACTIVE"
+ },
+ {
+  "path": "/api/admin/users?status=SUSPENDED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?status=SUSPENDED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?status=SUSPENDED"
+ },
+ {
+  "path": "/api/admin/users?status=WITHDRAWN",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?status=WITHDRAWN",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?status=WITHDRAWN"
+ },
+ {
+  "path": "/api/admin/users?status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?status=X"
+ },
+ {
+  "path": "/api/admin/users?withdraw_reason=PRICE",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?withdraw_reason=PRICE",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?withdraw_reason=PRICE"
+ },
+ {
+  "path": "/api/admin/users?withdraw_reason=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/users?withdraw_reason=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/users?withdraw_reason=X"
+ },
+ {
+  "path": "/api/admin/trainers?status=WITHDRAWN",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?status=WITHDRAWN",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?status=WITHDRAWN"
+ },
+ {
+  "path": "/api/admin/trainers?status=SUSPENDED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?status=SUSPENDED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?status=SUSPENDED"
+ },
+ {
+  "path": "/api/admin/trainers?status=ACTIVE&word=74FTQ",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/trainers?status=ACTIVE&word=74FTQ",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/trainers?status=ACTIVE&word=74FTQ"
+ },
+ {
+  "path": "/api/admin/owners?word=owner@naver",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/owners?word=owner@naver",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/owners?word=owner@naver"
  }
 ]

@@ -122,7 +122,7 @@ public class OwnerDashboardController {
         for (Map<String, Object> a : jdbc.sql("""
                 select a.*, t.name as t_name from availabilities a join trainers t on t.id = a.trainer_id
                 where a.center_id = :c and a.day = :day and a.started_on <= :today and a.ended_on >= :today
-                  and a.trainer_id in (select ct.trainer_id from center_trainers ct join trainers x on x.id = ct.trainer_id and x.deleted_at is null and x.suspended_at is null where ct.center_id = :c and ct.status = 'ACTIVE')
+                  and a.trainer_id in (select ct.trainer_id from center_trainers ct join trainers x on x.id = ct.trainer_id and x.deleted_at is null where ct.center_id = :c and ct.status = 'ACTIVE')
                 order by a.start_time, a.id""").param("c", centerId).param("day", weekday).param("today", today).query().listOfRows()) {
             if (AvailabilityController.occursOn(a, today)) {
                 avail.add(a);

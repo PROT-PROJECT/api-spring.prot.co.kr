@@ -10,5 +10,11 @@ public final class AdminRoutes {
             "/api/admin/admins/me",
             "/api/admin/centers",
             "/api/admin/centers/*",
+            "/api/admin/users",
+            "/api/admin/users/*",
+            "/api/admin/trainers",
+            "/api/admin/trainers/*",
+            "/api/admin/owners",
+            "/api/admin/owners/*",
     };
 }

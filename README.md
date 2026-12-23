@@ -89,6 +89,7 @@ python3 contract/compare.py          # PHP(8199) 와 Spring(8080) 응답을 경�
 | GET /api/owner/lessons/{id}, /api/owner/center/app-stats | 완료 (링크 미리보기는 PHP) |
 | GET /api/owner/conversations/{id}/messages | 완료 (보내기는 PHP) |
 | GET /api/admin/admins/me, /api/admin/centers(+/{id}) | 완료 (관리자 인증 기반: 역할별 403, 없는 id 는 404 가 먼저. 나머지 관리자 경로는 PHP) |
+| GET /api/admin/users, trainers, owners (+/{id}) | 완료 (회원은 이름·연락처 마스킹, 정지·탈퇴 필터, 동의 기록) |
 
 ## 인증
 
