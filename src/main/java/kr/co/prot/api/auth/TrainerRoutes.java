@@ -10,6 +10,8 @@ public final class TrainerRoutes {
             "/api/trainer/trainers/me",
             "/api/trainer/notification-settings",
             "/api/trainer/notifications/read-all",
+            "/api/trainer/trainers/me/location-agreement",
+            "/api/trainer/notices/*/view",
             "/api/trainer/notifications/*/read",
             "/api/trainer/push-tokens",
             "/api/trainer/home",

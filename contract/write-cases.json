@@ -494,5 +494,191 @@
   "json": {
    "token": "nope"
   }
+ },
+ {
+  "name": "user 소식 조회",
+  "method": "POST",
+  "path": "/api/notices/1/view",
+  "as": "user"
+ },
+ {
+  "name": "user 소식 없는 글",
+  "method": "POST",
+  "path": "/api/notices/99999/view",
+  "as": "user"
+ },
+ {
+  "name": "user 소식 숫자 아님",
+  "method": "POST",
+  "path": "/api/notices/abc/view",
+  "as": "user"
+ },
+ {
+  "name": "user 소식 하루 두 번",
+  "method": "POST",
+  "path": "/api/notices/1/view",
+  "as": "user",
+  "before": "insert into notice_views (notice_id, account_type, account_id, viewed_on) values (1,'user',1,curdate());"
+ },
+ {
+  "name": "user 소식 토큰 없음",
+  "method": "POST",
+  "path": "/api/notices/1/view",
+  "as": null
+ },
+ {
+  "name": "trainer 소식 조회",
+  "method": "POST",
+  "path": "/api/trainer/notices/5/view",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 소식 없는 글",
+  "method": "POST",
+  "path": "/api/trainer/notices/99999/view",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 소식 숫자 아님",
+  "method": "POST",
+  "path": "/api/trainer/notices/abc/view",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 소식 하루 두 번",
+  "method": "POST",
+  "path": "/api/trainer/notices/5/view",
+  "as": "trainer",
+  "before": "insert into notice_views (notice_id, account_type, account_id, viewed_on) values (5,'trainer',1,curdate());"
+ },
+ {
+  "name": "trainer 소식 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/notices/5/view",
+  "as": null
+ },
+ {
+  "name": "user 닉네임 변경",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {
+   "nickname": "새이름"
+  }
+ },
+ {
+  "name": "user 닉네임 처음 정함",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {
+   "nickname": "새이름"
+  },
+  "before": "update users set nickname=null, nickname_changed_at='2026-01-01 00:00:00' where id=1;"
+ },
+ {
+  "name": "user 닉네임 값 없음",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "user 닉네임 빈 문자열",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {
+   "nickname": "  "
+  }
+ },
+ {
+  "name": "user 닉네임 21자",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {
+   "nickname": "가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "user 닉네임 20자",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {
+   "nickname": "가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "user 닉네임 숫자",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {
+   "nickname": 123
+  }
+ },
+ {
+  "name": "user 닉네임 앞뒤 공백",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": "user",
+  "json": {
+   "nickname": "  공백  "
+  }
+ },
+ {
+  "name": "user 닉네임 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/users/me",
+  "as": null,
+  "json": {
+   "nickname": "a"
+  }
+ },
+ {
+  "name": "user 위치약관 동의",
+  "method": "POST",
+  "path": "/api/users/me/location-agreement",
+  "as": "user",
+  "headers": {
+   "X-Client-Platform": "ANDROID"
+  }
+ },
+ {
+  "name": "user 위치약관 플랫폼 없음",
+  "method": "POST",
+  "path": "/api/users/me/location-agreement",
+  "as": "user"
+ },
+ {
+  "name": "user 위치약관 이미 동의",
+  "method": "POST",
+  "path": "/api/users/me/location-agreement",
+  "as": "user",
+  "before": "update users set location_agreed_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "trainer 위치약관 동의",
+  "method": "POST",
+  "path": "/api/trainer/trainers/me/location-agreement",
+  "as": "trainer",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "trainer 위치약관 이미 동의",
+  "method": "POST",
+  "path": "/api/trainer/trainers/me/location-agreement",
+  "as": "trainer",
+  "before": "update trainers set location_agreed_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "trainer 위치약관 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/trainers/me/location-agreement",
+  "as": null
  }
 ]

@@ -21,8 +21,10 @@ public class TrainerMeController {
     private final CenterService centers;
     private final TrainerCenter trainerCenter;
     private final MediaUrls media;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public TrainerMeController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, MediaUrls media) {
+    public TrainerMeController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, MediaUrls media, org.springframework.transaction.support.TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.centers = centers;
         this.trainerCenter = trainerCenter;
@@ -32,6 +34,17 @@ public class TrainerMeController {
     @GetMapping("/api/trainer/trainers/me")
     Map<String, Object> show(HttpServletRequest request) {
         Account account = CurrentAccount.get().orElseThrow();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", resource(account, request.getHeader("X-Center-Id")));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/trainers/me/location-agreement")
+    Map<String, Object> agreeLocation(HttpServletRequest request) {
+        Account account = CurrentAccount.get().orElseThrow();
+        kr.co.prot.api.user.UserController.agreeLocationTerms(jdbc, tx, "trainer", "trainers", account.id(), request.getHeader("X-Client-Platform"));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", resource(account, request.getHeader("X-Center-Id")));

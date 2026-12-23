@@ -101,6 +101,30 @@ public class NoticeController {
         return detail(id, request, false);
     }
 
+    @org.springframework.web.bind.annotation.PostMapping("/api/notices/{id}/view")
+    Map<String, Object> view(@PathVariable String id, HttpServletRequest request) {
+        return recordView(id, request, false);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/notices/{id}/view")
+    Map<String, Object> trainerView(@PathVariable String id, HttpServletRequest request) {
+        return recordView(id, request, true);
+    }
+
+    // PHP NoticeController::view — 볼 수 있는 글이면 오늘 조회를 한 번만 남긴다 (notice_id, 계정, 날짜가 유일)
+    private Map<String, Object> recordView(String id, HttpServletRequest request, boolean trainerApp) {
+        Map<String, Object> shown = detail(id, request, trainerApp);
+        long noticeId = Long.parseLong(id);
+        jdbc.sql("insert ignore into notice_views (notice_id, account_type, account_id, viewed_on) values (:n, :t, :a, :d)")
+                .param("n", noticeId).param("t", trainerApp ? "trainer" : "user").param("a", CurrentAccount.get().orElseThrow().id())
+                .param("d", LocalDate.now(Dates.SEOUL)).update();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", null);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
     private Map<String, Object> detail(String id, HttpServletRequest request, boolean trainerApp) {
         long noticeId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
         List<Map<String, Object>> found = jdbc.sql("select n.* from notices n where n.id = :id and n.deleted_at is null").param("id", noticeId).query().listOfRows();
