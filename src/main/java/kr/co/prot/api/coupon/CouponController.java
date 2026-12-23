@@ -16,6 +16,15 @@ import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.point.PointWallet;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,10 +40,119 @@ public class CouponController {
 
     private final CurrentCenter currentCenter;
     private final JdbcClient jdbc;
+    private final PointWallet wallet;
+    private final TransactionTemplate tx;
 
-    public CouponController(CurrentCenter currentCenter, JdbcClient jdbc) {
+    public CouponController(CurrentCenter currentCenter, JdbcClient jdbc, PointWallet wallet, TransactionTemplate tx) {
         this.currentCenter = currentCenter;
         this.jdbc = jdbc;
+        this.wallet = wallet;
+        this.tx = tx;
+    }
+
+    /** PHP Api\\CouponController::exchange — 포인트로 쿠폰을 교환한다. 같은 exchange_key 로 다시 보내면 처음 결과를 돌려준다 */
+    @PostMapping("/api/coupons/{id}/exchange")
+    Map<String, Object> exchange(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from coupons where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Coupon", idText);
+        }
+        Map<String, Object> coupon = found.get(0);
+        Rules rules = Rules.ofBody(Map.of(), Map.of());
+        Object raw = body == null ? null : body.get("exchange_key");
+        if (raw != null && !(raw instanceof String)) {
+            rules.addError("exchange_key", "exchange key", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            rules = Rules.ofBody(body, Map.of()).required("exchange_key").string("exchange_key", 64);
+        }
+        rules.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        if (((Number) coupon.get("center_id")).longValue() != centerId) {
+            throw new FailedException("지금은 교환할 수 없는 쿠폰이에요.");
+        }
+        String key = rules.get("exchange_key");
+        long couponId = ((Number) coupon.get("id")).longValue();
+        Object result = tx.execute(status -> {
+            jdbc.sql("select id from users where id = :u for update").param("u", user.id()).query().listOfRows();
+            List<Map<String, Object>> done = jdbc.sql("select * from user_coupons where user_id = :u and exchange_key = :k").param("u", user.id()).param("k", key).query().listOfRows();
+            if (!done.isEmpty()) {
+                return ((Number) done.get(0).get("coupon_id")).longValue() == couponId ? (Object) done.get(0) : "요청을 처리할 수 없어요. 화면을 다시 열어주세요.";
+            }
+            List<Map<String, Object>> fresh = jdbc.sql("select c.*, ce.is_point_enabled from coupons c join centers ce on ce.id = c.center_id where c.id = :id and c.deleted_at is null").param("id", couponId).query().listOfRows();
+            List<Map<String, Object>> products = jdbc.sql("select p.id, p.name from coupon_pt_products cp join pt_products p on p.id = cp.pt_product_id and p.deleted_at is null where cp.coupon_id = :id order by cp.id").param("id", couponId).query().listOfRows();
+            if (fresh.isEmpty()) {
+                return "지금은 교환할 수 없는 쿠폰이에요.";
+            }
+            Map<String, Object> c = fresh.get(0);
+            String target = (String) c.get("target");
+            boolean visible = c.get("is_visible") instanceof Boolean b ? b : ((Number) c.get("is_visible")).intValue() == 1;
+            if (!visible || ("PRODUCT".equals(target) && products.isEmpty())) {
+                return "지금은 교환할 수 없는 쿠폰이에요.";
+            }
+            LocalDate today = LocalDate.now(Dates.SEOUL);
+            long balance = wallet.balance(user.id(), centerId);
+            long issued = jdbc.sql("select count(*) from user_coupons where coupon_id = :c and user_id = :u and issued_at >= :from and issued_at <= :to")
+                    .param("c", couponId).param("u", user.id()).param("from", today.withDayOfMonth(1).atStartOfDay()).param("to", today.withDayOfMonth(today.lengthOfMonth()).atTime(23, 59, 59)).query(Long.class).single();
+            int required = ((Number) c.get("required_point")).intValue();
+            boolean enabled = c.get("is_point_enabled") instanceof Boolean b2 ? b2 : ((Number) c.get("is_point_enabled")).intValue() == 1;
+            Integer limit = c.get("monthly_limit") == null ? null : ((Number) c.get("monthly_limit")).intValue();
+            if (!enabled) {
+                return POINT_DISABLED;
+            }
+            if (limit != null && issued >= limit) {
+                return "이번 달에는 더 교환할 수 없어요. (한 달 " + limit + "장)";
+            }
+            if (required - balance > 0) {
+                return String.format("%,d P가 모자라요.", required - balance);
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+            String productsJson = null;
+            if ("PRODUCT".equals(target)) {
+                StringBuilder sb = new StringBuilder("[");
+                for (int i = 0; i < products.size(); i++) {
+                    sb.append(i == 0 ? "" : ",").append("{\"id\":").append(products.get(i).get("id")).append(",\"name\":").append(jsonString((String) products.get(i).get("name"))).append("}");
+                }
+                productsJson = sb.append("]").toString();
+            }
+            jdbc.sql("insert into user_coupons (user_id, center_id, coupon_id, exchange_key, name, required_point, discount_amount, target, pt_products, min_payment_amount, valid_until, issued_at, created_at, updated_at) values (:u, :c, :cp, :k, :n, :rp, :da, :t, :pp, :mp, :vu, :now, :now, :now)")
+                    .param("u", user.id()).param("c", centerId).param("cp", couponId).param("k", key).param("n", c.get("name")).param("rp", required)
+                    .param("da", ((Number) c.get("discount_amount")).intValue()).param("t", target).param("pp", productsJson, java.sql.Types.VARCHAR)
+                    .param("mp", ((Number) c.get("min_payment_amount")).intValue()).param("vu", today.plusDays(((Number) c.get("valid_days")).longValue() - 1)).param("now", now).update();
+            Map<String, Object> created = jdbc.sql("select * from user_coupons where user_id = :u and exchange_key = :k").param("u", user.id()).param("k", key).query().listOfRows().get(0);
+            wallet.spend(user.id(), centerId, "COUPON_EXCHANGE", required, ((Number) created.get("id")).longValue(), null, null);
+            return created;
+        });
+        if (result instanceof String message) {
+            throw new FailedException(message);
+        }
+        @SuppressWarnings("unchecked") Map<String, Object> userCoupon = (Map<String, Object>) result;
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("user_coupon", item(userCoupon, LocalDate.now(Dates.SEOUL)));
+        data.put("balance", wallet.balance(user.id(), centerId));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", data);
+        out.put("message", OK);
+        return out;
+    }
+
+    // PHP json_encode 와 같게: 한글은 유니코드 이스케이프, 슬래시도 이스케이프 (MySQL json 칸은 어차피 같은 값으로 정리해 저장한다)
+    private static String jsonString(String v) {
+        StringBuilder sb = new StringBuilder("\"");
+        for (char ch : v.toCharArray()) {
+            switch (ch) {
+                case '"' -> sb.append("\\\"");
+                case '\\' -> sb.append("\\\\");
+                case '/' -> sb.append("\\/");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '\t' -> sb.append("\\t");
+                default -> sb.append(ch < 0x20 || ch > 0x7e ? String.format("\\u%04x", (int) ch) : String.valueOf(ch));
+            }
+        }
+        return sb.append("\"").toString();
     }
 
     @GetMapping("/api/coupons")

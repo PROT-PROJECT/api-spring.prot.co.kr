@@ -4522,5 +4522,193 @@
   "path": "/api/trainer/centers/3/select",
   "as": "trainer",
   "before": "update center_subscriptions set is_exempt = 0, status = 'ENDED' where center_id = 3;"
+ },
+ {
+  "name": "user 쿠폰교환 교환",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k1"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 상품 쿠폰 교환",
+  "method": "POST",
+  "path": "/api/coupons/901/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k2"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 두 묶음에 걸쳐 차감",
+  "method": "POST",
+  "path": "/api/coupons/901/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k2"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 같은 키 다시",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k1"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,created_at,updated_at) values (800,1,1,900,'k1','기본 쿠폰',100,1000,'ALL',0,curdate(),now(),now(),now());"
+ },
+ {
+  "name": "user 쿠폰교환 같은 키 다른 쿠폰",
+  "method": "POST",
+  "path": "/api/coupons/903/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k1"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,created_at,updated_at) values (800,1,1,900,'k1','기본 쿠폰',100,1000,'ALL',0,curdate(),now(),now(),now());"
+ },
+ {
+  "name": "user 쿠폰교환 포인트 모자람",
+  "method": "POST",
+  "path": "/api/coupons/902/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k3"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 월 한도",
+  "method": "POST",
+  "path": "/api/coupons/903/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k4"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,created_at,updated_at) values (801,1,1,903,'old','월한도 쿠폰',100,500,'PT',0,curdate(),now(),now(),now());"
+ },
+ {
+  "name": "user 쿠폰교환 숨김 쿠폰",
+  "method": "POST",
+  "path": "/api/coupons/904/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k5"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 다른 센터 쿠폰",
+  "method": "POST",
+  "path": "/api/coupons/905/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k6"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 상품 없는 상품 쿠폰",
+  "method": "POST",
+  "path": "/api/coupons/906/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k7"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 포인트 안 쓰는 센터",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k8"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=0 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 지운 쿠폰",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k9"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;update coupons set deleted_at=now() where id=900;"
+ },
+ {
+  "name": "user 쿠폰교환 없는 쿠폰",
+  "method": "POST",
+  "path": "/api/coupons/99999/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 번호 문자",
+  "method": "POST",
+  "path": "/api/coupons/abc/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "k"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 키 없음",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "user",
+  "json": {},
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 키 65자",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 키 숫자",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "user",
+  "json": {
+   "exchange_key": 5
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 토큰 없음",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": null,
+  "json": {
+   "exchange_key": "k"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "user 쿠폰교환 트레이너 권한 없음",
+  "method": "POST",
+  "path": "/api/coupons/900/exchange",
+  "as": "trainer",
+  "json": {
+   "exchange_key": "k"
+  },
+  "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기본 쿠폰',100,1000,'ALL',0,30,null,1,now(),now()),(901,1,'상품 쿠폰',200,2000,'PRODUCT',10000,10,null,1,now(),now()),(902,1,'비싼 쿠폰',99999999,2000,'ALL',0,10,null,1,now(),now()),(903,1,'월한도 쿠폰',100,500,'PT',0,5,1,1,now(),now()),(904,1,'숨김 쿠폰',100,500,'ALL',0,5,null,0,now(),now()),(905,2,'다른센터 쿠폰',100,500,'ALL',0,5,null,1,now(),now()),(906,1,'상품 없는 쿠폰',100,500,'PRODUCT',0,5,null,1,now(),now());insert into coupon_pt_products (coupon_id,pt_product_id) values (901,1),(901,2);insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',150,150,date_add(curdate(),interval 5 day),now(),now()),(1,1,'CHECK_IN',300,300,date_add(curdate(),interval 100 day),now(),now());update centers set is_point_enabled=1 where id=1;"
  }
 ]
