@@ -48,5 +48,7 @@ public final class AdminRoutes {
             "/api/admin/notices/*",
             "/api/admin/inquiries",
             "/api/admin/inquiries/*",
+            "/api/admin/conversations",
+            "/api/admin/conversations/*",
     };
 }

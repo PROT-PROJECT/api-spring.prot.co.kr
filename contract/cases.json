@@ -9962,5 +9962,236 @@
  },
  {
   "path": "/api/admin/inquiries?assignee=x"
+ },
+ {
+  "path": "/api/admin/conversations",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations"
+ },
+ {
+  "path": "/api/admin/conversations?per_page=3&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?per_page=3&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?per_page=3&page=2"
+ },
+ {
+  "path": "/api/admin/conversations?order_by=id&order_direction=asc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?order_by=id&order_direction=asc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?order_by=id&order_direction=asc"
+ },
+ {
+  "path": "/api/admin/conversations?order_by=zzz",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?order_by=zzz",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?order_by=zzz"
+ },
+ {
+  "path": "/api/admin/conversations/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations/1"
+ },
+ {
+  "path": "/api/admin/conversations/7",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations/7",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations/7"
+ },
+ {
+  "path": "/api/admin/conversations/9999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations/9999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations/9999"
+ },
+ {
+  "path": "/api/admin/conversations/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations/abc"
+ },
+ {
+  "path": "/api/admin/conversations?center_id=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?center_id=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?center_id=1"
+ },
+ {
+  "path": "/api/admin/conversations?type=OWNER_USER",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?type=OWNER_USER",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?type=OWNER_USER"
+ },
+ {
+  "path": "/api/admin/conversations?type=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?type=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?type=X"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=PENDING",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=PENDING",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=PENDING"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=HANDLED",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=HANDLED",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=HANDLED"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=X",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=X",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?report_status=X"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=me",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=me",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=me"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=unassigned",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=unassigned",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=unassigned"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=x",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=x",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?assignee=x"
+ },
+ {
+  "path": "/api/admin/conversations?word=이*훈",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?word=이*훈",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?word=이*훈"
+ },
+ {
+  "path": "/api/admin/conversations?word=김",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?word=김",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?word=김"
+ },
+ {
+  "path": "/api/admin/conversations?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?started_at=2026-12-01&ended_at=2026-12-20",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?started_at=2026-12-01&ended_at=2026-12-20"
+ },
+ {
+  "path": "/api/admin/conversations?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/conversations?started_at=2026-12-20&ended_at=2026-12-01",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/conversations?started_at=2026-12-20&ended_at=2026-12-01"
  }
 ]
