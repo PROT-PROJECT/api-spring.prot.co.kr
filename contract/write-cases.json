@@ -3015,5 +3015,282 @@
   "path": "/api/owner/coupons/900",
   "as": null,
   "before": "insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,monthly_limit,is_visible,created_at,updated_at) values (900,1,'기존',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',100,1000,'ALL',0,10,null,1,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 추가",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 큰 가격",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "x",
+   "months": 999,
+   "price": 9999999999
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 값 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "owner 회원권상품 추가 이름 51자",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "months": 6,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 이름 숫자",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": 5,
+   "months": 6,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 개월 0",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 0,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 개월 1000",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 1000,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 가격 음수",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": -1
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 가격 초과",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": 10000000000
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 문자",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": "a",
+   "price": "b"
+  }
+ },
+ {
+  "name": "owner 회원권상품 추가 지운 상품이 최댓값",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": 300000
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update membership_products set deleted_at=now() where id=900;"
+ },
+ {
+  "name": "owner 회원권상품 추가 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-products",
+  "as": null,
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 수정",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900",
+  "as": "owner",
+  "json": {
+   "name": "수정",
+   "months": 12,
+   "price": 1
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 수정 같은 값",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900",
+  "as": "owner",
+  "json": {
+   "name": "기존",
+   "months": 3,
+   "price": 100000
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 수정 남의 것",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/901",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": 300000
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 수정 없는 것",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/99999",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 수정 번호 문자",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/abc",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 6,
+   "price": 300000
+  }
+ },
+ {
+  "name": "owner 회원권상품 수정 값 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900",
+  "as": "owner",
+  "json": {
+   "name": "새 상품",
+   "months": 0,
+   "price": 300000
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 노출 끄기",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": false
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 노출 같은 값",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": true
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 노출 숫자 0",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": 0
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 노출 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/visibility",
+  "as": "owner",
+  "json": {},
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 노출 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": "x"
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 노출 남의 것",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/901/visibility",
+  "as": "owner",
+  "json": {
+   "is_visible": false
+  },
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 삭제",
+  "method": "DELETE",
+  "path": "/api/owner/membership-products/900",
+  "as": "owner",
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 삭제 남의 것",
+  "method": "DELETE",
+  "path": "/api/owner/membership-products/901",
+  "as": "owner",
+  "before": "insert into membership_products (id,center_id,name,months,price,is_visible,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');"
+ },
+ {
+  "name": "owner 회원권상품 삭제 없는 것",
+  "method": "DELETE",
+  "path": "/api/owner/membership-products/99999",
+  "as": "owner"
  }
 ]

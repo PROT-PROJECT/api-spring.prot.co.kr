@@ -175,6 +175,108 @@ public class OwnerCatalogController {
         return Map.of("data", items);
     }
 
+    // ---- 회원권 상품 쓰기 (PHP Owner\\MembershipProductController) ----
+
+    private static final String NOT_CURRENT = "지금 센터의 상품만 수정할 수 있습니다.";
+
+    private Rules productRules(Map<String, Object> body) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("name", "이름"));
+        if (in.get("name") != null && !(in.get("name") instanceof String)) {
+            r.addError("name", "이름", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("name").string("name", 50);
+        }
+        r.required("months").integerBetween("months", 1, 999);
+        r.required("price").integerBetween("price", 0L, 9999999999L);
+        r.validate();
+        return r;
+    }
+
+    private Map<String, Object> membershipItem(long id) {
+        Map<String, Object> r = jdbc.sql("select * from membership_products where id = :id").param("id", id).query().listOfRows().get(0);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("name", r.get("name"));
+        m.put("months", ((Number) r.get("months")).intValue());
+        m.put("price", ((Number) r.get("price")).longValue());
+        m.put("is_visible", asInt(r.get("is_visible")));
+        m.put("order", r.get("order") == null ? null : ((Number) r.get("order")).longValue());
+        return m;
+    }
+
+    private static Map<String, Object> done(Object data) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    private Map<String, Object> findMembershipProduct(String idText) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from membership_products where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\MembershipProduct", idText);
+        }
+        return found.get(0);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/owner/membership-products")
+    Map<String, Object> membershipStore(@org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Rules r = productRules(body);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        Long max = jdbc.sql("select max(`order`) from membership_products where deleted_at is null").query(Long.class).optional().orElse(null);
+        long order = max == null || max == 0 ? 1 : max + 1;
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL);
+        jdbc.sql("insert into membership_products (center_id, name, months, price, `order`, created_at, updated_at) values (:c, :n, :m, :p, :o, :now, :now)")
+                .param("c", centerId).param("n", r.get("name")).param("m", Integer.parseInt(r.get("months").replaceFirst("^\\+", ""))).param("p", Long.parseLong(r.get("price").replaceFirst("^\\+", ""))).param("o", order).param("now", now).update();
+        long id = jdbc.sql("select max(id) from membership_products where center_id = :c").param("c", centerId).query(Long.class).single();
+        return done(membershipItem(id));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/membership-products/{id}")
+    Map<String, Object> membershipUpdate(@org.springframework.web.bind.annotation.PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> product = findMembershipProduct(idText);
+        Rules r = productRules(body);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) product.get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException(NOT_CURRENT);
+        }
+        long id = ((Number) product.get("id")).longValue();
+        jdbc.sql("update membership_products set updated_at = if(name <=> :n and months <=> :m and price <=> :p, updated_at, :now), name = :n, months = :m, price = :p where id = :id")
+                .param("n", r.get("name")).param("m", Integer.parseInt(r.get("months").replaceFirst("^\\+", ""))).param("p", Long.parseLong(r.get("price").replaceFirst("^\\+", "")))
+                .param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
+        return done(membershipItem(id));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/membership-products/{id}/visibility")
+    Map<String, Object> membershipVisibility(@org.springframework.web.bind.annotation.PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> product = findMembershipProduct(idText);
+        Rules r = Rules.ofBody(body, Map.of()).required("is_visible").bool("is_visible");
+        r.validate();
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) product.get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException(NOT_CURRENT);
+        }
+        long id = ((Number) product.get("id")).longValue();
+        jdbc.sql("update membership_products set updated_at = if(is_visible <=> :v, updated_at, :now), is_visible = :v where id = :id")
+                .param("v", r.isTrue("is_visible") ? 1 : 0).param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
+        return done(membershipItem(id));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/owner/membership-products/{id}")
+    Map<String, Object> membershipDestroy(@org.springframework.web.bind.annotation.PathVariable("id") String idText, HttpServletRequest request) {
+        Map<String, Object> product = findMembershipProduct(idText);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) product.get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException("지금 센터의 상품만 삭제할 수 있습니다.");
+        }
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL);
+        jdbc.sql("update membership_products set deleted_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ((Number) product.get("id")).longValue()).update();
+        return done(null);
+    }
+
     @GetMapping("/api/owner/pt-products")
     Map<String, Object> ptProducts(HttpServletRequest request) {
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));

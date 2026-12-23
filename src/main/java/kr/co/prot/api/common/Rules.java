@@ -145,7 +145,7 @@ public final class Rules {
         return this;
     }
 
-    public Rules integerBetween(String field, int min, int max) {
+    public Rules integerBetween(String field, long min, long max) {
         String v = params.get(field);
         if (v == null || failed(field)) {
             return this;
