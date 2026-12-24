@@ -282,6 +282,130 @@ public class TrainerLessonController {
         return reload(lessonId);
     }
 
+    /** PHP Trainer\\LessonJournalExerciseController::store — 끝난 수업의 보내기 전 일지에 운동과 세트를 더한다 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/journal/exercises")
+    Map<String, Object> addJournalExercises(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        Map<String, Object> flat = new java.util.HashMap<>();
+        Object ex = body == null ? null : body.get("exercises");
+        kr.co.prot.api.common.Rules r = kr.co.prot.api.common.Rules.ofBody(Map.of(), Map.of());
+        List<Long> ids = new java.util.ArrayList<>();
+        List<List<Map<String, Object>>> sets = new java.util.ArrayList<>();
+        if (ex == null || (ex instanceof List<?> l0 && l0.isEmpty())) {
+            r.addErrorAlso("exercises", "운동", ":attribute(을)를 입력해주세요.");
+        } else if (!(ex instanceof List<?>)) {
+            r.addErrorAlso("exercises", "운동", ":attribute(은)는 배열이어야 합니다.");
+        } else {
+            List<?> list = (List<?>) ex;
+            Map<String, Integer> counts = new java.util.HashMap<>();
+            for (Object e : list) {
+                Object v = e instanceof Map<?, ?> m ? m.get("exercise_id") : null;
+                if (v != null) {
+                    counts.merge(v.toString(), 1, Integer::sum);
+                }
+            }
+            for (int i = 0; i < list.size(); i++) {
+                Map<?, ?> e = list.get(i) instanceof Map<?, ?> m ? m : Map.of();
+                String key = "exercises." + i + ".exercise_id";
+                Object v = e.get("exercise_id");
+                String label = "운동";
+                if (v == null || v.toString().isEmpty()) {
+                    r.addErrorAlso(key, label, ":attribute(을)를 입력해주세요.");
+                } else {
+                    if (!v.toString().matches("[+-]?\\d+")) {
+                        r.addErrorAlso(key, label, ":attribute(은)는 정수여야 합니다.");
+                    }
+                    if (counts.get(v.toString()) > 1) {
+                        r.addErrorAlso(key, label, ":attribute에 중복된 값이 있습니다.");
+                    }
+                }
+            }
+            for (int i = 0; i < list.size(); i++) {
+                Map<?, ?> e = list.get(i) instanceof Map<?, ?> m ? m : Map.of();
+                String key = "exercises." + i + ".sets";
+                Object v = e.get("sets");
+                if (v == null || (v instanceof List<?> sl && sl.isEmpty())) {
+                    r.addErrorAlso(key, "세트", ":attribute(을)를 입력해주세요.");
+                } else if (!(v instanceof List<?>)) {
+                    r.addErrorAlso(key, "세트", ":attribute(은)는 배열이어야 합니다.");
+                } else {
+                    List<?> sl = (List<?>) v;
+                    for (int j = 0; j < sl.size(); j++) {
+                        Map<?, ?> st = sl.get(j) instanceof Map<?, ?> m ? m : Map.of();
+                        for (String f : List.of("weight", "reps")) {
+                            Object fv = st.get(f);
+                            if (fv != null) {
+                                flat.put("exercises." + i + ".sets." + j + "." + f, fv);
+                            }
+                        }
+                    }
+                }
+            }
+            for (int i = 0; i < list.size(); i++) {
+                Map<?, ?> e = list.get(i) instanceof Map<?, ?> m ? m : Map.of();
+                if (e.get("sets") instanceof List<?> sl) {
+                    for (int j = 0; j < sl.size(); j++) {
+                        String base = "exercises." + i + ".sets." + j + ".";
+                        kr.co.prot.api.common.Rules sr = kr.co.prot.api.common.Rules.ofBody(flat, Map.of(base + "weight", "무게", base + "reps", "횟수"));
+                        kr.co.prot.api.workout.WorkoutController.validateSet(sr, base + "weight", base + "reps");
+                        r.merge(sr);
+                    }
+                }
+            }
+        }
+        r.validate();
+        checkMine(r0, request);
+        long lessonId = ((Number) r0.get("id")).longValue();
+        List<?> list = (List<?>) ex;
+        List<Long> exerciseIds = list.stream().map(e -> Long.parseLong(((Map<?, ?>) e).get("exercise_id").toString().replaceFirst("^\\+", ""))).distinct().toList();
+        long found = jdbc.sql("select count(*) from exercises where id in (:ids) and deleted_at is null").param("ids", exerciseIds).query(Long.class).single();
+        if (found != exerciseIds.size()) {
+            throw new FailedException("없는 운동입니다.");
+        }
+        String rejected = tx.execute(status -> {
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            if (!"COMPLETED".equals(lesson.get("status"))) {
+                return "끝난 수업에만 운동을 추가할 수 있습니다.";
+            }
+            Map<String, Object> journal = jdbc.sql("select * from lesson_journals where lesson_id = :l").param("l", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+            if (journal != null && journal.get("written_at") != null) {
+                return "이미 회원에게 보낸 수업일지입니다.";
+            }
+            java.time.LocalDateTime now = now();
+            long journalId;
+            if (journal == null) {
+                org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+                jdbc.sql("insert into lesson_journals (lesson_id, created_at, updated_at) values (:l, :now, :now)").param("l", lessonId).param("now", now).update(keys);
+                journalId = keys.getKey().longValue();
+            } else {
+                journalId = ((Number) journal.get("id")).longValue();
+            }
+            for (Object e : list) {
+                Map<?, ?> em = (Map<?, ?>) e;
+                long exerciseId = Long.parseLong(em.get("exercise_id").toString().replaceFirst("^\\+", ""));
+                Long row = jdbc.sql("select id from lesson_journal_exercises where lesson_journal_id = :j and exercise_id = :e order by `order`, id limit 1").param("j", journalId).param("e", exerciseId).query(Long.class).optional().orElse(null);
+                if (row == null) {
+                    long nextOrder = jdbc.sql("select coalesce(max(`order`), 0) + 1 from lesson_journal_exercises where lesson_journal_id = :j").param("j", journalId).query(Long.class).single();
+                    org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+                    jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, exercise_id, `order`, created_at, updated_at) values (:j, :e, :o, :now, :now)")
+                            .param("j", journalId).param("e", exerciseId).param("o", nextOrder).param("now", now).update(keys);
+                    row = keys.getKey().longValue();
+                }
+                for (Object st : (List<?>) em.get("sets")) {
+                    Map<?, ?> sm = (Map<?, ?>) st;
+                    jdbc.sql("insert into lesson_journal_sets (lesson_journal_exercise_id, weight, reps, created_at, updated_at) values (:e, :w, :r, :now, :now)")
+                            .param("e", row).param("w", new java.math.BigDecimal(sm.get("weight").toString())).param("r", Integer.parseInt(sm.get("reps").toString().replaceFirst("^\\+", ""))).param("now", now).update();
+                }
+                jdbc.sql("update lesson_journal_exercises set weight = null, reps = null, updated_at = :now where id = :id and weight is not null").param("now", now).param("id", row).update();
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return reload(lessonId);
+    }
+
     private static boolean isTrue(Object v) {
         return v instanceof Boolean b ? b : v != null && ((Number) v).intValue() == 1;
     }

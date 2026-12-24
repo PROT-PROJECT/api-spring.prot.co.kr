@@ -6900,5 +6900,591 @@
    "reps": 10
   },
   "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0 where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;insert into lesson_journals (id,lesson_id,routine_id,created_at,updated_at) values (900,44,1,now(),now());"
+ },
+ {
+  "name": "trainer 일지운동 추가 일지 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 추가 일지 있음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());"
+ },
+ {
+  "name": "trainer 일지운동 추가 두 운동",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    },
+    {
+     "exercise_id": 2,
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 0
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 추가 이미 있는 운동에 세트",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,weight,reps,`order`,created_at,updated_at) values (900,900,1,70,5,3,now(),now());"
+ },
+ {
+  "name": "trainer 일지운동 추가 이미 보낸 일지",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at,written_at) values (900,44,now(),now(),now());"
+ },
+ {
+  "name": "trainer 일지운동 추가 진행중 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 추가 예정 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 추가 없는 운동",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 99999,
+     "sets": [
+      {
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 추가 지운 운동",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;update exercises set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "trainer 일지운동 추가 남의 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;update lessons set trainer_id=2 where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 추가 없는 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/99999/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "trainer 일지운동 exercises 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {},
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 exercises 빈 배열",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": []
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 exercises 문자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 운동 번호 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "sets": [
+      {
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 운동 번호 문자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": "a",
+     "sets": [
+      {
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 운동 번호 중복",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    },
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 sets 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 sets 빈 배열",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": []
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 sets 문자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": "x"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 무게 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 횟수 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 무게 소수 둘째",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 1.55,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 무게 1000",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 1000,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 횟수 1000",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 1,
+       "reps": 1000
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 여러 오류",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": "a",
+     "sets": [
+      {
+       "weight": -1,
+       "reps": "x"
+      }
+     ]
+    },
+    {
+     "exercise_id": 2,
+     "sets": []
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": null,
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지운동 회원 토큰",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal/exercises",
+  "as": "user",
+  "json": {
+   "exercises": [
+    {
+     "exercise_id": 1,
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 10
+      },
+      {
+       "weight": 52.5,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
  }
 ]

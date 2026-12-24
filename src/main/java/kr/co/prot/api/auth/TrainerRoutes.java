@@ -34,6 +34,7 @@ public final class TrainerRoutes {
             "/api/trainer/lessons/*/resume",
             "/api/trainer/lessons/*/memo",
             "/api/trainer/lessons/*/sets",
+            "/api/trainer/lessons/*/journal/exercises",
             "/api/trainer/lessons/*/start",
             "/api/trainer/availabilities",
             "/api/trainer/lesson-records",

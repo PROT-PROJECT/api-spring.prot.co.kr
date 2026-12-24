@@ -435,25 +435,29 @@ public class WorkoutController {
 
     /** weight(소수 한 자리, 0~999.9), reps(0~999) 검사 — 운동 세트와 수업 세트가 같이 쓴다 */
     public static void validateSet(Rules r) {
-        r.required("weight");
-        if (r.filled("weight")) {
-            String v = r.get("weight");
+        validateSet(r, "weight", "reps");
+    }
+
+    public static void validateSet(Rules r, String weight, String reps) {
+        r.required(weight);
+        if (r.filled(weight)) {
+            String v = r.get(weight);
             if (!v.matches("-?\\d+(\\.\\d+)?")) {
-                r.addError("weight", "weight", ":attribute(은)는 숫자여야 합니다.").addErrorAlso("weight", "weight", ":attribute(은)는 소수점 아래 0-1자리여야 합니다.");
+                r.addError(weight, r.name(weight), ":attribute(은)는 숫자여야 합니다.").addErrorAlso(weight, weight, ":attribute(은)는 소수점 아래 0-1자리여야 합니다.");
             } else {
                 String frac = v.contains(".") ? v.substring(v.indexOf('.') + 1) : "";
                 if (frac.length() > 1) {
-                    r.addError("weight", "weight", ":attribute(은)는 소수점 아래 0-1자리여야 합니다.");
+                    r.addError(weight, r.name(weight), ":attribute(은)는 소수점 아래 0-1자리여야 합니다.");
                 }
                 double d = Double.parseDouble(v);
                 if (d < 0) {
-                    r.addErrorAlso("weight", "weight", ":attribute(은)는 최소 0 이상이어야 합니다.");
+                    r.addErrorAlso(weight, r.name(weight), ":attribute(은)는 최소 0 이상이어야 합니다.");
                 } else if (d > 999.9) {
-                    r.addErrorAlso("weight", "weight", ":attribute(은)는 999.9 이하여야 합니다.");
+                    r.addErrorAlso(weight, r.name(weight), ":attribute(은)는 999.9 이하여야 합니다.");
                 }
             }
         }
-        r.required("reps").integerBetween("reps", 0, 999);
+        r.required(reps).integerBetween(reps, 0, 999);
     }
 
     @PostMapping("/api/workouts/{workout}/sets")

@@ -50,7 +50,7 @@ public final class Rules {
         return params.get(field) != null;
     }
 
-    private String name(String field) {
+    public String name(String field) {
         return attributes.getOrDefault(field, field.replace('_', ' '));
     }
 
@@ -104,6 +104,12 @@ public final class Rules {
         if (Long.parseLong(v.replaceFirst("^\\+", "")) <= Long.parseLong(o.replaceFirst("^\\+", ""))) {
             fail(field, ":attribute(은)는 " + o.replaceFirst("^\\+", "") + "보다 커야 합니다.");
         }
+        return this;
+    }
+
+    /** 다른 검사에서 난 오류를 이어 붙인다 (중첩 항목을 따로 검사할 때) */
+    public Rules merge(Rules other) {
+        other.errors.forEach((k, v) -> errors.computeIfAbsent(k, x -> new ArrayList<>()).addAll(v));
         return this;
     }
 
