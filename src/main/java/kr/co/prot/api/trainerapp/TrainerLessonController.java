@@ -229,6 +229,59 @@ public class TrainerLessonController {
         return reload(lessonId);
     }
 
+    /** PHP Trainer\\LessonJournalSetController::store — 수업 진행 중 세트 완료 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/sets")
+    Map<String, Object> addSet(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        kr.co.prot.api.common.Rules rules = kr.co.prot.api.common.Rules.ofBody(body == null ? Map.of() : body, Map.of());
+        rules.required("routine_set_id").integerBetween("routine_set_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        kr.co.prot.api.workout.WorkoutController.validateSet(rules);
+        rules.validate();
+        checkMine(r0, request);
+        long lessonId = ((Number) r0.get("id")).longValue();
+        long routineSetId = Long.parseLong(rules.get("routine_set_id").replaceFirst("^\\+", ""));
+        String rejected = tx.execute(status -> {
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            if (!"IN_PROGRESS".equals(lesson.get("status"))) {
+                return "진행 중인 수업이 아닙니다.";
+            }
+            Map<String, Object> journal = jdbc.sql("select * from lesson_journals where lesson_id = :l").param("l", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+            Map<String, Object> rs = journal == null || journal.get("routine_id") == null ? null
+                    : jdbc.sql("select rs.id, rs.routine_exercise_id, re.exercise_id from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where rs.id = :id and re.routine_id = :r")
+                            .param("id", routineSetId).param("r", ((Number) journal.get("routine_id")).longValue()).query().listOfRows().stream().findFirst().orElse(null);
+            if (rs == null) {
+                return "이 루틴의 세트가 아닙니다.";
+            }
+            long journalId = ((Number) journal.get("id")).longValue();
+            if (jdbc.sql("select count(*) from lesson_journal_sets s join lesson_journal_exercises e on e.id = s.lesson_journal_exercise_id where s.routine_set_id = :r and e.lesson_journal_id = :j")
+                    .param("r", routineSetId).param("j", journalId).query(Long.class).single() > 0) {
+                return "이미 완료한 세트입니다.";
+            }
+            java.time.LocalDateTime now = now();
+            if (lesson.get("paused_at") != null) {
+                long add = Math.max(0, java.time.Duration.between((java.time.LocalDateTime) lesson.get("paused_at"), now).getSeconds());
+                jdbc.sql("update lessons set paused_at = null, paused_seconds = paused_seconds + :a, updated_at = :now where id = :id").param("a", add).param("now", now).param("id", lessonId).update();
+            }
+            long reId = ((Number) rs.get("routine_exercise_id")).longValue();
+            Long exerciseRow = jdbc.sql("select id from lesson_journal_exercises where lesson_journal_id = :j and routine_exercise_id = :re order by id limit 1").param("j", journalId).param("re", reId).query(Long.class).optional().orElse(null);
+            if (exerciseRow == null) {
+                long nextOrder = jdbc.sql("select coalesce(max(`order`), 0) + 1 from lesson_journal_exercises where lesson_journal_id = :j").param("j", journalId).query(Long.class).single();
+                org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+                jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, routine_exercise_id, exercise_id, `order`, created_at, updated_at) values (:j, :re, :e, :o, :now, :now)")
+                        .param("j", journalId).param("re", reId).param("e", ((Number) rs.get("exercise_id")).longValue()).param("o", nextOrder).param("now", now).update(keys);
+                exerciseRow = keys.getKey().longValue();
+            }
+            jdbc.sql("insert into lesson_journal_sets (lesson_journal_exercise_id, routine_set_id, weight, reps, created_at, updated_at) values (:e, :rs, :w, :rp, :now, :now)")
+                    .param("e", exerciseRow).param("rs", routineSetId).param("w", new java.math.BigDecimal(rules.get("weight"))).param("rp", Integer.parseInt(rules.get("reps").replaceFirst("^\\+", ""))).param("now", now).update();
+            jdbc.sql("update lesson_journal_exercises set weight = null, reps = null, updated_at = :now where id = :id and weight is not null").param("now", now).param("id", exerciseRow).update();
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return reload(lessonId);
+    }
+
     private static boolean isTrue(Object v) {
         return v instanceof Boolean b ? b : v != null && ((Number) v).intValue() == 1;
     }

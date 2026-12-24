@@ -433,12 +433,8 @@ public class WorkoutController {
         return ok(progress(jdbc.sql("select * from workouts where id = :id").param("id", id(w)).query().listOfRows().get(0)));
     }
 
-    @PostMapping("/api/workouts/{workout}/sets")
-    Map<String, Object> addSet(@PathVariable("workout") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Map<String, Object> w = workoutOrFail(idText);
-        Map<String, Object> in = body == null ? Map.of() : body;
-        Rules r = Rules.ofBody(in, Map.of());
-        r.required("routine_set_id").integerBetween("routine_set_id", Long.MIN_VALUE, Long.MAX_VALUE);
+    /** weight(소수 한 자리, 0~999.9), reps(0~999) 검사 — 운동 세트와 수업 세트가 같이 쓴다 */
+    public static void validateSet(Rules r) {
         r.required("weight");
         if (r.filled("weight")) {
             String v = r.get("weight");
@@ -458,6 +454,15 @@ public class WorkoutController {
             }
         }
         r.required("reps").integerBetween("reps", 0, 999);
+    }
+
+    @PostMapping("/api/workouts/{workout}/sets")
+    Map<String, Object> addSet(@PathVariable("workout") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> w = workoutOrFail(idText);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of());
+        r.required("routine_set_id").integerBetween("routine_set_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        validateSet(r);
         r.validate();
         long cuId = centerUserId(request);
         if (((Number) w.get("center_user_id")).longValue() != cuId) {
