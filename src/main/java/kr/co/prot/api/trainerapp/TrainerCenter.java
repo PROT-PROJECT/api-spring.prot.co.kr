@@ -25,6 +25,10 @@ public class TrainerCenter {
                 .query((rs, n) -> { long v = rs.getLong(1); return rs.wasNull() ? null : v; }).optional().orElse(null);
     }
 
+    public boolean centerUsable(long centerId) {
+        return centers.isUsable(centerId);
+    }
+
     public boolean canUse(long trainerId, long centerId) {
         return centers.centerExists(centerId) && centers.isUsable(centerId)
                 && jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'").param("c", centerId).param("t", trainerId).query(Long.class).single() > 0;

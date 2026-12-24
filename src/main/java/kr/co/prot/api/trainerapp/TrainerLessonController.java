@@ -26,8 +26,10 @@ public class TrainerLessonController {
     private final TrainerCenter trainerCenter;
     private final kr.co.prot.api.lesson.LessonController lessons;
     private final kr.co.prot.api.routine.RoutineController routines;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines) {
+    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
         this.lessons = lessons;
@@ -46,6 +48,11 @@ public class TrainerLessonController {
         if (((Number) r.get("trainer_id")).longValue() != trainer.id() || ((Number) r.get("center_id")).longValue() != centerId) {
             throw new FailedException("본인 수업이 아닙니다.");
         }
+        return ok(detail(r));
+    }
+
+    private Map<String, Object> detail(Map<String, Object> r) {
+        long lessonId = ((Number) r.get("id")).longValue();
         Map<String, Object> m = TrainerLessonView.of(r);
         long cuId = ((Number) r.get("center_user_id")).longValue();
         Map<String, Object> cu = new LinkedHashMap<>();
@@ -54,11 +61,176 @@ public class TrainerLessonController {
         m.put("center_user", cu);
         m.put("pt_ticket", r.get("pt_ticket_id") == null ? null : ticket(((Number) r.get("pt_ticket_id")).longValue()));
         m.put("journal", detailJournal(lessonId));
+        return m;
+    }
+
+    private static Map<String, Object> ok(Object data) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
-        body.put("data", m);
+        body.put("data", data);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    private static java.time.LocalDateTime now() {
+        return java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL).withNano(0);
+    }
+
+    private Map<String, Object> lessonOrFail(String id) {
+        long lessonId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
+        return jdbc.sql("select * from lessons where id = :id").param("id", lessonId).query().listOfRows().stream().findFirst()
+                .orElseThrow(() -> new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Lesson", id));
+    }
+
+    /** ApiController::checkTrainerLessonOrFail */
+    private void checkMine(Map<String, Object> r, HttpServletRequest request) {
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
+        if (((Number) r.get("trainer_id")).longValue() != trainer.id() || ((Number) r.get("center_id")).longValue() != centerId) {
+            throw new FailedException("본인 수업이 아닙니다.");
+        }
+    }
+
+    private Map<String, Object> reload(long id) {
+        return ok(detail(jdbc.sql("select * from lessons where id = :id").param("id", id).query().listOfRows().get(0)));
+    }
+
+    private Map<String, Object> changeInProgress(String idText, HttpServletRequest request, java.util.function.Function<Map<String, Object>, String> update) {
+        Map<String, Object> r = lessonOrFail(idText);
+        checkMine(r, request);
+        long id = ((Number) r.get("id")).longValue();
+        String rejected = tx.execute(status -> {
+            Map<String, Object> locked = jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0);
+            if (!"IN_PROGRESS".equals(locked.get("status"))) {
+                return "진행 중인 수업이 아닙니다.";
+            }
+            return update.apply(locked);
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return reload(id);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/pause")
+    Map<String, Object> pause(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        return changeInProgress(id, request, l -> {
+            if (l.get("paused_at") != null) {
+                return "이미 멈춘 수업입니다.";
+            }
+            java.time.LocalDateTime now = now();
+            jdbc.sql("update lessons set paused_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ((Number) l.get("id")).longValue()).update();
+            return null;
+        });
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/resume")
+    Map<String, Object> resume(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        return changeInProgress(id, request, l -> {
+            if (l.get("paused_at") == null) {
+                return "멈추지 않은 수업입니다.";
+            }
+            java.time.LocalDateTime now = now();
+            long add = Math.max(0, java.time.Duration.between((java.time.LocalDateTime) l.get("paused_at"), now).getSeconds());
+            jdbc.sql("update lessons set paused_at = null, paused_seconds = paused_seconds + :a, updated_at = :now where id = :id").param("a", add).param("now", now).param("id", ((Number) l.get("id")).longValue()).update();
+            return null;
+        });
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/memo")
+    Map<String, Object> memo(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r = lessonOrFail(id);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        kr.co.prot.api.common.Rules rules = kr.co.prot.api.common.Rules.ofBody(in, Map.of());
+        if (in.get("memo") != null && !(in.get("memo") instanceof String)) {
+            rules.addError("memo", "memo", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            rules.string("memo", 300);
+        }
+        rules.validate();
+        checkMine(r, request);
+        long lessonId = ((Number) r.get("id")).longValue();
+        int updated = jdbc.sql("update lessons set memo = :m, updated_at = :now where id = :id and status = 'IN_PROGRESS'")
+                .param("m", rules.filled("memo") ? rules.get("memo") : null, java.sql.Types.VARCHAR).param("now", now()).param("id", lessonId).update();
+        if (updated == 0) {
+            throw new FailedException("진행 중인 수업이 아닙니다.");
+        }
+        return reload(lessonId);
+    }
+
+    /** PHP Trainer\\LessonController::start — 회원 루틴으로 수업을 시작하고 일지와 일지 운동을 만든다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/start")
+    Map<String, Object> start(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        kr.co.prot.api.common.Rules rules = kr.co.prot.api.common.Rules.ofBody(body == null ? Map.of() : body, Map.of());
+        rules.required("routine_id").integerBetween("routine_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        rules.validate();
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long lessonId = ((Number) r0.get("id")).longValue();
+        long routineId = Long.parseLong(rules.get("routine_id").replaceFirst("^\\+", ""));
+        String header = request.getHeader("X-Center-Id");
+        String rejected = tx.execute(status -> {
+            jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
+            Long centerId = trainerCenter.current(trainer, header);
+            if (centerId == null) {
+                return "선택한 헬스장이 없습니다.";
+            }
+            Map<String, Object> routine = jdbc.sql("select * from routines where id = :id and deleted_at is null for update").param("id", routineId).query().listOfRows().stream().findFirst().orElse(null);
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            if (((Number) lesson.get("trainer_id")).longValue() != trainer.id() || ((Number) lesson.get("center_id")).longValue() != centerId) {
+                return "본인 수업이 아닙니다.";
+            }
+            if (!"SCHEDULED".equals(lesson.get("status"))) {
+                return "예정된 수업만 시작할 수 있습니다.";
+            }
+            java.time.LocalDateTime now = now();
+            if (!((java.time.LocalDateTime) lesson.get("scheduled_ended_at")).isAfter(now)) {
+                return "예약 시간이 지난 수업은 시작할 수 없습니다. 지난 수업 기록에서 일지를 작성해주세요.";
+            }
+            if (!((java.time.LocalDateTime) lesson.get("scheduled_started_at")).toLocalDate().equals(now.toLocalDate())) {
+                return "오늘 수업만 시작할 수 있습니다.";
+            }
+            if (routine == null || ((Number) routine.get("center_user_id")).longValue() != ((Number) lesson.get("center_user_id")).longValue()
+                    || ((Number) routine.get("trainer_id")).longValue() != trainer.id()) {
+                return "이 회원의 루틴이 아닙니다.";
+            }
+            if (isTrue(routine.get("is_draft"))) {
+                return "저장한 루틴으로만 시작할 수 있습니다.";
+            }
+            List<Map<String, Object>> exercises = jdbc.sql("select * from routine_exercises where routine_id = :r order by `order`, id for share").param("r", routineId).query().listOfRows();
+            if (exercises.isEmpty()) {
+                return "운동이 없는 루틴으로는 시작할 수 없습니다.";
+            }
+            List<Map<String, Object>> running = jdbc.sql("select l.id, l.center_id, c.name from lessons l join centers c on c.id = l.center_id where l.trainer_id = :t and l.status = 'IN_PROGRESS' order by l.id limit 20")
+                    .param("t", trainer.id()).query().listOfRows().stream().filter(x -> trainerCenter.centerUsable(((Number) x.get("center_id")).longValue())).toList();
+            if (!running.isEmpty()) {
+                Map<String, Object> first = running.get(0);
+                return ((Number) first.get("center_id")).longValue() == ((Number) lesson.get("center_id")).longValue()
+                        ? "진행 중인 수업을 먼저 종료해주세요." : first.get("name") + "에서 진행 중인 수업을 먼저 종료해주세요.";
+            }
+            if (jdbc.sql("select count(*) from lesson_journals where lesson_id = :l").param("l", lessonId).query(Long.class).single() > 0) {
+                return "이미 수업일지가 있는 수업입니다.";
+            }
+            jdbc.sql("update lessons set status = 'IN_PROGRESS', started_at = :now, paused_at = null, paused_seconds = 0, updated_at = :now where id = :id").param("now", now).param("id", lessonId).update();
+            org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+            jdbc.sql("insert into lesson_journals (lesson_id, routine_id, body_part, created_at, updated_at) values (:l, :r, :b, :now, :now)")
+                    .param("l", lessonId).param("r", routineId).param("b", routine.get("body_part"), java.sql.Types.VARCHAR).param("now", now).update(keys);
+            long journalId = keys.getKey().longValue();
+            int order = 1;
+            for (Map<String, Object> e : exercises) {
+                jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, routine_exercise_id, exercise_id, `order`, created_at, updated_at) values (:j, :re, :e, :o, :now, :now)")
+                        .param("j", journalId).param("re", ((Number) e.get("id")).longValue()).param("e", ((Number) e.get("exercise_id")).longValue()).param("o", order++).param("now", now).update();
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return reload(lessonId);
+    }
+
+    private static boolean isTrue(Object v) {
+        return v instanceof Boolean b ? b : v != null && ((Number) v).intValue() == 1;
     }
 
     private Map<String, Object> ticket(long id) {

@@ -6310,5 +6310,336 @@
    "reps": 10
   },
   "before": "delete from workout_sets; delete from workouts where center_user_id=1; delete from check_ins where center_user_id=1 and checked_in_on=curdate();insert into workouts (id,center_id,center_user_id,routine_id,started_at,created_at,updated_at) values (900,1,1,1,date_format(date_sub(now(),interval 30 minute),'%Y-%m-%d %H:%i:00'),now(),now());"
+ },
+ {
+  "name": "trainer 수업 시작",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 이미 진행중",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 완료된 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 지난 시간",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set scheduled_ended_at=concat(curdate(),' 00:00:01') where id=44;"
+ },
+ {
+  "name": "trainer 수업 시작 오늘 아님",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set scheduled_started_at=date_add(scheduled_started_at,interval 1 day), scheduled_ended_at=date_add(scheduled_ended_at,interval 1 day) where id=44;"
+ },
+ {
+  "name": "trainer 수업 시작 다른 수업 진행중",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 10:00:00') where id=43;"
+ },
+ {
+  "name": "trainer 수업 시작 남의 루틴",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 2
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 임시저장 루틴",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update routines set is_draft=1 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 운동 없는 루틴",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 7
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=7;"
+ },
+ {
+  "name": "trainer 수업 시작 지운 루틴",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update routines set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 없는 루틴",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 99999
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 이미 일지 있음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;insert into lesson_journals (lesson_id,created_at,updated_at) values (44,now(),now());"
+ },
+ {
+  "name": "trainer 수업 시작 남의 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set trainer_id=2 where id=44;"
+ },
+ {
+  "name": "trainer 수업 시작 루틴 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {},
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 루틴 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": "a"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 없는 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/99999/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  }
+ },
+ {
+  "name": "trainer 수업 시작 번호 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/abc/start",
+  "as": "trainer",
+  "json": {
+   "routine_id": 1
+  }
+ },
+ {
+  "name": "trainer 수업 시작 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": null,
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 시작 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/start",
+  "as": "user",
+  "json": {
+   "routine_id": 1
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 멈추기",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/pause",
+  "as": "trainer",
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 이미 멈춤",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/pause",
+  "as": "trainer",
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=concat(curdate(),' 11:30:00'), paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 진행중 아님 멈추기",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/pause",
+  "as": "trainer",
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 남의 수업 멈추기",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/pause",
+  "as": "trainer",
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set trainer_id=2 where id=44;"
+ },
+ {
+  "name": "trainer 수업 없는 수업 멈추기",
+  "method": "POST",
+  "path": "/api/trainer/lessons/99999/pause",
+  "as": "trainer"
+ },
+ {
+  "name": "trainer 수업 다시 시작",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/resume",
+  "as": "trainer",
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=concat(curdate(),' 11:30:00'), paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 안 멈춘 수업 다시 시작",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/resume",
+  "as": "trainer",
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 진행중 아님 다시 시작",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/resume",
+  "as": "trainer",
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 메모 저장",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": "오늘 컨디션 좋음"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 메모 지우기",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": null
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set memo='x' where id=44;"
+ },
+ {
+  "name": "trainer 수업 메모 빈 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": ""
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set memo='x' where id=44;"
+ },
+ {
+  "name": "trainer 수업 메모 301자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 메모 300자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 메모 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": 5
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 메모 진행중 아님",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=null, paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
+ },
+ {
+  "name": "trainer 수업 메모 남의 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": "trainer",
+  "json": {
+   "memo": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;update lessons set trainer_id=2 where id=44;"
+ },
+ {
+  "name": "trainer 수업 메모 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/44/memo",
+  "as": null,
+  "json": {
+   "memo": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), paused_at=null, paused_seconds=0, memo=null where id=44; update lessons set status='COMPLETED' where trainer_id=1 and status='IN_PROGRESS' and id!=44; update routines set center_user_id=18, trainer_id=1, is_draft=0 where id=1;"
  }
 ]
