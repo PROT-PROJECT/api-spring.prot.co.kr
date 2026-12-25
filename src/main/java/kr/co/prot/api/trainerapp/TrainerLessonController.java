@@ -406,6 +406,165 @@ public class TrainerLessonController {
         return reload(lessonId);
     }
 
+    /** PHP Trainer\\LessonJournalDraftController::store — 일지 작성 칸을 그대로 임시저장 (일지 본문은 바꾸지 않는다) */
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/journal-drafts")
+    Map<String, Object> saveDraft(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Map<String, Object> flat = new java.util.HashMap<>();
+        Map<String, String> labels = new java.util.HashMap<>();
+        labels.put("review", "총평");
+        labels.put("link_url", "링크 주소");
+        kr.co.prot.api.common.Rules r = kr.co.prot.api.common.Rules.ofBody(Map.of(), labels);
+        Object review = in.get("review");
+        if (review != null && !(review instanceof String)) {
+            r.addErrorAlso("review", r.name("review"), ":attribute(은)는 문자열이어야 합니다.");
+        } else if (review instanceof String rs && rs.codePointCount(0, rs.length()) > 300) {
+            r.addErrorAlso("review", r.name("review"), ":attribute(은)는 300자를 초과할 수 없습니다.");
+        }
+        List<?> exList = in.get("exercises") instanceof List<?> l ? l : null;
+        if (in.get("exercises") != null && exList == null) {
+            r.addErrorAlso("exercises", "운동", ":attribute(은)는 배열이어야 합니다.");
+        }
+        if (exList != null) {
+            for (int i = 0; i < exList.size(); i++) {
+                Map<?, ?> e = exList.get(i) instanceof Map<?, ?> m ? m : Map.of();
+                String k = "exercises." + i + ".id";
+                Object v = e.get("id");
+                if (v == null || v.toString().isEmpty()) {
+                    r.addErrorAlso(k, k, ":attribute(을)를 입력해주세요.");
+                } else if (!v.toString().matches("[+-]?\\d+")) {
+                    r.addErrorAlso(k, k, ":attribute(은)는 정수여야 합니다.");
+                }
+                Object c = e.get("comment");
+                String ck = "exercises." + i + ".comment";
+                if (c != null && !(c instanceof String)) {
+                    r.addErrorAlso(ck, ck, ":attribute(은)는 문자열이어야 합니다.");
+                } else if (c instanceof String cs && cs.codePointCount(0, cs.length()) > 300) {
+                    r.addErrorAlso(ck, ck, ":attribute(은)는 300자를 초과할 수 없습니다.");
+                }
+            }
+            for (int i = 0; i < exList.size(); i++) {
+                Map<?, ?> e = exList.get(i) instanceof Map<?, ?> m ? m : Map.of();
+                String wk = "exercises." + i + ".weight";
+                String rk = "exercises." + i + ".reps";
+                Object w = e.get("weight");
+                Object rp = e.get("reps");
+                boolean hasW = w != null && !w.toString().isEmpty();
+                boolean hasR = rp != null && !rp.toString().isEmpty();
+                if (hasW) {
+                    flat.put(wk, w);
+                }
+                if (hasR) {
+                    flat.put(rk, rp);
+                }
+                kr.co.prot.api.common.Rules sr = kr.co.prot.api.common.Rules.ofBody(flat, Map.of());
+                if (hasW && hasR) {
+                    kr.co.prot.api.workout.WorkoutController.validateSet(sr, wk, rk);
+                    r.merge(sr);
+                } else if (hasW) {
+                    kr.co.prot.api.workout.WorkoutController.validateSet(sr, wk, rk);
+                    sr.dropErrors(rk);
+                    r.merge(sr);
+                    r.addErrorAlso(rk, rk, wk + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
+                } else if (hasR) {
+                    kr.co.prot.api.workout.WorkoutController.validateSet(sr, wk, rk);
+                    sr.dropErrors(wk);
+                    r.merge(sr);
+                    r.addErrorAlso(wk, wk, rk + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
+                }
+            }
+        }
+        Object link = in.get("link_url");
+        if (link != null) {
+            String lk = "link_url";
+            if (!(link instanceof String ls)) {
+                r.addErrorAlso(lk, r.name(lk), ":attribute(은)는 문자열이어야 합니다.");
+                r.addErrorAlso(lk, r.name(lk), ":attribute(은)는 유효한 URL이어야 합니다.");
+            } else if (!ls.isEmpty()) {
+                if (!ls.matches("(?i)https?://[^\\s/?#]+([/?#]\\S*)?")) {
+                    r.addErrorAlso(lk, r.name(lk), ":attribute(은)는 유효한 URL이어야 합니다.");
+                }
+                if (ls.codePointCount(0, ls.length()) > 2048) {
+                    r.addErrorAlso(lk, r.name(lk), ":attribute(은)는 2048자를 초과할 수 없습니다.");
+                }
+            }
+        }
+        r.validate();
+        checkMine(r0, request);
+        long lessonId = ((Number) r0.get("id")).longValue();
+        String reviewText = review instanceof String rs2 && !rs2.isEmpty() ? rs2 : null;
+        boolean hasLink = in.containsKey("link_url");
+        String linkText = link instanceof String ls2 && !ls2.isEmpty() ? ls2 : null;
+        Map<Long, String> comments = new java.util.LinkedHashMap<>();
+        Map<Long, Map<String, Object>> records = new java.util.LinkedHashMap<>();
+        if (exList != null) {
+            for (Object o : exList) {
+                Map<?, ?> e = (Map<?, ?>) o;
+                long eid = Long.parseLong(e.get("id").toString().replaceFirst("^\\+", ""));
+                Object c = e.get("comment");
+                comments.put(eid, c instanceof String cs2 && !cs2.isEmpty() ? cs2 : null);
+                Object w = e.get("weight");
+                Object rp = e.get("reps");
+                if (w != null && !w.toString().isEmpty() && rp != null && !rp.toString().isEmpty()) {
+                    Map<String, Object> rec = new LinkedHashMap<>();
+                    double wd = Double.parseDouble(w.toString());
+                    rec.put("weight", wd == Math.rint(wd) ? (Object) (long) wd : (Object) wd);
+                    rec.put("reps", Integer.parseInt(rp.toString().replaceFirst("^\\+", "")));
+                    records.put(eid, rec);
+                }
+            }
+        }
+        Object result = tx.execute(status -> {
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            if (!"IN_PROGRESS".equals(lesson.get("status")) && !"COMPLETED".equals(lesson.get("status"))) {
+                return "수업을 시작한 뒤 저장할 수 있습니다.";
+            }
+            if (!comments.isEmpty()) {
+                long found = jdbc.sql("select count(*) from lesson_journal_exercises e join lesson_journals j on j.id = e.lesson_journal_id where e.id in (:ids) and j.lesson_id = :l")
+                        .param("ids", comments.keySet()).param("l", lessonId).query(Long.class).single();
+                if (found != comments.size()) {
+                    return "이 수업의 운동이 아닙니다.";
+                }
+            }
+            if (reviewText == null && linkText == null && comments.values().stream().allMatch(x -> x == null) && records.isEmpty()) {
+                return "저장할 내용이 없습니다.";
+            }
+            Long journalId = jdbc.sql("select id from lesson_journals where lesson_id = :l").param("l", lessonId).query(Long.class).optional().orElse(null);
+            java.time.LocalDateTime now = now();
+            if (journalId == null) {
+                org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+                jdbc.sql("insert into lesson_journals (lesson_id, created_at, updated_at) values (:l, :now, :now)").param("l", lessonId).param("now", now).update(keys);
+                journalId = keys.getKey().longValue();
+            }
+            Map<String, Object> content = new LinkedHashMap<>();
+            content.put("review", reviewText);
+            List<Map<String, Object>> exs = new java.util.ArrayList<>();
+            comments.forEach((eid, comment) -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", eid);
+                m.put("comment", comment);
+                if (records.containsKey(eid)) {
+                    m.putAll(records.get(eid));
+                }
+                exs.add(m);
+            });
+            content.put("exercises", exs);
+            if (hasLink) {
+                content.put("link_url", linkText);
+            }
+            org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+            jdbc.sql("insert into lesson_journal_drafts (lesson_journal_id, content, created_at, updated_at) values (:j, cast(:c as json), :now, :now)")
+                    .param("j", journalId).param("c", JSON.writeValueAsString(content)).param("now", now).update(keys);
+            return (Object) keys.getKey().longValue();
+        });
+        if (result instanceof String message) {
+            throw new FailedException(message);
+        }
+        Map<String, Object> draft = jdbc.sql("select * from lesson_journal_drafts where id = :id").param("id", (Long) result).query().listOfRows().get(0);
+        return ok(draftItem(draft));
+    }
+
     private static boolean isTrue(Object v) {
         return v instanceof Boolean b ? b : v != null && ((Number) v).intValue() == 1;
     }
@@ -640,6 +799,55 @@ public class TrainerLessonController {
 
     private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
 
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> draftItem(Map<String, Object> d) {
+        Map<String, Object> content = JSON.readValue(d.get("content").toString(), Map.class);
+        List<Map<String, Object>> exercises = jdbc.sql("select e.id, x.name from lesson_journal_exercises e left join exercises x on x.id = e.exercise_id where e.lesson_journal_id = :j order by e.`order`, e.id")
+                .param("j", ((Number) d.get("lesson_journal_id")).longValue()).query().listOfRows();
+        Map<Long, Map<String, Object>> byId = new HashMap<>();
+        for (Object o : (List<Object>) content.getOrDefault("exercises", List.of())) {
+            Map<String, Object> e = (Map<String, Object>) o;
+            byId.put(((Number) e.get("id")).longValue(), e);
+        }
+        Object name = null;
+        Object summary = null;
+        boolean found = false;
+        for (Map<String, Object> e : exercises) {
+            Object comment = byId.getOrDefault(((Number) e.get("id")).longValue(), Map.of()).get("comment");
+            if (comment != null && !comment.toString().isBlank()) {
+                name = e.get("name");
+                summary = comment;
+                found = true;
+                break;
+            }
+        }
+        Object review = content.get("review");
+        if (!found && (review == null || review.toString().isBlank())) {
+            for (Map<String, Object> e : exercises) {
+                Map<String, Object> rec = byId.getOrDefault(((Number) e.get("id")).longValue(), Map.of());
+                if (rec.get("weight") != null) {
+                    double w = ((Number) rec.get("weight")).doubleValue();
+                    String weightText = w == 0.0 ? "맨몸" : (w == Math.rint(w) ? String.valueOf((long) w) : String.valueOf(w)) + "kg";
+                    name = e.get("name");
+                    summary = weightText + ", " + rec.get("reps") + "회";
+                    found = true;
+                    break;
+                }
+            }
+        }
+        if (!found) {
+            summary = review != null ? review : content.get("link_url");
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) d.get("id")).longValue());
+        m.put("lesson_journal_id", ((Number) d.get("lesson_journal_id")).longValue());
+        m.put("content", content);
+        m.put("created_at", Dates.isoUtc(Dates.plain(d.get("created_at"))));
+        m.put("exercise_name", name);
+        m.put("summary", summary);
+        return m;
+    }
+
     @GetMapping("/api/trainer/lessons/{id}/journal-drafts")
     @SuppressWarnings("unchecked")
     Map<String, Object> drafts(@org.springframework.web.bind.annotation.PathVariable String id, @RequestParam Map<String, String> params, HttpServletRequest request) {
@@ -662,50 +870,7 @@ public class TrainerLessonController {
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> d : jdbc.sql("select d.*" + where + " order by d.created_at desc, d.id desc limit :limit offset :offset")
                 .param("l", lessonId).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
-            Map<String, Object> content = JSON.readValue(d.get("content").toString(), Map.class);
-            List<Map<String, Object>> exercises = jdbc.sql("select e.id, x.name from lesson_journal_exercises e left join exercises x on x.id = e.exercise_id where e.lesson_journal_id = :j order by e.`order`, e.id")
-                    .param("j", ((Number) d.get("lesson_journal_id")).longValue()).query().listOfRows();
-            Map<Long, Map<String, Object>> byId = new HashMap<>();
-            for (Object o : (List<Object>) content.getOrDefault("exercises", List.of())) {
-                Map<String, Object> e = (Map<String, Object>) o;
-                byId.put(((Number) e.get("id")).longValue(), e);
-            }
-            Object name = null;
-            Object summary = null;
-            boolean found = false;
-            for (Map<String, Object> e : exercises) {
-                Object comment = byId.getOrDefault(((Number) e.get("id")).longValue(), Map.of()).get("comment");
-                if (comment != null && !comment.toString().isBlank()) {
-                    name = e.get("name");
-                    summary = comment;
-                    found = true;
-                    break;
-                }
-            }
-            Object review = content.get("review");
-            if (!found && (review == null || review.toString().isBlank())) {
-                for (Map<String, Object> e : exercises) {
-                    Map<String, Object> rec = byId.getOrDefault(((Number) e.get("id")).longValue(), Map.of());
-                    if (rec.get("weight") != null) {
-                        double w = ((Number) rec.get("weight")).doubleValue();
-                        String weightText = w == 0.0 ? "맨몸" : (w == Math.rint(w) ? String.valueOf((long) w) : String.valueOf(w)) + "kg";
-                        name = e.get("name");
-                        summary = weightText + ", " + rec.get("reps") + "회";
-                        found = true;
-                        break;
-                    }
-                }
-            }
-            if (!found) {
-                summary = review != null ? review : content.get("link_url");
-            }
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", ((Number) d.get("id")).longValue());
-            m.put("lesson_journal_id", ((Number) d.get("lesson_journal_id")).longValue());
-            m.put("content", content);
-            m.put("created_at", Dates.isoUtc(Dates.plain(d.get("created_at"))));
-            m.put("exercise_name", name);
-            m.put("summary", summary);
+            Map<String, Object> m = draftItem(d);
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());

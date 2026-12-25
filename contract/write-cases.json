@@ -7486,5 +7486,430 @@
    ]
   },
   "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지임시저장 총평만",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "좋았어요"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 코멘트",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "comment": "자세 좋음"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 무게 횟수",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "weight": 50,
+     "reps": 10
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 맨몸",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 901,
+     "weight": 0,
+     "reps": 15
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 소수 무게",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "weight": 52.5,
+     "reps": 8
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 링크만",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "link_url": "https://example.com/a"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 링크 null",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "x",
+   "link_url": null
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 전부",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "총평",
+   "exercises": [
+    {
+     "id": 900,
+     "comment": "c1",
+     "weight": 40,
+     "reps": 5
+    },
+    {
+     "id": 901,
+     "comment": null
+    }
+   ],
+   "link_url": "http://a.kr"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 중복 운동 id",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "comment": "a"
+    },
+    {
+     "id": 900,
+     "comment": "b"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 진행중 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='IN_PROGRESS', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 예정 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='SCHEDULED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 일지 없음에서 생성",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지임시저장 일지 없고 운동 지정",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "comment": "a"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;"
+ },
+ {
+  "name": "trainer 일지임시저장 다른 수업 운동",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 99999,
+     "comment": "a"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 저장할 내용 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {},
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 빈 값만",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "",
+   "link_url": "",
+   "exercises": [
+    {
+     "id": 900,
+     "comment": ""
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 총평 301자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 총평 숫자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": 5
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 코멘트 301자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "comment": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 운동 id 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "comment": "a"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 운동 id 문자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": "a"
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 exercises 문자",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 무게만",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "weight": 50
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 횟수만",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "reps": 5
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 무게 소수 둘째",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "weight": 50.55,
+     "reps": 5
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 무게 1000",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "exercises": [
+    {
+     "id": 900,
+     "weight": 1000,
+     "reps": 5
+    }
+   ]
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 링크 형식 틀림",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "link_url": "ftp://x.com"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 링크 문자 아님",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "link_url": 5
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 링크 도메인 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "link_url": "not a url"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 남의 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());update lessons set trainer_id=2 where id=44;"
+ },
+ {
+  "name": "trainer 일지임시저장 없는 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/99999/journal-drafts",
+  "as": "trainer",
+  "json": {
+   "review": "x"
+  }
+ },
+ {
+  "name": "trainer 일지임시저장 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": null,
+  "json": {
+   "review": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "trainer 일지임시저장 회원 토큰",
+  "method": "POST",
+  "path": "/api/trainer/lessons/44/journal-drafts",
+  "as": "user",
+  "json": {
+   "review": "x"
+  },
+  "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
  }
 ]

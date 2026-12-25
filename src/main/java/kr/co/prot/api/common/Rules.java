@@ -113,6 +113,11 @@ public final class Rules {
         return this;
     }
 
+    public Rules dropErrors(String field) {
+        errors.remove(field);
+        return this;
+    }
+
     private boolean failed(String field) {
         return errors.containsKey(field);
     }
