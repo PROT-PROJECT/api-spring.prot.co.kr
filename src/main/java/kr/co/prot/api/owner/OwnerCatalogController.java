@@ -212,6 +212,13 @@ public class OwnerCatalogController {
     private static final String NOT_CURRENT = "지금 센터의 상품만 수정할 수 있습니다.";
 
     private Rules productRules(Map<String, Object> body) {
+        Rules r = membershipFields(body);
+        r.validate();
+        return r;
+    }
+
+    /** 이름, 개월, 가격 검사 (오류를 던지지 않고 모아 둔다) */
+    public static Rules membershipFields(Map<String, Object> body) {
         Map<String, Object> in = body == null ? Map.of() : body;
         Rules r = Rules.ofBody(in, Map.of("name", "이름"));
         if (in.get("name") != null && !(in.get("name") instanceof String)) {
@@ -221,7 +228,6 @@ public class OwnerCatalogController {
         }
         r.required("months").integerBetween("months", 1, 999);
         r.required("price").integerBetween("price", 0L, 9999999999L);
-        r.validate();
         return r;
     }
 

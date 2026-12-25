@@ -14,7 +14,10 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -277,5 +280,100 @@ public class AdminCatalogController {
     @GetMapping("/api/admin/exercises/{id}")
     Map<String, Object> exerciseShow(@PathVariable("id") String id) {
         return show("exercises", id, "Exercise", true, this::exercises);
+    }
+
+    // ---- 쓰기 (PHP Admin\\MembershipProductController, PtProductController 의 update, destroy) ----
+
+    private Rules visibleRule(Rules r, Map<String, Object> in) {
+        Rules v = Rules.ofBody(in, Map.of()).required("is_visible").bool("is_visible");
+        return r.merge(v);
+    }
+
+    @PatchMapping("/api/admin/membership-products/{id}")
+    Map<String, Object> membershipProductUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> product = find("membership_products", idText, "MembershipProduct");
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = visibleRule(kr.co.prot.api.owner.OwnerCatalogController.membershipFields(in), in);
+        r.validate();
+        Rules v = Rules.ofBody(in, Map.of());
+        long id = id(product.get("id"));
+        jdbc.sql("update membership_products set updated_at = if(name <=> :n and months <=> :m and price <=> :p and is_visible <=> :v, updated_at, :now), name = :n, months = :m, price = :p, is_visible = :v where id = :id")
+                .param("n", r.get("name")).param("m", Integer.parseInt(r.get("months").replaceFirst("^\\+", ""))).param("p", Long.parseLong(r.get("price").replaceFirst("^\\+", "")))
+                .param("v", Integer.parseInt(v.get("is_visible") == null ? "0" : v.get("is_visible"))).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", id).update();
+        return show("membership_products", String.valueOf(id), "MembershipProduct", true, this::membershipProducts);
+    }
+
+    @PatchMapping("/api/admin/pt-products/{id}")
+    Map<String, Object> ptProductUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> product = find("pt_products", idText, "PtProduct");
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = visibleRule(kr.co.prot.api.trainerapp.TrainerCatalogController.ptFields(in), in);
+        r.validate();
+        Rules v = Rules.ofBody(in, Map.of());
+        long price = Long.parseLong(r.get("price"));
+        long id = id(product.get("id"));
+        jdbc.sql("update pt_products set updated_at = if(type <=> :type and name <=> :n and subtitle <=> :sub and lesson_count <=> :lc and lesson_minutes <=> :lm and price <=> :p and valid_months <=> :vm and is_visible <=> :v, updated_at, :now), "
+                + "type = :type, name = :n, subtitle = :sub, lesson_count = :lc, lesson_minutes = :lm, price = :p, valid_months = :vm, is_visible = :v where id = :id")
+                .param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name")).param("sub", r.get("subtitle"), java.sql.Types.VARCHAR)
+                .param("lc", kr.co.prot.api.trainerapp.TrainerCatalogController.num(r, "lesson_count")).param("lm", kr.co.prot.api.trainerapp.TrainerCatalogController.num(r, "lesson_minutes"))
+                .param("p", price).param("vm", kr.co.prot.api.trainerapp.TrainerCatalogController.num(r, "valid_months"))
+                .param("v", Integer.parseInt(v.get("is_visible") == null ? "0" : v.get("is_visible"))).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", id).update();
+        return show("pt_products", String.valueOf(id), "PtProduct", true, this::ptProducts);
+    }
+
+    @DeleteMapping("/api/admin/membership-products")
+    Map<String, Object> membershipProductDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        return softDelete("membership_products", body);
+    }
+
+    @DeleteMapping("/api/admin/pt-products")
+    Map<String, Object> ptProductDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        return softDelete("pt_products", body);
+    }
+
+    private Map<String, Object> find(String table, String idText, String model) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from " + table + " where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\" + model, idText);
+        }
+        return found.get(0);
+    }
+
+    /** 관리자 목록 삭제 공통 검사: ids 는 정수 배열 */
+    public static List<Long> validateIds(Map<String, Object> body) {
+        Rules r = Rules.ofBody(Map.of(), Map.of());
+        Object ids = body == null ? null : body.get("ids");
+        List<Long> out = new ArrayList<>();
+        if (ids == null || (ids instanceof List<?> l0 && l0.isEmpty())) {
+            r.addErrorAlso("ids", "선택 항목", ":attribute(을)를 입력해주세요.");
+        } else if (!(ids instanceof List<?> list)) {
+            r.addErrorAlso("ids", "선택 항목", ":attribute(은)는 배열이어야 합니다.");
+        } else {
+            for (int i = 0; i < list.size(); i++) {
+                Object v = list.get(i);
+                String key = "ids." + i;
+                if (v == null || v.toString().isEmpty()) {
+                    r.addErrorAlso(key, "선택 항목", ":attribute(을)를 입력해주세요.");
+                } else if (!v.toString().matches("[+-]?\\d{1,18}")) {
+                    r.addErrorAlso(key, "선택 항목", ":attribute(은)는 정수여야 합니다.");
+                } else {
+                    out.add(Long.parseLong(v.toString().replaceFirst("^\\+", "")));
+                }
+            }
+        }
+        r.validate();
+        return out;
+    }
+
+    private Map<String, Object> softDelete(String table, Map<String, Object> body) {
+        List<Long> ids = validateIds(body);
+        jdbc.sql("update " + table + " set deleted_at = :now, updated_at = :now where id in (:ids) and deleted_at is null")
+                .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("ids", ids).update();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 }

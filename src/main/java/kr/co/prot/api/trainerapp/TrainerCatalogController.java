@@ -77,6 +77,13 @@ public class TrainerCatalogController {
     private static final String NOT_MINE = "자기 상품만 고칠 수 있습니다.";
 
     private Rules productRules(Map<String, Object> body) {
+        Rules r = ptFields(body);
+        r.validate();
+        return r;
+    }
+
+    /** PT 상품 입력 검사 (오류를 던지지 않고 모아 둔다) */
+    public static Rules ptFields(Map<String, Object> body) {
         Map<String, Object> in = body == null ? Map.of() : body;
         Rules r = Rules.ofBody(in, Map.of("name", "이름"));
         for (String f : List.of("name", "subtitle")) {
@@ -97,11 +104,10 @@ public class TrainerCatalogController {
             r.addErrorAlso("price", "price", ":attribute(은)는 10자리 이하의 숫자여야 합니다.");
         }
         r.required("valid_months").integerBetween("valid_months", 1, 999);
-        r.validate();
         return r;
     }
 
-    private static int num(Rules r, String f) {
+    public static int num(Rules r, String f) {
         return Integer.parseInt(r.get(f).replaceFirst("^\\+", ""));
     }
 

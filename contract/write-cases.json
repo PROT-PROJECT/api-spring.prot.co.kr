@@ -7911,5 +7911,440 @@
    "review": "x"
   },
   "before": "delete from lesson_journals where lesson_id=44; update lessons set status='COMPLETED', scheduled_started_at=concat(curdate(),' 12:00:00'), scheduled_ended_at=concat(curdate(),' 23:59:00'), started_at=concat(curdate(),' 11:00:00'), ended_at=concat(curdate(),' 12:00:00') where id=44;insert into lesson_journals (id,lesson_id,created_at,updated_at) values (900,44,now(),now());insert into lesson_journal_exercises (id,lesson_journal_id,exercise_id,`order`,created_at,updated_at) values (900,900,1,1,now(),now()),(901,900,2,2,now(),now());"
+ },
+ {
+  "name": "admin 상품 회원권 수정",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "고정",
+   "months": 3,
+   "price": 100,
+   "is_visible": true
+  },
+  "before": "update membership_products set name='고정', months=3, price=100, is_visible=1, updated_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 상품 회원권 숨김",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": false
+  }
+ },
+ {
+  "name": "admin 상품 회원권 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 상품 회원권 이름 51자",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "months": 3,
+   "price": 150000,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 개월 0",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 0,
+   "price": 150000,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 가격 음수",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": -1,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 노출 문자",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": "x"
+  }
+ },
+ {
+  "name": "admin 상품 회원권 없는 상품",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/99999",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 지운 상품",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": true
+  },
+  "before": "update membership_products set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 상품 회원권 번호 문자",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/abc",
+  "as": "admin",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": "owner",
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/admin/membership-products/1",
+  "as": null,
+  "json": {
+   "name": "새 이름",
+   "months": 3,
+   "price": 150000,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 회원권 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "admin 상품 회원권 삭제 이미 지운 것",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "update membership_products set deleted_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 상품 회원권 삭제 없는 번호",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {
+   "ids": [
+    99999
+   ]
+  }
+ },
+ {
+  "name": "admin 상품 회원권 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 상품 회원권 삭제 ids 빈 배열",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {
+   "ids": []
+  }
+ },
+ {
+  "name": "admin 상품 회원권 삭제 ids 문자",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {
+   "ids": "1"
+  }
+ },
+ {
+  "name": "admin 상품 회원권 삭제 원소 문자",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "admin 상품 회원권 삭제 원소 null",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "admin",
+  "json": {
+   "ids": [
+    null
+   ]
+  }
+ },
+ {
+  "name": "admin 상품 회원권 삭제 대표 토큰",
+  "method": "DELETE",
+  "path": "/api/admin/membership-products",
+  "as": "owner",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "admin 상품 PT 수정",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 무료로",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 0,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 부제 없음",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 숨김",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "admin 상품 PT 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 상품 PT 횟수 0",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 0,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 가격 11자리",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 10000000000,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 이름 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": 5,
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 없는 상품",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/99999",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 지운 상품",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": true
+  },
+  "before": "update pt_products set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 상품 PT 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/admin/pt-products/1",
+  "as": null,
+  "json": {
+   "name": "새 PT",
+   "subtitle": "부제",
+   "lesson_count": 10,
+   "lesson_minutes": 50,
+   "price": 500000,
+   "valid_months": 6,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/pt-products",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    3
+   ]
+  }
+ },
+ {
+  "name": "admin 상품 PT 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/pt-products",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 상품 PT 삭제 트레이너 토큰",
+  "method": "DELETE",
+  "path": "/api/admin/pt-products",
+  "as": "trainer",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
  }
 ]
