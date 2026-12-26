@@ -30,7 +30,7 @@ public class MypageController {
                 .param("c", centerId).param("u", user.id()).query(Long.class).single();
 
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("check_in_count", jdbc.sql("select count(*) from check_ins where center_user_id = :cu").param("cu", centerUserId).query(Long.class).single());
+        data.put("check_in_count", jdbc.sql("select count(distinct checked_in_on) from check_ins where center_user_id in (select id from center_users where user_id = :u and center_id = :c)").param("u", user.id()).param("c", centerId).query(Long.class).single());
         data.put("completed_lesson_count", jdbc.sql("select count(*) from lessons where center_user_id = :cu and status = 'COMPLETED'").param("cu", centerUserId).query(Long.class).single());
 
         Map<String, Object> body = new LinkedHashMap<>();

@@ -1,5 +1,6 @@
 package kr.co.prot.api.growth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -8,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.Dates;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,14 +37,17 @@ public class GrowthController {
             Map.entry("ADVANCED", 500), Map.entry("MASTER", 1000), Map.entry("HELLCHANG", 2000));
 
     private final JdbcClient jdbc;
+    private final kr.co.prot.api.center.CurrentCenter currentCenter;
 
-    public GrowthController(JdbcClient jdbc) {
+    public GrowthController(JdbcClient jdbc, kr.co.prot.api.center.CurrentCenter currentCenter) {
         this.jdbc = jdbc;
+        this.currentCenter = currentCenter;
     }
 
     @GetMapping("/api/growth")
-    Map<String, Object> show() {
-        return ok(data(CurrentAccount.get().orElseThrow().id()));
+    Map<String, Object> show(HttpServletRequest request) {
+        Account account = CurrentAccount.get().orElseThrow();
+        return ok(data(account.id(), currentCenter.idOrNull(account, request.getHeader("X-Center-Id"))));
     }
 
     private static Map<String, Object> ok(Object data) {
@@ -55,7 +60,7 @@ public class GrowthController {
 
     /** PHP GrowthController::updateRepresentativeTitle — 얻은 칭호만 대표로 고른다 */
     @PatchMapping("/api/growth/representative-title")
-    Map<String, Object> updateRepresentativeTitle(@RequestBody(required = false) Map<String, Object> body) {
+    Map<String, Object> updateRepresentativeTitle(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Map<String, Object> in = body == null ? Map.of() : body;
         Rules r = Rules.ofBody(in, Map.of());
         if (in.get("representative_title") != null && !(in.get("representative_title") instanceof String)) {
@@ -73,16 +78,16 @@ public class GrowthController {
         }
         jdbc.sql("update users set updated_at = if(representative_title <=> :t, updated_at, :now), representative_title = :t where id = :id")
                 .param("t", title).param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", userId).update();
-        return ok(data(userId));
+        return ok(data(userId, currentCenter.idOrNull(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"))));
     }
 
-    private Map<String, Object> data(long userId) {
+    private Map<String, Object> data(long userId, Long centerId) {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         Map<String, Object> user = jdbc.sql("select xp, representative_title from users where id = :id").param("id", userId).query().listOfRows().get(0);
         int xp = ((Number) user.get("xp")).intValue();
 
         // MemberGrowth::of — 이어진 모든 명부 행(지운 것 포함)의 체크인 날짜
-        TreeSet<LocalDate> dates = attendanceDates(jdbc, userId, today);
+        TreeSet<LocalDate> dates = attendanceDates(jdbc, userId, centerId, today);
         int[] streak = countStreak(dates, today);
 
         List<Map<String, Object>> todayRows = jdbc.sql("select reason, xp from xp_histories where user_id = :u and earned_on = :d and reason in (:r)")
@@ -128,11 +133,14 @@ public class GrowthController {
         return data;
     }
 
-    /** MemberGrowth::getAttendanceDates — 오늘까지의 체크인 날짜 */
-    public static TreeSet<LocalDate> attendanceDates(JdbcClient jdbc, long userId, LocalDate today) {
+    /** MemberGrowth::getAttendanceDates — 지금 센터의 체크인 날짜 (그 센터의 지운 명부 행 포함, 날짜 중복 없음). 지금 센터가 없으면 비어 있다 */
+    public static TreeSet<LocalDate> attendanceDates(JdbcClient jdbc, long userId, Long centerId, LocalDate today) {
         TreeSet<LocalDate> dates = new TreeSet<>();
-        jdbc.sql("select distinct checked_in_on from check_ins where center_user_id in (select id from center_users where user_id = :u)")
-                .param("u", userId).query((rs, n) -> rs.getDate(1).toLocalDate()).list().stream().filter(d -> !d.isAfter(today)).forEach(dates::add);
+        if (centerId == null) {
+            return dates;
+        }
+        jdbc.sql("select distinct checked_in_on from check_ins where center_user_id in (select id from center_users where user_id = :u and center_id = :c)")
+                .param("u", userId).param("c", centerId).query((rs, n) -> rs.getDate(1).toLocalDate()).list().stream().filter(d -> !d.isAfter(today)).forEach(dates::add);
         return dates;
     }
 

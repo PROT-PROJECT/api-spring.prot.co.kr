@@ -32,6 +32,15 @@ public class CurrentCenter {
         return id;
     }
 
+    /** centerIdOrFail 과 같은 규칙인데 못 쓰면 던지지 않고 null (센터가 없어도 주는 화면용) */
+    public Long idOrNull(Account user, String centerHeader) {
+        try {
+            return centerIdOrFail(user, centerHeader);
+        } catch (FailedException e) {
+            return null;
+        }
+    }
+
     /** ApiController::getCurrentCenterOrFail — 쓸 수 있는 지금 센터 (명부 행은 보지 않는다). 없으면 403 */
     public long centerIdOrFail(Account user, String centerHeader) {
         Long saved = jdbc.sql("select center_id from users where id = :id").param("id", user.id())

@@ -107,7 +107,7 @@ public class CheckInController {
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         boolean pointEnabled = jdbc.sql("select is_point_enabled from centers where id = :c").param("c", centerId).query(Integer.class).single() == 1;
 
-        TreeSet<LocalDate> dates = GrowthController.attendanceDates(jdbc, user.id(), today);
+        TreeSet<LocalDate> dates = GrowthController.attendanceDates(jdbc, user.id(), centerId, today);
         int[] streak = GrowthController.countStreak(dates, today);
         int xp = jdbc.sql("select xp from users where id = :u").param("u", user.id()).query(Integer.class).single();
         boolean achieved = streak[1] >= 3;
