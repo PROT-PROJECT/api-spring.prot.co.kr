@@ -14,7 +14,13 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerSummaries;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.ModelNotFoundException;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,7 +37,10 @@ public class OwnerMemberController {
     private final OwnerPaymentView payments;
     private final TrainerSummaries trainers;
 
-    public OwnerMemberController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, OwnerPaymentView payments, TrainerSummaries trainers) {
+    private final TransactionTemplate tx;
+
+    public OwnerMemberController(TransactionTemplate tx, JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, OwnerPaymentView payments, TrainerSummaries trainers) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.members = members;
@@ -211,5 +220,39 @@ public class OwnerMemberController {
 
     private static Object ts(Object v) {
         return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
+    }
+
+    /** PHP Owner\\CenterUserController::destroy — 회원 명부에서 지운다 (soft delete). 예정된 수업이 있으면 막는다 */
+    @DeleteMapping("/api/owner/center-users/{id}")
+    Map<String, Object> destroy(@PathVariable("id") String idText, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select id, center_id from center_users where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\CenterUser", idText);
+        }
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        long id = ((Number) found.get(0).get("id")).longValue();
+        if (((Number) found.get(0).get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 센터 회원만 관리할 수 있습니다.");
+        }
+        String rejected = tx.execute(st -> {
+            if (jdbc.sql("select id from center_users where id = :id and deleted_at is null for update").param("id", id).query().listOfRows().isEmpty()) {
+                return null;
+            }
+            if (jdbc.sql("select count(*) from lessons where center_user_id = :id and status in ('SCHEDULED', 'IN_PROGRESS')").param("id", id).query(Long.class).single() > 0) {
+                return "예정된 수업이 있는 회원은 삭제할 수 없습니다.";
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            jdbc.sql("update center_users set deleted_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 }

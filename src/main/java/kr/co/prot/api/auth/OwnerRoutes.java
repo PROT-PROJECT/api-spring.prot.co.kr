@@ -36,6 +36,7 @@ public final class OwnerRoutes {
             "/api/owner/center-trainers/*",
             "/api/owner/center-trainers/summary",
             "/api/owner/center-users",
+            "/api/owner/center-users/*",
             "/api/owner/center-users/summary",
             "/api/owner/consultations",
             "/api/owner/consultations/counts",

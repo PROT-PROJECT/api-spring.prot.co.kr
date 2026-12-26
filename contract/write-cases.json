@@ -11588,5 +11588,66 @@
    ]
   },
   "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "대표 회원 삭제 삭제",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/1",
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED' where center_user_id=1;"
+ },
+ {
+  "name": "대표 회원 삭제 예정 수업",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/1",
+  "as": "owner",
+  "before": "update lessons set status='SCHEDULED' where center_user_id=1 limit 1;"
+ },
+ {
+  "name": "대표 회원 삭제 다른 센터 회원",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/1",
+  "as": "owner",
+  "before": "update center_users set center_id=2 where id=1;"
+ },
+ {
+  "name": "대표 회원 삭제 지운 회원",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/1",
+  "as": "owner",
+  "before": "update center_users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "대표 회원 삭제 없는 회원",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/99999",
+  "as": "owner"
+ },
+ {
+  "name": "대표 회원 삭제 문자 id",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/abc",
+  "as": "owner"
+ },
+ {
+  "name": "대표 회원 삭제 회원 토큰",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/1",
+  "as": "user"
+ },
+ {
+  "name": "대표 회원 삭제 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/1",
+  "as": null
+ },
+ {
+  "name": "대표 회원 삭제 센터 헤더 3",
+  "method": "DELETE",
+  "path": "/api/owner/center-users/1",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "3"
+  }
  }
 ]
