@@ -377,7 +377,7 @@ public class AdminTrainerController {
         return out;
     }
 
-    private static LocalDateTime verifiedAt(String v) {
+    public static LocalDateTime verifiedAt(String v) {
         java.time.LocalDate d = AdminMemberController.day(v);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?").matcher(v);
         return m.find() ? d.atTime(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), m.group(3) == null ? 0 : Integer.parseInt(m.group(3))) : d.atStartOfDay();

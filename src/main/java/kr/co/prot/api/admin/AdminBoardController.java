@@ -17,7 +17,13 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.notice.NoticeController;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import kr.co.prot.api.common.Dates;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -263,5 +269,49 @@ public class AdminBoardController {
     @GetMapping("/api/admin/inquiries/{id}")
     Map<String, Object> inquiryShow(@PathVariable("id") String id) {
         return show("t.*", "inquiries", id, "Inquiry", false, rows -> inquiryList(rows, true));
+    }
+
+    // ---- 쓰기 (PHP Admin\\InquiryController 의 update, destroy) ----
+
+    @RequestMapping(value = "/api/admin/inquiries/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> inquiryUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Inquiry", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("type", "유형", "title", "제목", "description", "설명"));
+        r.required("type").in("type", List.of("FACILITY", "HYGIENE", "PROGRAM", "MEMBERSHIP", "SUGGESTION", "ETC"));
+        for (Object[] f : new Object[][]{{"title", "제목", 50, true}, {"description", "설명", 1000, true}, {"answer", "answer", 1000, false}}) {
+            String name = (String) f[0];
+            if (in.get(name) != null && !(in.get(name) instanceof String)) {
+                r.addError(name, (String) f[1], ":attribute(은)는 문자열이어야 합니다.");
+            } else {
+                if ((boolean) f[3]) {
+                    r.required(name);
+                }
+                r.string(name, (int) f[2]);
+            }
+        }
+        r.validate();
+        long id = ((Number) found.get(0).get("id")).longValue();
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        String answer = r.filled("answer") && !r.get("answer").isEmpty() ? r.get("answer") : null;
+        Object answeredAt = answer == null ? null : (found.get(0).get("answered_at") != null ? found.get(0).get("answered_at") : now);
+        jdbc.sql("update inquiries set updated_at = if(type <=> :t and title <=> :ti and description <=> :d and answer <=> :a and answered_at <=> :aa, updated_at, :now), type = :t, title = :ti, description = :d, answer = :a, answered_at = :aa where id = :id")
+                .param("t", r.get("type")).param("ti", r.get("title")).param("d", r.get("description")).param("a", answer, java.sql.Types.VARCHAR)
+                .param("aa", answeredAt, java.sql.Types.TIMESTAMP).param("now", now).param("id", id).update();
+        return show("t.*", "inquiries", String.valueOf(id), "Inquiry", false, rows -> inquiryList(rows, true));
+    }
+
+    @DeleteMapping("/api/admin/inquiries")
+    Map<String, Object> inquiryDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        jdbc.sql("delete from inquiries where id in (:ids)").param("ids", ids).update();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 }

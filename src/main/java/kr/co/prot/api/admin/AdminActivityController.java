@@ -14,7 +14,14 @@ import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.ptbooking.PtBookingController;
 import kr.co.prot.api.routine.RoutineController;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import kr.co.prot.api.common.FailedException;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,13 +34,15 @@ public class AdminActivityController {
             Map.entry("per_page", "페이지 크기"), Map.entry("word", "검색어"), Map.entry("status", "상태"), Map.entry("started_at", "시작일"), Map.entry("ended_at", "종료일"),
             Map.entry("order_by", "정렬 기준"), Map.entry("order_direction", "정렬 방향"), Map.entry("is_draft", "is draft"), Map.entry("body_part", "body part"));
 
+    private final TransactionTemplate tx;
     private final JdbcClient jdbc;
     private final AdminCenterController centers;
     private final AdminAccountController accounts;
     private final AdminMemberController members;
     private final RoutineController routines;
 
-    public AdminActivityController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members, RoutineController routines) {
+    public AdminActivityController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members, RoutineController routines, TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.centers = centers;
         this.accounts = accounts;
@@ -269,5 +278,87 @@ public class AdminActivityController {
     @GetMapping("/api/admin/consultations/{id}")
     Map<String, Object> consultationShow(@PathVariable("id") String id) {
         return show("consultations", id, "Consultation", false, this::consultations);
+    }
+
+    // ---- 쓰기 (PHP Admin 상담, 루틴, PT 신청의 destroy 와 상담 update) ----
+
+    private Map<String, Object> done() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    @DeleteMapping("/api/admin/consultations")
+    Map<String, Object> consultationDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        jdbc.sql("delete from consultations where id in (:ids)").param("ids", ids).update();
+        return done();
+    }
+
+    @DeleteMapping("/api/admin/routines")
+    Map<String, Object> routineDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        jdbc.sql("update routines set deleted_at = :now, updated_at = :now where id in (:ids) and deleted_at is null")
+                .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("ids", ids).update();
+        return done();
+    }
+
+    @DeleteMapping("/api/admin/pt-bookings")
+    Map<String, Object> ptBookingDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        String rejected = tx.execute(st -> {
+            List<Map<String, Object>> found = jdbc.sql("select id, status from pt_bookings where id in (:ids) order by id for update").param("ids", ids).query().listOfRows();
+            List<Long> keys = found.stream().map(r -> id(r.get("id"))).toList();
+            if (keys.isEmpty()) {
+                return null;
+            }
+            boolean hasLesson = jdbc.sql("select count(*) from lessons where pt_booking_id in (:k)").param("k", keys).query(Long.class).single() > 0;
+            if (hasLesson || found.stream().anyMatch(r -> "ACCEPTED".equals(r.get("status")))) {
+                return "수업이 생긴 신청은 지울 수 없습니다.";
+            }
+            if (jdbc.sql("select count(*) from payments where pt_booking_id in (:k) and status = 'PAID'").param("k", keys).query(Long.class).single() > 0) {
+                return "결제한 신청은 지울 수 없습니다. 반려나 취소로 환불된 뒤에 지워주세요.";
+            }
+            jdbc.sql("delete from pt_bookings where id in (:k)").param("k", keys).update();
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return done();
+    }
+
+    @RequestMapping(value = "/api/admin/consultations/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> consultationUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from consultations where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Consultation", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("status", "상태", "reject_reason", "반려 사유", "description", "설명"));
+        r.required("purpose").in("purpose", List.of("MEMBERSHIP", "PT"));
+        r.required("visited_at").date("visited_at");
+        for (String f : List.of("description", "reject_reason")) {
+            if (in.get(f) != null && !(in.get(f) instanceof String)) {
+                r.addError(f, "description".equals(f) ? "설명" : "반려 사유", ":attribute(은)는 문자열이어야 합니다.");
+            } else {
+                if ("reject_reason".equals(f) && "REJECTED".equals(in.get("status"))) {
+                    r.required(f);
+                }
+                r.string(f, 200);
+            }
+        }
+        r.required("status").in("status", List.of("PENDING", "ACCEPTED", "REJECTED"));
+        r.validate();
+        long id = id(found.get(0).get("id"));
+        String desc = r.filled("description") && !r.get("description").isEmpty() ? r.get("description") : null;
+        String reason = r.filled("reject_reason") && !r.get("reject_reason").isEmpty() ? r.get("reject_reason") : null;
+        LocalDateTime visited = AdminTrainerController.verifiedAt(r.get("visited_at"));
+        jdbc.sql("update consultations set updated_at = if(purpose <=> :p and visited_at <=> :v and description <=> :d and status <=> :s and reject_reason <=> :rr, updated_at, :now), purpose = :p, visited_at = :v, description = :d, status = :s, reject_reason = :rr where id = :id")
+                .param("p", r.get("purpose")).param("v", visited).param("d", desc, java.sql.Types.VARCHAR).param("s", r.get("status")).param("rr", reason, java.sql.Types.VARCHAR)
+                .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+        return show("consultations", String.valueOf(id), "Consultation", false, this::consultations);
     }
 }
