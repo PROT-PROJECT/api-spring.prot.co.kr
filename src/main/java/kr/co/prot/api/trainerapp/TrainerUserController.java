@@ -40,7 +40,9 @@ public class TrainerUserController {
                 or exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.expired_on > :expiring
                   and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count) as ends_after,
               (select max(l.scheduled_started_at) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status != 'CANCELED' and l.scheduled_started_at <= :endOfToday) as last_activity_at,
-              (select count(*) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status = 'COMPLETED') as completed_count
+              (select count(*) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status = 'COMPLETED') as completed_count,
+              (select min(l.scheduled_started_at) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status in ('SCHEDULED', 'IN_PROGRESS')
+                and (l.status = 'IN_PROGRESS' or l.scheduled_ended_at > :now)) as next_lesson_at
             from trainer_users tu join center_users cu on cu.id = tu.center_user_id
             where tu.trainer_id = :t""";
 
@@ -76,6 +78,9 @@ public class TrainerUserController {
                 .filter(r -> !rules.filled("status") || rules.get("status").equals(statusOf(r)))
                 .sorted("name".equals(params.get("sort"))
                         ? Comparator.comparing((Map<String, Object> r) -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())
+                        : "schedule".equals(params.get("sort"))
+                        ? Comparator.comparing((Map<String, Object> r) -> r.get("next_lesson_at") == null).thenComparing(r -> (LocalDateTime) r.get("next_lesson_at"), Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder()))
+                                .thenComparing(r -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())
                         : Comparator.comparing((Map<String, Object> r) -> (LocalDateTime) r.get("last_activity_at"), Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder())).reversed().thenComparing(r -> -((Number) r.get("id")).longValue()))
                 .toList();
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
@@ -150,7 +155,7 @@ public class TrainerUserController {
     private List<Map<String, Object>> rows(long trainerId, long centerId, Long centerUserId) {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         return jdbc.sql(SELECT + " and cu.center_id = :c and cu.deleted_at is null" + (centerUserId == null ? "" : " and tu.center_user_id = :cu"))
-                .param("today", today).param("expiring", today.plusDays(7)).param("endOfToday", today.atTime(23, 59, 59)).param("t", trainerId).param("c", centerId)
+                .param("today", today).param("expiring", today.plusDays(7)).param("endOfToday", today.atTime(23, 59, 59)).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("t", trainerId).param("c", centerId)
                 .params(centerUserId == null ? Map.of() : Map.of("cu", centerUserId)).query().listOfRows();
     }
 
@@ -158,7 +163,7 @@ public class TrainerUserController {
     public String statusFor(long trainerId, long centerUserId) {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         List<Map<String, Object>> found = jdbc.sql(SELECT + " and tu.center_user_id = :cu")
-                .param("today", today).param("expiring", today.plusDays(7)).param("endOfToday", today.atTime(23, 59, 59)).param("t", trainerId).param("cu", centerUserId).query().listOfRows();
+                .param("today", today).param("expiring", today.plusDays(7)).param("endOfToday", today.atTime(23, 59, 59)).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("t", trainerId).param("cu", centerUserId).query().listOfRows();
         if (!found.isEmpty()) {
             return statusOf(found.get(0));
         }
@@ -196,6 +201,7 @@ public class TrainerUserController {
         m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at"))));
         m.put("status", statusOf(r));
         m.put("last_activity_at", Dates.plain(r.get("last_activity_at")));
+        m.put("next_lesson_at", Dates.plain(r.get("next_lesson_at")));
         m.put("lesson_number", ((Number) r.get("completed_count")).longValue() + 1);
         if (detail) {
             m.put("today_lesson", todayLesson);

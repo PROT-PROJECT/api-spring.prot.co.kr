@@ -212,6 +212,7 @@ public class NotificationController {
             case "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED": return "/schedule/requests/" + id;
             case "LESSON_REMINDER": if (!trainerApp) { return "/pt"; } break;
             case "JOURNAL_MISSING": return "/lessons/records";
+            case "CONSULTATION_ACCEPTED", "CONSULTATION_REJECTED": if (id != null) { return "/pt/consult/" + id; } break;
             case "INQUIRY_ANSWERED": return "/mypage/inquiry/history";
             case "POINT_EXPIRING": return "/mypage/points?center_id=" + id;
             case "COUPON_EXPIRING": return "/mypage/coupons?center_id=" + id;

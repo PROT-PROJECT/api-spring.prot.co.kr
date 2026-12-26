@@ -18,6 +18,9 @@ PHP = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8199").rstrip("/"
 SPRING = (sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8080").rstrip("/")
 
 CASES = json.load(open(__file__.replace("compare.py", "cases.json")))
+# ONLY=경로조각 이면 그 조각이 든 경로만 비교한다 (새 경로를 옮길 때 빠르게 확인)
+if os.environ.get("ONLY"):
+    CASES = [c for c in CASES if os.environ["ONLY"] in (c["path"] if isinstance(c, dict) else c)]
 
 
 # 로그인 요청은 {"path": ..., "as": "user", "headers": {...}} 로 쓴다. 토큰은 PHP 서버가 발급한 것을 쓴다 (같은 JWT_SECRET 을 보는지도 확인된다)

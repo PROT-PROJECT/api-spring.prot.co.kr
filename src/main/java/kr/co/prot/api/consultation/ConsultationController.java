@@ -15,10 +15,15 @@ import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.center.CurrentCenter;
 import kr.co.prot.api.common.Dates;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.common.Paginator;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** PHP Api\ConsultationController::availableTimes — 오늘부터 7일, 날짜마다 상담을 신청할 수 있는 시 (신청은 PHP) */
+/** PHP Api\ConsultationController::availableTimes, index, show — 상담 가능한 시와 내 신청 내역 (신청은 PHP) */
 @RestController
 public class ConsultationController {
 
@@ -86,5 +91,58 @@ public class ConsultationController {
 
     private static String format(int hour) {
         return String.format("%02d:00", hour);
+    }
+
+    private Map<String, Object> item(Map<String, Object> r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ((Number) r.get("id")).longValue());
+        m.put("center_id", ((Number) r.get("center_id")).longValue());
+        m.put("center_user_id", ((Number) r.get("center_user_id")).longValue());
+        m.put("purpose", r.get("purpose"));
+        m.put("visited_at", Dates.plain(r.get("visited_at")));
+        m.put("description", r.get("description"));
+        m.put("status", r.get("status"));
+        m.put("reject_reason", r.get("reject_reason"));
+        m.put("answered_at", Dates.plain(r.get("answered_at")));
+        m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at"))));
+        Map<String, Object> center = new LinkedHashMap<>();
+        center.put("id", ((Number) r.get("center_id")).longValue());
+        center.put("name", r.get("center_name"));
+        m.put("center", center);
+        return m;
+    }
+
+    private static final String FROM = "select c.*, ce.name as center_name from consultations c join centers ce on ce.id = c.center_id";
+
+    @GetMapping("/api/consultations")
+    Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        long centerUserId = jdbc.sql("select id from center_users where center_id = :c and user_id = :u and deleted_at is null")
+                .param("c", centerId).param("u", user.id()).query(Long.class).single();
+        int perPage = params.get("per_page") != null && params.get("per_page").matches("\\d{1,6}") && Integer.parseInt(params.get("per_page")) > 0 ? Integer.parseInt(params.get("per_page")) : 20;
+        int page = Paginator.pageOf(params.get("page"));
+        long total = jdbc.sql("select count(*) from consultations where center_user_id = :cu").param("cu", centerUserId).query(Long.class).single();
+        List<Map<String, Object>> rows = jdbc.sql(FROM + " where c.center_user_id = :cu order by c.id desc limit :limit offset :offset")
+                .param("cu", centerUserId).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        return Paginator.of(rows.stream().map(this::item).toList(), total, page, perPage, request.getRequestURL().toString());
+    }
+
+    @GetMapping("/api/consultations/{id}")
+    Map<String, Object> show(@PathVariable("id") String idText) {
+        Account user = CurrentAccount.get().orElseThrow();
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql(FROM + " where c.id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Consultation", idText);
+        }
+        Object owner = jdbc.sql("select user_id from center_users where id = :cu").param("cu", ((Number) found.get(0).get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+        if (owner == null || ((Number) owner).longValue() != user.id()) {
+            throw new FailedException("본인 상담 신청이 아닙니다.");
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", item(found.get(0)));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
     }
 }
