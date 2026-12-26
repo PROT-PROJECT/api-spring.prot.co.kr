@@ -9754,5 +9754,161 @@
    "target_minutes": 30
   },
   "before": "update routines set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 체크인 수정",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-21 10:30:00"
+  }
+ },
+ {
+  "name": "admin 체크인 PUT",
+  "method": "PUT",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-21 10:30:00"
+  }
+ },
+ {
+  "name": "admin 체크인 나감 없음",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00"
+  }
+ },
+ {
+  "name": "admin 체크인 나감 유지",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-21 10:30:00"
+  },
+  "before": "update check_ins set checked_in_at='2026-12-21 09:00:00', checked_out_at='2026-12-21 10:30:40', is_auto_checked_out=1, checked_in_on='2026-12-21' where id=1;"
+ },
+ {
+  "name": "admin 체크인 나감 바뀜",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-21 10:30:00"
+  },
+  "before": "update check_ins set checked_out_at='2026-12-21 11:30:00', is_auto_checked_out=1 where id=1;"
+ },
+ {
+  "name": "admin 체크인 날짜 겹침",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-20 09:00:00"
+  }
+ },
+ {
+  "name": "admin 체크인 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 체크인 날짜 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "xx"
+  }
+ },
+ {
+  "name": "admin 체크인 나감이 앞",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-21 08:00:00"
+  }
+ },
+ {
+  "name": "admin 체크인 나감이 앞 날짜",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-20 08:00:00"
+  }
+ },
+ {
+  "name": "admin 체크인 날짜만",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21"
+  }
+ },
+ {
+  "name": "admin 체크인 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/99999",
+  "as": "admin",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-21 10:30:00"
+  }
+ },
+ {
+  "name": "admin 체크인 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/check-ins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "admin 체크인 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/check-ins",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 체크인 삭제 없는 id",
+  "method": "DELETE",
+  "path": "/api/admin/check-ins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    99999
+   ]
+  }
+ },
+ {
+  "name": "admin 체크인 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/check-ins/1",
+  "as": "owner",
+  "json": {
+   "checked_in_at": "2026-12-21 09:00:00",
+   "checked_out_at": "2026-12-21 10:30:00"
+  }
  }
 ]

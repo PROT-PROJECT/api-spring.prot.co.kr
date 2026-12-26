@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -430,5 +431,68 @@ public class AdminCatalogController {
     @DeleteMapping("/api/admin/exercises")
     Map<String, Object> exerciseDestroy(@RequestBody(required = false) Map<String, Object> body) {
         return softDelete("exercises", body);
+    }
+
+    // ---- 체크인 쓰기 (PHP Admin\\CheckInController update, destroy) ----
+
+    /** User::refreshGrowth — xp 는 경험치 내역 합, 출석 횟수는 모든 센터의 오늘까지 출석 날짜 수 */
+    private void refreshGrowth(Collection<Long> userIds) {
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        for (Long userId : userIds) {
+            if (userId == null) {
+                continue;
+            }
+            long xp = jdbc.sql("select coalesce(sum(xp), 0) from xp_histories where user_id = :u").param("u", userId).query(Long.class).single();
+            long days = jdbc.sql("select count(distinct checked_in_on) from check_ins where checked_in_on <= :today and center_user_id in (select id from center_users where user_id = :u)")
+                    .param("today", now.toLocalDate()).param("u", userId).query(Long.class).single();
+            jdbc.sql("update users set updated_at = if(xp <=> :xp and attendance_count <=> :d, updated_at, :now), xp = :xp, attendance_count = :d where id = :u")
+                    .param("xp", xp).param("d", days).param("now", now).param("u", userId).update();
+        }
+    }
+
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/api/admin/check-ins/{id}", method = {org.springframework.web.bind.annotation.RequestMethod.PATCH, org.springframework.web.bind.annotation.RequestMethod.PUT})
+    Map<String, Object> checkInUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from check_ins where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\CheckIn", idText);
+        }
+        Map<String, Object> checkIn = found.get(0);
+        Rules r = Rules.ofBody(body == null ? Map.of() : body, Map.of("checked_in_at", "입장 시각", "checked_out_at", "퇴장 시각"));
+        r.required("checked_in_at").date("checked_in_at");
+        r.date("checked_out_at").afterOrEqual("checked_out_at", "checked_in_at");
+        if (!r.hasError("checked_in_at") && !r.hasError("checked_out_at") && r.filled("checked_out_at") && !r.get("checked_out_at").isEmpty()
+                && AdminTrainerController.verifiedAt(r.get("checked_out_at")).isBefore(AdminTrainerController.verifiedAt(r.get("checked_in_at")))) {
+            r.addErrorAlso("checked_out_at", r.name("checked_out_at"), ":attribute(은)는 " + r.name("checked_in_at") + "보다 이후거나 같아야 합니다.");
+        }
+        r.validate();
+        long id = id(checkIn.get("id"));
+        long centerUserId = id(checkIn.get("center_user_id"));
+        LocalDateTime in = AdminTrainerController.verifiedAt(r.get("checked_in_at"));
+        LocalDateTime out = r.filled("checked_out_at") && !r.get("checked_out_at").isEmpty() ? AdminTrainerController.verifiedAt(r.get("checked_out_at")) : null;
+        LocalDateTime oldOut = (LocalDateTime) checkIn.get("checked_out_at");
+        java.time.format.DateTimeFormatter minute = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        boolean kept = out != null && oldOut != null && out.format(minute).equals(oldOut.format(minute));
+        if (jdbc.sql("select count(*) from check_ins where center_user_id = :cu and checked_in_on = :d and id != :id").param("cu", centerUserId).param("d", in.toLocalDate()).param("id", id).query(Long.class).single() > 0) {
+            throw new kr.co.prot.api.common.FailedException("그날 출석 기록이 이미 있습니다.");
+        }
+        int auto = kept && asInt(checkIn.get("is_auto_checked_out")) == 1 ? 1 : 0;
+        jdbc.sql("update check_ins set updated_at = if(checked_in_at <=> :i and checked_out_at <=> :o and is_auto_checked_out <=> :a and checked_in_on <=> :d, updated_at, :now), checked_in_at = :i, checked_out_at = :o, is_auto_checked_out = :a, checked_in_on = :d where id = :id")
+                .param("i", in).param("o", out, java.sql.Types.TIMESTAMP).param("a", auto).param("d", in.toLocalDate()).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+        refreshGrowth(jdbc.sql("select user_id from center_users where id = :cu").param("cu", centerUserId).query((rs, n) -> rs.getObject(1) == null ? null : rs.getLong(1)).list());
+        return show("check_ins", String.valueOf(id), "CheckIn", false, this::checkIns);
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/admin/check-ins")
+    Map<String, Object> checkInDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = validateIds(body);
+        List<Long> users = ids.isEmpty() ? List.of() : jdbc.sql("select distinct user_id from center_users where id in (select center_user_id from check_ins where id in (:ids))")
+                .param("ids", ids).query((rs, n) -> rs.getObject(1) == null ? null : rs.getLong(1)).list();
+        jdbc.sql("delete from check_ins where id in (:ids)").param("ids", ids).update();
+        refreshGrowth(users);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 }
