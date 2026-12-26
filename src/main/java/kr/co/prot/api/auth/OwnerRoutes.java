@@ -11,7 +11,6 @@ public final class OwnerRoutes {
             "/api/owner/centers",
             "/api/owner/centers/*/select",
             "/api/owner/center",
-            "/api/owner/center/booking-cancel-policy",
             "/api/owner/center/point",
             "/api/owner/center/beacon",
             "/api/owner/subscription/payments",
