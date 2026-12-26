@@ -9910,5 +9910,332 @@
    "checked_in_at": "2026-12-21 09:00:00",
    "checked_out_at": "2026-12-21 10:30:00"
   }
+ },
+ {
+  "name": "admin 수업 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 PUT",
+  "method": "PUT",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 시간 변경",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-26 10:00:00",
+   "scheduled_ended_at": "2026-12-26 11:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 기간 밖",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2030-12-26 10:00:00",
+   "scheduled_ended_at": "2030-12-26 11:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 취소",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 늦은 취소",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00",
+   "is_late_canceled": 1
+  }
+ },
+ {
+  "name": "admin 수업 취소 아닌데 늦은 취소",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00",
+   "is_late_canceled": 1
+  }
+ },
+ {
+  "name": "admin 수업 늦은 취소 문자",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00",
+   "is_late_canceled": "x"
+  }
+ },
+ {
+  "name": "admin 수업 완료로",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 완료로 시작 있음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  },
+  "before": "update lessons set started_at='2026-12-25 15:01:00' where id=3;"
+ },
+ {
+  "name": "admin 수업 진행 중으로 시작 없음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "IN_PROGRESS",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 진행 중으로 시작 있음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "IN_PROGRESS",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  },
+  "before": "update lessons set started_at='2026-12-25 15:01:00' where id=3;"
+ },
+ {
+  "name": "admin 수업 진행 중으로 다른 진행 중",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "IN_PROGRESS",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  },
+  "before": "update lessons set started_at='2026-12-25 15:01:00' where id=3; update lessons set status='IN_PROGRESS', started_at='2026-12-25 12:00:00' where id=1;"
+ },
+ {
+  "name": "admin 수업 완료 되돌림",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/1",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-21 09:00:00",
+   "scheduled_ended_at": "2026-12-21 10:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 완료 되돌림 일지 있음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/1",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-21 09:00:00",
+   "scheduled_ended_at": "2026-12-21 10:00:00"
+  },
+  "before": "insert into lesson_journals (lesson_id, created_at, updated_at) values (1, now(), now()) on duplicate key update lesson_id=lesson_id;"
+ },
+ {
+  "name": "admin 수업 완료 취소 회차 당김",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/4",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-11-23 19:00:00",
+   "scheduled_ended_at": "2026-11-23 20:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 취소 되살림 횟수 없음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  },
+  "before": "update lessons set status='CANCELED' where id=3; update pt_tickets set lesson_count=1 where id=3;"
+ },
+ {
+  "name": "admin 수업 취소 되살림",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  },
+  "before": "update lessons set status='CANCELED', round=1 where id=3; update pt_tickets set lesson_count=5 where id=3;"
+ },
+ {
+  "name": "admin 수업 취소 되살림 삭제된 이용권",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  },
+  "before": "update lessons set status='CANCELED' where id=3; update pt_tickets set deleted_at=now() where id=3;"
+ },
+ {
+  "name": "admin 수업 환불된 이용권",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-26 10:00:00",
+   "scheduled_ended_at": "2026-12-26 11:00:00"
+  },
+  "before": "update pt_tickets set refunded_at='2026-12-01 10:00:00' where id=3;"
+ },
+ {
+  "name": "admin 수업 시간 겹침",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-21 09:30:00",
+   "scheduled_ended_at": "2026-12-21 10:30:00"
+  }
+ },
+ {
+  "name": "admin 수업 일시정지 중 완료",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  },
+  "before": "update lessons set status='IN_PROGRESS', started_at='2026-12-25 15:01:00', paused_at='2026-12-25 15:10:00', paused_seconds=5 where id=3;"
+ },
+ {
+  "name": "admin 수업 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 수업 상태 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "X",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 시각 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "xx",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 끝이 앞",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 14:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 끝이 같음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 15:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 없는 수업",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/99999",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
+ },
+ {
+  "name": "admin 수업 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/3",
+  "as": "owner",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 15:00:00",
+   "scheduled_ended_at": "2026-12-25 16:00:00"
+  }
  }
 ]

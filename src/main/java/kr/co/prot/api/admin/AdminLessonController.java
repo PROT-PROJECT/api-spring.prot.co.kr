@@ -13,7 +13,12 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import kr.co.prot.api.common.FailedException;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,7 +36,12 @@ public class AdminLessonController {
     private final AdminAccountController accounts;
     private final AdminMemberController members;
 
-    public AdminLessonController(JdbcClient jdbc, AdminAccountController accounts, AdminMemberController members) {
+    private final TransactionTemplate tx;
+    private final kr.co.prot.api.center.CenterService centerService;
+
+    public AdminLessonController(JdbcClient jdbc, AdminAccountController accounts, AdminMemberController members, TransactionTemplate tx, kr.co.prot.api.center.CenterService centerService) {
+        this.tx = tx;
+        this.centerService = centerService;
         this.jdbc = jdbc;
         this.accounts = accounts;
         this.members = members;
@@ -176,5 +186,167 @@ public class AdminLessonController {
         body.put("data", render(found, true).get(0));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    // ---- 수정 (PHP Admin\\LessonController::update) ----
+
+    private static final java.util.Set<String> UNFINISHED = java.util.Set.of("SCHEDULED", "IN_PROGRESS");
+
+    private static boolean uses(String status, int late) {
+        return !"CANCELED".equals(status) || late == 1;
+    }
+
+    private static String str(LocalDateTime t) {
+        return t == null ? null : t.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+
+    private long usedCount(long ticketId) {
+        return jdbc.sql("select count(*) from lessons where pt_ticket_id = :t and (status != 'CANCELED' or is_late_canceled = 1)").param("t", ticketId).query(Long.class).single();
+    }
+
+    @RequestMapping(value = "/api/admin/lessons/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> update(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from lessons where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Lesson", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("status", "상태"));
+        r.required("status").in("status", List.of("SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELED"));
+        r.bool("is_late_canceled");
+        r.required("scheduled_started_at").date("scheduled_started_at");
+        r.required("scheduled_ended_at").date("scheduled_ended_at");
+        if (!r.hasError("scheduled_started_at") && !r.hasError("scheduled_ended_at") && r.filled("scheduled_started_at") && r.filled("scheduled_ended_at")
+                && !AdminTrainerController.verifiedAt(r.get("scheduled_ended_at")).isAfter(AdminTrainerController.verifiedAt(r.get("scheduled_started_at")))) {
+            r.addErrorAlso("scheduled_ended_at", r.name("scheduled_ended_at"), ":attribute(은)는 " + r.name("scheduled_started_at") + " 이후여야 합니다.");
+        }
+        r.validate();
+        long lessonId = id(found.get(0).get("id"));
+        String rejected = tx.execute(st -> {
+            Map<String, Object> first = found.get(0);
+            jdbc.sql("select id from trainers where id = :id for update").param("id", id(first.get("trainer_id"))).query().listOfRows();
+            Map<String, Object> booking = first.get("pt_booking_id") == null ? null
+                    : jdbc.sql("select * from pt_bookings where id = :id for update").param("id", id(first.get("pt_booking_id"))).query().listOfRows().stream().findFirst().orElseThrow(() -> new ModelNotFoundException("App\\Models\\PtBooking", String.valueOf(first.get("pt_booking_id"))));
+            long ticketId = id(first.get("pt_ticket_id"));
+            Map<String, Object> ticket = jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ticketId).query().listOfRows().get(0);
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            String oldStatus = (String) lesson.get("status");
+            String newStatus = r.get("status");
+            boolean canceledByUser = booking != null && "CANCELED".equals(booking.get("status"));
+            if (canceledByUser && !newStatus.equals(oldStatus)) {
+                return "회원이 취소한 수업은 상태를 바꿀 수 없습니다.";
+            }
+            int oldLate = asInt(lesson.get("is_late_canceled"));
+            boolean requestLate = r.filled("is_late_canceled") && "1".equals(r.get("is_late_canceled"));
+            int late = r.filled("is_late_canceled") ? (requestLate ? 1 : 0) : oldLate;
+            if (!"CANCELED".equals(newStatus)) {
+                if (requestLate) {
+                    return "취소한 수업만 늦은 취소로 둘 수 있습니다.";
+                }
+                late = 0;
+            }
+            LocalDateTime oldStart = (LocalDateTime) lesson.get("started_at");
+            long trainerId = id(lesson.get("trainer_id"));
+            if ("IN_PROGRESS".equals(newStatus) && !"IN_PROGRESS".equals(oldStatus)) {
+                if (oldStart == null) {
+                    return "시작한 적 없는 수업은 진행 중으로 바꿀 수 없습니다.";
+                }
+                boolean other = jdbc.sql("select center_id from lessons where trainer_id = :t and status = 'IN_PROGRESS' and id != :id").param("t", trainerId).param("id", lessonId)
+                        .query(Long.class).list().stream().anyMatch(centerService::isUsable);
+                if (other) {
+                    return "진행 중인 수업을 먼저 종료해주세요.";
+                }
+            }
+            boolean wasActive = !"CANCELED".equals(oldStatus);
+            boolean wasUnfinished = UNFINISHED.contains(oldStatus);
+            boolean wasUsing = uses(oldStatus, oldLate);
+            LocalDateTime newSchedStart = AdminTrainerController.verifiedAt(r.get("scheduled_started_at"));
+            LocalDateTime newSchedEnd = AdminTrainerController.verifiedAt(r.get("scheduled_ended_at"));
+            String newStartStr = str(newSchedStart);
+            String newEndStr = str(newSchedEnd);
+            boolean startChanged = !newStartStr.equals(str((LocalDateTime) lesson.get("scheduled_started_at")));
+            boolean endChanged = !newEndStr.equals(str((LocalDateTime) lesson.get("scheduled_ended_at")));
+            boolean timeTaken = !"CANCELED".equals(newStatus) && (!wasActive || startChanged || endChanged);
+            if (timeTaken && jdbc.sql("select count(*) from lessons where trainer_id = :t and status != 'CANCELED' and id != :id and scheduled_started_at < :e and scheduled_ended_at > :s")
+                    .param("t", trainerId).param("id", lessonId).param("e", newEndStr).param("s", newStartStr).query(Long.class).single() > 0) {
+                return "같은 시간에 다른 수업이 있습니다.";
+            }
+            boolean unfinished = UNFINISHED.contains(newStatus);
+            boolean reusing = !wasUsing && uses(newStatus, late);
+            boolean entering = unfinished && (!wasUnfinished || timeTaken);
+            boolean ticketTrashed = ticket.get("deleted_at") != null;
+            if ((reusing || entering) && ticketTrashed) {
+                return "삭제한 이용권입니다.";
+            }
+            long used = usedCount(ticketId);
+            if (reusing || entering) {
+                if (ticket.get("refunded_at") != null) {
+                    return "환불한 이용권입니다.";
+                }
+                if (reusing && ((Number) ticket.get("lesson_count")).longValue() - used < 1) {
+                    return "남은 횟수가 없습니다.";
+                }
+                if (unfinished) {
+                    String day = newStartStr.substring(0, 10);
+                    if (day.compareTo(String.valueOf(ticket.get("started_on"))) < 0 || day.compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
+                        return "이용권 기간 밖의 날짜입니다.";
+                    }
+                }
+            }
+            long round = id(lesson.get("round"));
+            if (reusing) {
+                round = used + 1;
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            boolean reverted = !newStatus.equals(oldStatus) && "SCHEDULED".equals(newStatus);
+            Object rescheduledAt = lesson.get("rescheduled_at");
+            if (startChanged || reverted) {
+                rescheduledAt = now;
+            }
+            Object endedAt = lesson.get("ended_at");
+            Object startedAt = oldStart;
+            Object pausedAt = lesson.get("paused_at");
+            long pausedSeconds = id(lesson.get("paused_seconds"));
+            if ("IN_PROGRESS".equals(newStatus)) {
+                endedAt = null;
+            } else if (pausedAt != null) {
+                pausedSeconds += Math.max(0, Duration.between((LocalDateTime) pausedAt, now).getSeconds());
+                pausedAt = null;
+            }
+            if ("COMPLETED".equals(newStatus) && !newStatus.equals(oldStatus)) {
+                if (oldStart == null) {
+                    startedAt = newSchedStart;
+                    endedAt = newSchedEnd;
+                } else if (endedAt == null) {
+                    endedAt = now;
+                }
+            }
+            jdbc.sql("""
+                    update lessons set updated_at = if(status <=> :st and is_late_canceled <=> :late and scheduled_started_at <=> :ss and scheduled_ended_at <=> :se and round <=> :round
+                        and rescheduled_at <=> :resch and started_at <=> :sa and ended_at <=> :ea and paused_at <=> :pa and paused_seconds <=> :ps, updated_at, :now),
+                        status = :st, is_late_canceled = :late, scheduled_started_at = :ss, scheduled_ended_at = :se, round = :round, rescheduled_at = :resch,
+                        started_at = :sa, ended_at = :ea, paused_at = :pa, paused_seconds = :ps where id = :id""")
+                    .param("st", newStatus).param("late", late).param("ss", newSchedStart).param("se", newSchedEnd).param("round", round)
+                    .param("resch", rescheduledAt, java.sql.Types.TIMESTAMP).param("sa", startedAt, java.sql.Types.TIMESTAMP).param("ea", endedAt, java.sql.Types.TIMESTAMP)
+                    .param("pa", pausedAt, java.sql.Types.TIMESTAMP).param("ps", pausedSeconds).param("now", now).param("id", lessonId).update();
+            if (reverted) {
+                jdbc.sql("delete from lesson_journals where lesson_id = :id").param("id", lessonId).update();
+            }
+            if (wasUsing && !uses(newStatus, late)) {
+                jdbc.sql("update lessons set round = round - 1, updated_at = :now where pt_ticket_id = :t and (status != 'CANCELED' or is_late_canceled = 1) and round > :r")
+                        .param("now", now).param("t", ticketId).param("r", round).update();
+                if (canceledByUser && booking.get("pt_product_id") != null && "TRIAL".equals(ticket.get("type")) && !ticketTrashed
+                        && usedCount(ticketId) == 0
+                        && jdbc.sql("select count(*) from pt_bookings where pt_ticket_id = :t and status = 'PENDING'").param("t", ticketId).query(Long.class).single() == 0) {
+                    jdbc.sql("update pt_tickets set deleted_at = :now, updated_at = :now where id = :t").param("now", now).param("t", ticketId).update();
+                }
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return show(String.valueOf(lessonId));
     }
 }
