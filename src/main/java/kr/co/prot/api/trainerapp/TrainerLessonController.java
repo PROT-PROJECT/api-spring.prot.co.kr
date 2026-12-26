@@ -733,6 +733,11 @@ public class TrainerLessonController {
                     m.put("date", date.toString());
                     m.put("start_time", a.get("start_time"));
                     m.put("end_time", a.get("end_time"));
+                    m.put("id", ((Number) a.get("id")).longValue());
+                    m.put("day", a.get("day"));
+                    m.put("repeat_type", a.get("repeat_type"));
+                    m.put("slot_minutes", ((Number) a.get("slot_minutes")).intValue());
+                    m.put("ended_on", Dates.plain(a.get("ended_on")));
                     cells.add(m);
                 }
             }
@@ -755,6 +760,26 @@ public class TrainerLessonController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** PHP Trainer\\AvailabilityController::destroy — 지금 센터의 내 가능시간만 지운다 (이미 잡힌 수업과 신청은 그대로) */
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/trainer/availabilities/{id}")
+    Map<String, Object> availabilityDestroy(@org.springframework.web.bind.annotation.PathVariable("id") String idText, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select id, trainer_id, center_id from availabilities where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Availability", idText);
+        }
+        Account trainer = CurrentAccount.get().orElseThrow();
+        Long current = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
+        if (((Number) found.get(0).get("trainer_id")).longValue() != trainer.id() || current == null || ((Number) found.get(0).get("center_id")).longValue() != current) {
+            throw new kr.co.prot.api.common.FailedException("지금 센터의 내 가능시간이 아닙니다.");
+        }
+        jdbc.sql("delete from availabilities where id = :id").param("id", ((Number) found.get(0).get("id")).longValue()).update();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", null);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
     }

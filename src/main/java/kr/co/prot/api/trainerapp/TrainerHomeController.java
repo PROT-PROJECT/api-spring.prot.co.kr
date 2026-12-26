@@ -100,8 +100,8 @@ public class TrainerHomeController {
             LocalDate first = LocalDate.now(Dates.SEOUL).withDayOfMonth(1);
             LocalDate last = first.plusMonths(1).minusDays(1);
             for (Map<String, Object> r : jdbc.sql("""
-                    select p.*, cu.name as cu_name, b.status as booking_status from payments p
-                    left join center_users cu on cu.id = p.center_user_id left join pt_bookings b on b.id = p.pt_booking_id
+                    select p.*, cu.name as cu_name, b.status as booking_status, pt.lesson_minutes as ticket_minutes from payments p
+                    left join center_users cu on cu.id = p.center_user_id left join pt_bookings b on b.id = p.pt_booking_id left join pt_tickets pt on pt.id = p.pt_ticket_id
                     where p.trainer_id = :t and p.center_id = :c and p.paid_at between :f and :to order by p.paid_at desc, p.id desc""")
                     .param("t", trainer.id()).param("c", centerId).param("f", first.atStartOfDay()).param("to", last.atTime(23, 59, 59)).query().listOfRows()) {
                 long amount = ((Number) r.get("amount")).longValue();
@@ -114,6 +114,7 @@ public class TrainerHomeController {
                 m.put("membership_id", r.get("membership_id") == null ? null : ((Number) r.get("membership_id")).longValue());
                 m.put("pt_ticket_id", r.get("pt_ticket_id") == null ? null : ((Number) r.get("pt_ticket_id")).longValue());
                 m.put("product_name", r.get("product_name"));
+                m.put("lesson_minutes", r.get("ticket_minutes") == null ? null : ((Number) r.get("ticket_minutes")).intValue());
                 m.put("amount", amount);
                 m.put("discount_amount", r.get("discount_amount") == null ? 0 : ((Number) r.get("discount_amount")).longValue());
                 m.put("method", r.get("method"));

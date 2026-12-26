@@ -11330,5 +11330,16 @@
  {
   "path": "/api/lessons/11/satisfaction",
   "as": "user"
+ },
+ {
+  "path": "/api/trainer/blocks",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/blocks",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/blocks"
  }
 ]

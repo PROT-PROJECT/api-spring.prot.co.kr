@@ -3,10 +3,11 @@
 요청마다 기준 DB 를 되돌려 놓고 시작하므로 서로 영향을 주지 않는다 (케이스당 약 3초).
 사용: python3 contract/write_compare.py [케이스 이름 일부]  (PHP 8199, Spring 8080, Docker MySQL 3307 이 떠 있어야 한다)
 케이스: contract/write-cases.json  {name, method, path, as, json, before(SQL, 선택)}"""
-import json, os, re, subprocess, sys, time, urllib.request, urllib.error, datetime, pathlib
+import json
+import os, os, re, subprocess, sys, time, urllib.request, urllib.error, datetime, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
-PHP, SPRING = "http://localhost:8199", "http://localhost:8080"
+PHP, SPRING = os.environ.get("PHP_URL", "http://localhost:8199"), "http://localhost:8080"
 MYSQL = ["docker", "exec", "-i", "api-springprotcokr-mysql-1", "mysql", "-uroot", "-proot", "prot"]
 DUMP = ["docker", "exec", "api-springprotcokr-mysql-1", "mysqldump", "-uroot", "-proot", "--single-transaction", "prot"]
 # center_app_usages 는 PHP 가 캐시로 하루 한 번만 쓰므로 DB 를 되돌려도 다시 쓰지 않아 비교에서 뺀다 (읽기 비교에서 확인했다)

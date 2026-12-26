@@ -111,6 +111,30 @@ public class BlockController {
         return success(null);
     }
 
+    /** PHP Trainer\\BlockController::index — 내가 막은 회원. 이름은 대화의 명부 이름이다 */
+    @GetMapping("/api/trainer/blocks")
+    Map<String, Object> trainerIndex() {
+        long trainerId = CurrentAccount.get().orElseThrow().id();
+        Map<Long, String> names = new java.util.HashMap<>();
+        for (Map<String, Object> c : jdbc.sql("select cu.user_id, cu.name from conversations c join center_users cu on cu.id = c.center_user_id where c.type = 'USER_TRAINER' and c.trainer_id = :t order by c.id")
+                .param("t", trainerId).query().listOfRows()) {
+            if (c.get("user_id") != null) {
+                names.put(((Number) c.get("user_id")).longValue(), (String) c.get("name"));
+            }
+        }
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (Map<String, Object> b : jdbc.sql("select b.id, b.user_id, b.created_at, u.name as user_name from trainer_blocks b join users u on u.id = b.user_id where b.trainer_id = :t order by b.id desc")
+                .param("t", trainerId).query().listOfRows()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", ((Number) b.get("id")).longValue());
+            String name = names.get(((Number) b.get("user_id")).longValue());
+            m.put("name", name != null ? name : b.get("user_name"));
+            m.put("created_at", Dates.isoUtc(Dates.plain(b.get("created_at") instanceof java.sql.Timestamp t ? t.toLocalDateTime() : b.get("created_at"))));
+            out.add(m);
+        }
+        return success(out);
+    }
+
     @PostMapping("/api/trainer/blocks")
     Map<String, Object> trainerStore(@RequestBody(required = false) Map<String, Object> body) {
         Rules rules = Rules.ofBody(body, Map.of()).required("center_user_id").integerWithin("center_user_id", Integer.MIN_VALUE, Integer.MAX_VALUE);

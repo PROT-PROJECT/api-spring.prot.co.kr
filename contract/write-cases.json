@@ -11061,5 +11061,64 @@
   "json": {
    "admin_id": 1
   }
+ },
+ {
+  "name": "트레이너 가능시간 삭제",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/1",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 다른 센터",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/1",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 다른 트레이너 것",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/1",
+  "as": "trainer",
+  "before": "update availabilities set trainer_id=2 where id=1;"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 다른 센터 것",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/1",
+  "as": "trainer",
+  "before": "update availabilities set center_id=2 where id=1;"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 없는 것",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/99999",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 문자",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/abc",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 회원 토큰",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/1",
+  "as": "user"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/1",
+  "as": null
+ },
+ {
+  "name": "트레이너 가능시간 삭제 센터 헤더 3",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/1",
+  "as": "trainer",
+  "headers": {
+   "X-Center-Id": "3"
+  }
  }
 ]
