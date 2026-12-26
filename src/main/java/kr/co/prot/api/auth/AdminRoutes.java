@@ -47,6 +47,7 @@ public final class AdminRoutes {
             "/api/admin/reviews",
             "/api/admin/reviews/*",
             "/api/admin/hq-notices",
+            "/api/admin/hq-notices/*",
             "/api/admin/notices",
             "/api/admin/notices/*",
             "/api/admin/inquiries",
