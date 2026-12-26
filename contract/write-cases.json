@@ -11649,5 +11649,31 @@
   "headers": {
    "X-Center-Id": "3"
   }
+ },
+ {
+  "name": "대표 체크인 코드 재발급",
+  "method": "PATCH",
+  "path": "/api/owner/center/check-in-code",
+  "as": "owner"
+ },
+ {
+  "name": "대표 체크인 코드 센터 헤더 3",
+  "method": "PATCH",
+  "path": "/api/owner/center/check-in-code",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "대표 체크인 코드 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/center/check-in-code",
+  "as": "user"
+ },
+ {
+  "name": "대표 체크인 코드 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/check-in-code"
  }
 ]

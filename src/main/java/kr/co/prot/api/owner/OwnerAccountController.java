@@ -83,6 +83,23 @@ public class OwnerAccountController {
         return ok(view.resource(id, true, true));
     }
 
+    private static final String CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /** PHP Owner\\CenterController::reissueCheckInCode — 체크인 QR 코드를 새로 만든다 (Str::random(32)) */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/center/check-in-code")
+    Map<String, Object> reissueCheckInCode(HttpServletRequest request) {
+        Account owner = CurrentAccount.get().orElseThrow();
+        long id = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < 32; i++) {
+            code.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
+        }
+        jdbc.sql("update centers set updated_at = if(check_in_code <=> :c, updated_at, :now), check_in_code = :c where id = :id")
+                .param("c", code.toString()).param("now", java.time.LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+        return ok(view.resource(id, false, false));
+    }
+
     @GetMapping("/api/owner/subscription/payments")
     Map<String, Object> payments(@RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = new Rules(params, Map.of("per_page", "페이지 크기")).integerBetween("per_page", 1, Integer.MAX_VALUE).integerBetween("page", 1, Integer.MAX_VALUE);

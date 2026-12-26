@@ -43,7 +43,7 @@ def snapshot(now):
     lines = []
     for line in out.splitlines():
         if line.startswith("INSERT INTO"):
-            lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", normalize_times(line, now)))
+            lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", re.sub(r"'[A-Za-z0-9]{32}'", "'<RAND32>'", normalize_times(line, now))))
     return sorted(lines)
 
 
@@ -82,7 +82,7 @@ DEBUG_KEYS = {"exception", "file", "line", "trace"}  # PHP 디버그 모드 오�
 
 def norm_json(v, now, base):
     if isinstance(v, dict):
-        return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
+        return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else "<RAND32>" if k == "check_in_code" and isinstance(x, str) and len(x) == 32 else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
     if isinstance(v, list):
         return [norm_json(x, now, base) for x in v]
     if isinstance(v, float) and v == int(v):
