@@ -43,7 +43,7 @@ def snapshot(now):
     lines = []
     for line in out.splitlines():
         if line.startswith("INSERT INTO"):
-            lines.append(normalize_times(line, now))
+            lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", normalize_times(line, now)))
     return sorted(lines)
 
 

@@ -11120,5 +11120,473 @@
   "headers": {
    "X-Center-Id": "3"
   }
+ },
+ {
+  "name": "admin 관리자계정 등록",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 정산",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Passw0rd!",
+   "role": "SETTLEMENT"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 이메일 중복",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "g@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 등록 지운 이메일 중복",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "d@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 등록 값 없음",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 관리자계정 등록 이메일 형식",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "abc",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 이메일 공백",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "a b@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 비밀번호 짧음",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Ab1!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 비밀번호 소문자만",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "abcdefgh",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 비밀번호 17자",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Passw0rd!Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 비밀번호 한글",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "가나다라마바사1a",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 비밀번호 영대소숫자",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Passw0rdOK",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 역할 틀림",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Passw0rd!",
+   "role": "X"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 이름 51자",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "email": "new@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 이름 숫자",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": 5,
+   "email": "new@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 이메일 255자",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 등록 일반 관리자 토큰",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  },
+  "before": "update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "admin 관리자계정 등록 대표 토큰",
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "as": "owner",
+  "json": {
+   "name": "새관리자",
+   "email": "new@x.kr",
+   "password": "Passw0rd!",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 수정 이름",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 PUT",
+  "method": "PUT",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 같은 이름",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "일반"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 역할",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "role": "SETTLEMENT"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 비밀번호",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "password": "Passw0rd!"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 비밀번호 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "password": "abc"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 비밀번호 null",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "password": null
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 내 역할",
+  "method": "PATCH",
+  "path": "/api/admin/admins/1",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "role": "GENERAL"
+  }
+ },
+ {
+  "name": "admin 관리자계정 수정 내 역할 같음",
+  "method": "PATCH",
+  "path": "/api/admin/admins/1",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "role": "SUPER"
+  }
+ },
+ {
+  "name": "admin 관리자계정 수정 내 이름",
+  "method": "PATCH",
+  "path": "/api/admin/admins/1",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름"
+  }
+ },
+ {
+  "name": "admin 관리자계정 수정 담당 해제",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "role": "SETTLEMENT"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;update inquiries set assigned_admin_id=2 where id=2;"
+ },
+ {
+  "name": "admin 관리자계정 수정 담당 유지",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "role": "SUPER"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;update inquiries set assigned_admin_id=2 where id=2;"
+ },
+ {
+  "name": "admin 관리자계정 수정 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {},
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 역할 null",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "role": null
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 역할 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/admins/2",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름",
+   "role": "X"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 수정 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/admins/99999",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름"
+  }
+ },
+ {
+  "name": "admin 관리자계정 수정 지운 것",
+  "method": "PATCH",
+  "path": "/api/admin/admins/4",
+  "as": "admin",
+  "json": {
+   "name": "바뀐이름"
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2,
+    3
+   ]
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 삭제 담당 해제",
+  "method": "DELETE",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;update inquiries set assigned_admin_id=2 where id=2;"
+ },
+ {
+  "name": "admin 관리자계정 삭제 나",
+  "method": "DELETE",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 삭제 없는 id",
+  "method": "DELETE",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    99999
+   ]
+  }
+ },
+ {
+  "name": "admin 관리자계정 삭제 지운 id",
+  "method": "DELETE",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    4
+   ]
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 관리자계정 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 관리자계정 삭제 일반 관리자 토큰",
+  "method": "DELETE",
+  "path": "/api/admin/admins",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;update admins set role='GENERAL' where id=1;"
  }
 ]
