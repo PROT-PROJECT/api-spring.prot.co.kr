@@ -10491,5 +10491,408 @@
   "json": {
    "joined_on": "2026-02-03"
   }
+ },
+ {
+  "name": "admin 계정 회원 닉네임",
+  "method": "PATCH",
+  "path": "/api/admin/users/1",
+  "as": "admin",
+  "json": {
+   "nickname": "새닉"
+  }
+ },
+ {
+  "name": "admin 계정 회원 닉네임 null",
+  "method": "PATCH",
+  "path": "/api/admin/users/1",
+  "as": "admin",
+  "json": {
+   "nickname": null
+  }
+ },
+ {
+  "name": "admin 계정 회원 닉네임 빈 문자",
+  "method": "PATCH",
+  "path": "/api/admin/users/1",
+  "as": "admin",
+  "json": {
+   "nickname": ""
+  }
+ },
+ {
+  "name": "admin 계정 회원 닉네임 없음",
+  "method": "PATCH",
+  "path": "/api/admin/users/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 계정 회원 닉네임 21자",
+  "method": "PATCH",
+  "path": "/api/admin/users/1",
+  "as": "admin",
+  "json": {
+   "nickname": "가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "admin 계정 회원 닉네임 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/users/1",
+  "as": "admin",
+  "json": {
+   "nickname": 5
+  }
+ },
+ {
+  "name": "admin 계정 회원 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/users/99999",
+  "as": "admin",
+  "json": {
+   "nickname": "a"
+  }
+ },
+ {
+  "name": "admin 계정 회원 탈퇴한 것",
+  "method": "PATCH",
+  "path": "/api/admin/users/1",
+  "as": "admin",
+  "json": {
+   "nickname": "a"
+  },
+  "before": "update users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 계정 트레이너 이름",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1",
+  "as": "admin",
+  "json": {
+   "name": "새이름"
+  }
+ },
+ {
+  "name": "admin 계정 트레이너 이름 없음",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 계정 트레이너 이름 51자",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1",
+  "as": "admin",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "admin 계정 대표 이름",
+  "method": "PATCH",
+  "path": "/api/admin/owners/1",
+  "as": "admin",
+  "json": {
+   "name": "새이름"
+  }
+ },
+ {
+  "name": "admin 계정 대표 이름 없음",
+  "method": "PATCH",
+  "path": "/api/admin/owners/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 계정 대표 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/owners/99999",
+  "as": "admin",
+  "json": {
+   "name": "a"
+  }
+ },
+ {
+  "name": "admin 계정 회원 정지",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  }
+ },
+ {
+  "name": "admin 계정 회원 정지 1",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": 1
+  }
+ },
+ {
+  "name": "admin 계정 회원 정지 문자 true",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": "true"
+  }
+ },
+ {
+  "name": "admin 계정 회원 이미 정지",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update users set suspended_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 계정 회원 해제",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  },
+  "before": "update users set suspended_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 계정 회원 해제 정지 아님",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  }
+ },
+ {
+  "name": "admin 계정 회원 정지 같은 번호",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update users set contact=(select contact from (select contact from users where id=1) x) where id=2;"
+ },
+ {
+  "name": "admin 계정 회원 정지 기기 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-users', 'user', 1, now(), now());"
+ },
+ {
+  "name": "admin 계정 회원 개인정보 지움 정지",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update users set contact=null where id=1;"
+ },
+ {
+  "name": "admin 계정 회원 개인정보 지움 해제",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  },
+  "before": "update users set contact=null where id=1;"
+ },
+ {
+  "name": "admin 계정 회원 해제 지운 계정",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  },
+  "before": "update users set suspended_at='2026-12-01 10:00:00', personal_info_erased_at='2026-12-02 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 계정 회원 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 계정 회원 값 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": "x"
+  }
+ },
+ {
+  "name": "admin 계정 회원 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/users/99999/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  }
+ },
+ {
+  "name": "admin 계정 회원 탈퇴한 계정 정지",
+  "method": "PATCH",
+  "path": "/api/admin/users/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 계정 트레이너 정지",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  }
+ },
+ {
+  "name": "admin 계정 트레이너 정지 1",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": 1
+  }
+ },
+ {
+  "name": "admin 계정 트레이너 정지 문자 true",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": "true"
+  }
+ },
+ {
+  "name": "admin 계정 트레이너 이미 정지",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update trainers set suspended_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 계정 트레이너 해제",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  },
+  "before": "update trainers set suspended_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 계정 트레이너 해제 정지 아님",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  }
+ },
+ {
+  "name": "admin 계정 트레이너 정지 같은 번호",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update trainers set contact=(select contact from (select contact from trainers where id=1) x) where id=2;"
+ },
+ {
+  "name": "admin 계정 트레이너 정지 기기 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-trainers', 'trainer', 1, now(), now());"
+ },
+ {
+  "name": "admin 계정 트레이너 개인정보 지움 정지",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update trainers set contact=null where id=1;"
+ },
+ {
+  "name": "admin 계정 트레이너 개인정보 지움 해제",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  },
+  "before": "update trainers set contact=null where id=1;"
+ },
+ {
+  "name": "admin 계정 트레이너 해제 지운 계정",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": false
+  },
+  "before": "update trainers set suspended_at='2026-12-01 10:00:00', personal_info_erased_at='2026-12-02 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 계정 트레이너 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 계정 트레이너 값 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": "x"
+  }
+ },
+ {
+  "name": "admin 계정 트레이너 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/99999/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  }
+ },
+ {
+  "name": "admin 계정 트레이너 탈퇴한 계정 정지",
+  "method": "PATCH",
+  "path": "/api/admin/trainers/1/suspension",
+  "as": "admin",
+  "json": {
+   "is_suspended": true
+  },
+  "before": "update trainers set deleted_at=now() where id=1;"
  }
 ]

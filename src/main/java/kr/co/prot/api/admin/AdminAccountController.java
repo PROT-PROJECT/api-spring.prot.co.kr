@@ -12,7 +12,14 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import kr.co.prot.api.common.FailedException;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,7 +38,10 @@ public class AdminAccountController {
     private final MediaUrls media;
     private final AdminCenterController centers;
 
-    public AdminAccountController(JdbcClient jdbc, MediaUrls media, AdminCenterController centers) {
+    private final TransactionTemplate tx;
+
+    public AdminAccountController(JdbcClient jdbc, MediaUrls media, AdminCenterController centers, TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.media = media;
         this.centers = centers;
@@ -294,5 +304,94 @@ public class AdminAccountController {
 
     private static Object ts(Object v) {
         return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
+    }
+
+    // ---- 쓰기 (PHP Admin\\UserController, TrainerController, OwnerController 의 update, updateSuspension) ----
+
+    private Map<String, Object> accountRow(String table, String kind, String idText, boolean withTrashed) {
+        return jdbc.sql("select * from " + table + " where id = :id" + (withTrashed ? "" : " and deleted_at is null")).param("id", idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1L)
+                .query().listOfRows().stream().findFirst()
+                .orElseThrow(() -> new ModelNotFoundException("App\\Models\\" + Character.toUpperCase(kind.charAt(0)) + kind.substring(1), idText));
+    }
+
+    private Map<String, Object> updateName(String table, String kind, String column, String label, int max, boolean required, String idText, Map<String, Object> body, boolean masked, boolean consents) {
+        Map<String, Object> row = accountRow(table, kind, idText, false);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of(column, label));
+        if (in.get(column) != null && !(in.get(column) instanceof String)) {
+            r.addError(column, label, ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            if (required) {
+                r.required(column);
+            }
+            r.string(column, max);
+        }
+        r.validate();
+        if (in.containsKey(column)) {
+            String value = r.filled(column) && !r.get(column).isEmpty() ? r.get(column) : null;
+            jdbc.sql("update " + table + " set updated_at = if(" + column + " <=> :v, updated_at, :now), " + column + " = :v where id = :id")
+                    .param("v", value, java.sql.Types.VARCHAR).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", ((Number) row.get("id")).longValue()).update();
+        }
+        return show(table, kind, String.valueOf(((Number) row.get("id")).longValue()), false, consents);
+    }
+
+    @PatchMapping("/api/admin/users/{id}")
+    Map<String, Object> userUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        return updateName("users", "user", "nickname", "닉네임", 20, false, idText, body, true, false);
+    }
+
+    @PatchMapping("/api/admin/trainers/{id}")
+    Map<String, Object> trainerUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        return updateName("trainers", "trainer", "name", "이름", 50, true, idText, body, false, false);
+    }
+
+    @PatchMapping("/api/admin/owners/{id}")
+    Map<String, Object> ownerUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        return updateName("owners", "owner", "name", "이름", 50, true, idText, body, false, false);
+    }
+
+    private Map<String, Object> suspension(String table, String kind, String idText, Map<String, Object> body) {
+        Map<String, Object> row = accountRow(table, kind, idText, true);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of());
+        r.required("is_suspended").bool("is_suspended");
+        r.validate();
+        boolean suspended = "1".equals(r.get("is_suspended"));
+        String contact = (String) row.get("contact");
+        if (contact == null && suspended) {
+            throw new FailedException("개인정보를 지운 계정은 정지할 수 없습니다.");
+        }
+        if (contact != null) {
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            tx.executeWithoutResult(st -> {
+                List<Map<String, Object>> same = jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where contact = :c").param("c", contact).query().listOfRows();
+                for (Map<String, Object> a : same) {
+                    long id = ((Number) a.get("id")).longValue();
+                    if (suspended) {
+                        jdbc.sql("update " + table + " set updated_at = if(suspended_at is not null, updated_at, :now), suspended_at = coalesce(suspended_at, :now) where id = :id").param("now", now).param("id", id).update();
+                        jdbc.sql("delete from push_tokens where account_type = :t and account_id = :id").param("t", kind).param("id", id).update();
+                    } else if (a.get("personal_info_erased_at") != null) {
+                        jdbc.sql("update " + table + " set updated_at = if(suspended_at is null and contact is null, updated_at, :now), suspended_at = null, contact = null where id = :id").param("now", now).param("id", id).update();
+                    } else {
+                        jdbc.sql("update " + table + " set updated_at = if(suspended_at is null, updated_at, :now), suspended_at = null where id = :id").param("now", now).param("id", id).update();
+                    }
+                }
+            });
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    @PatchMapping("/api/admin/users/{id}/suspension")
+    Map<String, Object> userSuspension(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        return suspension("users", "user", idText, body);
+    }
+
+    @PatchMapping("/api/admin/trainers/{id}/suspension")
+    Map<String, Object> trainerSuspension(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        return suspension("trainers", "trainer", idText, body);
     }
 }
