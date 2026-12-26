@@ -11341,5 +11341,61 @@
  },
  {
   "path": "/api/trainer/blocks"
+ },
+ {
+  "path": "/api/growth",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "path": "/api/check-ins/reward",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "path": "/api/growth",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "path": "/api/mypage",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "path": "/api/check-ins/reward",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "path": "/api/growth",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "path": "/api/mypage",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "path": "/api/check-ins/reward",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "999"
+  }
  }
 ]
