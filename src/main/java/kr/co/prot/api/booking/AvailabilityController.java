@@ -175,8 +175,16 @@ public class AvailabilityController {
             days.add(day);
         }
 
-        Map<String, Object> center = jdbc.sql("select booking_cancel_policy p, booking_cancel_hours h from centers where id = :c").param("c", target.centerId()).query().listOfRows().get(0);
-        List<Map<String, Object>> out = withCancelDeadlines(days, (String) center.get("p"), center.get("h") == null ? null : ((Number) center.get("h")).intValue());
+        // 이용권은 산 때의 규정(cancel_policy 가 있으면), 새 결제는 지금 규정 (시행일이 된 예약 규정 포함)
+        Map<String, Object> rule = new LinkedHashMap<>();
+        kr.co.prot.api.center.CenterService.putCancelRule(rule, jdbc.sql("select * from centers where id = :c").param("c", target.centerId()).query().listOfRows().get(0), today);
+        Object policy = rule.get("booking_cancel_policy");
+        Object hours = rule.get("booking_cancel_hours");
+        if (isTicket && choice.get("cancel_policy") != null) {
+            policy = choice.get("cancel_policy");
+            hours = choice.get("cancel_hours");
+        }
+        List<Map<String, Object>> out = withCancelDeadlines(days, (String) policy, hours == null ? null : ((Number) hours).intValue());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", out);

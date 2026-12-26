@@ -214,7 +214,7 @@ public class AdminLessonController {
         return jdbc.sql("select count(*) from lessons where pt_ticket_id = :t and (status != 'CANCELED' or is_late_canceled = 1)").param("t", ticketId).query(Long.class).single();
     }
 
-    @RequestMapping(value = "/api/admin/lessons/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    // 새 PHP(2026-12-26): 수업이 끝나면 회원에게 확인 요청 + 푸시가 붙어 이 쓰기는 PHP 에 남긴다 (경로를 닫음)
     Map<String, Object> update(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         List<Map<String, Object>> found = idText.matches("\\d{1,18}")
                 ? jdbc.sql("select * from lessons where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
