@@ -10237,5 +10237,134 @@
    "scheduled_started_at": "2026-12-25 15:00:00",
    "scheduled_ended_at": "2026-12-25 16:00:00"
   }
+ },
+ {
+  "name": "admin 센터트레이너 수정",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {
+   "status": "ON_LEAVE",
+   "joined_on": "2026-01-05"
+  }
+ },
+ {
+  "name": "admin 센터트레이너 PUT",
+  "method": "PUT",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {
+   "status": "ON_LEAVE",
+   "joined_on": "2026-01-05"
+  }
+ },
+ {
+  "name": "admin 센터트레이너 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {
+   "status": "ACTIVE",
+   "joined_on": "2026-01-05"
+  },
+  "before": "update center_trainers set status='ACTIVE', joined_on='2026-01-05', updated_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 센터트레이너 퇴사",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {
+   "status": "RESIGNED",
+   "joined_on": "2026-01-05"
+  }
+ },
+ {
+  "name": "admin 센터트레이너 퇴사 수업 없음",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {
+   "status": "RESIGNED",
+   "joined_on": "2026-01-05"
+  },
+  "before": "update lessons set status='COMPLETED' where trainer_id=(select trainer_id from (select trainer_id from center_trainers where id=1) x);"
+ },
+ {
+  "name": "admin 센터트레이너 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 센터트레이너 상태 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {
+   "status": "X",
+   "joined_on": "2026-01-05"
+  }
+ },
+ {
+  "name": "admin 센터트레이너 날짜 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "admin",
+  "json": {
+   "status": "ON_LEAVE",
+   "joined_on": "x"
+  }
+ },
+ {
+  "name": "admin 센터트레이너 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/99999",
+  "as": "admin",
+  "json": {
+   "status": "ON_LEAVE",
+   "joined_on": "2026-01-05"
+  }
+ },
+ {
+  "name": "admin 센터트레이너 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/center-trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "admin 센터트레이너 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/center-trainers",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 센터트레이너 삭제 없는 id",
+  "method": "DELETE",
+  "path": "/api/admin/center-trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    99999
+   ]
+  }
+ },
+ {
+  "name": "admin 센터트레이너 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/center-trainers/1",
+  "as": "owner",
+  "json": {
+   "status": "ON_LEAVE",
+   "joined_on": "2026-01-05"
+  }
  }
 ]

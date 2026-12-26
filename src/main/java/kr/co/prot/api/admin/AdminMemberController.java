@@ -40,8 +40,11 @@ public class AdminMemberController {
 
     private final TransactionTemplate tx;
 
-    public AdminMemberController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, TransactionTemplate tx) {
+    private final kr.co.prot.api.trainer.CenterTrainerService membership;
+
+    public AdminMemberController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, TransactionTemplate tx, kr.co.prot.api.trainer.CenterTrainerService membership) {
         this.tx = tx;
+        this.membership = membership;
         this.jdbc = jdbc;
         this.centers = centers;
         this.accounts = accounts;
@@ -424,6 +427,50 @@ public class AdminMemberController {
         if (rejected != null) {
             throw new FailedException(rejected);
         }
+        return done();
+    }
+
+    @RequestMapping(value = "/api/admin/center-trainers/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> centerTrainerUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> ct = jdbc.sql("select * from center_trainers where id = :id").param("id", idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1L)
+                .query().listOfRows().stream().findFirst().orElseThrow(() -> new ModelNotFoundException("App\\Models\\CenterTrainer", idText));
+        Rules r = Rules.ofBody(body == null ? Map.of() : body, Map.of("status", "상태", "joined_on", "입사일"));
+        r.required("status").in("status", List.of("ACTIVE", "ON_LEAVE", "RESIGNED"));
+        r.required("joined_on").date("joined_on");
+        r.validate();
+        long id = id(ct.get("id"));
+        long trainerId = id(ct.get("trainer_id"));
+        String rejected = tx.execute(st -> {
+            jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
+            Map<String, Object> fresh = membership.row(id);
+            boolean resigning = "RESIGNED".equals(r.get("status")) && !"RESIGNED".equals(fresh.get("status"));
+            String message = resigning ? membership.resignRejectedMessage(id(fresh.get("center_id")), trainerId) : null;
+            if (message != null) {
+                return message;
+            }
+            jdbc.sql("update center_trainers set updated_at = if(status <=> :s and joined_on <=> :j, updated_at, :now), status = :s, joined_on = :j where id = :id")
+                    .param("s", r.get("status")).param("j", AdminTrainerController.verifiedAt(r.get("joined_on")).toLocalDate()).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+            membership.reassignCurrentCenter(trainerId);
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return one("center_trainers", String.valueOf(id), "CenterTrainer", true, this::centerTrainers, "t.*");
+    }
+
+    @DeleteMapping("/api/admin/center-trainers")
+    Map<String, Object> centerTrainerDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        tx.executeWithoutResult(st -> {
+            List<Map<String, Object>> rows = ids.isEmpty() ? List.of() : jdbc.sql("select id, trainer_id from center_trainers where id in (:ids) order by trainer_id, id").param("ids", ids).query().listOfRows();
+            for (Map<String, Object> row : rows) {
+                long trainerId = id(row.get("trainer_id"));
+                jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
+                jdbc.sql("delete from center_trainers where id = :id").param("id", id(row.get("id"))).update();
+                membership.reassignCurrentCenter(trainerId);
+            }
+        });
         return done();
     }
 }
