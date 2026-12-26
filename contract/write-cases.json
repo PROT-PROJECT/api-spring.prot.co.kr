@@ -8946,5 +8946,246 @@
    "issuer": 5,
    "acquired_year": 2020
   }
+ },
+ {
+  "name": "admin 회원권 수정",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "ended_on": "2026-06-30"
+  }
+ },
+ {
+  "name": "admin 회원권 PUT",
+  "method": "PUT",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "ended_on": "2026-06-30"
+  }
+ },
+ {
+  "name": "admin 회원권 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "ended_on": "2026-06-30"
+  },
+  "before": "update memberships set started_on='2026-01-01', ended_on='2026-06-30', updated_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 회원권 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 회원권 끝이 앞",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-05-01",
+   "ended_on": "2026-01-01"
+  }
+ },
+ {
+  "name": "admin 회원권 형식 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026/01/01",
+   "ended_on": "x"
+  }
+ },
+ {
+  "name": "admin 회원권 없는 날짜",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-02-30",
+   "ended_on": "2026-06-30"
+  }
+ },
+ {
+  "name": "admin 회원권 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/99999",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "ended_on": "2026-06-30"
+  }
+ },
+ {
+  "name": "admin 회원권 지운 것",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "ended_on": "2026-06-30"
+  },
+  "before": "update memberships set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 회원권 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/memberships/1",
+  "as": "owner",
+  "json": {
+   "started_on": "2026-01-01",
+   "ended_on": "2026-06-30"
+  }
+ },
+ {
+  "name": "admin 회원권 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/memberships",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "admin 회원권 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/memberships",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 회원권 삭제 없는 id",
+  "method": "DELETE",
+  "path": "/api/admin/memberships",
+  "as": "admin",
+  "json": {
+   "ids": [
+    99999
+   ]
+  }
+ },
+ {
+  "name": "admin 이용권 수정",
+  "method": "PATCH",
+  "path": "/api/admin/pt-tickets/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "expired_on": "2027-12-31"
+  }
+ },
+ {
+  "name": "admin 이용권 PUT",
+  "method": "PUT",
+  "path": "/api/admin/pt-tickets/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "expired_on": "2027-12-31"
+  }
+ },
+ {
+  "name": "admin 이용권 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/pt-tickets/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 이용권 끝이 앞",
+  "method": "PATCH",
+  "path": "/api/admin/pt-tickets/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-05-01",
+   "expired_on": "2026-01-01"
+  }
+ },
+ {
+  "name": "admin 이용권 기간 밖 수업",
+  "method": "PATCH",
+  "path": "/api/admin/pt-tickets/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2030-01-01",
+   "expired_on": "2030-12-31"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-30 10:00:00' where pt_ticket_id=1 limit 1;"
+ },
+ {
+  "name": "admin 이용권 수업 없음",
+  "method": "PATCH",
+  "path": "/api/admin/pt-tickets/1",
+  "as": "admin",
+  "json": {
+   "started_on": "2030-01-01",
+   "expired_on": "2030-12-31"
+  },
+  "before": "update lessons set status='COMPLETED' where pt_ticket_id=1;"
+ },
+ {
+  "name": "admin 이용권 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/pt-tickets/99999",
+  "as": "admin",
+  "json": {
+   "started_on": "2026-01-01",
+   "expired_on": "2027-12-31"
+  }
+ },
+ {
+  "name": "admin 이용권 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/pt-tickets",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where pt_ticket_id in (1,2);"
+ },
+ {
+  "name": "admin 이용권 삭제 예정 수업",
+  "method": "DELETE",
+  "path": "/api/admin/pt-tickets",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "update lessons set status='SCHEDULED' where pt_ticket_id=1 limit 1;"
+ },
+ {
+  "name": "admin 이용권 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/pt-tickets",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 이용권 삭제 없는 id",
+  "method": "DELETE",
+  "path": "/api/admin/pt-tickets",
+  "as": "admin",
+  "json": {
+   "ids": [
+    99999
+   ]
+  }
  }
 ]

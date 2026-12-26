@@ -13,7 +13,14 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import kr.co.prot.api.common.FailedException;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,7 +38,10 @@ public class AdminMemberController {
     private final AdminCenterController centers;
     private final AdminAccountController accounts;
 
-    public AdminMemberController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts) {
+    private final TransactionTemplate tx;
+
+    public AdminMemberController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.centers = centers;
         this.accounts = accounts;
@@ -321,5 +331,99 @@ public class AdminMemberController {
     @GetMapping("/api/admin/pt-tickets/{id}")
     Map<String, Object> ptTicketShow(@PathVariable("id") String id) {
         return one("pt_tickets", id, "PtTicket", false, this::ptTickets, "t.*, " + USED + " as used_count");
+    }
+
+    // ---- 쓰기 (PHP Admin\\MembershipController, PtTicketController 의 update, destroy) ----
+
+    private Rules periodRules(Map<String, Object> in, String endField) {
+        Map<String, String> p = new HashMap<>();
+        for (String f : List.of("started_on", endField)) {
+            if (in.get(f) != null) {
+                p.put(f, String.valueOf(in.get(f)));
+            }
+        }
+        Rules r = new Rules(p, Map.of());
+        r.required("started_on").dateYmd("started_on");
+        r.required(endField).dateYmd(endField);
+        if (!r.hasError("started_on")) {
+            r.afterOrEqual(endField, "started_on");
+        }
+        r.validate();
+        return r;
+    }
+
+    private Map<String, Object> row(String table, String idText, String model) {
+        return jdbc.sql("select * from " + table + " where id = :id and deleted_at is null").param("id", idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1L)
+                .query().listOfRows().stream().findFirst().orElseThrow(() -> new ModelNotFoundException("App\\Models\\" + model, idText));
+    }
+
+    private Map<String, Object> done() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    private void softDelete(String table, List<Long> ids) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        jdbc.sql("update " + table + " set deleted_at = :now, updated_at = :now where id in (:ids) and deleted_at is null")
+                .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("ids", ids).update();
+    }
+
+    @RequestMapping(value = "/api/admin/memberships/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> membershipUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> m = row("memberships", idText, "Membership");
+        Rules r = periodRules(body == null ? Map.of() : body, "ended_on");
+        jdbc.sql("update memberships set updated_at = if(started_on <=> :s and ended_on <=> :e, updated_at, :now), started_on = :s, ended_on = :e where id = :id")
+                .param("s", r.get("started_on")).param("e", r.get("ended_on")).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id(m.get("id"))).update();
+        return one("memberships", String.valueOf(id(m.get("id"))), "Membership", false, this::memberships, "t.*");
+    }
+
+    @DeleteMapping("/api/admin/memberships")
+    Map<String, Object> membershipDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        softDelete("memberships", AdminCatalogController.validateIds(body));
+        return done();
+    }
+
+    @RequestMapping(value = "/api/admin/pt-tickets/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> ptTicketUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> t = row("pt_tickets", idText, "PtTicket");
+        Rules r = periodRules(body == null ? Map.of() : body, "expired_on");
+        long id = id(t.get("id"));
+        String rejected = tx.execute(st -> {
+            jdbc.sql("select id from pt_tickets where id = :id for update").param("id", id).query().listOfRows();
+            Long outside = jdbc.sql("select count(*) from lessons where pt_ticket_id = :id and status in ('SCHEDULED', 'IN_PROGRESS') and (scheduled_started_at < :s or scheduled_started_at > :e)")
+                    .param("id", id).param("s", r.get("started_on") + " 00:00:00").param("e", r.get("expired_on") + " 23:59:59").query(Long.class).single();
+            if (outside > 0) {
+                return "기간 밖에 예정된 수업이 있어 기간을 바꿀 수 없습니다.";
+            }
+            jdbc.sql("update pt_tickets set updated_at = if(started_on <=> :s and expired_on <=> :e, updated_at, :now), started_on = :s, expired_on = :e where id = :id")
+                    .param("s", r.get("started_on")).param("e", r.get("expired_on")).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return one("pt_tickets", String.valueOf(id), "PtTicket", false, this::ptTickets, "t.*, " + USED + " as used_count");
+    }
+
+    @DeleteMapping("/api/admin/pt-tickets")
+    Map<String, Object> ptTicketDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        String rejected = tx.execute(st -> {
+            List<Long> found = jdbc.sql("select id from pt_tickets where id in (:ids) and deleted_at is null order by id for update").param("ids", ids).query(Long.class).list();
+            if (!found.isEmpty() && jdbc.sql("select count(*) from lessons where pt_ticket_id in (:ids) and status in ('SCHEDULED', 'IN_PROGRESS')").param("ids", found).query(Long.class).single() > 0) {
+                return "예정된 수업이 있는 이용권은 삭제할 수 없습니다.";
+            }
+            softDelete("pt_tickets", found);
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return done();
     }
 }

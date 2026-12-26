@@ -118,6 +118,10 @@ public final class Rules {
         return this;
     }
 
+    public boolean hasError(String field) {
+        return errors.containsKey(field);
+    }
+
     private boolean failed(String field) {
         return errors.containsKey(field);
     }
