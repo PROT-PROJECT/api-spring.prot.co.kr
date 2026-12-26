@@ -361,4 +361,34 @@ public class AdminActivityController {
                 .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
         return show("consultations", String.valueOf(id), "Consultation", false, this::consultations);
     }
+
+    @RequestMapping(value = "/api/admin/routines/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> routineUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from routines where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Routine", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Object draft = found.get(0).get("is_draft");
+        boolean saved = !(Boolean.TRUE.equals(draft) || (draft instanceof Number n && n.intValue() != 0));
+        Rules r = Rules.ofBody(in, Map.of("title", "제목"));
+        if (in.get("title") != null && !(in.get("title") instanceof String)) {
+            r.addError("title", "제목", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("title").string("title", 50);
+        }
+        if (saved) {
+            r.required("body_part").required("difficulty").required("target_minutes");
+        }
+        r.in("body_part", List.of("LOWER", "UPPER", "CHEST", "BACK", "SHOULDER", "CORE", "FULL_BODY", "CARDIO"));
+        r.in("difficulty", List.of("BEGINNER", "NOVICE", "INTERMEDIATE", "ADVANCED"));
+        r.integerBetween("target_minutes", 1, 999);
+        r.validate();
+        long id = id(found.get(0).get("id"));
+        Object minutes = r.filled("target_minutes") ? (Object) Long.parseLong(r.get("target_minutes").replaceFirst("^\\+", "")) : null;
+        jdbc.sql("update routines set updated_at = if(title <=> :t and body_part <=> :b and difficulty <=> :d and target_minutes <=> :m, updated_at, :now), title = :t, body_part = :b, difficulty = :d, target_minutes = :m where id = :id")
+                .param("t", r.get("title")).param("b", r.filled("body_part") ? r.get("body_part") : null, java.sql.Types.VARCHAR).param("d", r.filled("difficulty") ? r.get("difficulty") : null, java.sql.Types.VARCHAR)
+                .param("m", minutes, java.sql.Types.INTEGER).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+        return show("routines", String.valueOf(id), "Routine", true, rows -> routineList(rows, true));
+    }
 }

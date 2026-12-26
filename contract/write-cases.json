@@ -9591,5 +9591,168 @@
   "path": "/api/admin/pt-bookings",
   "as": "admin",
   "json": {}
+ },
+ {
+  "name": "admin 루틴 수정",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  }
+ },
+ {
+  "name": "admin 루틴 PUT",
+  "method": "PUT",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  }
+ },
+ {
+  "name": "admin 루틴 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 루틴 제목 51자",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  }
+ },
+ {
+  "name": "admin 루틴 부위 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "X",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  }
+ },
+ {
+  "name": "admin 루틴 난이도 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "X",
+   "target_minutes": 30
+  }
+ },
+ {
+  "name": "admin 루틴 시간 0",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 0
+  }
+ },
+ {
+  "name": "admin 루틴 시간 1000",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 1000
+  }
+ },
+ {
+  "name": "admin 루틴 시간 문자",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": "a"
+  }
+ },
+ {
+  "name": "admin 루틴 제목 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": 5,
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  }
+ },
+ {
+  "name": "admin 루틴 임시 값 없이",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "임시"
+  },
+  "before": "update routines set is_draft=1 where id=1;"
+ },
+ {
+  "name": "admin 루틴 임시 값 있이",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  },
+  "before": "update routines set is_draft=1 where id=1;"
+ },
+ {
+  "name": "admin 루틴 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/routines/99999",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  }
+ },
+ {
+  "name": "admin 루틴 지운 것",
+  "method": "PATCH",
+  "path": "/api/admin/routines/1",
+  "as": "admin",
+  "json": {
+   "title": "새 루틴",
+   "body_part": "UPPER",
+   "difficulty": "ADVANCED",
+   "target_minutes": 30
+  },
+  "before": "update routines set deleted_at=now() where id=1;"
  }
 ]
