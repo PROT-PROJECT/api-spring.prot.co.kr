@@ -31,7 +31,8 @@ public class AdminConversationController {
     private final AdminAccountController accounts;
     private final AdminMemberController members;
 
-    public AdminConversationController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members) {
+    public AdminConversationController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.centers = centers;
         this.accounts = accounts;
@@ -186,5 +187,22 @@ public class AdminConversationController {
         body.put("data", render(found, true).get(0));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    private final org.springframework.transaction.support.TransactionTemplate tx;
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/admin/conversations/{id}/assignee")
+    Map<String, Object> assign(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select id from conversations where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Conversation", idText);
+        }
+        long id = ((Number) found.get(0).get("id")).longValue();
+        String rejected = AdminBoardController.assignAdmin(jdbc, tx, "conversations", id, body,
+                "exists (select 1 from conversation_reports cr where cr.conversation_id = t.id and cr.handled_at is null)", "처리할 신고가 없습니다.");
+        if (rejected != null) {
+            throw new kr.co.prot.api.common.FailedException(rejected);
+        }
+        return show(String.valueOf(id));
     }
 }

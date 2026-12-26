@@ -10894,5 +10894,172 @@
    "is_suspended": true
   },
   "before": "update trainers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 배정 문의 본인",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  }
+ },
+ {
+  "name": "admin 배정 문의 일반 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 2
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 배정 문의 정산 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 3
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 배정 문의 지운 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 4
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "admin 배정 문의 없는 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 99
+  }
+ },
+ {
+  "name": "admin 배정 문의 이미 답변",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/1/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  }
+ },
+ {
+  "name": "admin 배정 문의 같은 담당",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  },
+  "before": "update inquiries set assigned_admin_id=1, updated_at='2026-12-01 10:00:00' where id=2;"
+ },
+ {
+  "name": "admin 배정 문의 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 배정 문의 문자",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": "x"
+  }
+ },
+ {
+  "name": "admin 배정 문의 없는 문의",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/99999/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  }
+ },
+ {
+  "name": "admin 배정 문의 일반 관리자 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  },
+  "before": "update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "admin 배정 문의 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/inquiries/2/assignee",
+  "as": "owner",
+  "json": {
+   "admin_id": 1
+  }
+ },
+ {
+  "name": "admin 배정 대화 본인",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  },
+  "before": "insert into conversation_reports (conversation_id,user_id,reason,handled_at,created_at,updated_at) values (1,1,'r',null,now(),now());"
+ },
+ {
+  "name": "admin 배정 대화 신고 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  }
+ },
+ {
+  "name": "admin 배정 대화 정산 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 3
+  },
+  "before": "insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'g@x.kr','x','일반','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00'),(3,'s@x.kr','x','정산','SETTLEMENT','2026-12-01 10:00:00','2026-12-01 10:00:00'),(4,'d@x.kr','x','지움','GENERAL','2026-12-01 10:00:00','2026-12-01 10:00:00');update admins set deleted_at=now() where id=4;insert into conversation_reports (conversation_id,user_id,reason,handled_at,created_at,updated_at) values (1,1,'r',null,now(),now());"
+ },
+ {
+  "name": "admin 배정 대화 없는 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 99
+  },
+  "before": "insert into conversation_reports (conversation_id,user_id,reason,handled_at,created_at,updated_at) values (1,1,'r',null,now(),now());"
+ },
+ {
+  "name": "admin 배정 대화 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/assignee",
+  "as": "admin",
+  "json": {},
+  "before": "insert into conversation_reports (conversation_id,user_id,reason,handled_at,created_at,updated_at) values (1,1,'r',null,now(),now());"
+ },
+ {
+  "name": "admin 배정 대화 없는 대화",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/99999/assignee",
+  "as": "admin",
+  "json": {
+   "admin_id": 1
+  }
  }
 ]

@@ -29,7 +29,7 @@ public class AdminRoleFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/admin/payments") || path.startsWith("/api/admin/subscription-payments")) {
             return List.of("SUPER", "SETTLEMENT");
         }
-        if (path.startsWith("/api/admin/admins") || path.equals("/api/admin/access-logs")) {
+        if (path.startsWith("/api/admin/admins") || path.equals("/api/admin/access-logs") || path.endsWith("/assignee")) {
             return List.of("SUPER");
         }
         return List.of("SUPER", "GENERAL");
@@ -54,7 +54,7 @@ public class AdminRoleFilter extends OncePerRequestFilter {
             java.util.Map.entry("notices", "notices where deleted_at is null"), java.util.Map.entry("inquiries", "inquiries"), java.util.Map.entry("conversations", "conversations"), java.util.Map.entry("lessons", "lessons"), java.util.Map.entry("payments", "payments"), java.util.Map.entry("subscription-payments", "subscription_payments"), java.util.Map.entry("admins", "admins where deleted_at is null"));
 
     private boolean bindingMissing(String path) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/api/admin/([a-z-]+)/([^/]+)$").matcher(path);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/api/admin/([a-z-]+)/([^/]+)(?:/suspension|/assignee)?$").matcher(path);
         if (!m.matches() || !BOUND.containsKey(m.group(1))) {
             return false;
         }

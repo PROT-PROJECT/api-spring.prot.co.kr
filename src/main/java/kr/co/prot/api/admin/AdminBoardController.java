@@ -42,7 +42,8 @@ public class AdminBoardController {
     private final AdminMemberController members;
     private final NoticeController notices;
 
-    public AdminBoardController(JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices) {
+    public AdminBoardController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.media = media;
         this.centers = centers;
@@ -313,5 +314,48 @@ public class AdminBoardController {
         out.put("data", null);
         out.put("message", "성공적으로 처리되었습니다.");
         return out;
+    }
+
+    // ---- 담당자 배정 (PHP HasAdminAssignee::assignAdmin) ----
+
+    /** 배정할 수 없으면 그 문구, 됐으면 null */
+    public static String assignAdmin(JdbcClient jdbc, org.springframework.transaction.support.TransactionTemplate tx, String table, long caseId, Map<String, Object> body, String openSql, String closedMessage) {
+        Rules r = Rules.ofBody(body == null ? Map.of() : body, Map.of("admin_id", "담당자"));
+        r.required("admin_id").integerBetween("admin_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.validate();
+        long adminId = Long.parseLong(r.get("admin_id").replaceFirst("^\\+", ""));
+        return tx.execute(st -> {
+            List<Map<String, Object>> admin = jdbc.sql("select id, role from admins where id = :id and deleted_at is null for update").param("id", adminId).query().listOfRows();
+            if (admin.isEmpty()) {
+                return "관리자를 찾을 수 없습니다.";
+            }
+            if (!List.of("SUPER", "GENERAL").contains(admin.get(0).get("role"))) {
+                return "정산 담당자에게는 배정할 수 없습니다.";
+            }
+            jdbc.sql("select id from " + table + " where id = :id for update").param("id", caseId).query().listOfRows();
+            boolean open = jdbc.sql("select count(*) from " + table + " t where t.id = :id and " + openSql).param("id", caseId).query(Long.class).single() > 0;
+            if (!open) {
+                return closedMessage;
+            }
+            jdbc.sql("update " + table + " set updated_at = if(assigned_admin_id <=> :a, updated_at, :now), assigned_admin_id = :a where id = :id")
+                    .param("a", adminId).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", caseId).update();
+            return null;
+        });
+    }
+
+    private final org.springframework.transaction.support.TransactionTemplate tx;
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/admin/inquiries/{id}/assignee")
+    Map<String, Object> inquiryAssign(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select id from inquiries where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Inquiry", idText);
+        }
+        long id = ((Number) found.get(0).get("id")).longValue();
+        String rejected = assignAdmin(jdbc, tx, "inquiries", id, body, "t.answered_at is null", "이미 답변한 문의입니다.");
+        if (rejected != null) {
+            throw new kr.co.prot.api.common.FailedException(rejected);
+        }
+        return show("t.*", "inquiries", String.valueOf(id), "Inquiry", false, rows -> inquiryList(rows, true));
     }
 }
