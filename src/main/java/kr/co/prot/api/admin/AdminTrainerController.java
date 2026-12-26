@@ -15,7 +15,12 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerController;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import java.time.LocalDateTime;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -290,5 +295,106 @@ public class AdminTrainerController {
     @GetMapping("/api/admin/reviews/{id}")
     Map<String, Object> reviewShow(@PathVariable("id") String id) {
         return show(REVIEW_FROM, REVIEW_SELECT, id, "Review", this::reviews);
+    }
+
+    // ---- 쓰기 (PHP Admin\\ReviewController, TrainerCertificateController 의 update, destroy) ----
+
+    private Map<String, Object> findRow(String table, String idText, String model) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from " + table + " where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\" + model, idText);
+        }
+        return found.get(0);
+    }
+
+    private void stringRule(Rules r, Map<String, Object> in, String field, String label, int max, boolean required) {
+        if (in.get(field) != null && !(in.get(field) instanceof String)) {
+            r.addError(field, label, ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            if (required) {
+                r.required(field);
+            }
+            r.string(field, max);
+        }
+    }
+
+    @RequestMapping(value = "/api/admin/reviews/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> reviewUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> review = findRow("reviews", idText, "Review");
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, ATTRS);
+        stringRule(r, in, "content", "content", 500, true);
+        stringRule(r, in, "reply", "reply", 500, false);
+        r.required("is_private").bool("is_private");
+        r.validate();
+        long id = id(review.get("id"));
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        int priv = Integer.parseInt(r.get("is_private"));
+        jdbc.sql("update reviews set updated_at = if(content <=> :c and is_private <=> :p, updated_at, :now), content = :c, is_private = :p where id = :id")
+                .param("c", r.get("content")).param("p", priv).param("now", now).param("id", id).update();
+        String reply = r.filled("reply") && !r.get("reply").isEmpty() ? r.get("reply") : null;
+        if (!java.util.Objects.equals(reply, review.get("reply"))) {
+            jdbc.sql("update reviews set reply = :r, replied_at = :at, updated_at = :now where id = :id")
+                    .param("r", reply, java.sql.Types.VARCHAR).param("at", reply == null ? null : now, java.sql.Types.TIMESTAMP).param("now", now).param("id", id).update();
+        }
+        return show(REVIEW_FROM, REVIEW_SELECT, String.valueOf(id), "Review", this::reviews);
+    }
+
+    @DeleteMapping("/api/admin/reviews")
+    Map<String, Object> reviewDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        return hardDelete("reviews", body);
+    }
+
+    @RequestMapping(value = "/api/admin/trainer-certificates/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> certificateUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> cert = findRow("trainer_certificates", idText, "TrainerCertificate");
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("name", "이름", "acquired_year", "취득연도"));
+        stringRule(r, in, "name", "이름", 50, true);
+        stringRule(r, in, "issuer", "issuer", 50, true);
+        r.required("acquired_year").integerBetween("acquired_year", Integer.MIN_VALUE, Integer.MAX_VALUE);
+        if (r.filled("acquired_year")) {
+            String y = r.get("acquired_year");
+            if (!y.matches("\\d{4}")) {
+                r.addErrorAlso("acquired_year", "취득연도", ":attribute(은)는 4자리 숫자여야 합니다.");
+            }
+            int max = java.time.LocalDate.now(Dates.SEOUL).getYear();
+            if (y.matches("[+-]?\\d+") && Long.parseLong(y.replaceFirst("^\\+", "")) > max) {
+                r.addErrorAlso("acquired_year", "취득연도", ":attribute(은)는 " + max + " 이하여야 합니다.");
+            }
+        }
+        r.date("verified_at");
+        r.validate();
+        long id = id(cert.get("id"));
+        LocalDateTime verified = r.filled("verified_at") && !r.get("verified_at").isEmpty() ? verifiedAt(r.get("verified_at")) : null;
+        jdbc.sql("update trainer_certificates set updated_at = if(name <=> :n and issuer <=> :i and acquired_year <=> :y and verified_at <=> :v, updated_at, :now), name = :n, issuer = :i, acquired_year = :y, verified_at = :v where id = :id")
+                .param("n", r.get("name")).param("i", r.get("issuer")).param("y", Integer.parseInt(r.get("acquired_year").replaceFirst("^\\+", "")))
+                .param("v", verified, java.sql.Types.TIMESTAMP).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+        Map<String, Object> out = show("trainer_certificates t", "t.*", String.valueOf(id), "TrainerCertificate", this::certificates);
+        // PHP 는 저장 뒤 다시 읽지 않아 verified_at 을 받은 문자열 그대로 돌려준다
+        ((Map<String, Object>) out.get("data")).put("verified_at", r.filled("verified_at") && !r.get("verified_at").isEmpty() ? r.get("verified_at") : null);
+        return out;
+    }
+
+    private static LocalDateTime verifiedAt(String v) {
+        java.time.LocalDate d = AdminMemberController.day(v);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?").matcher(v);
+        return m.find() ? d.atTime(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), m.group(3) == null ? 0 : Integer.parseInt(m.group(3))) : d.atStartOfDay();
+    }
+
+    @DeleteMapping("/api/admin/trainer-certificates")
+    Map<String, Object> certificateDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        return hardDelete("trainer_certificates", body);
+    }
+
+    private Map<String, Object> hardDelete(String table, Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        jdbc.sql("delete from " + table + " where id in (:ids)").param("ids", ids).update();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 }

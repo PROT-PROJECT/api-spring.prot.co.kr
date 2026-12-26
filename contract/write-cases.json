@@ -8619,5 +8619,332 @@
    "valid_months": 1,
    "is_visible": true
   }
+ },
+ {
+  "name": "admin 후기 수정",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/1",
+  "as": "admin",
+  "json": {
+   "content": "수정된 후기",
+   "reply": "감사합니다",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 PUT",
+  "method": "PUT",
+  "path": "/api/admin/reviews/1",
+  "as": "admin",
+  "json": {
+   "content": "수정된 후기",
+   "reply": "감사합니다",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 답변 삭제",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/2",
+  "as": "admin",
+  "json": {
+   "content": "수정된 후기",
+   "reply": null,
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 답변 같음",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/2",
+  "as": "admin",
+  "json": {
+   "content": "x",
+   "reply": "고정",
+   "is_private": 0
+  },
+  "before": "update reviews set reply='고정', replied_at='2026-12-01 10:00:00' where id=2;"
+ },
+ {
+  "name": "admin 후기 답변 빈 문자",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/2",
+  "as": "admin",
+  "json": {
+   "content": "수정된 후기",
+   "reply": "",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 후기 501자",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/1",
+  "as": "admin",
+  "json": {
+   "content": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "reply": "감사합니다",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 비공개 문자",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/1",
+  "as": "admin",
+  "json": {
+   "content": "수정된 후기",
+   "reply": "감사합니다",
+   "is_private": "x"
+  }
+ },
+ {
+  "name": "admin 후기 내용 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/1",
+  "as": "admin",
+  "json": {
+   "content": 5,
+   "reply": "감사합니다",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/99999",
+  "as": "admin",
+  "json": {
+   "content": "수정된 후기",
+   "reply": "감사합니다",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/reviews/1",
+  "as": "owner",
+  "json": {
+   "content": "수정된 후기",
+   "reply": "감사합니다",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "admin 후기 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/reviews",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "admin 후기 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/reviews",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 후기 삭제 트레이너",
+  "method": "DELETE",
+  "path": "/api/admin/reviews",
+  "as": "trainer",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "admin 자격증 수정",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 PUT",
+  "method": "PUT",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 인증 해제",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": null
+  }
+ },
+ {
+  "name": "admin 자격증 인증 시각",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/2",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": "2026-12-01 13:30:00"
+  }
+ },
+ {
+  "name": "admin 자격증 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 자격증 연도 3자리",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 999,
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 미래 연도",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2999,
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 연도 문자",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": "abc",
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 이름 51자",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 날짜 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": "xx"
+  }
+ },
+ {
+  "name": "admin 자격증 이름 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": 5,
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/99999",
+  "as": "admin",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2020,
+   "verified_at": "2026-12-01"
+  }
+ },
+ {
+  "name": "admin 자격증 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/trainer-certificates",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "admin 자격증 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/trainer-certificates",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 자격증 발급처 없음",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "a",
+   "acquired_year": 2020
+  }
+ },
+ {
+  "name": "admin 자격증 발급처 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/1",
+  "as": "admin",
+  "json": {
+   "name": "a",
+   "issuer": 5,
+   "acquired_year": 2020
+  }
  }
 ]
