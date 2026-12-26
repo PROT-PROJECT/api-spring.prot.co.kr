@@ -8346,5 +8346,278 @@
     1
    ]
   }
+ },
+ {
+  "name": "admin 운동 등록",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 등록 순서 없음",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": null
+  }
+ },
+ {
+  "name": "admin 운동 등록 장비 없음",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": "맨몸",
+   "part": "CORE"
+  }
+ },
+ {
+  "name": "admin 운동 등록 장비 빈 문자",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": "맨몸",
+   "part": "CORE",
+   "equipment": ""
+  }
+ },
+ {
+  "name": "admin 운동 등록 값 없음",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 운동 등록 이름 51자",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 등록 부위 틀림",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "X",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 등록 순서 음수",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": -1
+  }
+ },
+ {
+  "name": "admin 운동 등록 이름 숫자",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "name": 5,
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 등록 대표 토큰",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": "owner",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 등록 토큰 없음",
+  "method": "POST",
+  "path": "/api/admin/exercises",
+  "as": null,
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 수정",
+  "method": "PATCH",
+  "path": "/api/admin/exercises/1",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 수정 PUT",
+  "method": "PUT",
+  "path": "/api/admin/exercises/1",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 수정 순서 없음",
+  "method": "PATCH",
+  "path": "/api/admin/exercises/1",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": null
+  }
+ },
+ {
+  "name": "admin 운동 수정 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/exercises/1",
+  "as": "admin",
+  "json": {
+   "name": "고정",
+   "equipment": "덤벨",
+   "part": "UPPER",
+   "order": 7
+  },
+  "before": "update exercises set name='고정', equipment='덤벨', part='UPPER', `order`=7, updated_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 운동 수정 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/exercises/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 운동 수정 없는 운동",
+  "method": "PATCH",
+  "path": "/api/admin/exercises/99999",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  }
+ },
+ {
+  "name": "admin 운동 수정 지운 운동",
+  "method": "PATCH",
+  "path": "/api/admin/exercises/1",
+  "as": "admin",
+  "json": {
+   "name": "새 운동",
+   "equipment": "바벨",
+   "part": "LOWER",
+   "order": 5
+  },
+  "before": "update exercises set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 운동 삭제",
+  "method": "DELETE",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "admin 운동 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 운동 삭제 원소 문자",
+  "method": "DELETE",
+  "path": "/api/admin/exercises",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "admin 운동 삭제 트레이너 토큰",
+  "method": "DELETE",
+  "path": "/api/admin/exercises",
+  "as": "trainer",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "admin 상품 회원권 PUT",
+  "method": "PUT",
+  "path": "/api/admin/membership-products/1",
+  "as": "admin",
+  "json": {
+   "name": "n",
+   "months": 1,
+   "price": 1,
+   "is_visible": true
+  }
+ },
+ {
+  "name": "admin 상품 PT PUT",
+  "method": "PUT",
+  "path": "/api/admin/pt-products/1",
+  "as": "admin",
+  "json": {
+   "name": "n",
+   "subtitle": "s",
+   "lesson_count": 1,
+   "lesson_minutes": 1,
+   "price": 1,
+   "valid_months": 1,
+   "is_visible": true
+  }
  }
 ]

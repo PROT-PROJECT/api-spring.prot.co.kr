@@ -289,7 +289,7 @@ public class AdminCatalogController {
         return r.merge(v);
     }
 
-    @PatchMapping("/api/admin/membership-products/{id}")
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/api/admin/membership-products/{id}", method = {org.springframework.web.bind.annotation.RequestMethod.PATCH, org.springframework.web.bind.annotation.RequestMethod.PUT})
     Map<String, Object> membershipProductUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> product = find("membership_products", idText, "MembershipProduct");
         Map<String, Object> in = body == null ? Map.of() : body;
@@ -303,7 +303,7 @@ public class AdminCatalogController {
         return show("membership_products", String.valueOf(id), "MembershipProduct", true, this::membershipProducts);
     }
 
-    @PatchMapping("/api/admin/pt-products/{id}")
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/api/admin/pt-products/{id}", method = {org.springframework.web.bind.annotation.RequestMethod.PATCH, org.springframework.web.bind.annotation.RequestMethod.PUT})
     Map<String, Object> ptProductUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> product = find("pt_products", idText, "PtProduct");
         Map<String, Object> in = body == null ? Map.of() : body;
@@ -375,5 +375,60 @@ public class AdminCatalogController {
         out.put("data", null);
         out.put("message", "성공적으로 처리되었습니다.");
         return out;
+    }
+
+    // ---- 관리자 운동 (PHP Admin\\ExerciseController store, update, destroy) ----
+
+    private Rules exerciseRules(Map<String, Object> in) {
+        Rules r = Rules.ofBody(in, Map.of("name", "이름", "order", "정렬순서"));
+        for (String f : List.of("name", "equipment")) {
+            if (in.get(f) != null && !(in.get(f) instanceof String)) {
+                r.addError(f, "name".equals(f) ? "이름" : f, ":attribute(은)는 문자열이어야 합니다.");
+            }
+        }
+        if (!(in.get("name") != null && !(in.get("name") instanceof String))) {
+            r.required("name").string("name", 50);
+        }
+        if (!(in.get("equipment") != null && !(in.get("equipment") instanceof String))) {
+            r.string("equipment", 50);
+        }
+        r.required("part").in("part", List.of("LOWER", "UPPER", "CHEST", "BACK", "SHOULDER", "CORE", "FULL_BODY", "CARDIO"));
+        r.integerBetween("order", 0, Long.MAX_VALUE);
+        r.validate();
+        return r;
+    }
+
+    private long exerciseOrder(Rules r) {
+        return r.filled("order") ? Long.parseLong(r.get("order").replaceFirst("^\\+", ""))
+                : jdbc.sql("select coalesce(max(`order`), 0) + 1 from exercises where deleted_at is null").query(Long.class).single();
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/admin/exercises")
+    Map<String, Object> exerciseStore(@RequestBody(required = false) Map<String, Object> body) {
+        Rules r = exerciseRules(body == null ? Map.of() : body);
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+        jdbc.sql("insert into exercises (name, equipment, part, `order`, created_at, updated_at) values (:n, :e, :p, :o, :now, :now)")
+                .param("n", r.get("name")).param("e", r.filled("equipment") && !r.get("equipment").isEmpty() ? r.get("equipment") : null, java.sql.Types.VARCHAR)
+                .param("p", r.get("part")).param("o", exerciseOrder(r)).param("now", now).update(keys);
+        return show("exercises", String.valueOf(keys.getKey().longValue()), "Exercise", true, this::exercises);
+    }
+
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/api/admin/exercises/{id}", method = {org.springframework.web.bind.annotation.RequestMethod.PATCH, org.springframework.web.bind.annotation.RequestMethod.PUT})
+    Map<String, Object> exerciseUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> exercise = find("exercises", idText, "Exercise");
+        Rules r = exerciseRules(body == null ? Map.of() : body);
+        long id = id(exercise.get("id"));
+        String equipment = r.filled("equipment") && !r.get("equipment").isEmpty() ? r.get("equipment") : null;
+        jdbc.sql("update exercises set updated_at = if(name <=> :n and equipment <=> :e and part <=> :p and `order` <=> :o, updated_at, :now), name = :n, equipment = :e, part = :p, `order` = :o where id = :id")
+                .param("n", r.get("name")).param("e", equipment, java.sql.Types.VARCHAR).param("p", r.get("part"))
+                .param("o", r.filled("order") ? exerciseOrder(r) : jdbc.sql("select coalesce(max(`order`), 0) + 1 from exercises where deleted_at is null").query(Long.class).single())
+                .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+        return show("exercises", String.valueOf(id), "Exercise", true, this::exercises);
+    }
+
+    @DeleteMapping("/api/admin/exercises")
+    Map<String, Object> exerciseDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        return softDelete("exercises", body);
     }
 }
