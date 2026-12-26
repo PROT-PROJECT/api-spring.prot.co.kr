@@ -11300,5 +11300,35 @@
   "headers": {
    "X-Center-Id": "3"
   }
+ },
+ {
+  "path": "/api/owner/center-trainers/satisfaction",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/satisfaction",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/center-trainers/satisfaction",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/satisfaction",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/owner/center-trainers/satisfaction"
+ },
+ {
+  "path": "/api/owner/center-trainers/satisfaction",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "path": "/api/lessons/11/satisfaction",
+  "as": "user"
  }
 ]

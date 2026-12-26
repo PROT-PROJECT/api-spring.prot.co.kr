@@ -231,4 +231,53 @@ public class OwnerTrainerController {
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
     }
+
+    /** PHP Owner\\CenterTrainerController::satisfaction — 트레이너별 수업 만족도. 회원은 트레이너마다 마지막 응답으로 한 번만 센다 */
+    @GetMapping("/api/owner/center-trainers/satisfaction")
+    Map<String, Object> satisfaction(HttpServletRequest request) {
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        Map<Long, List<Map<String, Object>>> byTrainer = new HashMap<>();
+        for (Map<String, Object> l : jdbc.sql("select id, trainer_id, center_user_id, satisfaction, satisfaction_opinion from lessons where center_id = :c and status = 'COMPLETED' and satisfaction is not null order by satisfaction_responded_at desc, id desc")
+                .param("c", centerId).query().listOfRows()) {
+            byTrainer.computeIfAbsent(((Number) l.get("trainer_id")).longValue(), k -> new java.util.ArrayList<>()).add(l);
+        }
+        List<Map<String, Object>> trainers = new java.util.ArrayList<>();
+        for (Map<String, Object> ct : jdbc.sql("select ct.id, ct.trainer_id, ct.status, t.name from center_trainers ct join trainers t on t.id = ct.trainer_id where ct.center_id = :c order by ct.id").param("c", centerId).query().listOfRows()) {
+            long trainerId = ((Number) ct.get("trainer_id")).longValue();
+            if ("RESIGNED".equals(ct.get("status")) && !byTrainer.containsKey(trainerId)) {
+                continue;
+            }
+            java.util.Set<Long> seen = new java.util.HashSet<>();
+            List<Map<String, Object>> latest = new java.util.ArrayList<>();
+            for (Map<String, Object> l : byTrainer.getOrDefault(trainerId, List.of())) {
+                if (seen.add(((Number) l.get("center_user_id")).longValue())) {
+                    latest.add(l);
+                }
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", ((Number) ct.get("id")).longValue());
+            row.put("name", ct.get("name"));
+            row.put("satisfied_count", latest.stream().filter(l -> "LIKE".equals(l.get("satisfaction"))).count());
+            row.put("dissatisfied_count", latest.stream().filter(l -> "DISLIKE".equals(l.get("satisfaction"))).count());
+            row.put("opinions", latest.stream().map(l -> (String) l.get("satisfaction_opinion")).filter(o -> o != null && !o.isEmpty() && !"0".equals(o)).toList());
+            trainers.add(row);
+        }
+        trainers.sort((a, b) -> {
+            long ta = (Long) a.get("satisfied_count") + (Long) a.get("dissatisfied_count");
+            long tb = (Long) b.get("satisfied_count") + (Long) b.get("dissatisfied_count");
+            return ta != tb ? Long.compare(tb, ta) : Long.compare((Long) b.get("satisfied_count"), (Long) a.get("satisfied_count"));
+        });
+        long satisfied = trainers.stream().mapToLong(t -> (Long) t.get("satisfied_count")).sum();
+        long dissatisfied = trainers.stream().mapToLong(t -> (Long) t.get("dissatisfied_count")).sum();
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("respondent_count", satisfied + dissatisfied);
+        d.put("satisfied_count", satisfied);
+        d.put("dissatisfied_count", dissatisfied);
+        d.put("trainers", trainers);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", d);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
 }

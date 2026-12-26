@@ -146,6 +146,7 @@ public class LessonController {
         data.put("lesson", lesson);
         data.put("keywords", keywords);
         data.put("review", review);
+        data.put("opinion", row.get("satisfaction_opinion"));
         data.put("is_trainer_viewable", centerId != null && trainerAccess.isViewable(user.id(), trainerId, centerId) ? 1 : 0);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
