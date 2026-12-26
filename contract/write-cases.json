@@ -10366,5 +10366,130 @@
    "status": "ON_LEAVE",
    "joined_on": "2026-01-05"
   }
+ },
+ {
+  "name": "admin 센터회원 수정",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/1",
+  "as": "admin",
+  "json": {
+   "joined_on": "2026-02-03"
+  }
+ },
+ {
+  "name": "admin 센터회원 PUT",
+  "method": "PUT",
+  "path": "/api/admin/center-users/1",
+  "as": "admin",
+  "json": {
+   "joined_on": "2026-02-03"
+  }
+ },
+ {
+  "name": "admin 센터회원 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/1",
+  "as": "admin",
+  "json": {
+   "joined_on": "2026-02-03"
+  },
+  "before": "update center_users set joined_on='2026-02-03', updated_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "admin 센터회원 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/1",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 센터회원 형식 틀림",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/1",
+  "as": "admin",
+  "json": {
+   "joined_on": "2026/02/03"
+  }
+ },
+ {
+  "name": "admin 센터회원 시각 붙음",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/1",
+  "as": "admin",
+  "json": {
+   "joined_on": "2026-02-03 10:00:00"
+  }
+ },
+ {
+  "name": "admin 센터회원 없는 것",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/99999",
+  "as": "admin",
+  "json": {
+   "joined_on": "2026-02-03"
+  }
+ },
+ {
+  "name": "admin 센터회원 지운 것",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/1",
+  "as": "admin",
+  "json": {
+   "joined_on": "2026-02-03"
+  },
+  "before": "update center_users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "admin 센터회원 삭제 수업 없음",
+  "method": "DELETE",
+  "path": "/api/admin/center-users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "update lessons set status='COMPLETED';"
+ },
+ {
+  "name": "admin 센터회원 삭제 예정 수업",
+  "method": "DELETE",
+  "path": "/api/admin/center-users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "update lessons set status='SCHEDULED' where center_user_id=1 limit 1;"
+ },
+ {
+  "name": "admin 센터회원 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/center-users",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "admin 센터회원 삭제 없는 id",
+  "method": "DELETE",
+  "path": "/api/admin/center-users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    99999
+   ]
+  }
+ },
+ {
+  "name": "admin 센터회원 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/center-users/1",
+  "as": "owner",
+  "json": {
+   "joined_on": "2026-02-03"
+  }
  }
 ]

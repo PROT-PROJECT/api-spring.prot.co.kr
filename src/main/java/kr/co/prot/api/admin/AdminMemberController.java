@@ -473,4 +473,32 @@ public class AdminMemberController {
         });
         return done();
     }
+
+    @RequestMapping(value = "/api/admin/center-users/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> centerUserUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> cu = row("center_users", idText, "CenterUser");
+        Rules r = Rules.ofBody(body == null ? Map.of() : body, Map.of("joined_on", "가입일"));
+        r.required("joined_on").dateYmd("joined_on");
+        r.validate();
+        jdbc.sql("update center_users set updated_at = if(joined_on <=> :j, updated_at, :now), joined_on = :j where id = :id")
+                .param("j", r.get("joined_on")).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id(cu.get("id"))).update();
+        return one("center_users", String.valueOf(id(cu.get("id"))), "CenterUser", true, rows -> centerUsers(rows, true), "t.*");
+    }
+
+    @DeleteMapping("/api/admin/center-users")
+    Map<String, Object> centerUserDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        String rejected = tx.execute(st -> {
+            List<Long> found = jdbc.sql("select id from center_users where id in (:ids) and deleted_at is null order by id for update").param("ids", ids).query(Long.class).list();
+            if (!found.isEmpty() && jdbc.sql("select count(*) from lessons where center_user_id in (:ids) and status in ('SCHEDULED', 'IN_PROGRESS')").param("ids", found).query(Long.class).single() > 0) {
+                return "예정된 수업이 있는 회원은 삭제할 수 없습니다.";
+            }
+            softDelete("center_users", found);
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return done();
+    }
 }
