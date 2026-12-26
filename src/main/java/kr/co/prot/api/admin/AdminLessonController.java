@@ -30,7 +30,7 @@ public class AdminLessonController {
     private static final Map<String, String> ATTRS = Map.ofEntries(
             Map.entry("per_page", "페이지 크기"), Map.entry("status", "상태"), Map.entry("started_at", "시작일"), Map.entry("ended_at", "종료일"),
             Map.entry("order_by", "정렬 기준"), Map.entry("order_direction", "정렬 방향"));
-    private static final String USED = "(select count(*) from lessons l where l.pt_ticket_id = p.id and (l.status != 'CANCELED' or l.is_late_canceled = 1))";
+    private static final String USED = "(select count(*) from lessons l where l.pt_ticket_id = p.id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED')))))";
 
     private final JdbcClient jdbc;
     private final AdminAccountController accounts;
@@ -82,6 +82,16 @@ public class AdminLessonController {
             m.put("status", status);
             m.put("is_start_missed", "SCHEDULED".equals(status) && !((LocalDateTime) r.get("scheduled_ended_at")).isAfter(now) ? 1 : 0);
             m.put("is_late_canceled", asInt(r.get("is_late_canceled")));
+            m.put("is_no_show", asInt(r.get("is_no_show")));
+            m.put("member_confirm_status", r.get("member_confirm_status"));
+            if (r.get("member_confirm_due_at") != null) {
+                m.put("member_confirm_due_at", Dates.plain(r.get("member_confirm_due_at")));
+            }
+            m.put("restored_at", Dates.plain(r.get("restored_at")));
+            m.put("restore_reason", r.get("restore_reason"));
+            if (detail) {
+                m.put("is_restorable", kr.co.prot.api.trainerapp.TrainerLessonView.restorable(jdbc, r) ? 1 : 0);
+            }
             m.put("duration_minutes", startedAt == null || endedAt == null ? null : elapsed / 60);
             m.put("satisfaction", r.get("satisfaction"));
             m.put("center_user", cu.get(id(r.get("center_user_id"))));

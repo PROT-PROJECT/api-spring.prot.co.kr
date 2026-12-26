@@ -12,6 +12,27 @@ public final class TrainerLessonView {
     private TrainerLessonView() {
     }
 
+    /** 이용권을 함께 싣는 응답: is_restorable (회차 복구 가능 여부)을 restore_reason 뒤에 넣는다 */
+    public static Map<String, Object> of(Map<String, Object> r, boolean restorable) {
+        Map<String, Object> m = of(r);
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        m.forEach((k, v) -> {
+            out.put(k, v);
+            if (k.equals("restore_reason")) {
+                out.put("is_restorable", restorable ? 1 : 0);
+            }
+        });
+        return out;
+    }
+
+    public static boolean restorable(org.springframework.jdbc.core.simple.JdbcClient jdbc, Map<String, Object> r) {
+        Object t = r.get("pt_ticket_id");
+        Object late = r.get("is_late_canceled");
+        boolean isLate = late instanceof Boolean b ? b : ((Number) late).intValue() == 1;
+        return t != null && isLate && r.get("restored_at") == null
+                && jdbc.sql("select is_restorable from pt_tickets where id = :id").param("id", ((Number) t).longValue()).query(Boolean.class).optional().orElse(false);
+    }
+
     public static Map<String, Object> of(Map<String, Object> r) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         String status = (String) r.get("status");
@@ -36,6 +57,13 @@ public final class TrainerLessonView {
         m.put("is_start_missed", "SCHEDULED".equals(status) && !((LocalDateTime) r.get("scheduled_ended_at")).isAfter(now) ? 1 : 0);
         Object late = r.get("is_late_canceled");
         m.put("is_late_canceled", late instanceof Boolean b ? (b ? 1 : 0) : ((Number) late).intValue());
+        m.put("is_no_show", r.get("is_no_show") instanceof Boolean b ? (b ? 1 : 0) : ((Number) r.get("is_no_show")).intValue());
+        m.put("member_confirm_status", r.get("member_confirm_status"));
+        if (r.get("member_confirm_due_at") != null) {
+            m.put("member_confirm_due_at", Dates.plain(r.get("member_confirm_due_at")));
+        }
+        m.put("restored_at", Dates.plain(r.get("restored_at")));
+        m.put("restore_reason", r.get("restore_reason"));
         m.put("memo", r.get("memo"));
         m.put("duration_minutes", startedAt == null || endedAt == null ? null : elapsed / 60);
         return m;

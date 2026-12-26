@@ -32,7 +32,7 @@ public class AdminMemberController {
     private static final Map<String, String> ATTRS = Map.ofEntries(
             Map.entry("per_page", "페이지 크기"), Map.entry("word", "검색어"), Map.entry("status", "상태"), Map.entry("started_at", "시작일"),
             Map.entry("ended_at", "종료일"), Map.entry("order_by", "정렬 기준"), Map.entry("order_direction", "정렬 방향"));
-    private static final String USED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1))";
+    private static final String USED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED')))))";
 
     private final JdbcClient jdbc;
     private final AdminCenterController centers;

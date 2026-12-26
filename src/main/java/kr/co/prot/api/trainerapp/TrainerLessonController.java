@@ -53,7 +53,7 @@ public class TrainerLessonController {
 
     private Map<String, Object> detail(Map<String, Object> r) {
         long lessonId = ((Number) r.get("id")).longValue();
-        Map<String, Object> m = TrainerLessonView.of(r);
+        Map<String, Object> m = TrainerLessonView.of(r, TrainerLessonView.restorable(jdbc, r));
         long cuId = ((Number) r.get("center_user_id")).longValue();
         Map<String, Object> cu = new LinkedHashMap<>();
         cu.put("id", cuId);
@@ -574,7 +574,7 @@ public class TrainerLessonController {
         if (t == null) {
             return null;
         }
-        long used = jdbc.sql("select count(*) from lessons where pt_ticket_id = :id and (status != 'CANCELED' or is_late_canceled = 1)").param("id", id).query(Long.class).single();
+        long used = jdbc.sql("select count(*) from lessons l where l.pt_ticket_id = :id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED'))))").param("id", id).query(Long.class).single();
         int lessonCount = ((Number) t.get("lesson_count")).intValue();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id);

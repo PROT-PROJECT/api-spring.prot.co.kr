@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class OwnerMemberController {
 
     private static final List<String> STATUSES = List.of("ACTIVE", "EXPIRING", "EXPIRED", "DORMANT");
+    private static final String DEDUCTED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED')))))";
     private static final String USED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1))";
 
     private final JdbcClient jdbc;
@@ -106,7 +107,7 @@ public class OwnerMemberController {
                     .param("ids", ids).param("today", today).query().listOfRows()) {
                 memberships.put(((Number) m.get("center_user_id")).longValue(), m); // 종료일이 가장 늦은 것이 남는다
             }
-            List<Map<String, Object>> ticketRows = jdbc.sql("select t.*, " + USED + " as used_count from pt_tickets t where t.center_user_id in (:ids) and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today and " + USED + " < t.lesson_count order by t.expired_on desc, t.id desc")
+            List<Map<String, Object>> ticketRows = jdbc.sql("select t.*, " + DEDUCTED + " as used_count from pt_tickets t where t.center_user_id in (:ids) and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today and " + USED + " < t.lesson_count order by t.expired_on desc, t.id desc")
                     .param("ids", ids).param("today", today).query().listOfRows();
             for (Map<String, Object> t : ticketRows) {
                 tickets.put(((Number) t.get("center_user_id")).longValue(), t); // 만료일이 가장 빠른 것이 남는다

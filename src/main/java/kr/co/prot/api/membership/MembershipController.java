@@ -75,7 +75,7 @@ public class MembershipController {
 
         // CenterUser::currentPtTicket — 살아 있는 이용권(PtTicket::scopeAlive) 가운데 만료일이 가장 이른 것
         List<Map<String, Object>> rows = jdbc.sql("""
-                select t.*, (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) as used_count
+                select t.*, (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED'))))) as used_count
                 from pt_tickets t where t.center_user_id = :cu and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today
                   and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count
                 order by t.expired_on, t.id limit 1""").param("cu", centerUserId).param("today", today).query().listOfRows();

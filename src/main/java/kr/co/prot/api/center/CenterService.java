@@ -86,6 +86,30 @@ public class CenterService {
         return Optional.of(build(rows, latitude, longitude, today, true, respondedCenterId).get(0));
     }
 
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** PHP Center::getCancelRule, getPendingCancelRule + lesson_confirm_hours. 시행일이 된 예약 규정은 지금 규정이 된다 */
+    @SuppressWarnings("unchecked")
+    public static void putCancelRule(Map<String, Object> m, Map<String, Object> r, LocalDate today) {
+        Map<String, Object> scheduled = null;
+        Object raw = r.get("scheduled_cancel_rule");
+        if (raw != null) {
+            scheduled = JSON.readValue(raw.toString(), LinkedHashMap.class);
+        }
+        String effective = scheduled == null ? null : String.valueOf(scheduled.get("effective_on"));
+        if (scheduled != null && effective.compareTo(today.toString()) <= 0) {
+            Map<String, Object> rule = new LinkedHashMap<>(scheduled);
+            rule.remove("effective_on");
+            m.putAll(rule);
+        } else {
+            m.put("booking_cancel_policy", r.get("booking_cancel_policy"));
+            m.put("booking_cancel_hours", r.get("booking_cancel_hours"));
+            m.put("is_booking_restorable", r.get("is_booking_restorable") == null ? 1 : asInt(r.get("is_booking_restorable")));
+        }
+        m.put("booking_cancel_scheduled", scheduled != null && effective.compareTo(today.toString()) > 0 ? scheduled : null);
+        m.put("lesson_confirm_hours", r.get("lesson_confirm_hours") == null ? 48 : asInt(r.get("lesson_confirm_hours")));
+    }
+
     private List<Map<String, Object>> build(List<Map<String, Object>> rows, Double latitude, Double longitude, LocalDate today, boolean detail, Long respondedCenterId) {
         if (rows.isEmpty()) {
             return List.of();
@@ -111,8 +135,7 @@ public class CenterService {
             m.put("latitude", decimalText(r.get("latitude")));
             m.put("longitude", decimalText(r.get("longitude")));
             m.put("introduction", r.get("introduction"));
-            m.put("booking_cancel_policy", r.get("booking_cancel_policy"));
-            m.put("booking_cancel_hours", r.get("booking_cancel_hours"));
+            putCancelRule(m, r, today);
             m.put("is_point_enabled", asInt(r.get("is_point_enabled")));
             List<Map<String, Object>> logo = logos.getOrDefault(id, List.of());
             m.put("logo_img", logo.isEmpty() ? null : logo.get(0));

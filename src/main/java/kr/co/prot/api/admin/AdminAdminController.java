@@ -166,7 +166,7 @@ public class AdminAdminController {
             String newRole = role != null ? role : (String) target.get("role");
             jdbc.sql("select password from admins where id = :id").param("id", id).query().listOfRows();
             if (password != null) {
-                jdbc.sql("update admins set updated_at = :now, name = :n, role = :r, password = :p where id = :id").param("now", now).param("n", r.get("name")).param("r", newRole).param("p", hash(password)).param("id", id).update();
+                jdbc.sql("update admins set updated_at = :now, name = :n, role = :r, password = :p, password_changed_at = :now where id = :id").param("now", now).param("n", r.get("name")).param("r", newRole).param("p", hash(password)).param("id", id).update();
             } else {
                 jdbc.sql("update admins set updated_at = if(name <=> :n and role <=> :r, updated_at, :now), name = :n, role = :r where id = :id").param("now", now).param("n", r.get("name")).param("r", newRole).param("id", id).update();
             }

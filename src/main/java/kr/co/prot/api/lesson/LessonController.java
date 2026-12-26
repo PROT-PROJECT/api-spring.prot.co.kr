@@ -197,6 +197,13 @@ public class LessonController {
             m.put("status", status);
             m.put("is_start_missed", "SCHEDULED".equals(status) && !((LocalDateTime) r.get("scheduled_ended_at")).isAfter(now) ? 1 : 0);
             m.put("is_late_canceled", asInt(r.get("is_late_canceled")));
+            m.put("is_no_show", asInt(r.get("is_no_show")));
+            m.put("member_confirm_status", r.get("member_confirm_status"));
+            if (r.get("member_confirm_due_at") != null) {
+                m.put("member_confirm_due_at", Dates.plain(r.get("member_confirm_due_at")));
+            }
+            m.put("restored_at", Dates.plain(r.get("restored_at")));
+            m.put("restore_reason", r.get("restore_reason"));
             m.put("duration_minutes", startedAt == null || endedAt == null ? null : elapsed / 60);
             m.put("satisfaction", r.get("satisfaction"));
             if (detail) {

@@ -128,7 +128,7 @@ public class AdminCenterController {
         Map<String, Object> basic = centers.basic(centerId, null);
         Map<String, Object> row = jdbc.sql("select * from centers where id = :id").param("id", centerId).query().listOfRows().get(0);
         Map<String, Object> m = new LinkedHashMap<>();
-        for (String k : List.of("id", "name", "contact", "address", "latitude", "longitude", "introduction", "booking_cancel_policy", "booking_cancel_hours", "is_point_enabled")) {
+        for (String k : List.of("id", "name", "contact", "address", "latitude", "longitude", "introduction", "booking_cancel_policy", "booking_cancel_hours", "is_booking_restorable", "booking_cancel_scheduled", "lesson_confirm_hours", "is_point_enabled")) {
             m.put(k, basic.get(k));
         }
         m.put("logo_img", basic.get("logo_img"));
