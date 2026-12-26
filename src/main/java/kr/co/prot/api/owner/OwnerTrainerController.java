@@ -123,6 +123,44 @@ public class OwnerTrainerController {
         return found.get(0);
     }
 
+    /** PHP Owner\\CenterTrainerController::show — 트레이너 상세 패널: 전문 분야, 경력, 오늘 근무 시간, 오늘 PT 수 */
+    @GetMapping("/api/owner/center-trainers/{id}")
+    Map<String, Object> show(@PathVariable("id") String idText, HttpServletRequest request) {
+        Map<String, Object> ct = centerTrainerOrFail(idText);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        long ctCenter = ((Number) ct.get("center_id")).longValue();
+        if (ctCenter != centerId) {
+            throw new FailedException(NOT_MY);
+        }
+        long trainerId = ((Number) ct.get("trainer_id")).longValue();
+        java.time.LocalDate today = java.time.LocalDate.now(kr.co.prot.api.common.Dates.SEOUL);
+        Map<String, Object> profile = jdbc.sql("select * from trainer_profiles where trainer_id = :t").param("t", trainerId).query().listOfRows().stream().findFirst().orElse(null);
+        List<Map<String, Object>> work = new java.util.ArrayList<>();
+        for (Map<String, Object> a : jdbc.sql("select * from availabilities where center_id = :c and trainer_id = :t and day = :day and started_on <= :today and ended_on >= :today order by start_time, id")
+                .param("c", ctCenter).param("t", trainerId).param("day", today.getDayOfWeek().name().substring(0, 3)).param("today", today).query().listOfRows()) {
+            if (kr.co.prot.api.booking.AvailabilityController.occursOn(a, today)) {
+                Map<String, Object> w = new java.util.LinkedHashMap<>();
+                w.put("start_time", a.get("start_time"));
+                w.put("end_time", a.get("end_time"));
+                work.add(w);
+            }
+        }
+        List<Map<String, Object>> lessons = jdbc.sql("select status from lessons where center_id = :c and trainer_id = :t and status != 'CANCELED' and scheduled_started_at >= :f and scheduled_started_at <= :to")
+                .param("c", ctCenter).param("t", trainerId).param("f", today.atStartOfDay()).param("to", today.atTime(23, 59, 59)).query().listOfRows();
+        long completed = lessons.stream().filter(l -> "COMPLETED".equals(l.get("status"))).count();
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("specialties", profile == null || profile.get("specialties") == null ? List.of() : kr.co.prot.api.trainer.TrainerController.jsonStrings(profile.get("specialties").toString()));
+        data.put("career_years", profile == null || profile.get("career_started_year") == null ? null : today.getYear() - ((Number) profile.get("career_started_year")).intValue() + 1);
+        data.put("work_hours", work);
+        data.put("completed_count", completed);
+        data.put("scheduled_count", lessons.size() - completed);
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
     /** PHP Owner\\CenterTrainerController::update — 트레이너 이름과 이 센터 소속 상태. 퇴사로 바꾸면 지금 센터를 다시 정한다 */
     @PatchMapping("/api/owner/center-trainers/{id}")
     Map<String, Object> update(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {

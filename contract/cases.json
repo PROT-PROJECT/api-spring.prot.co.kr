@@ -11397,5 +11397,260 @@
   "headers": {
    "X-Center-Id": "999"
   }
+ },
+ {
+  "path": "/api/owner/notifications",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications"
+ },
+ {
+  "path": "/api/owner/notifications?unread=1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications?unread=1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications?unread=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications?unread=1"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2&page=2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2&page=2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2&page=2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=2&page=2"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=0",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=0",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=0",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=0"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=500",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=500",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=500",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=500"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications?per_page=abc"
+ },
+ {
+  "path": "/api/owner/notifications/summary",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/notifications/summary",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/notifications/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/notifications/summary"
+ },
+ {
+  "path": "/api/owner/hq-notices",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/hq-notices",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/hq-notices",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/hq-notices"
+ },
+ {
+  "path": "/api/admin/hq-notices",
+  "as": "owner"
+ },
+ {
+  "path": "/api/admin/hq-notices",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/hq-notices",
+  "as": "user"
+ },
+ {
+  "path": "/api/admin/hq-notices"
+ },
+ {
+  "path": "/api/owner/center-trainers/1",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/center-trainers/1",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/1"
+ },
+ {
+  "path": "/api/owner/center-trainers/2",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/center-trainers/2",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/2"
+ },
+ {
+  "path": "/api/owner/center-trainers/3",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/3",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/center-trainers/3",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/3"
+ },
+ {
+  "path": "/api/owner/center-trainers/99999",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/99999",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/center-trainers/99999",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/99999"
+ },
+ {
+  "path": "/api/owner/center-trainers/abc",
+  "as": "owner"
+ },
+ {
+  "path": "/api/owner/center-trainers/abc",
+  "as": "admin"
+ },
+ {
+  "path": "/api/owner/center-trainers/abc",
+  "as": "user"
+ },
+ {
+  "path": "/api/owner/center-trainers/abc"
+ },
+ {
+  "path": "/api/notifications",
+  "as": "owner"
+ },
+ {
+  "path": "/api/notifications",
+  "as": "admin"
+ },
+ {
+  "path": "/api/notifications",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications"
+ },
+ {
+  "path": "/api/notifications/summary",
+  "as": "owner"
+ },
+ {
+  "path": "/api/notifications/summary",
+  "as": "admin"
+ },
+ {
+  "path": "/api/notifications/summary",
+  "as": "user"
+ },
+ {
+  "path": "/api/notifications/summary"
  }
 ]

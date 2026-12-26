@@ -108,6 +108,94 @@ public class NotificationController {
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
     }
 
+    // ---- 대표 웹 알림 (PHP Owner\\NotificationController). 지금 센터로 거르지 않고 가진 모든 지점의 알림 ----
+
+    // PHP NotificationType::getOwnerUrl 의 배열 문법 때문에 `A, B => url` 로 묶은 앞 종류(문의, 수업 보류, 공지 게시)는 주소가 없다. PHP 와 같게 둔다
+    private static final Map<String, String> OWNER_URL = Map.of(
+            "OWNER_LESSON_RESTORED", "/owner/dashboard", "OWNER_CONSULTATION_REQUESTED", "/owner/consultations", "OWNER_HQ_NOTICE", "/owner/notices",
+            "OWNER_COUPON_USED", "/owner/points", "OWNER_SUBSCRIPTION_PAID", "/owner/settings/billing");
+
+    @GetMapping("/api/owner/notifications")
+    Map<String, Object> ownerIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Account owner = CurrentAccount.get().orElseThrow();
+        int perPage = 20;
+        String pp = params.get("per_page");
+        if (pp != null && !pp.isBlank()) {
+            java.util.regex.Matcher lead = java.util.regex.Pattern.compile("^\\s*([+-]?\\d+)").matcher(pp);
+            long v = lead.find() ? Long.parseLong(lead.group(1).length() > 18 ? "999" : lead.group(1)) : 0;
+            perPage = (int) Math.min(Math.max(v, 1), 100);
+        }
+        boolean unread = params.get("unread") != null && List.of("1", "true", "on", "yes").contains(params.get("unread").toLowerCase());
+        int page = Paginator.pageOf(params.get("page"));
+        String where = " from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep" + (unread ? " and read_at is null" : "");
+        Map<String, Object> bind = new HashMap<>();
+        bind.put("u", owner.id());
+        bind.put("keep", LocalDateTime.now(Dates.SEOUL).minusDays(30));
+        long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
+        List<Map<String, Object>> rows = jdbc.sql("select *" + where + " order by created_at desc, id desc limit :limit offset :offset")
+                .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        Map<Long, Boolean> usable = new HashMap<>();
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            String type = (String) r.get("type");
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", ((Number) r.get("id")).longValue());
+            m.put("type", type);
+            m.put("title", r.get("title"));
+            m.put("message", r.get("message"));
+            m.put("read_at", Dates.plain(r.get("read_at")));
+            m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at") instanceof java.sql.Timestamp t ? t.toLocalDateTime() : r.get("created_at"))));
+            m.put("category", CATEGORY_OF.get(type));
+            m.put("url", OWNER_URL.get(type));
+            Long nid = r.get("notifiable_id") == null ? null : ((Number) r.get("notifiable_id")).longValue();
+            Long centerId = null;
+            if (OWNER_URL.containsKey(type) && nid != null) {
+                Long ownedId = nid;
+                if (usable.computeIfAbsent(nid, c -> jdbc.sql("select count(*) from centers where id = :c and owner_id = :o and deleted_at is null").param("c", c).param("o", owner.id()).query(Long.class).single() > 0)) {
+                    centerId = ownedId;
+                }
+            }
+            m.put("center_id", centerId);
+            items.add(m);
+        }
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    @GetMapping("/api/owner/notifications/summary")
+    Map<String, Object> ownerSummary() {
+        Account owner = CurrentAccount.get().orElseThrow();
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        List<Map<String, Object>> byType = jdbc.sql("""
+                select type, count(*) total_count, sum(case when read_at is null then 1 else 0 end) unread_count,
+                       sum(case when created_at >= :today and read_at is null then 1 else 0 end) today_unread_count
+                from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep group by type""")
+                .param("u", owner.id()).param("keep", now.minusDays(30)).param("today", LocalDate.now(Dates.SEOUL).atStartOfDay()).query().listOfRows();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("total_count", sum(byType, "total_count", null));
+        Map<String, Object> counts = new LinkedHashMap<>();
+        for (String c : CATEGORIES) {
+            counts.put(c, sum(byType, "total_count", typesOf(c)));
+        }
+        data.put("category_counts", counts);
+        data.put("today_unread_count", sum(byType, "today_unread_count", null));
+        data.put("unread_count", sum(byType, "unread_count", null));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    @PatchMapping("/api/owner/notifications/{id}/read")
+    Map<String, Object> ownerRead(@PathVariable("id") String id) {
+        return markRead(id, "owner");
+    }
+
+    @PatchMapping("/api/owner/notifications/read-all")
+    Map<String, Object> ownerReadAll() {
+        return markAllRead("owner");
+    }
+
     @GetMapping("/api/notifications/summary")
     Map<String, Object> summary(@RequestParam Map<String, String> params, HttpServletRequest request) {
         return summaryOf(params, request, false);
@@ -205,6 +293,9 @@ public class NotificationController {
         }
         switch (type) {
             case "NOTICE_PUBLISHED", "EVENT_PUBLISHED": return "/news/" + id;
+            case "LESSON_CONFIRM_REQUESTED": return "/home";
+            case "LESSON_CONFIRM_DISPUTED": return "/mypage/confirmations";
+            case "LESSON_NO_SHOW", "LESSON_RESTORED": return "/pt";
             case "SATISFACTION_RECEIVED": return "/mypage/satisfaction";
             case "REVIEW_CREATED": return "/mypage/reviews";
             case "ROUTINE_REMINDER": return "/routine";
