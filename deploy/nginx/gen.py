@@ -72,6 +72,36 @@ def routes():
     return sorted(h for h in handlers() if h not in php_only())
 
 
+def php_routes():
+    """PHP 라우트 전체 {(METHOD, 경로 패턴)} (php-routes.txt, gen-php-routes.py 로 만든다)"""
+    f = ROOT / "deploy/nginx/php-routes.txt"
+    out = set()
+    if f.exists():
+        for line in f.read_text().splitlines():
+            if line.strip() and not line.startswith("#"):
+                m, p = line.split(None, 1)
+                out.add((m, p.strip()))
+    return out
+
+
+def post_for_spoofed_patch(sp):
+    """웹 화면은 PATCH 를 POST + _method=patch 본문 필드로 보낸다. nginx 는 본문을 못 봐서 POST 와 PATCH 를 구분하지 못한다.
+    같은 경로에서 PHP 가 가진 POST, PATCH 라우트를 모두 Spring 이 처리할 때만 POST 를 Spring 으로 보낸다 (하나라도 PHP 에 남으면 POST 는 PHP).
+    반환: (Spring 으로 보낼 POST 경로 집합, PHP 에 남길 POST 경로 집합)"""
+    php = php_routes()
+    if not php:
+        return set(), set()
+    served = set(sp)
+    on, off = set(), set()
+    for path in {p for m, p in php if m in ("POST", "PATCH")}:
+        want = {m for m in ("POST", "PATCH") if (m, path) in php}
+        if all((m, path) in served for m in want):
+            on.add(path)
+        else:
+            off.add(path)
+    return on, off
+
+
 def regex(p):
     # {} 는 한 구간, 정규식 특수문자는 모두 이스케이프
     return re.escape(p).replace(r"\{\}", "[^/]+").replace("{}", "[^/]+")
@@ -80,7 +110,13 @@ def regex(p):
 def main():
     by = {"spring_x": set(), "spring": set(), "spring_w": set()}   # spring_x 를 먼저 둔다 (map 은 먼저 맞는 줄을 쓴다)
     x = fallback_501()
-    for meth, path in routes():
+    rts = set(routes())
+    on, off = post_for_spoofed_patch(rts)
+    rts = {r for r in rts if not (r[0] == "POST" and r[1] in off)}
+    rts |= {("POST", p) for p in on}
+    for meth, path in sorted(rts):
+        if meth == "POST" and path in on and (("PATCH", path) in x):
+            x.add(("POST", path))
         by["spring_x" if (meth, path) in x else "spring" if meth == "GET" else "spring_w"].add((meth, path))
     print("# 자동 생성 (deploy/nginx/gen.py). 직접 고치지 않는다.")
     print("# 되돌리기: prot-switch.conf (바로) 또는 php-only.txt 후 gen.py 다시 (영구).")
