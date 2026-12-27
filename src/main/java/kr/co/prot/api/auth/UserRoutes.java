@@ -68,6 +68,7 @@ public final class UserRoutes {
             "/api/notices/*",
             "/api/points",
             "/api/points/histories",
+            "/api/membership-pauses", "/api/membership-pauses/preview", "/api/membership-pauses/*/release",
     };
 
     private UserRoutes() {

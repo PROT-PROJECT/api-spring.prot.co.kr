@@ -41,7 +41,7 @@ public class Notifier {
             "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "CHECK_IN", "MESSAGE_RECEIVED", "REVIEW_CREATED", "SATISFACTION_RECEIVED", "INQUIRY_ANSWERED", "ROUTINE_REMINDER", "CENTER_USAGE",
             "POINT_EXPIRING", "COUPON_EXPIRING", "PT_CANCEL_RULE_CHANGED", "LESSON_CONFIRM_REQUESTED", "LESSON_CONFIRM_DISPUTED", "LESSON_NO_SHOW", "LESSON_RESTORED",
             "OWNER_LESSON_DISPUTED", "OWNER_LESSON_RESTORED", "OWNER_INQUIRY_RECEIVED", "OWNER_CONSULTATION_REQUESTED", "OWNER_NOTICE_PUBLISHED", "OWNER_COUPON_USED",
-            "OWNER_SUBSCRIPTION_PAID", "OWNER_HQ_NOTICE");
+            "OWNER_SUBSCRIPTION_PAID", "OWNER_HQ_NOTICE", "PAUSE_DECIDED", "MEMBER_PAUSED", "PAUSE_RELEASED", "OWNER_PAUSE_REQUESTED");
 
     static {
         for (String t : List.of("PT_BOOKING_REQUESTED", "PT_BOOKING_CANCELED", "PT_BOOKING_RESCHEDULED")) {
@@ -70,6 +70,11 @@ public class Notifier {
 
     /** accountType: user, trainer, owner. notifiableType: 알림이 가리키는 행의 morph 값(lesson, pt_booking 등), 없으면 null */
     public void send(String accountType, Collection<Long> accountIds, String type, String title, String message, String notifiableType, Long notifiableId) {
+        send(accountType, accountIds, type, title, message, notifiableType, notifiableId, null, null);
+    }
+
+    /** subjectType, subjectId: 대표 알림이 가리키는 일(문의, 상담, 수업, 휴회). 처리 상태(handle_status)를 보여 줄 때 쓴다 */
+    public void send(String accountType, Collection<Long> accountIds, String type, String title, String message, String notifiableType, Long notifiableId, String subjectType, Long subjectId) {
         // 알 수 없는 종류면 사건 요청에서 바로 터지게 한다
         if (!TYPES.contains(type)) {
             throw new IllegalArgumentException("알 수 없는 알림 종류입니다: " + type);
@@ -80,7 +85,7 @@ public class Notifier {
         }
         Runnable job = () -> {
             try {
-                handle(accountType, ids, type, truncate(title, 100), truncate(message, 500), notifiableType, notifiableId);
+                handle(accountType, ids, type, truncate(title, 100), truncate(message, 500), notifiableType, notifiableId, subjectType, subjectId);
             } catch (RuntimeException e) {
                 LOG.error("알림을 만들지 못했습니다: type={}", type, e);
             }
@@ -101,7 +106,7 @@ public class Notifier {
         return text.codePointCount(0, text.length()) <= max ? text : text.substring(0, text.offsetByCodePoints(0, max));
     }
 
-    private void handle(String accountType, List<Long> ids, String type, String title, String message, String notifiableType, Long notifiableId) {
+    private void handle(String accountType, List<Long> ids, String type, String title, String message, String notifiableType, Long notifiableId, String subjectType, Long subjectId) {
         String table = TABLE.get(accountType);
         String settingType = SETTING.get(type);
         // 탈퇴(soft delete)한 사람은 빠진다. 설정 항목을 끈 사람은 목록에도 남기지 않고 푸시도 보내지 않는다
@@ -116,10 +121,10 @@ public class Notifier {
             for (Long id : accounts) {
                 GeneratedKeyHolder keys = new GeneratedKeyHolder();
                 jdbc.sql("""
-                        insert into notifications (account_type, account_id, type, title, message, notifiable_type, notifiable_id, read_at, created_at, updated_at)
-                        values (:at, :id, :type, :title, :message, :nt, :ni, null, :now, :now)""")
+                        insert into notifications (account_type, account_id, type, title, message, notifiable_type, notifiable_id, subject_type, subject_id, read_at, created_at, updated_at)
+                        values (:at, :id, :type, :title, :message, :nt, :ni, :st, :si, null, :now, :now)""")
                         .param("at", accountType).param("id", id).param("type", type).param("title", title).param("message", message)
-                        .param("nt", notifiableType, java.sql.Types.VARCHAR).param("ni", notifiableId, java.sql.Types.BIGINT).param("now", now).update(keys);
+                        .param("nt", notifiableType, java.sql.Types.VARCHAR).param("ni", notifiableId, java.sql.Types.BIGINT).param("st", subjectType, java.sql.Types.VARCHAR).param("si", subjectId, java.sql.Types.BIGINT).param("now", now).update(keys);
                 notificationIds.put(id, keys.getKey().longValue());
             }
         }

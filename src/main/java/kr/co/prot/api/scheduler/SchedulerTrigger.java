@@ -38,6 +38,7 @@ class SchedulerTrigger {
             case "expire-points" -> commands.expirePoints();
             case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
+            case "membership-pauses-notify-ended" -> commands.notifyEndedPauses();
             default -> throw new IllegalArgumentException(name);
         }
         return "ok";
