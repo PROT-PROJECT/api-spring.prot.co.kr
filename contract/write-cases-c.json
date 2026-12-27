@@ -7028,6 +7028,201 @@
   "before": "update center_subscriptions set is_exempt=0 where center_id=3;insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-3',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=3;"
  },
  {
+  "name": "관리자 센터수정 면제 끔 이용 불가 트레이너 옮김",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 0
+  },
+  "before": "update trainers set center_id=3 where id=1;"
+ },
+ {
+  "name": "관리자 센터수정 면제 끔 해지 예약 아님 결제 전",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 0,
+   "monthly_price": 200000
+  }
+ },
+ {
+  "name": "관리자 센터수정 가격 새로 넣음 면제 그대로",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 200000
+  }
+ },
+ {
+  "name": "관리자 센터수정 가격 새로 넣음 면제 센터 금액 있음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 300000
+  },
+  "before": "update center_subscriptions set monthly_price=200000 where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 결제중 금액 변경 예약",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 200000
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 결제중 금액 변경 예약 덮어씀",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 300000
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;update center_subscriptions set scheduled_monthly_price=200000, scheduled_price_on='2027-02-06' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 결제중 금액 변경 취소",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 100000
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;update center_subscriptions set scheduled_monthly_price=200000, scheduled_price_on='2027-02-06' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 결제중 금액 같음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 100000
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 결제중 31일 결제일 말일",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 200000
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;update center_subscriptions set billing_day=31, period_ended_on='2027-01-02' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 결제중 면제 켬과 금액",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 200000,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 해지 예약 중 금액 변경",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 200000
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 결제 실패 중 금액 변경",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 200000
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='PAST_DUE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 면제 끔과 금액 비움",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 0,
+   "monthly_price": null
+  }
+ },
+ {
   "name": "관리자 센터수정 센터 없음",
   "method": "PATCH",
   "path": "/api/admin/centers/999",
