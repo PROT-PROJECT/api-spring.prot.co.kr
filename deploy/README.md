@@ -49,8 +49,10 @@ nginx 가 (메서드, 경로) 로 Spring 과 PHP 를 고른다. 지도는 `auth/
 docker run -d --name prot-nginx-test -p 8300:8300 \
   -v "$PWD/deploy/nginx/test-local.conf:/etc/nginx/nginx.conf:ro" \
   -v "$PWD/deploy/nginx:/etc/nginx/prot:ro" nginx:alpine
-python3 contract/compare.py http://localhost:8199 http://localhost:8300
+python3 contract/compare.py http://localhost:8199 http://localhost:8300     # 읽기
 ```
+
+쓰기는 `contract/write_compare.py` 로 Spring 과 PHP 를 직접 비교한다. nginx 분기는 `X-Backend` 헤더로 본다 (2026-12-27: 토큰을 붙인 `PATCH /api/notification-settings` 가 `spring_w` 로 가 Spring 이 받고 DB 가 바뀌는 것을 확인).
 
 2026-12-23 결과 (읽기만, 쓰기 분기 전): 3038건 중 3032건 같음 (나머지 6건은 로컬 PHP 에 PR #6, #7 이 없는 차이). 되돌리기 스위치도 확인했다.
 

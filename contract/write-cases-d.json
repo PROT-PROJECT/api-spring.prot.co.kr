@@ -1,0 +1,18 @@
+[
+ {
+  "name": "trainer 복구 시각 이전에 발급한 토큰은 거절",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {"type": "PUSH", "is_enabled": false},
+  "before": "update trainers set restored_at='2099-01-01 00:00:00' where id=1;"
+ },
+ {
+  "name": "trainer 복구 시각 이후에 발급한 토큰은 통과",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {"type": "PUSH", "is_enabled": false},
+  "before": "update trainers set restored_at='2000-01-01 00:00:00' where id=1;"
+ }
+]
