@@ -18,6 +18,8 @@ PHP = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8199").rstrip("/"
 SPRING = (sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8080").rstrip("/")
 
 CASES = json.load(open(__file__.replace("compare.py", "cases.json")))
+# MASK=1 이면 값이 다른 곳은 값을 찍지 않고 키 경로와 타입만 찍는다 (운영 DB 덤프처럼 개인정보가 든 데이터로 돌릴 때. 상태 코드, 배열 길이, 있고 없는 키 이름만 남는다)
+MASK = bool(os.environ.get("MASK"))
 # ONLY=경로조각 이면 그 조각이 든 경로만 비교한다 (새 경로를 옮길 때 빠르게 확인)
 if os.environ.get("ONLY"):
     CASES = [c for c in CASES if os.environ["ONLY"] in (c["path"] if isinstance(c, dict) else c)]
@@ -95,6 +97,12 @@ def normalize(value, base):
     return value
 
 
+def value_diff(path, a, b):
+    if MASK:
+        return f"{path}: 값이 다름 (PHP {type(a).__name__} / Spring {type(b).__name__})"
+    return f"{path}: PHP {a!r} / Spring {b!r}"
+
+
 def diff(a, b, path=""):
     if isinstance(a, dict) and isinstance(b, dict):
         out = []
@@ -111,8 +119,8 @@ def diff(a, b, path=""):
             return [f"{path}: 길이 PHP {len(a)} / Spring {len(b)}"]
         return [d for i, (x, y) in enumerate(zip(a, b)) for d in diff(x, y, f"{path}[{i}]")]
     if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
-        return [] if math.isclose(a, b, abs_tol=1e-9) else [f"{path}: PHP {a!r} / Spring {b!r}"]
-    return [] if a == b else [f"{path}: PHP {a!r} / Spring {b!r}"]
+        return [] if math.isclose(a, b, abs_tol=1e-9) else [value_diff(path, a, b)]
+    return [] if a == b else [value_diff(path, a, b)]
 
 
 failed = 0
