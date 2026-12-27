@@ -12205,5 +12205,599 @@
   },
   "as": "trainer",
   "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 등록",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 알림 켬",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": true
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 격주",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "BIWEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 이번 주만",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "SUN",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "THIS_WEEK",
+   "slot_minutes": 60,
+   "ended_on": null,
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 이번 주만 지난 요일",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "THIS_WEEK",
+   "slot_minutes": 60,
+   "ended_on": null,
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 24시까지",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "24:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 겹침",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "11:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 안 겹침",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "13:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 끝이 시작보다 빠름",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "08:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 단위보다 짧음",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "09:30",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 종료일이 첫날짜 전",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D-1}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 종료일 없음",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 값 없음",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {},
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 요일 틀림",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "X",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 시간 형식",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "9:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 끝 00:00",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "00:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 시간 숫자",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": 9,
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 단위 9",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 9,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 단위 241",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 241,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 단위 문자",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": "a",
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 종료일 형식",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "2027/01/01",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 알림 값 틀림",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": "x"
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 반복 틀림",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "X",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 휴직 센터",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');update center_trainers set status='ON_LEAVE' where trainer_id=1 and center_id=1;"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 센터 헤더 3",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 회원 토큰",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "user",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "13:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 요일 바꿈",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "json": {
+   "day": "THU",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 알림",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": true
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 같은 값",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+40}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 겹침",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "10:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 남의 것",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());update availabilities set trainer_id=2 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 다른 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());update availabilities set center_id=3 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/99999",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 수정 문자 id",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/abc",
+  "json": {
+   "day": "WED",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "ended_on": "{D+60}",
+   "notify_users": false
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 삭제",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 삭제 남의 것",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());update availabilities set trainer_id=2 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 삭제 다른 센터",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id=1 and day in ('WED','TUE','THU');insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'WED','09:00','12:00','WEEKLY',60,'{D+1}','{D+40}',now(),now());update availabilities set center_id=3 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 쓰기 삭제 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/99999",
+  "as": "trainer"
  }
 ]
