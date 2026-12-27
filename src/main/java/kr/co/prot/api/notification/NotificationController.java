@@ -117,7 +117,7 @@ public class NotificationController {
             "OWNER_COUPON_USED", "/owner/points", "OWNER_SUBSCRIPTION_PAID", "/owner/settings/billing", "OWNER_PAUSE_REQUESTED", "/owner/pauses");
 
     // PHP Notification::scopeUnhandled / getHandleStatus — 답변·응답이 필요한데 아직 하지 않은 알림 (문의, 상담, 수업, 휴회)
-    private static final String UNHANDLED = """
+    private static final String UNHANDLED = " " + """
              and ((subject_type = 'inquiry' and exists (select 1 from inquiries x where x.id = subject_id and x.answered_at is null))
                or (subject_type = 'consultation' and exists (select 1 from consultations x where x.id = subject_id and x.status = 'PENDING'))
                or (subject_type = 'lesson' and exists (select 1 from lessons x where x.id = subject_id and x.member_confirm_status = 'DISPUTED'))

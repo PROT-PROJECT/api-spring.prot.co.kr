@@ -184,7 +184,7 @@ public class MembershipPauseService {
             Map<String, Object> rule = (Map<String, Object>) t.get("rule");
             String name = (String) t.get("name");
             if (!isAllowed(rule)) {
-                return name + "은(는) 휴회할 수 없는 상품이에요.";
+                return name + " 상품은 휴회할 수 없어요.";
             }
             if (((String) t.get("started_on")).compareTo(startedOn) > 0) {
                 return name + " 이용 시작 전 날짜는 휴회할 수 없어요.";
@@ -196,7 +196,7 @@ public class MembershipPauseService {
             }
             Object maxDays = ruleOf(rule, "max_days");
             if (maxDays != null && days > ((Number) maxDays).longValue()) {
-                return name + "은(는) 한 번에 " + maxDays + "일까지 휴회할 수 있어요.";
+                return name + " 상품은 한 번에 " + maxDays + "일까지 휴회할 수 있어요.";
             }
             long usedDays = used.stream().mapToLong(MembershipPauseService::daysOf).sum();
             Object totalDays = ruleOf(rule, "total_days");

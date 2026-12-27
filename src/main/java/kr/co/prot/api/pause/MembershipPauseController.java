@@ -63,13 +63,22 @@ public class MembershipPauseController {
         }
     }
 
+    /** date_format 에 실패해도 strtotime 은 읽는 날짜 (2027-02-30 은 3월 2일로 넘어간다). 비교 규칙이 쓴다 */
+    private static LocalDate lenient(String v) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$").matcher(v);
+        if (!m.matches() || Integer.parseInt(m.group(2)) < 1 || Integer.parseInt(m.group(2)) > 12 || Integer.parseInt(m.group(3)) > 31) {
+            return null;
+        }
+        return LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), 1).plusDays(Integer.parseInt(m.group(3)) - 1L);
+    }
+
     /** PHP MembershipPauseRequest. 회원은 오늘부터, 대표는 1년 안 지난 날짜부터 (지난 날짜면 사유 필수) */
     private static void validate(Rules r, boolean owner, boolean post) {
         LocalDate today = MembershipPauseService.today();
         String started = r.get("started_on");
         r.required("started_on").dateYmd("started_on");
         if (started != null) {
-            LocalDate d = ymd(started);
+            LocalDate d = lenient(started);
             if (owner) {
                 if (d == null || !d.isAfter(today.minusYears(1))) {
                     r.addErrorAlso("started_on", "started on", ":attribute(은)는 -1 year 이후여야 합니다.");
@@ -86,8 +95,8 @@ public class MembershipPauseController {
         String ended = r.get("ended_on");
         r.required("ended_on").dateYmd("ended_on");
         if (ended != null) {
-            LocalDate e = ymd(ended);
-            if (started != null && (e == null || ymd(started) == null || e.isBefore(ymd(started)))) {
+            LocalDate e = lenient(ended);
+            if (started != null && (e == null || lenient(started) == null || e.isBefore(lenient(started)))) {
                 r.addErrorAlso("ended_on", "ended on", ":attribute(은)는 started on보다 이후거나 같아야 합니다.");
             }
             if (e == null || e.isAfter(today.plusYears(1))) {
