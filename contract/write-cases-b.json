@@ -1376,5 +1376,151 @@
   "json": {
    "description": "   "
   }
+ },
+ {
+  "name": "b관리자 신고처리 전부",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 일부까지",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 102
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 정확히 한 건",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 101
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 처리할 신고 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 100
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 이미 처리한 신고만",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 104
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,reason,handled_at,created_at,updated_at) values (104,1,1,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "b관리자 신고처리 다른 대화 신고는 안 건드림",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 담당자 아님",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "update conversations set assigned_admin_id=null where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 다른 관리자가 담당",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "insert into admins (id,name,email,password,role,created_at,updated_at) values (5,'x','x5@x.com','x','GENERAL',now(),now()); update conversations set assigned_admin_id=5 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {},
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id 문자",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": "a"
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id 문자 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": "102"
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id null",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": null
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 없는 대화",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/9999/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 5
+  }
+ },
+ {
+  "name": "b관리자 신고처리 문자 id",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/abc/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 5
+  }
+ },
+ {
+  "name": "b관리자 신고처리 대표 계정은 권한 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "owner",
+  "json": {
+   "last_report_id": 5
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
  }
 ]

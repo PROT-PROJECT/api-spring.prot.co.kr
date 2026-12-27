@@ -67,6 +67,6 @@ public final class AdminRoutes {
             "/api/admin/admins",
             "/api/admin/admins/*",
             "/api/admin/access-logs",
-            "/api/admin/sequence", "/api/admin/order", "/api/admin/update",
+            "/api/admin/sequence", "/api/admin/order", "/api/admin/update", "/api/admin/conversations/*/reports/handle",
     };
 }

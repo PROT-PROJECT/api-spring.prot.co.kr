@@ -105,6 +105,35 @@ public class AdminWriteActivityController {
         return activity.ptBookingShow(String.valueOf(id));
     }
 
+    /** PHP Admin\ConversationController::handleReports — 배정된 담당자가 last_report_id 까지의 처리 전 신고를 처리한다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/admin/conversations/{id}/reports/handle")
+    Map<String, Object> handleReports(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
+        List<Map<String, Object>> found = jdbc.sql("select id, assigned_admin_id from conversations where id = :id").param("id", id).query().listOfRows();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Conversation", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of());
+        r.required("last_report_id").integerBetween("last_report_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.validate();
+        Object assigned = found.get(0).get("assigned_admin_id");
+        if (assigned == null || ((Number) assigned).longValue() != kr.co.prot.api.auth.CurrentAccount.get().orElseThrow().id()) {
+            throw new kr.co.prot.api.common.FailedException("배정된 담당자만 처리할 수 있습니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        int handled = jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
+                .param("now", now).param("c", id).param("last", Long.parseLong(r.get("last_report_id").replaceFirst("^\\+", ""))).update();
+        if (handled == 0) {
+            throw new kr.co.prot.api.common.FailedException("처리할 신고가 없습니다.");
+        }
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
     private static String toJson(List<?> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
