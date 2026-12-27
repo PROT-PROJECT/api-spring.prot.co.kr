@@ -256,10 +256,10 @@ public class NotificationController {
     }
 
     private static final java.util.Set<String> TRAINER_CENTER_SCREEN = java.util.Set.of("LESSON_REMINDER", "JOURNAL_MISSING", "CHECK_IN", "USER_ASSIGNED",
-            "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED");
+            "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED", "LESSON_CONFIRM_DISPUTED");
 
     // NotificationType::getCenterId — 트레이너의 지금 센터만 여는 화면이면 그 센터 (그 트레이너가 쓸 수 있는 센터일 때만)
-    private Long trainerCenterId(String type, String url, String notifiableType, Long id, long trainerId) {
+    Long trainerCenterId(String type, String url, String notifiableType, Long id, long trainerId) {
         if (!TRAINER_CENTER_SCREEN.contains(type) || url == null || id == null) {
             return null;
         }
@@ -282,7 +282,7 @@ public class NotificationController {
     }
 
     // NotificationType::getUrl. 가리키는 행이 필요한 종류는 그 행을 읽는다 (회원앱은 appPath 가 비어 있고, 트레이너앱은 /trainer)
-    private String url(String type, String notifiableType, Long id, boolean trainerApp) {
+    String url(String type, String notifiableType, Long id, boolean trainerApp) {
         String app = trainerApp ? "/trainer" : "";
         String path = urlPath(type, notifiableType, id, trainerApp);
         return path == null ? null : app + path;
