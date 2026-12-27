@@ -343,6 +343,11 @@ public class TrainerController {
         boolean pageSeen = false;
         int specialtyIndex = 0;
         for (String[] kv : pairs) {
+            // TrimStrings, ConvertEmptyStringsToNull 뒤라 빈 값은 null 이고 http_build_query 가 건너뛴다 (웹 화면의 빈 조건 word= 이 링크에 남지 않는다)
+            String value = kv[0].equals("page") ? kv[1] : Rules.phpTrim(kv[1]);
+            if (!kv[0].equals("page") && value.isEmpty()) {
+                continue;
+            }
             if (kv[0].equals("page")) {
                 if (!pageSeen) {
                     parts.add("page=" + page);
@@ -351,7 +356,7 @@ public class TrainerController {
                 continue;
             }
             String key = kv[0].matches("specialties(\\[\\d*])?") ? "specialties[" + specialtyIndex++ + "]" : kv[0];
-            parts.add(URLEncoder.encode(key, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(kv[1], StandardCharsets.UTF_8));
+            parts.add(URLEncoder.encode(key, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8));
         }
         if (!pageSeen) {
             parts.add("page=" + page);

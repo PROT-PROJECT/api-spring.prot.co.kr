@@ -17,7 +17,7 @@ import urllib.request
 PHP = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8199").rstrip("/")
 SPRING = (sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8080").rstrip("/")
 
-CASES = json.load(open(__file__.replace("compare.py", "cases.json")))
+CASES = json.load(open(os.environ.get("CASES_FILE") or __file__.replace("compare.py", "cases.json")))  # CASES_FILE: 다른 케이스 파일(웹 모양 쿼리 등)
 # MASK=1 이면 값이 다른 곳은 값을 찍지 않고 키 경로와 타입만 찍는다 (운영 DB 덤프처럼 개인정보가 든 데이터로 돌릴 때. 상태 코드, 배열 길이, 있고 없는 키 이름만 남는다)
 MASK = bool(os.environ.get("MASK"))
 # ONLY=경로조각 이면 그 조각이 든 경로만 비교한다 (새 경로를 옮길 때 빠르게 확인)
