@@ -2,6 +2,7 @@ package kr.co.prot.api.owner;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -28,7 +29,13 @@ public class OwnerConsultationController {
     private final OwnerCenter ownerCenter;
     private final OwnerMemberView members;
 
-    public OwnerConsultationController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members) {
+    private final kr.co.prot.api.notification.Notifier notifier;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
+
+    public OwnerConsultationController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, kr.co.prot.api.notification.Notifier notifier,
+                                       org.springframework.transaction.support.TransactionTemplate tx) {
+        this.notifier = notifier;
+        this.tx = tx;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.members = members;
@@ -155,5 +162,75 @@ public class OwnerConsultationController {
         String where = " from consultations c where c.center_id = :c and c.status in ('PENDING', 'ACCEPTED') and c.visited_at >= :vf and c.visited_at <= :vt" + filter(rules, bind, true, false);
         List<Map<String, Object>> rows = jdbc.sql("select c.*" + where + " order by c.visited_at, c.id").params(bind).query().listOfRows();
         return Map.of("data", render(rows));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/consultations/{id}/accept")
+    Map<String, Object> accept(@org.springframework.web.bind.annotation.PathVariable("id") String idText, jakarta.servlet.http.HttpServletRequest request) {
+        return answer(idText, null, request, true);
+    }
+
+    /** 반려 사유를 받고 방문 시간이 지난 미응답 상담도 반려한다. 반려된 시는 다시 신청할 수 있다. 회원에게 반려 사유와 함께 알림이 간다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/consultations/{id}/reject")
+    Map<String, Object> reject(@org.springframework.web.bind.annotation.PathVariable("id") String idText,
+                               @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, jakarta.servlet.http.HttpServletRequest request) {
+        Map<String, Object> consultation = findOrFail(idText);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("reject_reason", "반려 사유"));
+        if (in.get("reject_reason") != null && !(in.get("reject_reason") instanceof String)) {
+            r.addError("reject_reason", "반려 사유", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("reject_reason").string("reject_reason", 200);
+        }
+        r.validate();
+        return answer(String.valueOf(consultation.get("id")), r.get("reject_reason"), request, false);
+    }
+
+    private Map<String, Object> findOrFail(String idText) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from consultations where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Consultation", idText);
+        }
+        return found.get(0);
+    }
+
+    // 수락, 반려가 같이 쓰는 처리 순서. 지금 센터의 상담인지 보고, 상담 행을 잠근 뒤 다시 읽은 상태가 미응답일 때만 처리한다
+    private Map<String, Object> answer(String idText, String rejectReason, jakarta.servlet.http.HttpServletRequest request, boolean accept) {
+        Map<String, Object> consultation = findOrFail(idText);
+        long centerId = ownerCenter.currentOrFail(kr.co.prot.api.auth.CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) consultation.get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException("자기 센터 상담 신청만 처리할 수 있습니다.");
+        }
+        long id = ((Number) consultation.get("id")).longValue();
+        String rejected = tx.execute(st -> {
+            Map<String, Object> pending = jdbc.sql("select * from consultations where id = :id for update").param("id", id).query().listOfRows().get(0);
+            if (!"PENDING".equals(pending.get("status"))) {
+                return "이미 처리한 상담 신청입니다.";
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            if (accept && ((LocalDateTime) pending.get("visited_at")).isBefore(LocalDateTime.now(Dates.SEOUL))) {
+                return "방문 시간이 지난 상담 신청은 수락할 수 없습니다.";
+            }
+            String centerName = jdbc.sql("select name from centers where id = :id").param("id", centerId).query(String.class).single();
+            Object userRaw = jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) pending.get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+            Long userId = userRaw == null ? null : ((Number) userRaw).longValue();
+            if (accept) {
+                jdbc.sql("update consultations set status = 'ACCEPTED', answered_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
+            } else {
+                jdbc.sql("update consultations set status = 'REJECTED', reject_reason = :r, answered_at = :now, updated_at = :now where id = :id").param("r", rejectReason).param("now", now).param("id", id).update();
+            }
+            if (userId != null) {
+                notifier.send("user", List.of(userId), accept ? "CONSULTATION_ACCEPTED" : "CONSULTATION_REJECTED", centerName,
+                        accept ? "상담 신청이 수락됐어요" : "상담 신청이 반려됐어요. " + rejectReason, "consultation", id);
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new kr.co.prot.api.common.FailedException(rejected);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", render(jdbc.sql("select * from consultations where id = :id").param("id", id).query().listOfRows()).get(0));
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 }

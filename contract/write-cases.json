@@ -11629,5 +11629,146 @@
   "headers": {
    "X-Center-Id": "3"
   }
+ },
+ {
+  "name": "대표 상담 처리 수락",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/accept",
+  "as": "owner",
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 지난 상담 수락",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/accept",
+  "as": "owner",
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D-1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 앱 미연동 회원 수락",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/accept",
+  "as": "owner",
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 이미 처리",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/accept",
+  "as": "owner",
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());update consultations set status='ACCEPTED' where id=900;"
+ },
+ {
+  "name": "대표 상담 처리 다른 센터",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/accept",
+  "as": "owner",
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());update consultations set center_id=2 where id=900;"
+ },
+ {
+  "name": "대표 상담 처리 없는 상담",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/99999/accept",
+  "as": "owner"
+ },
+ {
+  "name": "대표 상담 처리 문자 id",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/abc/accept",
+  "as": "owner"
+ },
+ {
+  "name": "대표 상담 처리 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/accept",
+  "as": "user",
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 반려",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/reject",
+  "as": "owner",
+  "json": {
+   "reject_reason": "그 시간은 어려워요"
+  },
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 지난 상담 반려",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/reject",
+  "as": "owner",
+  "json": {
+   "reject_reason": "지났어요"
+  },
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D-1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 사유 없음",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/reject",
+  "as": "owner",
+  "json": {},
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 사유 201자",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/reject",
+  "as": "owner",
+  "json": {
+   "reject_reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 사유 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/reject",
+  "as": "owner",
+  "json": {
+   "reject_reason": 5
+  },
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "대표 상담 처리 이미 처리 반려",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/reject",
+  "as": "owner",
+  "json": {
+   "reject_reason": "x"
+  },
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());update consultations set status='REJECTED' where id=900;"
+ },
+ {
+  "name": "대표 상담 처리 반려 다른 센터",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/reject",
+  "as": "owner",
+  "json": {
+   "reject_reason": "x"
+  },
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());update consultations set center_id=2 where id=900;"
+ },
+ {
+  "name": "대표 상담 처리 없는 상담 반려",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/99999/reject",
+  "as": "owner",
+  "json": {
+   "reject_reason": "x"
+  }
+ },
+ {
+  "name": "대표 상담 처리 수락 센터 헤더 3",
+  "method": "PATCH",
+  "path": "/api/owner/consultations/900/accept",
+  "as": "owner",
+  "before": "insert into consultations (id,center_id,center_user_id,purpose,visited_at,status,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'PT','{D+1} 10:00:00','PENDING',now(),now());",
+  "headers": {
+   "X-Center-Id": "3"
+  }
  }
 ]
