@@ -16,6 +16,29 @@ public final class Rules {
     private static final Pattern NUMERIC = Pattern.compile("^\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?\\s*$");
     private static final Pattern INTEGER = Pattern.compile("^[+-]?\\d+$");
 
+    // PHP TrimStrings 의 except 와 같다 (description 은 우리 앱이 추가한 것)
+    private static final java.util.Set<String> NO_TRIM = java.util.Set.of("current_password", "password", "password_confirmation", "description");
+
+    /** Laravel Str::trim — 앞뒤의 유니코드 공백(NBSP, 전각 공백 포함)과 보이지 않는 글자를 지운다 */
+    static String phpTrim(String v) {
+        int a = 0, b = v.length();
+        while (a < b && invisible(v.codePointAt(a))) {
+            a += Character.charCount(v.codePointAt(a));
+        }
+        while (b > a && invisible(v.codePointBefore(b))) {
+            b -= Character.charCount(v.codePointBefore(b));
+        }
+        return v.substring(a, b);
+    }
+
+    // PCRE \s(유니코드 공백) + " \n\r\t\v\0" + Str::INVISIBLE_CHARACTERS (Laravel Str.php 의 목록 그대로)
+    private static final java.util.Set<Integer> INVISIBLE = java.util.Set.of(
+            0x0, 0x9, 0xA, 0xB, 0xC, 0xD, 0x20, 0x85, 0xA0, 0xAD, 0x34F, 0x61C, 0x115F, 0x1160, 0x1680, 0x17B4, 0x17B5, 0x180E, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2028, 0x2029, 0x202F, 0x205F, 0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2065, 0x206A, 0x206B, 0x206C, 0x206D, 0x206E, 0x206F, 0x2800, 0x3000, 0x3164, 0xFEFF, 0xFFA0, 0x1D159, 0x1D173, 0x1D174, 0x1D175, 0x1D176, 0x1D177, 0x1D178, 0x1D179, 0x1D17A, 0xE0020);
+
+    private static boolean invisible(int c) {
+        return INVISIBLE.contains(c);
+    }
+
     private final Map<String, String> params;
     private final Map<String, String> attributes;
     private final Map<String, List<String>> errors = new LinkedHashMap<>();
@@ -23,7 +46,10 @@ public final class Rules {
     /** params: 요청 값. 공백뿐인 값은 null 로 본다 (Laravel TrimStrings + ConvertEmptyStringsToNull) */
     public Rules(Map<String, String> params, Map<String, String> attributes) {
         this.params = new LinkedHashMap<>();
-        params.forEach((k, v) -> this.params.put(k, v == null || v.isBlank() ? null : v.trim()));
+        params.forEach((k, v) -> {
+            String t = v == null || NO_TRIM.contains(k) ? v : phpTrim(v);
+            this.params.put(k, t == null || t.isEmpty() ? null : t);
+        });
         this.attributes = attributes;
     }
 

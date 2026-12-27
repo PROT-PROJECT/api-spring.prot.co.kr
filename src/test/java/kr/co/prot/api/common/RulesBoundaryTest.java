@@ -54,4 +54,14 @@ class RulesBoundaryTest {
             org.junit.jupiter.api.Assertions.assertThrows(ValidationFailedException.class, within::validate, v);
         }
     }
+
+    // Laravel TrimStrings: NBSP, 전각 공백, 제로폭 공백도 지우고, password/description 은 그대로 둔다. 빈 값은 null
+    @Test
+    void trimsLikeLaravel() {
+        var r = new Rules(Map.of("name", "\u00a0\u3000홍 길동\u200b ", "blank", " \u3000\u200b", "password", " pw ", "description", " 글 \n"), Map.of());
+        assertEquals("홍 길동", r.get("name"));
+        assertEquals(null, r.get("blank"));
+        assertEquals(" pw ", r.get("password"));
+        assertEquals(" 글 \n", r.get("description"));
+    }
 }
