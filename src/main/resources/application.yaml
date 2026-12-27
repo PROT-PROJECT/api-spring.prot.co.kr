@@ -7,6 +7,7 @@ spring:
     username: root
     password: root
   jpa:
+    show-sql: false
     open-in-view: false
     hibernate:
       ddl-auto: none   # 전환이 끝날 때까지 스키마는 Laravel 마이그레이션 한 곳에서만 바꾼다
@@ -14,18 +15,49 @@ spring:
       hibernate.jdbc.time_zone: Asia/Seoul
   flyway:
     enabled: false     # 스키마 소유자가 Laravel 인 동안은 끈다
+  mvc:
+    log-request-details: false
   jackson:
     property-naming-strategy: SNAKE_CASE   # Laravel 응답과 같은 snake_case
     time-zone: Asia/Seoul
 
 management:
   endpoints:
+    access:
+      default: none          # 기본은 모두 닫고 아래에서 health 만 연다 (노출 목록을 실수로 넓혀도 env, heapdump 등은 열리지 않는다)
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
 
 server:
+  # 오류 응답에 예외 이름, 메시지, 스택, 바인딩 값을 싣지 않는다. DevTools(bootRun)가 켜져도 이 값이 이긴다
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-exception: false
+    include-binding-errors: never
+    whitelabel:
+      enabled: false
+  tomcat:
+    accesslog:
+      enabled: false         # 켜면 쿼리 문자열(전화번호 검색어 등)이 파일에 남는다
+
   forward-headers-strategy: framework   # nginx 뒤에서 페이지 링크의 주소를 올바르게
+
+logging:
+  level:
+    root: INFO
+    # SQL 과 바인딩 값, 연결 주소가 로그에 남지 않게 못 박는다 (DEBUG, TRACE 로 올리면 전화번호 등이 찍힌다)
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: WARN
+    org.hibernate.orm.connections.pooling: WARN   # 기동 때 JDBC 주소를 찍는 부분
+    org.springframework.jdbc: INFO
+    org.springframework.security: WARN
+    com.zaxxer.hikari: INFO
 
 prot:
   media:

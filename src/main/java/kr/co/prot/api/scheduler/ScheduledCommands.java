@@ -267,7 +267,7 @@ public class ScheduledCommands {
                 tx.executeWithoutResult(st -> expire(bookingId));
             } catch (RuntimeException e) {
                 // 실패한 신청은 대기로 남아 다음 실행에서 다시 한다. 나머지 신청은 계속 처리한다
-                LOG.error("PT 예약 신청을 끝내지 못했습니다: id={}", bookingId, e);
+                LOG.error("PT 예약 신청을 끝내지 못했습니다: id={}", bookingId, kr.co.prot.api.common.SafeLog.scrub(e));
             }
         }
     }
