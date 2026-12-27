@@ -387,5 +387,675 @@
     "x"
    ]
   }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 아래",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 위",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 맨 위에서 위",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 맨 아래에서 아래",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/9",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 지운 이웃 건너뜀",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/6",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 같은 순서값",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/8",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 방향 없음은 아래",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2"
+  }
+ },
+ {
+  "name": "b관리자 순서 회원권 상품",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/membership-products/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 운동",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/exercises/3",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 센터 편의시설",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/center-facilities/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 전체 주소",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "http://localhost:8100/api/admin/pt-products/2?x=1",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 순서 칸 없는 모델",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 루틴 운동 막음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/routine-exercises/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 수업일지 운동 막음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/lesson-journal-exercises/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 없는 id",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/999999",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 지운 행",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/7",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 없는 자원",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/nothing/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 url 없음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 url 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": 5,
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 url 한 조각",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "5",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 id 가 숫자로 시작",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2abc",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 대표 계정은 권한 없음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "owner",
+  "json": {
+   "model_url": "/api/admin/pt-products/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 위아래 PT 상품 아래",
+  "method": "PATCH",
+  "path": "/api/admin/sequence",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/3",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 위아래 회원권 상품 위",
+  "method": "PATCH",
+  "path": "/api/admin/sequence",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/membership-products/3",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 토글 PT 상품 숨김",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "b관리자 토글 PT 상품 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 1
+  },
+  "before": "set names utf8mb4; update pt_products set updated_at='2026-12-01 10:00:00' where id=1; "
+ },
+ {
+  "name": "b관리자 토글 PT 상품 문자열 값 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": "1"
+  },
+  "before": "set names utf8mb4; update pt_products set updated_at='2026-12-01 10:00:00' where id=1; "
+ },
+ {
+  "name": "b관리자 토글 PT 상품 참거짓 값 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": true
+  },
+  "before": "set names utf8mb4; update pt_products set updated_at='2026-12-01 10:00:00' where id=1; "
+ },
+ {
+  "name": "b관리자 토글 PT 상품 거짓",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": false
+  }
+ },
+ {
+  "name": "b관리자 토글 회원권 상품",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/membership-products/2",
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "b관리자 토글 리뷰 나만 보기",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 리뷰 다른 칸",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "content": "x"
+  }
+ },
+ {
+  "name": "b관리자 토글 리뷰 토글과 다른 칸 같이",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "is_private": 1,
+   "content": "x"
+  }
+ },
+ {
+  "name": "b관리자 토글 값 2",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 2
+  }
+ },
+ {
+  "name": "b관리자 토글 값 실수 1.0",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 1.0
+  }
+ },
+ {
+  "name": "b관리자 토글 값 문자",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": "yes"
+  }
+ },
+ {
+  "name": "b관리자 토글 값 없음(칸 없음)",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1"
+  }
+ },
+ {
+  "name": "b관리자 토글 표에 없는 칸은 버림",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "nothing": 5
+  }
+ },
+ {
+  "name": "b관리자 토글 PT 상품 이름은 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "name": "x"
+  }
+ },
+ {
+  "name": "b관리자 토글 결제 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/payments/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 루틴 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/routines/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 예약 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-bookings/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 상담 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/consultations/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 수업 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/lessons/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 일지 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/lesson-journals/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 명부 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/center-users/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 회원권 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/memberships/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 이용권 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-tickets/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 게시글 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/notices/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 문의 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/inquiries/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 프로필 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/trainer-profiles/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 자격증 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/trainer-certificates/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 대화 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/conversations/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 메시지 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/messages/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 차단 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/blocks/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 운동기록 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/workouts/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 가능시간 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/availabilities/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 회원 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/users/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 트레이너 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/trainers/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 센터 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/centers/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 운동 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/exercises/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 관리자 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/admins/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 센터 지금 센터 칸 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/users/1",
+   "center_id": 2
+  }
+ },
+ {
+  "name": "b관리자 토글 없는 id",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/999999",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 url 없음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 지운 행",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/7",
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "b관리자 토글 대표 계정은 권한 없음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "owner",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 0
+  }
  }
 ]
