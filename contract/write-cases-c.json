@@ -286,5 +286,405 @@
    "booking_cancel_hours": 3
   },
   "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;update pt_tickets set refunded_at=now() where center_id=1;"
+ },
+ {
+  "name": "관리자 수업수정 예정을 완료",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 예정을 완료 PUT",
+  "method": "PUT",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 예정을 완료 확인기한 72",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  },
+  "before": "update centers set lesson_confirm_hours=72 where id=1;"
+ },
+ {
+  "name": "관리자 수업수정 앱 미연결 회원 완료",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/241",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-20 05:00:00",
+   "scheduled_ended_at": "2026-12-20 06:00:00"
+  },
+  "before": "update lessons set status='SCHEDULED', started_at=null, ended_at=null, member_confirm_status=null where id=241;"
+ },
+ {
+  "name": "관리자 수업수정 완료를 예정으로",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/4",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-11-23 19:00:00",
+   "scheduled_ended_at": "2026-11-23 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 완료 시간만 변경",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/4",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-11-23 19:30:00",
+   "scheduled_ended_at": "2026-11-23 20:30:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 완료 그대로",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/4",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-11-23 19:00:00",
+   "scheduled_ended_at": "2026-11-23 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 완료를 취소",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/13",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-20 19:00:00",
+   "scheduled_ended_at": "2026-12-20 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 완료를 늦은취소",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/13",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-20 19:00:00",
+   "scheduled_ended_at": "2026-12-20 20:00:00",
+   "is_late_canceled": true
+  }
+ },
+ {
+  "name": "관리자 수업수정 진행중을 완료",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/14",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-22 19:00:00",
+   "scheduled_ended_at": "2026-12-22 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 진행중을 예정",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/14",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-22 19:00:00",
+   "scheduled_ended_at": "2026-12-22 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 늦은취소 지우기",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/9",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-08 19:00:00",
+   "scheduled_ended_at": "2026-12-08 20:00:00",
+   "is_late_canceled": false
+  }
+ },
+ {
+  "name": "관리자 수업수정 취소를 예정으로",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/9",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-08 19:00:00",
+   "scheduled_ended_at": "2026-12-08 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 취소를 완료",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/9",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-08 19:00:00",
+   "scheduled_ended_at": "2026-12-08 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 취소 늦은취소 유지",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/9",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-08 19:00:00",
+   "scheduled_ended_at": "2026-12-08 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 예정을 진행중 시작안함",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "IN_PROGRESS",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 완료를 진행중",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/13",
+  "as": "admin",
+  "json": {
+   "status": "IN_PROGRESS",
+   "scheduled_started_at": "2026-12-20 19:00:00",
+   "scheduled_ended_at": "2026-12-20 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 완료를 진행중 다른 진행중 있음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/13",
+  "as": "admin",
+  "json": {
+   "status": "IN_PROGRESS",
+   "scheduled_started_at": "2026-12-20 19:00:00",
+   "scheduled_ended_at": "2026-12-20 20:00:00"
+  },
+  "before": "update lessons set status='IN_PROGRESS', ended_at=null, member_confirm_status=null where id=14;"
+ },
+ {
+  "name": "관리자 수업수정 완료 아닌데 늦은취소",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00",
+   "is_late_canceled": true
+  }
+ },
+ {
+  "name": "관리자 수업수정 겹치는 시간",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-22 19:30:00",
+   "scheduled_ended_at": "2026-12-22 20:30:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 이용권 기간 밖",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2027-03-01 19:00:00",
+   "scheduled_ended_at": "2027-03-01 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 환불한 이용권 취소를 예정",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/9",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-08 19:00:00",
+   "scheduled_ended_at": "2026-12-08 20:00:00"
+  },
+  "before": "update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "관리자 수업수정 삭제 이용권 취소를 예정",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/9",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-08 19:00:00",
+   "scheduled_ended_at": "2026-12-08 20:00:00"
+  },
+  "before": "update pt_tickets set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "관리자 수업수정 남은 횟수 없음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/9",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-08 19:00:00",
+   "scheduled_ended_at": "2026-12-08 20:00:00"
+  },
+  "before": "update pt_tickets set lesson_count=11 where id=4;"
+ },
+ {
+  "name": "관리자 수업수정 회원이 취소한 수업",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  },
+  "before": "update lessons set pt_booking_id=7 where id=15;"
+ },
+ {
+  "name": "관리자 수업수정 회원이 취소한 수업 같은 상태",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-26 19:00:00",
+   "scheduled_ended_at": "2026-12-26 20:00:00"
+  },
+  "before": "update lessons set pt_booking_id=7 where id=15;"
+ },
+ {
+  "name": "관리자 수업수정 끝이 시작보다 앞",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 20:00:00",
+   "scheduled_ended_at": "2026-12-25 19:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 끝이 시작과 같음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 19:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 필드 없음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "관리자 수업수정 본문 없음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin"
+ },
+ {
+  "name": "관리자 수업수정 상태 오류",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "DONE",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 날짜 오류",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "abc",
+   "scheduled_ended_at": "def"
+  }
+ },
+ {
+  "name": "관리자 수업수정 늦은취소 값 오류",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/15",
+  "as": "admin",
+  "json": {
+   "status": "CANCELED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00",
+   "is_late_canceled": "maybe"
+  }
+ },
+ {
+  "name": "관리자 수업수정 없는 수업",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/999999",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 문자 id",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/abc",
+  "as": "admin",
+  "json": {
+   "status": "SCHEDULED",
+   "scheduled_started_at": "2026-12-25 19:00:00",
+   "scheduled_ended_at": "2026-12-25 20:00:00"
+  }
+ },
+ {
+  "name": "관리자 수업수정 일시정지 중 완료",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/14",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-22 19:00:00",
+   "scheduled_ended_at": "2026-12-22 20:00:00"
+  },
+  "before": "update lessons set paused_at=date_sub(now(), interval 5 minute), paused_seconds=30 where id=14;"
  }
 ]
