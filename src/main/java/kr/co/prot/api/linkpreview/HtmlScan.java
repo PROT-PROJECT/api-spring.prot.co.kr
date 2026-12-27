@@ -3,7 +3,6 @@ package kr.co.prot.api.linkpreview;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -12,6 +11,9 @@ import java.util.Map;
  * 완전한 HTML 파서는 아니라서 깨진 HTML 에서는 libxml2 와 결과가 다를 수 있다 (읽는 것은 글자와 http, https 주소뿐이다)
  */
 final class HtmlScan {
+
+    /** 메타가 수십만 개인 악의적 HTML 이 메모리를 쓰지 않게 앞의 이만큼만 읽는다 */
+    private static final int MAX_METAS = 5000;
 
     private final List<Map<String, String>> metas = new ArrayList<>();
     String title;
@@ -31,7 +33,7 @@ final class HtmlScan {
 
     static HtmlScan of(String html) {
         HtmlScan scan = new HtmlScan();
-        String lower = html.toLowerCase(Locale.ROOT);
+        String lower = asciiLower(html);
         int n = html.length();
         int i = 0;
         while (i < n) {
@@ -114,11 +116,15 @@ final class HtmlScan {
                     int end = lower.indexOf("</" + name, i);
                     i = end < 0 ? n : end;
                 }
-                case "meta" -> scan.metas.add(attrs);
+                case "meta" -> {
+                    if (scan.metas.size() < MAX_METAS) {
+                        scan.metas.add(attrs);
+                    }
+                }
                 case "title" -> {
                     int end = lower.indexOf("</title", i);
                     if (scan.title == null) {
-                        scan.title = decode((end < 0 ? html.substring(i) : html.substring(i, end)).replaceAll("<[^>]*>", ""));
+                        scan.title = decode(stripTags(end < 0 ? html.substring(i) : html.substring(i, end)));
                     }
                     i = end < 0 ? n : end;
                 }
@@ -127,6 +133,37 @@ final class HtmlScan {
             }
         }
         return scan;
+    }
+
+    /** 길이가 그대로인 ASCII 소문자 (toLowerCase 는 İ 같은 글자에서 길이가 바뀌어 원문 위치와 어긋난다) */
+    static String asciiLower(String s) {
+        char[] c = s.toCharArray();
+        for (int i = 0; i < c.length; i++) {
+            if (c[i] >= 'A' && c[i] <= 'Z') {
+                c[i] += 32;
+            }
+        }
+        return new String(c);
+    }
+
+    /** replaceAll("<[^>]*>", "") 와 같은 결과를 한 번에 훑어 만든다 (정규식은 '<' 만 길게 이어지면 제곱으로 느려진다) */
+    static String stripTags(String s) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < s.length()) {
+            int lt = s.indexOf('<', i);
+            if (lt < 0) {
+                break;
+            }
+            int gt = s.indexOf('>', lt + 1);
+            out.append(s, i, lt);
+            if (gt < 0) {
+                i = lt;   // 뒤에 '>' 가 없으면 남은 부분은 어떤 태그도 되지 못한다
+                break;
+            }
+            i = gt + 1;
+        }
+        return out.append(s, i, s.length()).toString();
     }
 
     private static final Map<String, String> NAMED = Map.ofEntries(
@@ -147,8 +184,14 @@ final class HtmlScan {
                 out.append(c);
                 continue;
             }
-            int semi = s.indexOf(';', i + 1);
-            if (semi < 0 || semi - i > 10) {
+            int semi = -1;
+            for (int k = i + 1; k < s.length() && k - i <= 10; k++) {
+                if (s.charAt(k) == ';') {
+                    semi = k;
+                    break;
+                }
+            }
+            if (semi < 0) {
                 out.append(c);
                 continue;
             }

@@ -46,9 +46,12 @@ public class LinkPreview {
     static final int CONNECT_TIMEOUT_SECONDS = 3;
     static final int MAX_BODY_BYTES = 2 * 1024 * 1024;
     /** PHP 는 curl 이 받은 만큼(압축된 크기)만 센다. 압축을 푼 크기가 이보다 크면 메모리를 지키려고 멈춘다 (PHP 에는 없는 추가 보호) */
-    static final int MAX_DECODED_BYTES = 32 * 1024 * 1024;
+    static final int MAX_DECODED_BYTES = 4 * 1024 * 1024;
     static final int MAX_HEADER_BYTES = 100 * 1024;
     static final int MAX_REDIRECTS = 3;
+    /** 리다이렉트를 합친 요청 전체 제한, DNS 조회 제한 */
+    static final long TOTAL_TIMEOUT_NANOS = 8_000_000_000L;
+    static final long DNS_TIMEOUT_MS = 3000;
     static final long CACHE_MS = 86_400_000L;
     static final long EMPTY_CACHE_MS = 600_000L;
     static final int MAX_TEXT_WIDTH = 200;
@@ -70,6 +73,29 @@ public class LinkPreview {
     private final Function<Integer, Integer> connectPort;
     private final ConcurrentHashMap<String, Entry> cache = new ConcurrentHashMap<>();
     private final JsonMapper json = JsonMapper.builder().build();
+
+    private static final java.util.concurrent.ExecutorService WORKERS = java.util.concurrent.Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "link-preview-worker");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** 별도 스레드에서 돌려 시간이 지나면 포기한다 (null). 안의 일은 모두 입력 길이에 비례하게 끝나도록 짜 두었고 이것은 마지막 안전장치다 */
+    static <T> T within(long millis, java.util.concurrent.Callable<T> task) {
+        java.util.concurrent.Future<T> f = WORKERS.submit(task);
+        try {
+            return f.get(Math.max(1, millis), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            f.cancel(true);
+            return null;
+        } catch (InterruptedException e) {
+            f.cancel(true);
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (java.util.concurrent.ExecutionException e) {
+            return null;
+        }
+    }
 
     public LinkPreview() {
         this(LinkPreview::systemResolve, p -> p);
@@ -145,8 +171,13 @@ public class LinkPreview {
     // ---- HTML 페이지 ----
 
     private Map<String, String> readHtmlPage(String url) {
-        Page page = fetchHtml(url);
-        return page == null ? Map.of() : parseHtml(page.html, page.url);
+        long deadline = System.nanoTime() + TOTAL_TIMEOUT_NANOS;
+        Page page = fetchHtml(url, deadline);
+        if (page == null) {
+            return Map.of();
+        }
+        Map<String, String> parsed = within((deadline - System.nanoTime()) / 1_000_000L, () -> parseHtml(page.html, page.url));
+        return parsed == null ? Map.of() : parsed;
     }
 
     private record Page(String html, String url) {
@@ -154,8 +185,16 @@ public class LinkPreview {
 
     /** 리다이렉트를 따라가며 HTML 을 읽는다. 공개 주소가 아니거나 HTML 이 아니거나 응답이 없으면 null */
     Page fetchHtml(String url) {
+        return fetchHtml(url, System.nanoTime() + TOTAL_TIMEOUT_NANOS);
+    }
+
+    /** deadline: 리다이렉트를 합친 전체 마감 (System.nanoTime) */
+    Page fetchHtml(String url, long deadline) {
         String current = url;
         for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+            if (deadline - System.nanoTime() <= 0) {
+                return null;
+            }
             byte[] ip = getPublicIp(current);
             if (ip == null) {
                 return null;
@@ -163,7 +202,7 @@ public class LinkPreview {
             Url u = Url.parse(current);
             Response r;
             try {
-                r = get(u, ip);
+                r = get(u, ip, deadline);
             } catch (IOException | RuntimeException e) {
                 return null;
             }
@@ -185,7 +224,8 @@ public class LinkPreview {
             if (r.status < 200 || r.status >= 300 || !contentType.contains("html")) {
                 return null;
             }
-            return new Page(toUtf8(r.body, contentType), current);
+            String html = within((deadline - System.nanoTime()) / 1_000_000L, () -> toUtf8(r.body, contentType));
+            return html == null ? null : new Page(html, current);
         }
         return null;
     }
@@ -331,15 +371,14 @@ public class LinkPreview {
         if (host.matches("(?i)(0x[0-9a-f]+|[0-9]+)(\\.(0x[0-9a-f]+|[0-9]+))*") || host.indexOf(':') >= 0 || host.indexOf('%') >= 0) {
             return List.of();
         }
-        try {
+        List<byte[]> found = within(DNS_TIMEOUT_MS, () -> {
             List<byte[]> out = new ArrayList<>();
             for (InetAddress a : InetAddress.getAllByName(host)) {
                 out.add(a.getAddress());
             }
             return out;
-        } catch (Exception e) {
-            return List.of();
-        }
+        });
+        return found == null ? List.of() : found;
     }
 
     // ---- HTTP 요청 (확인한 IP 로 소켓을 직접 연다) ----
@@ -350,8 +389,8 @@ public class LinkPreview {
         }
     }
 
-    private Response get(Url u, byte[] ip) throws IOException {
-        long deadline = System.nanoTime() + TIMEOUT_SECONDS * 1_000_000_000L;
+    private Response get(Url u, byte[] ip, long overall) throws IOException {
+        long deadline = Math.min(System.nanoTime() + TIMEOUT_SECONDS * 1_000_000_000L, overall);
         String scheme = u.scheme.toLowerCase(Locale.ROOT);
         int port = connectPort.apply(DEFAULT_PORTS.get(scheme));
         String host = host(u.raw);
@@ -363,7 +402,7 @@ public class LinkPreview {
         InetAddress address = InetAddress.getByAddress(host.startsWith("[") ? "ipv6" : host, ip);
         Socket plain = new Socket();
         try {
-            plain.connect(new InetSocketAddress(address, port), CONNECT_TIMEOUT_SECONDS * 1000);
+            plain.connect(new InetSocketAddress(address, port), (int) Math.max(1, Math.min(CONNECT_TIMEOUT_SECONDS * 1000L, (deadline - System.nanoTime()) / 1_000_000L)));
             Socket socket = plain;
             if ("https".equals(scheme)) {
                 SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(plain, host.replaceAll("^\\[|\\]$", ""), port, true);
@@ -737,15 +776,17 @@ public class LinkPreview {
         return out;
     }
 
-    private static final Pattern META_CHARSET = Pattern.compile("(<meta[^>]+charset=[\"']?)([\\w-]+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern HEADER_CHARSET = Pattern.compile("charset=[\"']?([\\w-]+)", Pattern.CASE_INSENSITIVE);
 
     /** 응답 헤더나 HTML 의 charset 이 UTF-8 이 아니면 UTF-8 로 바꾼다 (EUC-KR, CP949 사이트). 모르는 charset 이면 그대로 둔다 (PHP toUtf8) */
     static String toUtf8(byte[] body, String contentType) {
         String latin = new String(body, StandardCharsets.ISO_8859_1);
         Matcher header = HEADER_CHARSET.matcher(contentType);
-        Matcher meta = META_CHARSET.matcher(latin);
-        String charset = header.find() ? header.group(1) : meta.find() ? meta.group(2) : "UTF-8";
+        String charset = header.find() ? header.group(1) : null;
+        if (charset == null) {
+            int[] meta = metaCharsets(latin, 1).stream().findFirst().orElse(null);
+            charset = meta == null ? "UTF-8" : latin.substring(meta[0], meta[1]);
+        }
         charset = charset.toUpperCase(Locale.ROOT);
         if (charset.equals("UTF-8")) {
             return new String(body, StandardCharsets.UTF_8);
@@ -760,7 +801,91 @@ public class LinkPreview {
             return new String(body, StandardCharsets.UTF_8);
         }
         String decoded = new String(body, cs);
-        return META_CHARSET.matcher(decoded).replaceAll("$1UTF-8");
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        for (int[] m : metaCharsets(decoded, Integer.MAX_VALUE)) {
+            out.append(decoded, from, m[0]).append("UTF-8");
+            from = m[1];
+        }
+        return out.append(decoded, from, decoded.length()).toString();
+    }
+
+    private static boolean wordChar(char c) {
+        return c == '_' || c == '-' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    private static boolean foldAt(String s, int i, String lowerWord) {
+        if (i < 0 || i + lowerWord.length() > s.length()) {
+            return false;
+        }
+        for (int k = 0; k < lowerWord.length(); k++) {
+            char c = s.charAt(i + k);
+            if (c >= 'A' && c <= 'Z') {
+                c += 32;
+            }
+            if (c != lowerWord.charAt(k)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 정규식 `(<meta[^>]+charset=["']?)([\w-]+)` (대소문자 무시)이 찾는 charset 값 위치 [시작, 끝) 들 (최대 limit 개).
+     * 정규식은 `<meta` 가 길게 이어지고 '>' 가 없으면 제곱으로 느려져(2MB 에 수십 분) 한 번에 훑는 방식으로 같은 결과를 낸다.
+     * 정규식의 `[^>]+` 는 욕심쟁이라 같은 태그 안에서 값이 있는 마지막 `charset=` 을 쓴다
+     */
+    static List<int[]> metaCharsets(String s, int limit) {
+        int n = s.length();
+        // 값이 있는 charset= 의 위치(오름차순)와 그 값의 시작
+        List<int[]> cands = new ArrayList<>();
+        for (int p = s.indexOf('=', 7); p >= 0; p = s.indexOf('=', p + 1)) {
+            int start = p - 7;
+            if (!foldAt(s, start, "charset=")) {
+                continue;
+            }
+            int v = p + 1;
+            if (v < n && (s.charAt(v) == '"' || s.charAt(v) == '\'')) {
+                v++;
+            }
+            if (v < n && wordChar(s.charAt(v))) {
+                cands.add(new int[]{start, v});
+            }
+        }
+        List<int[]> out = new ArrayList<>();
+        int pos = 0;
+        int gt = -2;   // 마지막으로 찾은 '>' (캐시), -1 이면 더 이상 없음
+        for (int i = s.indexOf('<'); i >= 0 && out.size() < limit; i = s.indexOf('<', i + 1)) {
+            if (i < pos || !foldAt(s, i, "<meta")) {
+                continue;
+            }
+            if (gt != -1 && gt < i + 5) {
+                gt = s.indexOf('>', i + 5);
+            }
+            int e = gt < 0 ? n : gt;
+            // e 보다 앞이고 i+6 이상인 값 있는 charset= 중 가장 뒤의 것
+            int lo = 0, hi = cands.size() - 1, best = -1;
+            while (lo <= hi) {
+                int mid = (lo + hi) >>> 1;
+                if (cands.get(mid)[0] < e) {
+                    best = mid;
+                    lo = mid + 1;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            if (best < 0 || cands.get(best)[0] < i + 6) {
+                continue;
+            }
+            int v = cands.get(best)[1];
+            int end = v;
+            while (end < n && wordChar(s.charAt(end))) {
+                end++;
+            }
+            out.add(new int[]{v, end});
+            pos = end;
+        }
+        return out;
     }
 
     /** 앞뒤 공백을 지우고 길면 자른 글자. 비었으면 null (PHP toText, Str::limit 은 글자 폭 기준) */
@@ -768,7 +893,7 @@ public class LinkPreview {
         if (value == null) {
             return null;
         }
-        String text = value.replaceAll("(?U)\\s+", " ").replaceAll("^[ \\n\\r\\t\\u000B\\u0000]+|[ \\n\\r\\t\\u000B\\u0000]+$", "");
+        String text = trim(value.replaceAll("(?U)\\s+", " "));
         if (text.isEmpty()) {
             return null;
         }
@@ -787,7 +912,28 @@ public class LinkPreview {
             sb.appendCodePoint(cp);
             i += Character.charCount(cp);
         }
-        return sb.toString().replaceAll("[ \\t\\n\\r\\u0000\\u000B]+$", "") + "...";
+        return trimEnd(sb.toString()) + "...";
+    }
+
+    // PHP trim 의 기본 글자 (정규식 [..]+$ 는 같은 글자가 길게 이어지면 제곱으로 느려져 손으로 자른다)
+    private static boolean trimmable(char c) {
+        return c == ' ' || c == '\n' || c == '\r' || c == '\t' || c == '\u000B' || c == '\0';
+    }
+
+    static String trimEnd(String s) {
+        int e = s.length();
+        while (e > 0 && trimmable(s.charAt(e - 1))) {
+            e--;
+        }
+        return s.substring(0, e);
+    }
+
+    static String trim(String s) {
+        int b = 0;
+        while (b < s.length() && trimmable(s.charAt(b))) {
+            b++;
+        }
+        return trimEnd(s.substring(b));
     }
 
     static int width(String s) {
