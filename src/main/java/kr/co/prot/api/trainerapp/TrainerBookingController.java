@@ -1,6 +1,7 @@
 package kr.co.prot.api.trainerapp;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,7 +17,9 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.ptbooking.PtBookingController;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,8 +32,12 @@ public class TrainerBookingController {
     private final TrainerCenter trainerCenter;
     private final CenterService centers;
     private final TrainerUserController users;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
+    private final kr.co.prot.api.notification.Notifier notifier;
 
-    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users) {
+    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+        this.tx = tx;
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
         this.centers = centers;
@@ -81,6 +88,165 @@ public class TrainerBookingController {
         body.put("data", data);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    @PatchMapping("/api/trainer/pt-bookings/{id}/accept")
+    Map<String, Object> accept(@PathVariable String id, HttpServletRequest request) {
+        long bookingId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
+        if (jdbc.sql("select count(*) from pt_bookings where id = :id").param("id", bookingId).query(Long.class).single() == 0) {
+            throw new ModelNotFoundException("App\\Models\\PtBooking", id);
+        }
+        Account trainer = CurrentAccount.get().orElseThrow();
+        String rejected = tx.execute(st -> {
+            // 신청과 같은 순서(트레이너, 신청, 명부 행, 이용권)로 잡는다
+            jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
+            Long centerId = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
+            if (centerId == null) {
+                return TrainerCenter.NOT_SELECTED;
+            }
+            Map<String, Object> first = jdbc.sql("select * from pt_bookings where id = :id").param("id", bookingId).query().listOfRows().get(0);
+            if (((Number) first.get("trainer_id")).longValue() != trainer.id() || ((Number) first.get("center_id")).longValue() != centerId) {
+                return "내 예약 신청만 처리할 수 있습니다.";
+            }
+            Map<String, Object> b = jdbc.sql("select * from pt_bookings where id = :id for update").param("id", bookingId).query().listOfRows().get(0);
+            if (!"PENDING".equals(b.get("status"))) {
+                return "이미 응답한 신청입니다.";
+            }
+            LocalDateTime startedAt = (LocalDateTime) b.get("scheduled_started_at");
+            LocalDateTime endedAt = (LocalDateTime) b.get("scheduled_ended_at");
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            if (!startedAt.minusMinutes(30).isAfter(now)) {
+                return "승인 마감(수업 30분 전)이 지나 수락할 수 없습니다.";
+            }
+            long centerUserId = ((Number) b.get("center_user_id")).longValue();
+            Map<String, Object> cu = jdbc.sql("select * from center_users where id = :id for update").param("id", centerUserId).query().listOfRows().stream().findFirst()
+                    .orElseThrow(() -> new ModelNotFoundException("App\\Models\\CenterUser", String.valueOf(centerUserId)));
+            Long userId = cu.get("user_id") == null ? null : ((Number) cu.get("user_id")).longValue();
+            boolean userTrashed = userId != null && jdbc.sql("select count(*) from users where id = :id and deleted_at is not null").param("id", userId).query(Long.class).single() > 0;
+            if (cu.get("deleted_at") != null || userTrashed) {
+                return "탈퇴했거나 헬스장 회원 목록에서 삭제된 회원의 신청은 수락할 수 없습니다.";
+            }
+            Long ticketId = b.get("pt_ticket_id") == null ? null : ((Number) b.get("pt_ticket_id")).longValue();
+            Map<String, Object> ticket = null;
+            if (ticketId != null) {
+                Long lockedId = ticketId;
+                ticket = jdbc.sql("select * from pt_tickets where id = :id for update").param("id", lockedId).query().listOfRows().stream().findFirst()
+                        .orElseThrow(() -> new ModelNotFoundException("App\\Models\\PtTicket", String.valueOf(lockedId)));
+            }
+            if (jdbc.sql("select count(*) from lessons where trainer_id = :t and status != 'CANCELED' and scheduled_started_at < :e and scheduled_ended_at > :s")
+                    .param("t", trainer.id()).param("e", endedAt).param("s", startedAt).query(Long.class).single() > 0) {
+                return "같은 시간에 다른 수업이 있습니다.";
+            }
+            if (ticket != null) {
+                if (ticket.get("refunded_at") != null) {
+                    return "환불한 이용권입니다.";
+                }
+                if (ticket.get("deleted_at") != null) {
+                    return "예약할 수 없는 상품입니다.";
+                }
+                if (((Number) ticket.get("lesson_count")).longValue() - usedCount(ticketId) < 1) {
+                    return "남은 횟수가 없습니다.";
+                }
+                String day = startedAt.toLocalDate().toString();
+                boolean paused = jdbc.sql("select count(*) from membership_pauses where center_user_id = :c and status = 'APPROVED' and started_on <= :d and ended_on >= :d")
+                        .param("c", ((Number) ticket.get("center_user_id")).longValue()).param("d", day).query(Long.class).single() > 0;
+                if (paused) {
+                    return "휴회 중인 날짜입니다.";
+                }
+                if (day.compareTo(String.valueOf(ticket.get("started_on"))) < 0 || day.compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
+                    return "이용권 기간 밖의 날짜입니다.";
+                }
+            } else {
+                // 신청 뒤 상품을 숨기거나 지워도 신청 때 고른 상품으로 이용권을 만든다. 결제한 신청은 결제 주문 때의 값으로 만든다
+                Map<String, Object> order = jdbc.sql("select * from pt_booking_orders where pt_booking_id = :id limit 1").param("id", bookingId).query().listOfRows().stream().findFirst().orElse(null);
+                Map<String, Object> product = new java.util.HashMap<>();
+                if (order != null) {
+                    product.put("id", order.get("pt_product_id"));
+                    product.put("type", "NORMAL");
+                    product.put("name", order.get("order_name"));
+                    product.put("lesson_count", order.get("lesson_count"));
+                    product.put("lesson_minutes", order.get("lesson_minutes"));
+                    product.put("price", ((Number) order.get("amount")).longValue() + ((Number) order.get("discount_amount")).longValue());
+                    product.put("valid_months", order.get("valid_months"));
+                } else {
+                    long productId = ((Number) b.get("pt_product_id")).longValue();
+                    product.putAll(jdbc.sql("select * from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst()
+                            .orElseThrow(() -> new ModelNotFoundException("App\\Models\\PtProduct", String.valueOf(productId))));
+                }
+                if ("TRIAL".equals(product.get("type")) && hasTrialTicket(centerUserId)) {
+                    return "무료 체험은 한 번만 신청할 수 있습니다.";
+                }
+                ticketId = createTicket(b, product, now);
+                jdbc.sql("update payments set pt_ticket_id = :t, updated_at = :now where pt_booking_id = :b and status = 'PAID'")
+                        .param("t", ticketId).param("now", now).param("b", bookingId).update();
+            }
+            jdbc.sql("""
+                    insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, pt_booking_id, round, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at)
+                    values (:c, :cu, :t, :tk, :b, :round, :s, :e, 'SCHEDULED', :now, :now)""")
+                    .param("c", b.get("center_id")).param("cu", centerUserId).param("t", trainer.id()).param("tk", ticketId).param("b", bookingId)
+                    .param("round", usedCount(ticketId) + 1).param("s", startedAt).param("e", endedAt).param("now", now).update();
+            jdbc.sql("update pt_bookings set status = 'ACCEPTED', responded_at = :now, pt_ticket_id = :tk, updated_at = :now where id = :id").param("now", now).param("tk", ticketId).param("id", bookingId).update();
+            String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", trainer.id()).query(String.class).single();
+            notifier.send("user", userId == null ? List.<Long>of() : List.of(userId), "PT_BOOKING_ACCEPTED", trainerName + " 트레이너", "PT 예약이 승인됐어요", "pt_booking", bookingId);
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> data = resource(jdbc.sql("select * from pt_bookings where id = :id").param("id", bookingId).query().listOfRows().get(0), trainer.id(), false);
+        // 수락 응답은 관계를 불러오지 않은 모델이라 수업 상태, 센터, 회원이 없다
+        data.remove("lesson_status");
+        data.remove("center");
+        data.remove("center_user");
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    private long usedCount(long ticketId) {
+        return jdbc.sql("select count(*) from lessons where pt_ticket_id = :t and (status != 'CANCELED' or is_late_canceled = 1)").param("t", ticketId).query(Long.class).single();
+    }
+
+    // PHP CenterUser::hasTrialTicket — 같은 연락처의 회원이 받은 무료 체험 이용권 (회원이 취소해 돌려준 이용권은 뺀다)
+    private boolean hasTrialTicket(long centerUserId) {
+        return jdbc.sql("""
+                select count(*) from pt_tickets t where t.type = 'TRIAL'
+                  and t.center_user_id in (select o.id from center_users o join center_users me on me.id = :cu where o.center_id = me.center_id and o.contact <=> me.contact and o.contact = me.contact)
+                  and not (t.deleted_at is not null
+                    and exists (select 1 from pt_bookings pb where pb.pt_ticket_id = t.id and pb.status = 'CANCELED' and pb.pt_product_id is not null)
+                    and not exists (select 1 from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)))""")
+                .param("cu", centerUserId).query(Long.class).single() > 0;
+    }
+
+    // PHP PtTicket::createForBooking + creating 훅 + 담당 회원 연결(TICKET)
+    private long createTicket(Map<String, Object> b, Map<String, Object> product, LocalDateTime now) {
+        LocalDate startedOn = now.toLocalDate();
+        LocalDate expiredOn = startedOn.plusMonths(((Number) product.get("valid_months")).longValue());
+        Object productId = product.get("id");
+        Object pauseRule = productId == null ? null : jdbc.sql("select pause_rule from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst().map(r -> r.get("pause_rule")).orElse(null);
+        Map<String, Object> center = jdbc.sql("select * from centers where id = :id").param("id", b.get("center_id")).query().listOfRows().get(0);
+        Map<String, Object> rule = new LinkedHashMap<>();
+        CenterService.putCancelRule(rule, center, startedOn);
+        Object policy = b.get("cancel_policy");
+        Object hours = b.get("cancel_hours");
+        if (policy == null) {
+            policy = rule.get("booking_cancel_policy");
+            hours = rule.get("booking_cancel_hours");
+        }
+        GeneratedKeyHolder keys = new GeneratedKeyHolder();
+        jdbc.sql("""
+                insert into pt_tickets (center_id, center_user_id, trainer_id, pt_product_id, name, type, lesson_count, lesson_minutes, price, cancel_policy, cancel_hours, started_on, expired_on, pause_rule, is_restorable, created_at, updated_at)
+                values (:c, :cu, :t, :p, :name, :type, :lc, :lm, :price, :cp, :ch, :s, :e, :pr, :r, :now, :now)""")
+                .param("c", b.get("center_id")).param("cu", b.get("center_user_id")).param("t", b.get("trainer_id")).param("p", productId, java.sql.Types.BIGINT)
+                .param("name", product.get("name")).param("type", product.get("type")).param("lc", product.get("lesson_count")).param("lm", product.get("lesson_minutes")).param("price", product.get("price"))
+                .param("cp", policy, java.sql.Types.VARCHAR).param("ch", hours, java.sql.Types.INTEGER).param("s", startedOn).param("e", expiredOn)
+                .param("pr", pauseRule == null ? null : pauseRule.toString(), java.sql.Types.VARCHAR).param("r", ((Number) rule.get("is_booking_restorable")).intValue()).param("now", now).update(keys);
+        long ticketId = keys.getKey().longValue();
+        jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source, created_at, updated_at) select :t, :cu, 'TICKET', :now, :now from dual where not exists (select 1 from trainer_users where trainer_id = :t and center_user_id = :cu)")
+                .param("t", b.get("trainer_id")).param("cu", b.get("center_user_id")).param("now", now).update();
+        return ticketId;
     }
 
     // PtBookingResource (트레이너 경로). 목록은 이용권을 실어 회차를, 회원 상태를 같이 싣는다

@@ -232,6 +232,26 @@ public final class Rules {
         return this;
     }
 
+    /** after_or_equal:today — 형식이 틀려도 따로 검사한다 (Laravel 은 bail 이 없으면 모든 규칙을 본다) */
+    public Rules afterOrEqualToday(String field, java.time.LocalDate today) {
+        String v = params.get(field);
+        if (v == null) {
+            return this;
+        }
+        java.time.LocalDate a = parseDate(v);
+        if (a == null) {
+            // strtotime 은 2월 30일을 3월 2일로 넘겨 읽는다
+            java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$").matcher(v);
+            if (m.matches() && Integer.parseInt(m.group(2)) >= 1 && Integer.parseInt(m.group(2)) <= 12 && Integer.parseInt(m.group(3)) >= 1) {
+                a = java.time.LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), 1).plusDays(Integer.parseInt(m.group(3)) - 1L);
+            }
+        }
+        if (a == null || a.isBefore(today)) {
+            fail(field, ":attribute(은)는 today보다 이후거나 같아야 합니다.");
+        }
+        return this;
+    }
+
     private static java.time.LocalDate parseDate(String v) {
         java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})([ T]\\d{1,2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$").matcher(v);
         if (!m.matches()) {

@@ -70,5 +70,6 @@ public final class OwnerRoutes {
             "/api/owner/exercises",
             "/api/owner/dashboard/trainer-timetable",
             "/api/owner/dashboard/lesson-journals",
+            "/api/owner/center/booking-cancel-policy",
     };
 }
