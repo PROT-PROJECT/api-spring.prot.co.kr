@@ -105,25 +105,30 @@ public class AdminMemberController {
 
     // 명부 행 (관리자 경로): 이름, 연락처는 가리고 이메일은 없다. withUser 이면 회원 계정을 싣는다
     Map<Long, Map<String, Object>> membersOf(List<Long> ids) {
+        return membersOf(ids, true);
+    }
+
+    /** masked 가 false 이면 원문 열람 (이름, 연락처를 가리지 않는다) */
+    Map<Long, Map<String, Object>> membersOf(List<Long> ids, boolean masked) {
         Map<Long, Map<String, Object>> out = new HashMap<>();
         if (ids.isEmpty()) {
             return out;
         }
         for (Map<String, Object> r : jdbc.sql("select * from center_users where id in (:ids)").param("ids", ids).query().listOfRows()) {
-            out.put(id(r.get("id")), member(r));
+            out.put(id(r.get("id")), member(r, masked));
         }
         return out;
     }
 
-    private Map<String, Object> member(Map<String, Object> r) {
+    private Map<String, Object> member(Map<String, Object> r, boolean masked) {
         String name = (String) r.get("name");
         String contact = (String) r.get("contact");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id(r.get("id")));
         m.put("center_id", id(r.get("center_id")));
         m.put("user_id", id(r.get("user_id")));
-        m.put("name", name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
-        m.put("contact", contact == null ? null : AdminAccountController.maskContact(contact));
+        m.put("name", masked && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
+        m.put("contact", masked && contact != null ? AdminAccountController.maskContact(contact) : contact);
         m.put("joined_on", Dates.plain(r.get("joined_on")));
         m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
         return m;
@@ -178,7 +183,7 @@ public class AdminMemberController {
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> r : rows) {
-            Map<String, Object> m = member(r);
+            Map<String, Object> m = member(r, true);
             if (withUser) {
                 m.put("user", r.get("user_id") == null ? null : users.get(id(r.get("user_id"))));
             }

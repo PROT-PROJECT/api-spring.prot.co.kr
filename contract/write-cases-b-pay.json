@@ -1,0 +1,589 @@
+[
+ {
+  "name": "결제 기록",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 카드 할부",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CARD",
+   "installment_months": 3
+  }
+ },
+ {
+  "name": "결제 기록 카드 할부 0",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CARD",
+   "installment_months": 0
+  }
+ },
+ {
+  "name": "결제 기록 현금 할부",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CASH",
+   "installment_months": 3
+  }
+ },
+ {
+  "name": "결제 기록 할부 범위 밖",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CARD",
+   "installment_months": 13
+  }
+ },
+ {
+  "name": "결제 기록 할부 1",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CARD",
+   "installment_months": 1
+  }
+ },
+ {
+  "name": "결제 기록 할부 글자",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CARD",
+   "installment_months": "abc"
+  }
+ },
+ {
+  "name": "결제 기록 방법 틀림",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "BITCOIN"
+  }
+ },
+ {
+  "name": "결제 기록 값 없음",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {}
+ },
+ {
+  "name": "결제 기록 이용권 글자",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": "abc",
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 없는 이용권",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 99999,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 다른 센터 이용권",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 10,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 지운 이용권",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; update pt_tickets set deleted_at=now() where id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 0원 이용권",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; update pt_tickets set price=0 where id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 이미 결제 있음",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 환불한 결제도 있음",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'REFUNDED',null,null,now(),now(),100,now(),now()); ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "결제 기록 센터 없음",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 4,
+   "method": "CASH"
+  },
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "결제 기록 없는 이용권 센터 없음",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": 99999,
+   "method": "CASH"
+  },
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "결제 기록 이용권 글자 방법 틀림 둘 다",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; ",
+  "json": {
+   "pt_ticket_id": "x",
+   "method": "y",
+   "installment_months": "z"
+  }
+ },
+ {
+  "name": "결제 환불 전액",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D-2} 19:00:00','{D-2} 20:00:00','COMPLETED',0,now(),now()); ",
+  "json": {
+   "refund_amount": 2700000
+  }
+ },
+ {
+  "name": "결제 환불 일부",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 1000
+  }
+ },
+ {
+  "name": "결제 환불 1원",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 1
+  }
+ },
+ {
+  "name": "결제 환불 결제금액 초과",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 2700001
+  }
+ },
+ {
+  "name": "결제 환불 이미 환불",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'REFUNDED',null,null,now(),now(),500,now(),now()); ",
+  "json": {
+   "refund_amount": 100
+  }
+ },
+ {
+  "name": "결제 환불 신청 대기 중 결제",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (77,1,1,1,6,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','PENDING',now(),now()); insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,null,77,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 100
+  }
+ },
+ {
+  "name": "결제 환불 수락된 신청 결제",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (77,1,1,1,6,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','ACCEPTED',now(),now()); insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,77,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 100
+  }
+ },
+ {
+  "name": "결제 환불 회원권 결제",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,product_name,amount,discount_amount,method,installment_months,status,paid_at,created_at,updated_at) values (901,1,1,null,1,null,'헬스',100000,0,'CASH',0,'PAID',now(),now(),now()); ",
+  "json": {
+   "refund_amount": 100000
+  }
+ },
+ {
+  "name": "결제 환불 쿠폰 되살림",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,is_visible,created_at,updated_at) values (700,1,'쿠폰',0,1000,'ALL',0,30,1,now(),now()); insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,used_at,payment_id,created_at,updated_at) values (700,1,1,700,'k700','쿠폰',0,1000,'ALL',0,curdate() + interval 30 day,now(),now(),901,now(),now()); update payments set user_coupon_id=700 where id=901; ",
+  "json": {
+   "refund_amount": 2700000
+  }
+ },
+ {
+  "name": "결제 환불 쿠폰 일부 환불은 그대로",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); insert into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,is_visible,created_at,updated_at) values (700,1,'쿠폰',0,1000,'ALL',0,30,1,now(),now()); insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,used_at,payment_id,created_at,updated_at) values (700,1,1,700,'k700','쿠폰',0,1000,'ALL',0,curdate() + interval 30 day,now(),now(),901,now(),now()); update payments set user_coupon_id=700 where id=901; ",
+  "json": {
+   "refund_amount": 1000
+  }
+ },
+ {
+  "name": "결제 환불 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {}
+ },
+ {
+  "name": "결제 환불 금액 0",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 0
+  }
+ },
+ {
+  "name": "결제 환불 금액 음수",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": -5
+  }
+ },
+ {
+  "name": "결제 환불 금액 글자",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": "abc"
+  }
+ },
+ {
+  "name": "결제 환불 금액 소수",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": "5.5"
+  }
+ },
+ {
+  "name": "결제 환불 금액 11자리",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 12345678901
+  }
+ },
+ {
+  "name": "결제 환불 금액 10자리",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 1234567890
+  }
+ },
+ {
+  "name": "결제 환불 금액 20자리",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": "12345678901234567890"
+  }
+ },
+ {
+  "name": "결제 환불 금액 문자 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": "12a"
+  }
+ },
+ {
+  "name": "결제 환불 다른 센터 결제",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,3,316,null,null,null,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 100
+  }
+ },
+ {
+  "name": "결제 환불 없는 결제",
+  "method": "PATCH",
+  "path": "/api/owner/payments/99999/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "refund_amount": 100
+  }
+ },
+ {
+  "name": "결제 환불 글자 id",
+  "method": "PATCH",
+  "path": "/api/owner/payments/abc/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "refund_amount": 100
+  }
+ },
+ {
+  "name": "결제 환불 없는 결제 값도 없음",
+  "method": "PATCH",
+  "path": "/api/owner/payments/99999/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; ",
+  "json": {}
+ },
+ {
+  "name": "결제 환불 센터 없음",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {
+   "refund_amount": 100
+  },
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "결제 환불 다른 센터 결제 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,3,316,null,null,null,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "json": {}
+ },
+ {
+  "name": "결제 환불 예약 수업 취소 확인",
+  "method": "PATCH",
+  "path": "/api/owner/payments/901/refund",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D-2} 19:00:00','{D-2} 20:00:00','COMPLETED',0,now(),now()); ",
+  "json": {
+   "refund_amount": 500
+  }
+ },
+ {
+  "name": "결제 영수증 현장 결제",
+  "method": "GET",
+  "path": "/api/owner/payments/901/receipt",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); "
+ },
+ {
+  "name": "결제 영수증 다른 센터",
+  "method": "GET",
+  "path": "/api/owner/payments/901/receipt",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,3,316,null,null,null,null,'PT 30회',2700000,null,0,'CARD',0,'PAID','tk901',null,now(),null,null,now(),now()); "
+ },
+ {
+  "name": "결제 영수증 없는 결제",
+  "method": "GET",
+  "path": "/api/owner/payments/99999/receipt",
+  "as": "owner",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "결제 영수증 센터 없음",
+  "method": "GET",
+  "path": "/api/owner/payments/901/receipt",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from payments where pt_ticket_id=4; insert into payments (id,center_id,center_user_id,trainer_id,membership_id,pt_ticket_id,pt_booking_id,product_name,amount,user_coupon_id,discount_amount,method,installment_months,status,toss_payment_key,toss_order_id,paid_at,refunded_at,refund_amount,created_at,updated_at) values (901,1,1,1,null,4,null,'PT 30회',2700000,null,0,'CARD',0,'PAID',null,null,now(),null,null,now(),now()); ",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "결제 구독 기본",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "결제 구독 이용 중",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, is_exempt=0, status='ACTIVE', billing_day=5, period_started_on=curdate() - interval 10 day, period_ended_on=curdate() + interval 20 day, next_charge_on=curdate() + interval 20 day, card_company='신한', card_number='1234-****' where center_id=1; "
+ },
+ {
+  "name": "결제 구독 결제 전",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, is_exempt=0, status='PENDING' where center_id=1; "
+ },
+ {
+  "name": "결제 구독 결제 실패",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, is_exempt=0, status='PAST_DUE', retry_count=2, period_ended_on=curdate() - interval 2 day where center_id=1; insert into subscription_payments (is_scheduled,order_id,center_subscription_id,status,period_started_on,period_ended_on,supply_amount,tax_amount,amount,failure_message,created_at,updated_at) values (0,'ord1',1,'FAILED',curdate(),curdate(),100000,10000,110000,'잔액 부족',now(),now()); "
+ },
+ {
+  "name": "결제 구독 결제 확인 중",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, is_exempt=0, status='ACTIVE' where center_id=1; insert into subscription_payments (is_scheduled,order_id,center_subscription_id,status,period_started_on,period_ended_on,supply_amount,tax_amount,amount,created_at,updated_at) values (0,'ord2',1,'CONFIRMING',curdate(),curdate(),100000,10000,110000,now(),now()); "
+ },
+ {
+  "name": "결제 구독 해지 예정",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, is_exempt=0, status='CANCEL_RESERVED', period_ended_on=curdate() + interval 3 day, cancel_requested_at=now() where center_id=1; "
+ },
+ {
+  "name": "결제 구독 이용 종료",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, is_exempt=0, status='ENDED', ended_at=now(), end_reason='CANCELED' where center_id=1; "
+ },
+ {
+  "name": "결제 구독 예약 금액",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, scheduled_monthly_price=120000, scheduled_price_on=curdate() + interval 30 day, is_exempt=0, status='ACTIVE', period_ended_on=curdate() + interval 20 day where center_id=1; "
+ },
+ {
+  "name": "결제 구독 지운 회원과 트레이너 대기 예약",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update users set deleted_at=now() where id=1; update center_trainers set status='RESIGNED' where center_id=1 and id=(select min(id) from (select id from center_trainers where center_id=1) x); insert into pt_bookings (center_id,center_user_id,trainer_id,pt_product_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (1,1,1,6,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','PENDING',now(),now()); "
+ },
+ {
+  "name": "결제 구독 센터 없음",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; ",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "결제 구독 이용할 수 없는 센터",
+  "method": "GET",
+  "path": "/api/owner/subscription",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=100000, is_exempt=0, status='ENDED', ended_at=now(), end_reason='CANCELED' where center_id=1; "
+ }
+]

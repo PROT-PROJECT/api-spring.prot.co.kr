@@ -30,8 +30,10 @@ public class AdminConversationController {
     private final AdminCenterController centers;
     private final AdminAccountController accounts;
     private final AdminMemberController members;
+    private final kr.co.prot.api.center.MediaUrls media;
 
-    public AdminConversationController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members) {
+    public AdminConversationController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members, kr.co.prot.api.center.MediaUrls media) {
+        this.media = media;
         this.tx = tx;
         this.jdbc = jdbc;
         this.centers = centers;
@@ -67,14 +69,19 @@ public class AdminConversationController {
     }
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean detail) {
+        return render(rows, detail, true);
+    }
+
+    /** masked 가 false 이면 원문 열람 (회원 이름, 연락처, 신고한 회원 이름을 가리지 않는다) */
+    private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean detail, boolean masked) {
         List<Long> cuIds = rows.stream().filter(r -> r.get("center_user_id") != null).map(r -> id(r.get("center_user_id"))).distinct().toList();
-        Map<Long, Map<String, Object>> cu = members.membersOf(cuIds);
+        Map<Long, Map<String, Object>> cu = members.membersOf(cuIds, masked);
         Map<Long, Map<String, Object>> trainers = accounts.nested("trainer", rows.stream().filter(r -> r.get("trainer_id") != null).map(r -> id(r.get("trainer_id"))).distinct().toList(), false);
         Map<Long, Map<String, Object>> admins = AdminBoardController.admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
         Map<Long, Map<String, Object>> users = new HashMap<>();
         if (detail) {
             List<Long> userIds = cu.values().stream().filter(m -> m.get("user_id") != null).map(m -> id(m.get("user_id"))).distinct().toList();
-            users = accounts.nested("user", userIds, true);
+            users = accounts.nested("user", userIds, masked);
         }
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         long me = CurrentAccount.get().orElseThrow().id();
@@ -97,7 +104,7 @@ public class AdminConversationController {
             m.put("center_user", member);
             m.put("trainer", r.get("trainer_id") == null ? null : trainers.get(id(r.get("trainer_id"))));
             if (detail) {
-                m.put("reports", reports(cid));
+                m.put("reports", reports(cid, masked));
                 m.put("message_count", id(r.get("message_count")));
             } else {
                 m.put("report_count", id(r.get("report_count")));
@@ -111,7 +118,7 @@ public class AdminConversationController {
         return out;
     }
 
-    private List<Map<String, Object>> reports(long conversationId) {
+    private List<Map<String, Object>> reports(long conversationId, boolean masked) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> r : jdbc.sql("""
                 select r.*, u.name as user_name, t.name as trainer_name from conversation_reports r
@@ -123,7 +130,7 @@ public class AdminConversationController {
             m.put("id", id(r.get("id")));
             m.put("reason", r.get("reason"));
             m.put("reporter_type", byUser ? "user" : "trainer");
-            m.put("reporter_name", byUser && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
+            m.put("reporter_name", masked && byUser && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
             m.put("handled_at", Dates.plain(ts(r.get("handled_at"))));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             m.put("first_check_due_at", firstCheckDueAt((java.time.LocalDateTime) ts(r.get("created_at"))).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
@@ -210,6 +217,59 @@ public class AdminConversationController {
     }
 
     private final org.springframework.transaction.support.TransactionTemplate tx;
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/admin/conversations/{id}/original")
+    Map<String, Object> original(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Conversation", idText);
+        }
+        String reason = AdminBoardController.originalReason(body);
+        Map<String, Object> row = found.get(0);
+        AdminBoardController.recordOriginal(jdbc, "CONVERSATION", id(row.get("id")), row.get("assigned_admin_id"), id(row.get("pending_report_count")) > 0, reason);
+        Map<String, Object> data = render(found, true, false).get(0);
+        data.put("messages", messages(id(row.get("id"))));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", data);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    private List<Map<String, Object>> messages(long conversationId) {
+        List<Map<String, Object>> rows = jdbc.sql("select * from messages where conversation_id = :c order by id").param("c", conversationId).query().listOfRows();
+        List<Long> ids = rows.stream().map(r -> id(r.get("id"))).toList();
+        Map<Long, List<Map<String, Object>>> photos = media.forModels("message", "photo_img", ids);
+        Map<Long, List<Map<String, Object>>> files = media.forModels("message", "attachment_file", ids);
+        Map<String, Map<Long, Map<String, Object>>> senders = new HashMap<>();
+        for (String type : List.of("user", "trainer", "owner")) {
+            senders.put(type, accounts.nested(type, rows.stream().filter(r -> type.equals(r.get("sender_type"))).map(r -> id(r.get("sender_id"))).distinct().toList(), false));
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            long mid = id(r.get("id"));
+            String senderType = (String) r.get("sender_type");
+            String type = (String) r.get("type");
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", mid);
+            m.put("conversation_id", conversationId);
+            m.put("sender_type", senderType);
+            m.put("sender_id", id(r.get("sender_id")));
+            m.put("type", type);
+            m.put("body", r.get("body"));
+            m.put("lesson_id", r.get("lesson_id") == null ? null : id(r.get("lesson_id")));
+            m.put("read_at", Dates.plain(ts(r.get("read_at"))));
+            m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+            m.put("is_mine", 0);
+            Map<Long, Map<String, Object>> byType = senders.get(senderType);
+            m.put("sender", byType == null ? null : byType.get(id(r.get("sender_id"))));
+            m.put("photo_img", photos.getOrDefault(mid, List.of()).stream().findFirst().orElse(null));
+            m.put("attachment_file", files.getOrDefault(mid, List.of()).stream().findFirst().orElse(null));
+            out.add(m);
+        }
+        return out;
+    }
 
     @org.springframework.web.bind.annotation.PatchMapping("/api/admin/conversations/{id}/assignee")
     Map<String, Object> assign(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body) {

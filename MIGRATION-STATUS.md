@@ -27,3 +27,15 @@ PHP 라우트 445개(메서드별, 로그 뷰어 제외) 중 389개를 Spring �
 - 읽기: `contract/compare.py`, 쓰기: `contract/write_compare.py`(느림) / `write_compare_fast.py`, 정기 실행: `contract/scheduler_compare.py`
 - 쓰기 케이스: `contract/write-cases*.json` (세션별 파일)
 - nginx 지도 검사: `python3 deploy/nginx/check.py routes.json --strict-cases`
+
+## 결정 대기 (사용자 확인 필요, 기본값으로 두고 진행 중)
+
+| 항목 | 기본값 | 필요한 것 |
+|---|---|---|
+| Spring 저장소 만들기와 PR 로 올리기 | 로컬에만 둠 | 저장소 생성 승인 (CI: `.github/workflows/ci.yml`) |
+| 운영 트래픽을 Spring 으로 돌릴지 | 돌리지 않음 (PHP 출시) | 운영 데이터 복사본 비교, 롤백 연습 뒤 결정 |
+| 로그인 실패·인증번호 횟수 제한 저장소 | Spring 메모리 (PHP 와 공유 안 됨) | DB 나 Redis 로 옮길지 |
+| 운영 서버 환경 변수 | 로컬 값 없음 | 서버에서 `sh deploy/preflight.sh` 로 18개 점검 |
+| nginx | `recursive_error_pages on;` 필요 | `deploy/nginx/site-example.conf` 참고 |
+| 정기 작업(scheduler) | 꺼짐 | PHP 와 동시에 켜면 알림이 두 번 나감. 한쪽만 |
+| 실제 FCM·Reverb 확인 | 못 함 | 운영과 같은 키로 실제 발송 확인 |

@@ -54,6 +54,19 @@ def php_only():
     return out
 
 
+def fallback_501():
+    """Spring 이 특정 경우에만 501 로 답하는 라우트 (fallback-501.txt). nginx 가 501 이면 PHP 로 다시 보낸다"""
+    f = ROOT / "deploy/nginx/fallback-501.txt"
+    out = set()
+    if f.exists():
+        for line in f.read_text().splitlines():
+            line = line.split("#")[0].strip()
+            if line:
+                meth, path = line.split(None, 1)
+                out.add((meth.upper(), norm(path.strip())))
+    return out
+
+
 def routes():
     """지도가 Spring 으로 보내는 (METHOD, 경로 패턴). GET 은 HEAD 도 같이"""
     return sorted(h for h in handlers() if h not in php_only())
@@ -65,18 +78,23 @@ def regex(p):
 
 
 def main():
-    by = {"spring": set(), "spring_w": set()}
+    by = {"spring_x": set(), "spring": set(), "spring_w": set()}   # spring_x 를 먼저 둔다 (map 은 먼저 맞는 줄을 쓴다)
+    x = fallback_501()
     for meth, path in routes():
-        by["spring" if meth == "GET" else "spring_w"].add((meth, path))
+        by["spring_x" if (meth, path) in x else "spring" if meth == "GET" else "spring_w"].add((meth, path))
     print("# 자동 생성 (deploy/nginx/gen.py). 직접 고치지 않는다.")
     print("# 되돌리기: prot-switch.conf (바로) 또는 php-only.txt 후 gen.py 다시 (영구).")
-    print("# spring = GET/HEAD (Spring 이 죽으면 PHP 로 되돌림), spring_w = 쓰기 (되돌리지 않음, 이중 실행 방지)")
+    print("# spring = GET/HEAD (Spring 이 죽으면 PHP 로 되돌림), spring_w = 쓰기 (되돌리지 않음, 이중 실행 방지), spring_x = 특정 경우에만 501 을 내는 라우트 (501 이면 PHP 로 되돌림, fallback-501.txt)")
     print('map "$request_method:$uri" $prot_backend_auto {')
     print("    default php;")
     # nginx 는 설정 값 하나가 4096 자를 넘으면 읽지 못한다. 줄을 나눈다 (map 은 먼저 맞는 줄을 쓴다)
     for tag, items in by.items():
         if tag == "spring":
             groups = {"GET|HEAD": sorted({p for _, p in items})}
+        elif tag == "spring_x":
+            groups = {}
+            for meth, p in sorted(items):
+                groups.setdefault("GET|HEAD" if meth == "GET" else meth, []).append(p)
         else:
             groups = {}
             for meth, p in sorted(items):
