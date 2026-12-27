@@ -12,7 +12,7 @@ import gen
 root = gen.ROOT
 conf = (root / "deploy/nginx/prot-routes.conf").read_text()
 rules = [(re.compile(f"({m.group(1)}):({m.group(2)})/?"), m.group(3))
-         for m in re.finditer(r'"~\^\(([^)]*)\):\((.*)\)/\?\$" (spring_w|spring);', conf)]
+         for m in re.finditer(r'"~\^\(([^)]*)\):\((.*)\)/\?\$" (spring_w|spring_x|spring);', conf)]
 
 
 def backend(method, sample):
@@ -41,7 +41,7 @@ for r in json.load(open(sys.argv[1])):
             bad_missing.append(f"{m} {path}")
         if has and tag == "php" and (m, norm(path)) not in excluded:
             bad_unrouted.append(f"{m} {path}")
-        if tag == "spring_w" and m == "GET" or tag == "spring" and m != "GET":
+        if tag == "spring_w" and m == "GET" or tag == "spring" and m != "GET" or tag == "spring_x" and m not in ("GET", "PATCH"):
             bad_missing.append(f"메서드 구분이 틀림: {m} {path}")
 
 for h in sorted(handlers - php_routes):
