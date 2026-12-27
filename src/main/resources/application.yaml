@@ -45,7 +45,7 @@ server:
   tomcat:
     accesslog:
       enabled: false         # 켜면 쿼리 문자열(전화번호 검색어 등)이 파일에 남는다
-
+    relaxed-query-chars: "[,]"   # 웹이 ids[]=1 처럼 대괄호를 그대로 보내도 PHP 처럼 받는다
   forward-headers-strategy: framework   # nginx 뒤에서 페이지 링크의 주소를 올바르게
 
 logging:
