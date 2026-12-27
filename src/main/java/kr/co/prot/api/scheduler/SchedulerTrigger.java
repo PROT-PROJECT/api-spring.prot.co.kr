@@ -34,6 +34,9 @@ class SchedulerTrigger {
             case "notify-expiring-coupons" -> commands.notifyExpiringCoupons();
             case "auto-confirm" -> commands.autoConfirmLessons();
             case "close-unapproved" -> commands.closeUnapprovedBookings();
+            case "close-check-ins" -> commands.closeOpenCheckIns();
+            case "expire-points" -> commands.expirePoints();
+            case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
             default -> throw new IllegalArgumentException(name);
         }

@@ -291,6 +291,86 @@ public class ScheduledCommands {
         notifier.send("trainer", List.of(id(b.get("trainer_id"))), "PT_BOOKING_CANCELED", b.get("member_name") + " 회원", "승인 마감이 지나 PT 예약 신청이 종료됐어요", "pt_booking", bookingId);
     }
 
+    /** check-ins:close-open (10분마다) — 입장 후 6시간이 지난 출석의 퇴장을 입장 + 6시간으로 채운다 (자동 퇴장). 그사이 퇴장이 채워졌으면 덮어쓰지 않는다 */
+    @Scheduled(cron = "0 */10 * * * *", zone = ZONE)
+    public void closeOpenCheckIns() {
+        jdbc.sql("update check_ins set checked_out_at = date_add(checked_in_at, interval 6 hour), is_auto_checked_out = 1, updated_at = :now where checked_out_at is null and checked_in_at <= :limit")
+                .param("now", now()).param("limit", now().minusHours(6)).update();
+    }
+
+    /** points:expire (매일 00:10) — 소멸일이 된 포인트를 소멸 내역으로 남긴다 (PointWallet::expire) */
+    @Scheduled(cron = "0 10 0 * * *", zone = ZONE)
+    public void expirePoints() {
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        List<Map<String, Object>> owners = jdbc.sql("select distinct user_id, center_id from point_histories where point > 0 and remaining_point > 0 and expires_on <= :today")
+                .param("today", today).query().listOfRows();
+        for (Map<String, Object> o : owners) {
+            tx.executeWithoutResult(st -> {
+                jdbc.sql("select id from users where id = :u for update").param("u", o.get("user_id")).query().listOfRows();
+                List<Map<String, Object>> lots = jdbc.sql("select id, remaining_point from point_histories where user_id = :u and center_id = :c and point > 0 and remaining_point > 0 and expires_on <= :today order by id for update")
+                        .param("u", o.get("user_id")).param("c", o.get("center_id")).param("today", today).query().listOfRows();
+                long expired = lots.stream().mapToLong(l -> id(l.get("remaining_point"))).sum();
+                if (expired == 0) {
+                    return;
+                }
+                LocalDateTime now = now();
+                jdbc.sql("update point_histories set remaining_point = 0, updated_at = :now where id in (:ids)").param("now", now).param("ids", lots.stream().map(l -> id(l.get("id"))).toList()).update();
+                jdbc.sql("insert into point_histories (user_id, center_id, reason, point, remaining_point, expires_on, created_at, updated_at) values (:u, :c, 'EXPIRE', :p, 0, null, :now, :now)")
+                        .param("u", o.get("user_id")).param("c", o.get("center_id")).param("p", -expired).param("now", now).update();
+            });
+        }
+    }
+
+    /**
+     * notices:push (매분) — 예약 시각이 지나 게시중이 된 글 가운데 푸시를 켜고 아직 보내지 않은 글의 게시 알림 (Notice::pushIfPublished).
+     * 밤(21시 ~ 8시)의 이벤트는 보내지 않고 남겨 8시에 보낸다. 보낸 시각을 조건부로 채워 한 글에 한 번만 간다
+     */
+    @Scheduled(cron = "0 * * * * *", zone = ZONE)
+    public void pushNotices() {
+        LocalDateTime now = now();
+        String waiting = " from notices n where n.deleted_at is null and n.is_push = 1 and n.pushed_at is null and n.published_at <= :now and (n.ended_on is null or n.ended_on >= :today) and "
+                + usable("n.center_id");
+        List<Long> ids = jdbc.sql("select n.id" + waiting + " order by n.published_at, n.id").param("now", now).param("today", now.toLocalDate()).query(Long.class).list();
+        boolean quiet = now.getHour() >= 21 || now.getHour() < 8;
+        for (Long noticeId : ids) {
+            tx.executeWithoutResult(st -> {
+                // 읽은 뒤 바뀐 글은 DB 의 지금 값으로 다시 걸러 조건부로 보낸 시각을 채운다
+                int claimed = jdbc.sql("update notices n set n.pushed_at = :now, n.updated_at = :now where n.id = :id" + waiting.replace(" from notices n where", " and") + (quiet ? " and n.type != 'EVENT'" : ""))
+                        .param("now", now).param("id", noticeId).param("today", now.toLocalDate()).update();
+                if (claimed == 0) {
+                    return;
+                }
+                Map<String, Object> n = jdbc.sql("select id, center_id, type, title, audiences from notices where id = :id").param("id", noticeId).query().singleRow();
+                boolean event = "EVENT".equals(n.get("type"));
+                String audiences = n.get("audiences") == null ? "[]" : n.get("audiences").toString();
+                long centerId = id(n.get("center_id"));
+                String type = event ? "EVENT_PUBLISHED" : "NOTICE_PUBLISHED";
+                String message = event ? "새 이벤트가 등록됐어요" : "새 공지가 등록됐어요";
+                String title = (String) n.get("title");
+                boolean all = audiences.contains("\"ALL\"");
+                boolean pt = audiences.contains("\"PT\"");
+                boolean membership = audiences.contains("\"MEMBERSHIP\"");
+                // 이 센터를 지금 센터로 둔 회원 가운데 노출 대상에 맞는 사람 (전체 회원이거나 살아 있는 PT 이용권, 회원권이 있는 사람)
+                List<Long> users = !(all || pt || membership) ? List.of() : jdbc.sql("""
+                        select u.id from users u where u.center_id = :c and exists (select 1 from center_users cu where cu.user_id = u.id and cu.center_id = :c and cu.deleted_at is null
+                          and (:all = 1
+                            or (:pt = 1 and exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today
+                                and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count))
+                            or (:ms = 1 and exists (select 1 from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.started_on <= :today and m.ended_on >= :today))))
+                          and u.deleted_at is null order by u.id""")
+                        .param("c", centerId).param("all", all ? 1 : 0).param("pt", pt ? 1 : 0).param("ms", membership ? 1 : 0).param("today", now.toLocalDate()).query(Long.class).list();
+                List<Long> trainers = !audiences.contains("\"TRAINER\"") ? List.of() : jdbc.sql("""
+                        select t.id from trainers t where t.center_id = :c and t.deleted_at is null
+                          and exists (select 1 from center_trainers ct where ct.trainer_id = t.id and ct.center_id = :c and ct.status != 'RESIGNED') order by t.id""")
+                        .param("c", centerId).query(Long.class).list();
+                notifier.send("user", users, type, title, message, "notice", noticeId);
+                notifier.send("trainer", trainers, type, title, message, "notice", noticeId);
+                Map<String, Object> center = jdbc.sql("select name, owner_id from centers where id = :c").param("c", centerId).query().singleRow();
+                notifier.send("owner", java.util.Collections.singletonList(idOrNull(center.get("owner_id"))), "OWNER_NOTICE_PUBLISHED", title + " 게시가 완료되었습니다.", (String) center.get("name"), "center", centerId);
+            });
+        }
+    }
+
     /** hq-notices:publish (매일 09:00) */
     @Scheduled(cron = "0 0 9 * * *", zone = ZONE)
     public void publishHqNotices() {
