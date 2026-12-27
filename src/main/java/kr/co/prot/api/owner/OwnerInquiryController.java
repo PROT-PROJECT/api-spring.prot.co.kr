@@ -12,7 +12,12 @@ import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
+import java.time.LocalDateTime;
+import kr.co.prot.api.notification.Notifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,7 +32,12 @@ public class OwnerInquiryController {
     private final OwnerMemberView members;
     private final MediaUrls media;
 
-    public OwnerInquiryController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, MediaUrls media) {
+    private final Notifier notifier;
+    private final TransactionTemplate tx;
+
+    public OwnerInquiryController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, MediaUrls media, Notifier notifier, TransactionTemplate tx) {
+        this.notifier = notifier;
+        this.tx = tx;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.members = members;
@@ -73,6 +83,48 @@ public class OwnerInquiryController {
             throw new FailedException("자기 센터 문의만 볼 수 있습니다.");
         }
         return ok(render(found).get(0));
+    }
+
+    /** PHP Owner\\InquiryController::answer — 문의 답변. 같은 문의에 답변이 동시에 오면 문의 행 잠금으로 줄을 세운다. 회원에게 알림이 간다 */
+    @PatchMapping("/api/owner/inquiries/{id}/answer")
+    Map<String, Object> answer(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Inquiry", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("answer", "answer"));
+        if (in.get("answer") != null && !(in.get("answer") instanceof String)) {
+            r.addError("answer", "answer", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("answer").string("answer", 1000);
+        }
+        r.validate();
+        long centerId = center(request);
+        long id = ((Number) found.get(0).get("id")).longValue();
+        if (((Number) found.get(0).get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 센터 문의만 답변할 수 있습니다.");
+        }
+        // 알림 받을 회원 계정은 트랜잭션 밖에서 읽는다
+        Map<String, Object> centerUser = jdbc.sql("select user_id, deleted_at from center_users where id = :id").param("id", ((Number) found.get(0).get("center_user_id")).longValue()).query().listOfRows().get(0);
+        String centerName = jdbc.sql("select name from centers where id = :id").param("id", centerId).query(String.class).single();
+        String rejected = tx.execute(st -> {
+            Map<String, Object> pending = jdbc.sql("select * from inquiries where id = :id for update").param("id", id).query().listOfRows().get(0);
+            if (pending.get("answered_at") != null) {
+                return "이미 답변한 문의입니다.";
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            jdbc.sql("update inquiries set answer = :a, answered_at = :now, updated_at = :now where id = :id").param("a", r.get("answer")).param("now", now).param("id", id).update();
+            // 대표가 명부에서 지운 회원에게는 보내지 않는다
+            if (centerUser.get("deleted_at") == null && centerUser.get("user_id") != null) {
+                notifier.send("user", List.of(((Number) centerUser.get("user_id")).longValue()), "INQUIRY_ANSWERED", centerName, "문의에 답변이 등록됐어요", "inquiry", id);
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return ok(render(jdbc.sql("select * from inquiries where id = :id").param("id", id).query().listOfRows()).get(0));
     }
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows) {
