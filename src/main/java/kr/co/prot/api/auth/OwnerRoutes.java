@@ -70,7 +70,10 @@ public final class OwnerRoutes {
             "/api/owner/exercises",
             "/api/owner/dashboard/trainer-timetable",
             "/api/owner/dashboard/lesson-journals",
+            "/api/owner/membership-pauses", "/api/owner/membership-pauses/preview", "/api/owner/membership-pauses/*", "/api/owner/membership-pauses/*/approve", "/api/owner/membership-pauses/*/reject",
             "/api/owner/center/booking-cancel-policy",
             "/api/owner/center-trainers/*/satisfaction-responses",
+            "/api/owner/logout",
+            "/api/owner/center-users/link-requests",
     };
 }

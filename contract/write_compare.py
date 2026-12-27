@@ -46,7 +46,7 @@ def snapshot(now):
         if line.startswith("INSERT INTO"):
             if line.startswith("INSERT INTO `trainers` "):
                 line = re.sub(r"'[A-HJ-NP-Z2-9]{5}'", "'<CODE5>'", line)  # 트레이너 코드는 가입할 때마다 무작위
-            lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", re.sub(r"'[A-Za-z0-9]{32}'", "'<RAND32>'", normalize_times(line, now))))
+            lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", re.sub(r"'[A-Za-z0-9]{32}'", "'<RAND32>'", normalize_times(line, now).replace("'0:0:0:0:0:0:0:1'", "'127.0.0.1'"))))
     return sorted(lines)
 
 
@@ -57,11 +57,11 @@ def normalize_times(text, now):
         except ValueError:
             return m.group(0)
         # datetime 칸은 서울 시각, timestamp 칸은 mysqldump 가 UTC 로 내보낸다
-        for h in (0, 24, 48, 72):
+        for h in (0, 3 / 60, 24, 48, 72):   # 3/60 = 인증번호 만료 시각(발송 + 3분)
             base = now + datetime.timedelta(hours=h)
             near = min(abs((t - base).total_seconds()), abs((t - base + datetime.timedelta(hours=9)).total_seconds()), abs((t - base - datetime.timedelta(hours=9)).total_seconds()))
             if near < 120:
-                return "'<NOW%s>'" % ("" if h == 0 else "+%dh" % h)
+                return "'<NOW%s>'" % ("" if h == 0 else "+3m" if h < 1 else "+%dh" % h)
         return m.group(0)
     return re.sub(r"'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d'", sub, text)
 

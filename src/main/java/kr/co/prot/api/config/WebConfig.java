@@ -12,7 +12,10 @@ public class WebConfig implements WebMvcConfigurer {
     private final UserRouteAccess userRouteAccess;
     private final kr.co.prot.api.auth.AuthThrottle authThrottle;
 
-    public WebConfig(UserRouteAccess userRouteAccess, kr.co.prot.api.auth.AuthThrottle authThrottle) {
+    private final kr.co.prot.api.auth.VerifyThrottle verifyThrottle;
+
+    public WebConfig(UserRouteAccess userRouteAccess, kr.co.prot.api.auth.AuthThrottle authThrottle, kr.co.prot.api.auth.VerifyThrottle verifyThrottle) {
+        this.verifyThrottle = verifyThrottle;
         this.userRouteAccess = userRouteAccess;
         this.authThrottle = authThrottle;
     }
@@ -21,5 +24,10 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(userRouteAccess).addPathPatterns(UserRoutes.PATTERNS);
         registry.addInterceptor(authThrottle).addPathPatterns(kr.co.prot.api.auth.AuthRoutes.PATTERNS);
+        // PHP RouteServiceProvider 의 client-error 30, install-click 300, app-install 10 (분당, IP 마다)
+        registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(30)).addPathPatterns("/api/client-errors");
+        registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(300)).addPathPatterns("/api/app-install-clicks");
+        registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(10)).addPathPatterns("/api/app-installs");
+        registry.addInterceptor(verifyThrottle).addPathPatterns(kr.co.prot.api.auth.AuthRoutes.CONTACT_VERIFY);
     }
 }

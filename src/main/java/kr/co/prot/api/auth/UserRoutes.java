@@ -37,6 +37,8 @@ public final class UserRoutes {
             "/api/growth",
             "/api/growth/representative-title",
             "/api/check-ins",
+            "/api/center-users",
+            "/api/trainer-users",
             "/api/check-ins/reward",
             "/api/pt-bookings",
             "/api/pt-bookings/*",
@@ -68,8 +70,9 @@ public final class UserRoutes {
             "/api/notices/*",
             "/api/points",
             "/api/points/histories",
-            "/api/logout", "/api/renew-token",
+            "/api/membership-pauses", "/api/membership-pauses/preview", "/api/membership-pauses/*/release",
             "/api/pt-bookings/*/reschedule",
+            "/api/logout", "/api/renew-token", "/api/users",
     };
 
     private UserRoutes() {

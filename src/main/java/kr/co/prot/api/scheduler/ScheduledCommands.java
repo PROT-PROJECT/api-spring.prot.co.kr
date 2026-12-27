@@ -45,9 +45,11 @@ public class ScheduledCommands {
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final Notifier notifier;
+    private final kr.co.prot.api.pause.MembershipPauseService pauses;
     private final HqNoticeController hqNotices;
 
-    public ScheduledCommands(JdbcClient jdbc, TransactionTemplate tx, Notifier notifier, HqNoticeController hqNotices) {
+    public ScheduledCommands(JdbcClient jdbc, TransactionTemplate tx, Notifier notifier, HqNoticeController hqNotices, kr.co.prot.api.pause.MembershipPauseService pauses) {
+        this.pauses = pauses;
         this.jdbc = jdbc;
         this.tx = tx;
         this.notifier = notifier;
@@ -375,5 +377,11 @@ public class ScheduledCommands {
     @Scheduled(cron = "0 0 9 * * *", zone = ZONE)
     public void publishHqNotices() {
         hqNotices.publishDue();
+    }
+
+    /** membership-pauses:notify-ended (매일 09:00) */
+    @Scheduled(cron = "0 0 9 * * *", zone = ZONE)
+    public void notifyEndedPauses() {
+        pauses.notifyEndedAll();
     }
 }

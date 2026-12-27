@@ -27,7 +27,8 @@ def handlers():
                 for f in (ROOT / "src/main/java").rglob("*.java"))
     if total != sum(1 for _ in ann_all(ann, req)):
         print(f"경고: 매핑 주석 {total}개 중 일부를 읽지 못했다", file=sys.stderr)
-    return out
+    # /internal/* (스케줄러 등)은 nginx 밖에서 부르는 경로라 지도에 넣지 않는다
+    return {h for h in out if h[1].startswith("/api/")}
 
 
 def ann_all(ann, req):
