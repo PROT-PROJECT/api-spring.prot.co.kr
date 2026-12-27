@@ -3,3 +3,4 @@
 PATCH /api/owner/center/booking-cancel-policy
 PATCH /api/owner/notifications/read-all
 PATCH /api/owner/notifications/{id}/read
+# 가입은 아직 Spring 에 없다 (로그인, 복구, 재발급, 로그아웃은 비교를 마쳐 열었다)

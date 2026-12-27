@@ -25,6 +25,11 @@ public enum AccountType {
         this.table = table;
     }
 
+    /** 토큰의 prv 클레임 값 */
+    public String prv() {
+        return prv;
+    }
+
     public String morph() {
         return morph;
     }

@@ -60,8 +60,18 @@ def normalize_times(text, now):
     return re.sub(r"'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d'", sub, text)
 
 
+CASE_NOW = datetime.datetime.now()
+
+
 def dated(text):
-    """{D+1} 은 내일, {D-1} 은 어제 날짜 (Y-m-d). 상대 날짜가 필요한 케이스에 쓴다"""
+    """{D+1} 은 내일, {D-1} 은 어제 날짜 (Y-m-d). 상대 날짜가 필요한 케이스에 쓴다.
+    {T-31m}, {T+3m}, {T-2d}, {T} 는 케이스를 시작한 시각에서 분(m), 시간(h), 일(d)만큼 옮긴 'Y-m-d H:i:s'.
+    PHP 와 Spring 실행이 같은 값을 쓰므로 시드한 시각이 DB 비교에서 어긋나지 않는다"""
+    def t(m):
+        n = int(m.group(1) or 0)
+        unit = {"m": "minutes", "h": "hours", "d": "days"}[m.group(2) or "m"]
+        return (CASE_NOW + datetime.timedelta(**{unit: n})).strftime("%Y-%m-%d %H:%M:%S")
+    text = re.sub(r"\{T([+-]\d+)?([mhd])?\}", t, text)
     return re.sub(r"\{D([+-]\d+)?\}", lambda m: (datetime.date.today() + datetime.timedelta(days=int(m.group(1) or 0))).isoformat(), text)
 
 
@@ -87,8 +97,29 @@ def call(base, case):
 DEBUG_KEYS = {"exception", "file", "line", "trace"}  # PHP 디버그 모드 오류 본문
 
 
+def jwt_shape(token):
+    """로그인 토큰은 값이 매번 다르므로 모양(헤더, 클레임 이름과 타입, exp-iat, sub, prv, iss 의 경로)만 비교한다"""
+    import base64
+    try:
+        h, c, _ = token.split(".")
+        dec = lambda x: json.loads(base64.urlsafe_b64decode(x + "=" * (-len(x) % 4)))
+        head, claims = dec(h), dec(c)
+        iss_path = re.sub(r"^https?://[^/]+", "", claims.get("iss", ""))
+        return {"header": head, "claims": [(k, type(x).__name__) for k, x in claims.items()], "ttl": claims["exp"] - claims["iat"],
+                "nbf_is_iat": claims["nbf"] == claims["iat"], "sub": claims["sub"], "prv": claims["prv"], "iss_path": iss_path,
+                "jti_len": len(claims["jti"]), "jti_alnum": claims["jti"].isalnum(), "iat_is_now": abs(claims["iat"] - now_ts()) < 120}
+    except Exception:
+        return "<not a jwt>"
+
+
+def now_ts():
+    return int(time.time())
+
+
 def norm_json(v, now, base):
     if isinstance(v, dict):
+        if isinstance(v.get("token"), str) and v["token"].count(".") == 2:
+            v = {**v, "token": jwt_shape(v["token"])}
         return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else "<RAND32>" if k == "check_in_code" and isinstance(x, str) and len(x) == 32 else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
     if isinstance(v, list):
         return [norm_json(x, now, base) for x in v]
@@ -132,6 +163,8 @@ def diff(a, b, path=""):
 
 
 def run(case, base_sql):
+    global CASE_NOW
+    CASE_NOW = datetime.datetime.now().replace(microsecond=0)
     results = []
     for name, base in (("php", PHP), ("spring", SPRING)):
         restore(base_sql)

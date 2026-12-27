@@ -10,13 +10,16 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private final UserRouteAccess userRouteAccess;
+    private final kr.co.prot.api.auth.AuthThrottle authThrottle;
 
-    public WebConfig(UserRouteAccess userRouteAccess) {
+    public WebConfig(UserRouteAccess userRouteAccess, kr.co.prot.api.auth.AuthThrottle authThrottle) {
         this.userRouteAccess = userRouteAccess;
+        this.authThrottle = authThrottle;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(userRouteAccess).addPathPatterns(UserRoutes.PATTERNS);
+        registry.addInterceptor(authThrottle).addPathPatterns(kr.co.prot.api.auth.AuthRoutes.PATTERNS);
     }
 }

@@ -34,7 +34,8 @@ nginx 가 (메서드, 경로) 로 Spring 과 PHP 를 고른다. 지도는 `auth/
 2. 경로 하나, 모든 메서드: `"~^[A-Z]+:/api/admin/payments" 1;`
 3. 경로 하나, 쓰기만: `"~^(POST|PATCH|PUT|DELETE):/api/admin/payments" 1;`
 4. 전부 PHP 로 (Spring 을 거치지 않는다): `"~^" 1;`
-5. 영구: `php-only.txt` 에 적고 gen.py 를 다시 돌려 배포
+5. 로그인만 PHP 로 (로그인, 계정 복구, 토큰 재발급): `"~^POST:/api/(trainer/)?(sign-in|renew-token)" 1;`
+6. 영구: `php-only.txt` 에 적고 gen.py 를 다시 돌려 배포
 
 주의:
 - Spring 이 죽으면 GET 은 자동으로 PHP 가 받는다. 쓰기는 자동으로 돌아가지 않으니 1번을 한다.
