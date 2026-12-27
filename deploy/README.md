@@ -80,3 +80,36 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 - 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (`PROT_ENVIRONMENT=prod` 가 아니면 인증번호가 123456 으로 고정되어 기동이 거부된다).
 - `prot.scheduler.trigger`(시험용 `/internal/scheduler/**`)는 운영 환경 변수에 넣지 않는다.
 - nginx 서버 설정에 `server_tokens off;` 와 `recursive_error_pages on;` 이 있어야 한다. `/actuator`, `/internal` 은 Spring 으로 넘기지 않는다.
+
+## 컨테이너와 systemd 로 띄우기
+
+- 이미지: 저장소 루트에서 `docker build -t prot-spring .` (멀티 스테이지, JRE 21 alpine, 비루트 사용자 `prot`, 빌드 약 1분 30초). 실행은 `docker run --env-file <환경 파일> -p 8080:8080 prot-spring`. 환경 변수는 위 "운영 환경 변수"와 `sh deploy/preflight.sh` 가 보는 목록이다 (`JWT_SECRET`, `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, `PROT_ENVIRONMENT=prod` 등). 값은 이미지와 저장소에 넣지 않는다.
+- 헬스체크는 이미지에 들어 있다 (`/actuator/health` 가 `UP`, 기동 60초 유예). `docker ps` 에 `healthy` 로 보인다.
+- systemd: `deploy/prot-spring.service` 를 `/etc/systemd/system/` 에 두고, 환경 변수는 `EnvironmentFile=/etc/prot/spring.env` (권한 600)에 적는다. `java -jar` 로 띄운다 (`bootRun` 금지).
+- 2026-12-28 시험(컨테이너, 로컬 MySQL):
+  - `/api/centers` 200, 사용자 uid 100(`prot`).
+  - 환경 변수 없이 띄우면 거부된다. 원격 DB 인데 `PROT_ENVIRONMENT` 가 prod 가 아니면 `EnvironmentGuard` 가 막고(`PROT_ALLOW_NONPROD=true` 가 있어야 시험 서버로 뜬다), `JWT_SECRET` 이 없으면 `Empty key` 로 기동이 실패한다 (종료 코드 1).
+
+## 정상 종료와 롤링 교체
+
+- `server.shutdown=graceful`, `spring.lifecycle.timeout-per-shutdown-phase=30s`. SIGTERM 을 받으면 새 연결을 받지 않고(연결 거절) 처리 중인 요청을 끝낸 뒤 종료한다. 시험: DB 테이블을 잠가 요청을 11초 붙들어 두고 SIGTERM 을 보냈더니 그 요청은 200 으로 끝났고, 컨테이너는 그 뒤에 종료 코드 143 으로 내려갔다. 종료 중 새 요청은 거절됐다 (nginx 가 다른 인스턴스나 PHP 로 돌린다).
+- 오래 걸리는 종료를 기다려 주려면 `docker stop -t 45` 처럼 30초보다 길게 둔다 (systemd 예시는 `TimeoutStopSec=45`). 이 값보다 짧으면 처리 중이던 요청이 끊긴다.
+- 정기 작업(`prot.scheduler.enabled=true`): 종료할 때 돌던 작업은 끝낼 때까지(최대 30초) 기다린 뒤 닫힌다. 시험: `lessons` 테이블을 잠가 `lessonReminders` 를 붙들어 둔 채 SIGTERM 을 보냈더니 작업이 잠금이 풀린 13초 뒤 끝난 다음에야 종료했고, 중간에 끊긴 작업은 없었다. 30초를 넘겨 강제 종료(SIGKILL)되면 도는 작업이 중간에 끊길 수 있다 (시험하지 않았다).
+- 롤링 교체 중 두 인스턴스가 모두 `prot.scheduler.enabled=true` 여도 정기 작업은 한 대에서만 돈다. MySQL `GET_LOCK('prot-spring-scheduler')` 를 쥔 인스턴스가 리더다 (`SchedulerLeader`, 테이블이 필요 없다). 잠금을 못 잡은 쪽은 작업을 건너뛰고, 리더가 종료돼 잠금을 놓으면 다음 실행 시각에 이어받는다. 시험: 두 컨테이너를 동시에 켜 3분 동안 두었더니 12번 모두 리더 한 곳에서만 실행됐고 다른 쪽은 12번 모두 건너뛰었다. 리더를 내리고 새 인스턴스를 켜자 다음 분 정각에 이어받았다. 리더가 갑자기 죽으면 연결이 끊기는 즉시 잠금이 풀린다.
+  - 따라서 운영 배포에서는 모든 인스턴스에 `PROT_SCHEDULER_ENABLED=true` 를 같게 두면 된다 (인스턴스마다 다르게 둘 필요 없음). PHP 스케줄러와는 그대로 같이 켜면 안 된다 (위 "스케줄러" 전환 계획대로 한쪽만).
+  - 한계: 리더가 내려가고 다음 리더가 이어받는 사이(최대 한 번의 실행 시각)에는 그 시각의 작업이 한 번 건너뛰어질 수 있다. 중복 실행은 없다.
+  - 로그로 보려면 `LOGGING_LEVEL_KR_CO_PROT_API_SCHEDULER=DEBUG` (실행/건너뜀이 줄마다 남는다).
+
+## 기동 속도, 메모리, 권장 JAVA_OPTS
+
+큰 데이터 DB(회원 5천, 수업 5만, 체크인 5만)에 컨테이너를 붙여 목록·대시보드·통계 52개 경로를 8개 스레드로 90초 동안 부른 결과 (오류 0건):
+
+| 컨테이너 메모리 | 기동(health 200까지) | 유휴 메모리 | 부하 중 최대 | 요청 수 / 중앙값 / p95 |
+|---|---|---|---|---|
+| 256MiB | 3.3초 | 227MiB | 253MiB (한계에 거의 닿음) | 20,994건 / 20ms / 95ms |
+| 512MiB | 3.5초 | 240MiB | 301MiB | 19,120건 / 21ms / 116ms |
+| 1GiB | 4.9초 | 249MiB | 303MiB | 19,895건 / 21ms / 99ms |
+
+- GC 뒤 살아 있는 힙은 약 40MB 뿐이고 힙은 90MB 안팎에서 움직인다. 메모리의 대부분(약 200MiB)은 힙 밖(메타스페이스, 스레드, 코드 캐시)이다. 그래서 컨테이너 메모리의 75% 를 힙 상한으로 두면(기본) 512MiB 에서는 힙 상한(384MB)과 힙 밖을 합쳐 한계를 넘길 수 있다.
+- 권장: 컨테이너(또는 서버 할당) 메모리 **512MiB 이상**, `JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"` (Dockerfile 기본값). 1GiB 이상이면 `MaxRAMPercentage=60` 까지 올려도 된다. 256MiB 는 부하 중 한계에 닿아 권장하지 않는다. `ExitOnOutOfMemoryError` 는 메모리가 모자라면 반쯤 죽은 채 남지 않고 바로 내려가 재시작되게 한다 (`restart: on-failure` 나 systemd `Restart=on-failure`).
+- `-Duser.timezone=Asia/Seoul` 은 컨테이너(UTC)에서도 서울 시각으로 계산하게 한다.
