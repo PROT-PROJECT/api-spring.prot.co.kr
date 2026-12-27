@@ -386,10 +386,11 @@ public class OwnerMemberWriteController {
                 }
             }
             String contact = r.get("contact");
-            lockSameContact(centerId, contact);
+            // 센터 행을 먼저 잠가 같은 번호 요청을 줄 세운다 (번호 범위를 먼저 잡으면 동시에 들어온 요청끼리 교착이 난다)
             if (!centerExists(centerId)) {
                 return OwnerCenter.NOT_SELECTED;
             }
+            lockSameContact(centerId, contact);
             if (!sameContactLocked(centerId, contact).isEmpty()) {
                 return DUPLICATE_CONTACT;
             }
@@ -450,6 +451,7 @@ public class OwnerMemberWriteController {
                 return "앱과 연동된 회원의 연락처는 바꿀 수 없습니다.";
             }
             if (contactChanged) {
+                centerExists(centerId);
                 lockSameContact(centerId, contact);
             }
             Map<String, Object> currentTicket = isTrainerChange ? lockCurrentPtTicket(id, today) : null;
