@@ -1,7 +1,9 @@
 package kr.co.prot.api.owner;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,8 +26,10 @@ public class OwnerSettingController {
     private final OwnerCenter ownerCenter;
     private final OwnerCenterView view;
     private final boolean prod;
+    private final kr.co.prot.api.notification.Notifier notifier;
 
-    public OwnerSettingController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerCenterView view, @Value("${prot.environment}") String environment) {
+    public OwnerSettingController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerCenterView view, @Value("${prot.environment}") String environment, kr.co.prot.api.notification.Notifier notifier) {
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.view = view;
@@ -42,13 +46,81 @@ public class OwnerSettingController {
         }
         rules.integerWithin("booking_cancel_hours", Integer.MIN_VALUE, Integer.MAX_VALUE);
         rules.inAlso("booking_cancel_hours", List.of("1", "2", "3", "6", "12", "24", "48"));
+        rules.bool("is_booking_restorable").integerBetween("lesson_confirm_hours", 1, 168);
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        rules.dateYmd("effective_on").afterOrEqualToday("effective_on", today);
         rules.validate();
         Account owner = CurrentAccount.get().orElseThrow();
         long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
-        Integer hours = hoursBefore ? Integer.valueOf(rules.get("booking_cancel_hours")) : null;
-        jdbc.sql("update centers set updated_at = if(booking_cancel_policy <=> :p and booking_cancel_hours <=> :h, updated_at, :now), booking_cancel_policy = :p, booking_cancel_hours = :h where id = :id")
-                .param("p", rules.get("booking_cancel_policy")).param("h", hours, java.sql.Types.INTEGER).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).update();
+        Map<String, Object> row = jdbc.sql("select * from centers where id = :id").param("id", centerId).query().listOfRows().get(0);
+        Map<String, Object> scheduled = row.get("scheduled_cancel_rule") == null ? null : JSON.readValue(row.get("scheduled_cancel_rule").toString(), LinkedHashMap.class);
+        boolean due = scheduled != null && String.valueOf(scheduled.get("effective_on")).compareTo(today.toString()) <= 0;
+        // PHP Center::getCancelRule, getPendingCancelRule
+        Map<String, Object> current = new LinkedHashMap<>();
+        current.put("booking_cancel_policy", due ? scheduled.get("booking_cancel_policy") : row.get("booking_cancel_policy"));
+        current.put("booking_cancel_hours", due ? scheduled.get("booking_cancel_hours") : row.get("booking_cancel_hours"));
+        current.put("is_booking_restorable", due ? scheduled.get("is_booking_restorable") : (row.get("is_booking_restorable") == null ? 1 : row.get("is_booking_restorable")));
+        Map<String, Object> pending = scheduled != null && !due ? scheduled : null;
+        Map<String, Object> rule = new LinkedHashMap<>();
+        rule.put("booking_cancel_policy", rules.get("booking_cancel_policy"));
+        rule.put("booking_cancel_hours", hoursBefore ? Integer.valueOf(rules.get("booking_cancel_hours")) : null);
+        rule.put("is_booking_restorable", rules.filled("is_booking_restorable") ? ("1".equals(rules.get("is_booking_restorable")) ? 1 : 0) : num(current.get("is_booking_restorable")));
+        String effectiveOn = rules.filled("effective_on") ? rules.get("effective_on") : today.toString();
+        Map<String, Object> previous = pending != null ? pending : withEffective(current, today.toString());
+        Map<String, Object> next = withEffective(rule, effectiveOn);
+        boolean changed = !sameRule(previous, next);
+        boolean future = effectiveOn.compareTo(today.toString()) > 0;
+        Map<String, Object> columns = future ? current : rule;
+        String scheduledJson = future ? JSON.writeValueAsString(next) : null;
+        boolean dirty = !Objects.equals(row.get("booking_cancel_policy"), columns.get("booking_cancel_policy"))
+                || !Objects.equals(num(row.get("booking_cancel_hours")), num(columns.get("booking_cancel_hours")))
+                || num(row.get("is_booking_restorable") == null ? 1 : row.get("is_booking_restorable")) != num(columns.get("is_booking_restorable"))
+                || !sameRule(scheduled, future ? next : null);
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        jdbc.sql("update centers set booking_cancel_policy = :p, booking_cancel_hours = :h, is_booking_restorable = :r, scheduled_cancel_rule = :s" + (dirty ? ", updated_at = :now" : "") + " where id = :id")
+                .param("p", columns.get("booking_cancel_policy")).param("h", num(columns.get("booking_cancel_hours")), java.sql.Types.INTEGER)
+                .param("r", num(columns.get("is_booking_restorable"))).param("s", scheduledJson, java.sql.Types.VARCHAR).param("now", now).param("id", centerId).update();
+        if (changed) {
+            notifyTicketHolders(centerId, String.valueOf(row.get("name")), effectiveOn, today);
+        }
+        // 수업 확인 기한은 이용권에 담지 않아 다음에 요청하는 수업부터 적용하고 알리지 않는다
+        if (rules.filled("lesson_confirm_hours")) {
+            int hours = Integer.parseInt(rules.get("lesson_confirm_hours"));
+            jdbc.sql("update centers set updated_at = if(lesson_confirm_hours <=> :h, updated_at, :now), lesson_confirm_hours = :h where id = :id").param("h", hours).param("now", now).param("id", centerId).update();
+        }
         return ok(view.resource(centerId, false, false));
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    private static Integer num(Object v) {
+        return v == null ? null : v instanceof Boolean b ? (b ? 1 : 0) : ((Number) v).intValue();
+    }
+
+    private static Map<String, Object> withEffective(Map<String, Object> rule, String effectiveOn) {
+        Map<String, Object> m = new LinkedHashMap<>(rule);
+        m.put("effective_on", effectiveOn);
+        return m;
+    }
+
+    // PHP 배열 != 비교 (순서 무시, 숫자는 값으로 비교)
+    private static boolean sameRule(Map<String, Object> a, Map<String, Object> b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        return Objects.equals(a.get("booking_cancel_policy"), b.get("booking_cancel_policy")) && Objects.equals(num(a.get("booking_cancel_hours")), num(b.get("booking_cancel_hours")))
+                && Objects.equals(num(a.get("is_booking_restorable")), num(b.get("is_booking_restorable"))) && Objects.equals(a.get("effective_on"), b.get("effective_on"));
+    }
+
+    private void notifyTicketHolders(long centerId, String centerName, String effectiveOn, LocalDate today) {
+        List<Long> userIds = jdbc.sql("""
+                select distinct cu.user_id from center_users cu
+                where cu.center_id = :c and cu.deleted_at is null and cu.user_id is not null and exists (
+                  select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today
+                  and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count)""")
+                .param("c", centerId).param("today", today).query(Long.class).list();
+        String startLabel = effectiveOn.compareTo(today.toString()) > 0 ? effectiveOn.replace('-', '.') + "부터" : "지금부터";
+        notifier.send("user", userIds, "PT_CANCEL_RULE_CHANGED", centerName + " PT 예약 취소 규정 변경", startLabel + " 결제하는 PT 이용권에 적용돼요. 가지고 있는 이용권은 그대로예요.", "center", centerId);
     }
 
     @PatchMapping("/api/owner/center/point")

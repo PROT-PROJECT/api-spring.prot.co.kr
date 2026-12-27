@@ -299,7 +299,7 @@ public class CenterService {
 
     // 노출한 회원권 상품만, 순서대로 (MembershipProduct 는 SoftDeletes)
     private Map<Long, List<Map<String, Object>>> products(List<Long> ids) {
-        return group(jdbc.sql("select id, center_id, name, months, price, is_visible, `order` from membership_products where deleted_at is null and is_visible = 1 and center_id in (:ids) order by `order`, id")
+        return group(jdbc.sql("select id, center_id, name, months, price, is_visible, pause_rule, `order` from membership_products where deleted_at is null and is_visible = 1 and center_id in (:ids) order by `order`, id")
                 .param("ids", ids).query().listOfRows(), r -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", r.get("id"));
@@ -307,6 +307,7 @@ public class CenterService {
             m.put("months", r.get("months"));
             m.put("price", r.get("price"));
             m.put("is_visible", asInt(r.get("is_visible")));
+            m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
             m.put("order", r.get("order"));
             return m;
         });

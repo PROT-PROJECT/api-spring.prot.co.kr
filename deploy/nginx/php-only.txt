@@ -1,0 +1,6 @@
+# PHP 에 남길 쓰기 라우트 (METHOD 경로). Spring 핸들러가 있어도 지도가 PHP 로 보낸다. 고친 뒤 gen.py 를 다시 돌린다.
+# 아래는 Spring 에 핸들러는 있지만 PHP 와 비교한 쓰기 검증 케이스가 아직 없어 열지 않은 것. 케이스를 넣고 비교가 같으면 줄을 지운다.
+PATCH /api/owner/center/booking-cancel-policy
+PATCH /api/owner/notifications/read-all
+PATCH /api/owner/notifications/{id}/read
+# 가입은 아직 Spring 에 없다 (로그인, 복구, 재발급, 로그아웃은 비교를 마쳐 열었다)

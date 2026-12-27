@@ -241,6 +241,20 @@ public class WorkoutController {
         jdbc.sql("update workouts set ended_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id(w)).update();
     }
 
+    /** Workout::endIfNoRemainingSet — 트랜잭션 안에서 운동 행을 잡은 뒤 부른다 */
+    public boolean endIfNoRemainingSet(Map<String, Object> w) {
+        if (w.get("ended_at") != null || w.get("routine_id") == null) {
+            return false;
+        }
+        long remaining = jdbc.sql("select count(*) from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where re.routine_id = :r and not exists (select 1 from workout_sets ws where ws.routine_set_id = rs.id and ws.workout_id = :w)")
+                .param("r", ((Number) w.get("routine_id")).longValue()).param("w", id(w)).query(Long.class).single();
+        if (remaining > 0) {
+            return false;
+        }
+        end(w);
+        return true;
+    }
+
     /** CenterUser::checkOutAfterWorkout — 운동을 끝낸 시각을 그날 출석의 퇴장으로 남긴다 */
     private void checkOutAfterWorkout(long centerUserId, long wid) {
         tx.executeWithoutResult(status -> {

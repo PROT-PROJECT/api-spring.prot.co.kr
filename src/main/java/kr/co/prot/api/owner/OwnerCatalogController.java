@@ -169,6 +169,7 @@ public class OwnerCatalogController {
             m.put("months", ((Number) r.get("months")).intValue());
             m.put("price", ((Number) r.get("price")).longValue());
             m.put("is_visible", asInt(r.get("is_visible")));
+            m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
             m.put("order", ((Number) r.get("order")).longValue());
             items.add(m);
         }
@@ -190,6 +191,7 @@ public class OwnerCatalogController {
         m.put("price", price);
         m.put("valid_months", ((Number) r.get("valid_months")).longValue());
         m.put("is_visible", asInt(r.get("is_visible")));
+        m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
         m.put("order", ((Number) r.get("order")).longValue());
         m.put("price_per_lesson", price / count);
         Map<String, Object> t = trainerById.get(trainerId);
@@ -239,6 +241,7 @@ public class OwnerCatalogController {
         m.put("months", ((Number) r.get("months")).intValue());
         m.put("price", ((Number) r.get("price")).longValue());
         m.put("is_visible", asInt(r.get("is_visible")));
+        m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
         m.put("order", r.get("order") == null ? null : ((Number) r.get("order")).longValue());
         return m;
     }
@@ -301,6 +304,39 @@ public class OwnerCatalogController {
         jdbc.sql("update membership_products set updated_at = if(is_visible <=> :v, updated_at, :now), is_visible = :v where id = :id")
                 .param("v", r.isTrue("is_visible") ? 1 : 0).param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
         return done(membershipItem(id));
+    }
+
+    /** PHP Owner\\MembershipProductController::pauseRule — 휴회 조건 (null 이면 제한 없음) */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/membership-products/{id}/pause-rule")
+    Map<String, Object> membershipPauseRule(@org.springframework.web.bind.annotation.PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> product = findMembershipProduct(idText);
+        String rule = kr.co.prot.api.common.PauseRule.validate(body);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) product.get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException(NOT_CURRENT);
+        }
+        long id = ((Number) product.get("id")).longValue();
+        jdbc.sql("update membership_products set updated_at = if(pause_rule <=> cast(:r as json), updated_at, :now), pause_rule = :r where id = :id")
+                .param("r", rule).param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
+        return done(membershipItem(id));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/pt-products/{id}/pause-rule")
+    Map<String, Object> ptPauseRule(@org.springframework.web.bind.annotation.PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from pt_products where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\PtProduct", idText);
+        }
+        String rule = kr.co.prot.api.common.PauseRule.validate(body);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) found.get(0).get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException("자기 헬스장 상품만 고칠 수 있습니다.");
+        }
+        long id = ((Number) found.get(0).get("id")).longValue();
+        jdbc.sql("update pt_products set updated_at = if(pause_rule <=> cast(:r as json), updated_at, :now), pause_rule = :r where id = :id")
+                .param("r", rule).param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
+        return done(ptItemById(id));
     }
 
     @org.springframework.web.bind.annotation.DeleteMapping("/api/owner/membership-products/{id}")

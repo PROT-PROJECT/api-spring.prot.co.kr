@@ -107,6 +107,7 @@ public class BookingOptionsController {
         m.put("price", price);
         m.put("valid_months", ((Number) p.get("valid_months")).intValue());
         m.put("is_visible", p.get("is_visible") instanceof Boolean b ? (b ? 1 : 0) : ((Number) p.get("is_visible")).intValue());
+        m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(p.get("pause_rule")));
         m.put("order", ((Number) p.get("order")).longValue());
         m.put("price_per_lesson", price / lessonCount);
         // 값을 받는 상품(일반이고 가격이 있다)이고 센터가 앱 결제를 받을 때만 결제창을 띄운다 (PtProduct::requiresAppPayment)

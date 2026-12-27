@@ -51,7 +51,7 @@ public class OwnerAccountController {
         return ok(profile(owner, null));
     }
 
-    private Map<String, Object> profile(Account owner, String header) {
+    public Map<String, Object> profile(Account owner, String header) {
         Map<String, Object> o = jdbc.sql("select * from owners where id = :id").param("id", owner.id()).query().listOfRows().get(0);
         Long responded = ownerCenter.responded(owner, header);
         Map<String, Object> m = new LinkedHashMap<>();

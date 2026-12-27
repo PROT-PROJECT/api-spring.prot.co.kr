@@ -13463,5 +13463,341 @@
   "path": "/api/admin/hq-notices",
   "as": "admin",
   "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';insert into hq_notices (id,title,body,center_ids,starts_on,ends_on,created_at,updated_at) values (1,'전체','a',null,null,null,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(2,'1만','b','[1]',null,null,'2026-12-02 10:00:00','2026-12-02 10:00:00'),(3,'2만','c','[2]',null,null,'2026-12-03 10:00:00','2026-12-03 10:00:00'),(4,'1과2','d','[1,2]','{D-1}','{D+1}','2026-12-04 10:00:00','2026-12-04 10:00:00'),(5,'미래','e',null,'{D+2}',null,'2026-12-05 10:00:00','2026-12-05 10:00:00'),(6,'지남','f',null,'{D-9}','{D-1}','2026-12-06 10:00:00','2026-12-06 10:00:00'),(7,'오늘끝','g','[1]','{D-3}','{D+0}','2026-12-07 10:00:00','2026-12-07 10:00:00'),(8,'빈','h','[]',null,null,'2026-12-08 10:00:00','2026-12-08 10:00:00');"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 허용 제한",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": 2,
+   "max_days": 30,
+   "total_days": 60
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 허용 제한없음",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 불가",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": false,
+   "count": 3
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 빈문자열",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": "",
+   "max_days": " "
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 숫자 문자열",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": "1",
+   "count": "5"
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 허용값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {},
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 허용 문자",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": "abc"
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 횟수 0",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": 0
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 횟수 1000",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": 1000
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 횟수 문자",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": "x"
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 횟수 실수",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "max_days": 1.5
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 일수 음수",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/900/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "total_days": -1
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 다른 센터",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/901/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 다른 센터 검증실패",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/901/pause-rule",
+  "as": "owner",
+  "json": {},
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 없는 상품",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/999999/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 회원권 문자 id",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/abc/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 허용 제한",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": 2,
+   "max_days": 30,
+   "total_days": 60
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 허용 제한없음",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 불가",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": false,
+   "count": 3
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 빈문자열",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": "",
+   "max_days": " "
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 숫자 문자열",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": "1",
+   "count": "5"
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 허용값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {},
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 허용 문자",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": "abc"
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 횟수 0",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": 0
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 횟수 1000",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": 1000
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 횟수 문자",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "count": "x"
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 횟수 실수",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "max_days": 1.5
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 일수 음수",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true,
+   "total_days": -1
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 다른 센터",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/6/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 다른 센터 검증실패",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/6/pause-rule",
+  "as": "owner",
+  "json": {},
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 없는 상품",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/999999/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
+ },
+ {
+  "name": "상품 휴회 설정 PT 문자 id",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/abc/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": true
+  },
+  "before": "delete from membership_products where id in (900,901);insert into membership_products (id,center_id,name,months,price,is_visible,pause_rule,`order`,created_at,updated_at) values (900,1,'기존',3,100000,1,null,50,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(901,2,'남의',3,100000,1,null,51,'2026-12-01 10:00:00','2026-12-01 10:00:00');update pt_products set pause_rule=null where id in (1,6);"
  }
 ]

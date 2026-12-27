@@ -38,8 +38,12 @@ public class AdminLessonController {
 
     private final TransactionTemplate tx;
     private final kr.co.prot.api.center.CenterService centerService;
+    private final kr.co.prot.api.notification.Notifier notifier;
+    private final AdminCenterController adminCenters;
 
-    public AdminLessonController(JdbcClient jdbc, AdminAccountController accounts, AdminMemberController members, TransactionTemplate tx, kr.co.prot.api.center.CenterService centerService) {
+    public AdminLessonController(JdbcClient jdbc, AdminAccountController accounts, AdminMemberController members, TransactionTemplate tx, kr.co.prot.api.center.CenterService centerService, kr.co.prot.api.notification.Notifier notifier, AdminCenterController adminCenters) {
+        this.adminCenters = adminCenters;
+        this.notifier = notifier;
         this.tx = tx;
         this.centerService = centerService;
         this.jdbc = jdbc;
@@ -214,7 +218,8 @@ public class AdminLessonController {
         return jdbc.sql("select count(*) from lessons where pt_ticket_id = :t and (status != 'CANCELED' or is_late_canceled = 1)").param("t", ticketId).query(Long.class).single();
     }
 
-    // 새 PHP(2026-12-26): 수업이 끝나면 회원에게 확인 요청 + 푸시가 붙어 이 쓰기는 PHP 에 남긴다 (경로를 닫음)
+    @SuppressWarnings("unchecked")
+    @RequestMapping(value = "/api/admin/lessons/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
     Map<String, Object> update(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         List<Map<String, Object>> found = idText.matches("\\d{1,18}")
                 ? jdbc.sql("select * from lessons where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
@@ -227,12 +232,14 @@ public class AdminLessonController {
         r.bool("is_late_canceled");
         r.required("scheduled_started_at").date("scheduled_started_at");
         r.required("scheduled_ended_at").date("scheduled_ended_at");
-        if (!r.hasError("scheduled_started_at") && !r.hasError("scheduled_ended_at") && r.filled("scheduled_started_at") && r.filled("scheduled_ended_at")
-                && !AdminTrainerController.verifiedAt(r.get("scheduled_ended_at")).isAfter(AdminTrainerController.verifiedAt(r.get("scheduled_started_at")))) {
+        // after: 은 날짜를 읽지 못해도 실패로 따로 센다
+        if (r.filled("scheduled_started_at") && r.filled("scheduled_ended_at")
+                && (r.hasError("scheduled_started_at") || r.hasError("scheduled_ended_at") || !AdminTrainerController.verifiedAt(r.get("scheduled_ended_at")).isAfter(AdminTrainerController.verifiedAt(r.get("scheduled_started_at"))))) {
             r.addErrorAlso("scheduled_ended_at", r.name("scheduled_ended_at"), ":attribute(은)는 " + r.name("scheduled_started_at") + " 이후여야 합니다.");
         }
         r.validate();
         long lessonId = id(found.get(0).get("id"));
+        java.util.concurrent.atomic.AtomicBoolean centerLoaded = new java.util.concurrent.atomic.AtomicBoolean();
         String rejected = tx.execute(st -> {
             Map<String, Object> first = found.get(0);
             jdbc.sql("select id from trainers where id = :id for update").param("id", id(first.get("trainer_id"))).query().listOfRows();
@@ -332,14 +339,47 @@ public class AdminLessonController {
                     endedAt = now;
                 }
             }
+            // PHP Lesson::booted — 끝난 수업이 되면 회원에게 확인을 요청하고, 끝난 수업이 아니게 되면 요청을 지운다
+            Object confirmStatus = lesson.get("member_confirm_status");
+            Object confirmRequestedAt = lesson.get("member_confirm_requested_at");
+            Object confirmDueAt = lesson.get("member_confirm_due_at");
+            Object confirmResolvedAt = lesson.get("member_confirm_resolved_at");
+            boolean notifyConfirm = false;
+            if (!newStatus.equals(oldStatus)) {
+                if (!"COMPLETED".equals(newStatus)) {
+                    confirmStatus = null;
+                    confirmRequestedAt = null;
+                    confirmDueAt = null;
+                    confirmResolvedAt = null;
+                } else {
+                    Long memberUserId = jdbc.sql("select user_id from center_users where id = :id").param("id", id(lesson.get("center_user_id"))).query(Long.class).optional().orElse(null);
+                    if (memberUserId != null) {
+                        centerLoaded.set(true);
+                        Object confirmHours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", id(lesson.get("center_id"))).query().singleValue();
+                        notifyConfirm = !"PENDING".equals(confirmStatus);
+                        confirmStatus = "PENDING";
+                        confirmRequestedAt = now;
+                        confirmDueAt = now.plusHours(confirmHours == null ? 48 : ((Number) confirmHours).longValue());
+                    }
+                }
+            }
             jdbc.sql("""
                     update lessons set updated_at = if(status <=> :st and is_late_canceled <=> :late and scheduled_started_at <=> :ss and scheduled_ended_at <=> :se and round <=> :round
-                        and rescheduled_at <=> :resch and started_at <=> :sa and ended_at <=> :ea and paused_at <=> :pa and paused_seconds <=> :ps, updated_at, :now),
+                        and rescheduled_at <=> :resch and started_at <=> :sa and ended_at <=> :ea and paused_at <=> :pa and paused_seconds <=> :ps
+                        and member_confirm_status <=> :cs and member_confirm_requested_at <=> :cra and member_confirm_due_at <=> :cda and member_confirm_resolved_at <=> :crs, updated_at, :now),
                         status = :st, is_late_canceled = :late, scheduled_started_at = :ss, scheduled_ended_at = :se, round = :round, rescheduled_at = :resch,
-                        started_at = :sa, ended_at = :ea, paused_at = :pa, paused_seconds = :ps where id = :id""")
+                        started_at = :sa, ended_at = :ea, paused_at = :pa, paused_seconds = :ps,
+                        member_confirm_status = :cs, member_confirm_requested_at = :cra, member_confirm_due_at = :cda, member_confirm_resolved_at = :crs where id = :id""")
+                    .param("cs", confirmStatus, java.sql.Types.VARCHAR).param("cra", confirmRequestedAt, java.sql.Types.TIMESTAMP)
+                    .param("cda", confirmDueAt, java.sql.Types.TIMESTAMP).param("crs", confirmResolvedAt, java.sql.Types.TIMESTAMP)
                     .param("st", newStatus).param("late", late).param("ss", newSchedStart).param("se", newSchedEnd).param("round", round)
                     .param("resch", rescheduledAt, java.sql.Types.TIMESTAMP).param("sa", startedAt, java.sql.Types.TIMESTAMP).param("ea", endedAt, java.sql.Types.TIMESTAMP)
                     .param("pa", pausedAt, java.sql.Types.TIMESTAMP).param("ps", pausedSeconds).param("now", now).param("id", lessonId).update();
+            if (notifyConfirm) {
+                String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", trainerId).query(String.class).single();
+                notifier.send("user", List.of(jdbc.sql("select user_id from center_users where id = :id").param("id", id(lesson.get("center_user_id"))).query(Long.class).single()),
+                        "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
+            }
             if (reverted) {
                 jdbc.sql("delete from lesson_journals where lesson_id = :id").param("id", lessonId).update();
             }
@@ -357,6 +397,11 @@ public class AdminLessonController {
         if (rejected != null) {
             throw new FailedException(rejected);
         }
-        return show(String.valueOf(lessonId));
+        Map<String, Object> shown = show(String.valueOf(lessonId));
+        if (centerLoaded.get()) {
+            // PHP 는 확인 요청 훅이 수업의 center 관계를 불러와 응답 center 에 싣는다
+            ((Map<String, Object>) shown.get("data")).put("center", adminCenters.embedded(id(found.get(0).get("center_id"))));
+        }
+        return shown;
     }
 }
