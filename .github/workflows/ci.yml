@@ -25,4 +25,12 @@ jobs:
           java-version: 21
           cache: gradle
       - run: mysql -h127.0.0.1 -uroot -proot prot < contract/ci/schema.sql
+      # Spring 소스의 SQL 이 쓰는 테이블, 열이 이 스키마에 모두 있는지 (PHP 마이그레이션이 바뀌면 contract/ci/regen-schema.sh 로 schema.sql 을 다시 만든다)
+      - run: python3 contract/schema_check.py
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: root
+          DB_PASS: root
+          DB_NAME: prot
       - run: ./gradlew test --no-daemon
