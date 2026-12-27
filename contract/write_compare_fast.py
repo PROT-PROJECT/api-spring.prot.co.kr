@@ -25,11 +25,16 @@ if __name__ == "__main__":
     only = sys.argv[1] if len(sys.argv) > 1 else ""
     base_sql = baseline()
     bad = ran = 0
-    for case in cases:
-        if only not in case["name"]:
+    import os
+    start = int(os.environ.get("START", 0))   # 앞의 몇 건을 건너뛴다 (중간에 멈춘 전체 실행을 이어서 돌릴 때)
+    for i, case in enumerate(cases):
+        if i < start or only not in case["name"]:
             continue
         ran += 1
-        problems = w.run(case, base_sql)
+        try:
+            problems = w.run(case, base_sql)
+        except SystemExit as e:   # 준비 SQL 이 지금 데이터와 안 맞는 경우(날짜를 박아 둔 케이스 등)는 멈추지 않고 표시만 한다
+            problems = ["준비 SQL 오류: " + str(e)[:150].replace("\n", " ")]
         print(("OK   " if not problems else "FAIL ") + case["name"], flush=True)
         for p in problems[:8]:
             print("      " + p[:300])
