@@ -160,3 +160,18 @@ PHP 에 남김(새 PHP 2026-12-26~27 반영): PT 신청·승인 30분 마감의 
 PHP 에 남는 관리자 쓰기: 공지, PT 신청 수정(푸시), 센터 수정·삭제·구독 해지와 구독 결제 환불(결제), 회원·트레이너·대표 삭제(개인정보 지우기), 트레이너 프로필 수정(사진 올리기), 대화 신고 처리·원문 열람, 공용 순서·수정(/sequence, /order, /update).
 
 PHP 에 남기는 쓰기: app-installs, app-install-clicks, client-errors (요청 횟수 제한, 접속 IP 기록이 걸려 있다). 푸시가 걸린 쓰기, 결제, 로그인, 업로드, 실시간은 뒤로 미룬다.
+
+## 스키마 검사와 CI 스키마 갱신
+
+Spring 은 DB 스키마를 바꾸지 않고(마이그레이션은 PHP 저장소), SQL 을 문자열로 직접 쓴다. PHP 에 열 이름 변경, 삭제 마이그레이션이 머지되면 운영에서야 깨질 수 있어 두 가지를 둔다.
+
+- `contract/schema_check.py`: Spring 소스의 SQL 문자열(select, insert, update, delete)이 쓰는 테이블, 열이 DB 스키마(information_schema)에 모두 있는지 정적으로 확인한다. 없으면 `파일:줄: 스키마에 없음 테이블.열` 로 출력하고 종료 코드 1.
+  - 로컬: `DB_CONTAINER=prot-c-mysql python3 contract/schema_check.py` (docker 안의 mysql) 또는 `DB_HOST DB_PORT DB_USER DB_PASS DB_NAME` 을 주고 실행.
+  - 오탐은 `contract/schema_check_allow.txt` 에 `테이블.열` 또는 `파일:줄` 한 줄씩 적는다 (지금은 `information_schema`, `dual` 만).
+  - 못 보는 것: 테이블 이름이 변수인 SQL, 조각으로 나뉘어 이어 붙이는 SQL 의 일부, 문자열 밖에서 만든 열 이름. 이런 곳은 시험과 계약 비교가 잡는다.
+  - CI(`.github/workflows/ci.yml`)가 `contract/ci/schema.sql` 을 올린 MySQL 에 같은 검사를 돌린다. 그래서 PHP 마이그레이션이 바뀌면 아래대로 `schema.sql` 부터 갱신해야 검사가 최신 스키마를 본다.
+- `contract/ci/schema.sql` 갱신 (PHP 마이그레이션이 늘거나 바뀐 뒤):
+  1. PHP 저장소를 최신 `dev` 로 받아 둔다 (그 저장소의 브랜치는 바꾸지 않는다).
+  2. `bash contract/ci/regen-schema.sh <PHP 저장소 경로>` — 새 `mysql:8.4` 컨테이너에 마이그레이션 전체를 적용하고 `--no-data` 로 덤프해 `contract/ci/schema.sql` 을 다시 쓴다. 끝나면 컨테이너를 지운다.
+  3. `git diff contract/ci/schema.sql` 로 바뀐 열을 보고, `schema_check.py` 가 새로 알리는 곳이 있으면 Spring 쿼리를 고친 뒤 같이 커밋한다.
+  (2026-12-28 PHP `dev` 1cf6e22, 마이그레이션 116개로 다시 만들었다. 열은 기존 파일과 같았고 덤프 형식만 달랐다.)

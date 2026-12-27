@@ -1,0 +1,2 @@
+information_schema   # 시스템 스키마
+dual   # select 1 from dual
