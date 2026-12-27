@@ -66,7 +66,15 @@ public class OwnerLessonController {
         } else {
             long jid = ((Number) j.get("id")).longValue();
             Map<String, Object> jm = TrainerLessonController.journalBase(j);
-            jm.put("exercises", lessons.exercises(List.of(jid), true).getOrDefault(jid, List.of()));
+            List<Map<String, Object>> exs = lessons.exercises(List.of(jid), true).getOrDefault(jid, List.of());
+            if (j.get("written_at") == null) {
+                // LessonJournalResource: 작성완료 전에는 후기, 링크, 저장 시각, 코멘트를 내려주지 않는다 (트레이너 경로만 보인다)
+                jm.put("review", null);
+                jm.put("link_url", null);
+                jm.remove("saved_at");
+                exs.forEach(e -> e.put("comment", null));
+            }
+            jm.put("exercises", exs);
             m.put("journal", jm);
         }
         return ok(m);

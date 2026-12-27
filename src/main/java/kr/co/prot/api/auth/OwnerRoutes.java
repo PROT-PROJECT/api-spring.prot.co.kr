@@ -75,5 +75,8 @@ public final class OwnerRoutes {
             "/api/owner/center-trainers/*/satisfaction-responses",
             "/api/owner/logout",
             "/api/owner/center-users/link-requests",
+            "/api/owner/center-users/*/pt-sales",
+            "/api/owner/payments/*/refund", "/api/owner/payments/*/receipt", "/api/owner/subscription",
+            "/api/owner/subscription/cancel",
     };
 }

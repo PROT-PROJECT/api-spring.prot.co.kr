@@ -20,10 +20,12 @@ import kr.co.prot.api.notification.Notifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** PHP Trainer\AvailabilityController 의 등록, 수정, 삭제. 회원에게 바뀐 시간 알림을 켜면 지금 센터의 내 회원에게 알림이 간다 */
@@ -114,8 +116,77 @@ public class TrainerAvailabilityWriteController {
             r.dateYmd("ended_on");
         }
         r.required("notify_users").bool("notify_users");
+        scopeRules(r, in);
         r.validate();
         return r;
+    }
+
+    // 반복 시간의 적용 범위. 없으면 반복 전체를 고친다 (예전 앱)
+    private static void scopeRules(Rules r, Map<String, Object> in) {
+        if (in.get("scope") != null && !(in.get("scope") instanceof String)) {
+            r.addError("scope", "scope", "선택한 :attribute(이)가 올바르지 않습니다.");
+        } else {
+            r.in("scope", List.of("ONCE", "FOLLOWING"));
+        }
+        r.requiredWith("occurrence_date", "scope").dateYmd("occurrence_date").afterOrEqualToday("occurrence_date", LocalDate.now(Dates.SEOUL));
+    }
+
+    // 적용 범위를 고른 반복 시간의 그 날짜. 범위가 없거나 이번 주만이면 null, 그 날짜에 없는 시간이면 안내 문구 (String)
+    private static Object occurrence(Rules r, Map<String, Object> saved) {
+        if (!r.filled("scope") || "THIS_WEEK".equals(saved.get("repeat_type"))) {
+            return null;
+        }
+        LocalDate date = LocalDate.parse(r.get("occurrence_date").substring(0, 10));
+        return AvailabilityController.occursOn(saved, date) ? date : "그 날짜에는 이 가능시간이 없습니다.";
+    }
+
+    // Availability::cutAt — date 부터 잘라 낸다. keepsAfter 면 그다음 회차부터는 원래대로 남긴다 (격주의 주기가 유지된다)
+    private void cutAt(Map<String, Object> saved, LocalDate date, boolean keepsAfter, LocalDateTime now) {
+        LocalDate next = date.plusWeeks("BIWEEKLY".equals(saved.get("repeat_type")) ? 2 : 1);
+        LocalDate endedOn = ((java.sql.Date) saved.get("ended_on")).toLocalDate();
+        long id = ((Number) saved.get("id")).longValue();
+        if (keepsAfter && !next.isAfter(endedOn)) {
+            jdbc.sql("insert into availabilities (trainer_id, center_id, day, start_time, end_time, repeat_type, slot_minutes, started_on, ended_on, created_at, updated_at) select trainer_id, center_id, day, start_time, end_time, repeat_type, slot_minutes, :next, ended_on, :now, :now from availabilities where id = :id")
+                    .param("next", next).param("now", now).param("id", id).update();
+        }
+        if (!((java.sql.Date) saved.get("started_on")).toLocalDate().isBefore(date)) {
+            jdbc.sql("delete from availabilities where id = :id").param("id", id).update();
+            return;
+        }
+        jdbc.sql("update availabilities set ended_on = :e, updated_at = :now where id = :id").param("e", date.minusDays(1)).param("now", now).param("id", id).update();
+    }
+
+    @DeleteMapping("/api/trainer/availabilities/{id}")
+    Map<String, Object> destroy(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, @RequestParam Map<String, String> query, HttpServletRequest request) {
+        Map<String, Object> saved = find(idText);
+        Map<String, Object> in = new LinkedHashMap<>(query);
+        if (body != null) {
+            in.putAll(body);
+        }
+        Rules r = Rules.ofBody(in, Map.of());
+        scopeRules(r, in);
+        r.validate();
+        Account trainer = CurrentAccount.get().orElseThrow();
+        Long current = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
+        if (((Number) saved.get("trainer_id")).longValue() != trainer.id() || current == null || ((Number) saved.get("center_id")).longValue() != current) {
+            throw new FailedException(NOT_MINE);
+        }
+        Object date = occurrence(r, saved);
+        if (date instanceof String message) {
+            throw new FailedException(message);
+        }
+        tx.executeWithoutResult(st -> {
+            if (date == null) {
+                jdbc.sql("delete from availabilities where id = :id").param("id", ((Number) saved.get("id")).longValue()).update();
+            } else {
+                cutAt(saved, (LocalDate) date, "ONCE".equals(r.get("scope")), LocalDateTime.now(Dates.SEOUL).withNano(0));
+            }
+        });
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 
     private Map<String, Object> save(Map<String, Object> body, Map<String, Object> saved, HttpServletRequest request) {
@@ -143,12 +214,35 @@ public class TrainerAvailabilityWriteController {
                 return NOT_MINE;
             }
             LocalDate today = LocalDate.now(Dates.SEOUL);
-            boolean sameCycle = saved != null && day.equals(saved.get("day")) && repeat.equals(saved.get("repeat_type"));
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            // 요일과 반복이 그대로면 첫 날짜를 지킨다 (격주의 주 순서가 바뀌지 않게)
+            Object occ = saved == null ? null : occurrence(r, saved);
+            if (occ instanceof String message) {
+                return message;
+            }
+            LocalDate date = (LocalDate) occ;
+            // 이번 일정만 고치면 그날 하루짜리 시간이 되고, 이후 일정도 고치면 그날부터 새 반복이 된다
+            boolean isOnce = date != null && "ONCE".equals(r.get("scope"));
+            String repeatType = isOnce ? "THIS_WEEK" : repeat;
+            boolean sameCycle = date == null && saved != null && day.equals(saved.get("day")) && repeatType.equals(saved.get("repeat_type"));
             if (toMinutes(end) - toMinutes(start) < slot) {
                 return "가능시간이 예약 단위보다 짧습니다.";
             }
-            boolean thisWeek = "THIS_WEEK".equals(repeat);
-            LocalDate startedOn = sameCycle ? ((java.sql.Date) saved.get("started_on")).toLocalDate() : firstDate(day, thisWeek, today);
+            boolean thisWeek = "THIS_WEEK".equals(repeatType);
+            if (isOnce && !day.equals(DAYS.get(date.getDayOfWeek().getValue() - 1))) {
+                return "이번 일정만 고칠 때는 요일을 바꿀 수 없어요.";
+            }
+            LocalDate startedOn;
+            if (date != null) {
+                // 고른 날짜의 주에서 새 요일을 잡고, 그날이 이미 지난 쪽이면 다음 차례로 넘긴다 (격주의 주 순서를 지킨다)
+                LocalDate first = date.with(DayOfWeek.MONDAY).plusDays(DAYS.indexOf(day));
+                if (first.isBefore(date)) {
+                    first = first.plusWeeks("BIWEEKLY".equals(repeatType) ? 2 : 1);
+                }
+                startedOn = first;
+            } else {
+                startedOn = sameCycle ? ((java.sql.Date) saved.get("started_on")).toLocalDate() : firstDate(day, thisWeek, today);
+            }
             if (thisWeek && startedOn.isBefore(today)) {
                 return "이번 주에 이미 지난 요일입니다.";
             }
@@ -156,7 +250,7 @@ public class TrainerAvailabilityWriteController {
             if (endedOn.isBefore(startedOn)) {
                 return "종료일은 첫 날짜보다 빠를 수 없습니다.";
             }
-            Map<String, Object> mine = av(day, start, end, repeat, startedOn, endedOn);
+            Map<String, Object> mine = av(day, start, end, repeatType, startedOn, endedOn);
             for (Map<String, Object> other : jdbc.sql("select * from availabilities where trainer_id = :t and day = :d and ended_on >= :today").param("t", trainer.id()).param("d", day).param("today", today).query().listOfRows()) {
                 if (saved != null && ((Number) other.get("id")).longValue() == ((Number) saved.get("id")).longValue()) {
                     continue;
@@ -165,20 +259,22 @@ public class TrainerAvailabilityWriteController {
                     return "이미 등록한 가능시간과 겹칩니다.";
                 }
             }
-            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            if (date != null) {
+                cutAt(saved, date, isOnce, now);
+            }
             long id;
-            if (saved == null) {
+            if (saved == null || date != null) {
                 GeneratedKeyHolder keys = new GeneratedKeyHolder();
                 jdbc.sql("insert into availabilities (trainer_id, center_id, day, start_time, end_time, repeat_type, slot_minutes, started_on, ended_on, created_at, updated_at) values (:t, :c, :d, :s, :e, :r, :m, :so, :eo, :now, :now)")
-                        .param("t", trainer.id()).param("c", centerId).param("d", day).param("s", start).param("e", end).param("r", repeat).param("m", slot).param("so", startedOn).param("eo", endedOn).param("now", now).update(keys);
+                        .param("t", trainer.id()).param("c", centerId).param("d", day).param("s", start).param("e", end).param("r", repeatType).param("m", slot).param("so", startedOn).param("eo", endedOn).param("now", now).update(keys);
                 id = keys.getKey().longValue();
             } else {
                 id = ((Number) saved.get("id")).longValue();
-                boolean changed = !day.equals(saved.get("day")) || !start.equals(saved.get("start_time")) || !end.equals(saved.get("end_time")) || !repeat.equals(saved.get("repeat_type"))
+                boolean changed = !day.equals(saved.get("day")) || !start.equals(saved.get("start_time")) || !end.equals(saved.get("end_time")) || !repeatType.equals(saved.get("repeat_type"))
                         || slot != ((Number) saved.get("slot_minutes")).intValue() || !startedOn.equals(((java.sql.Date) saved.get("started_on")).toLocalDate()) || !endedOn.equals(((java.sql.Date) saved.get("ended_on")).toLocalDate());
                 if (changed) {
                     jdbc.sql("update availabilities set day = :d, start_time = :s, end_time = :e, repeat_type = :r, slot_minutes = :m, started_on = :so, ended_on = :eo, updated_at = :now where id = :id")
-                            .param("d", day).param("s", start).param("e", end).param("r", repeat).param("m", slot).param("so", startedOn).param("eo", endedOn).param("now", now).param("id", id).update();
+                            .param("d", day).param("s", start).param("e", end).param("r", repeatType).param("m", slot).param("so", startedOn).param("eo", endedOn).param("now", now).param("id", id).update();
                 }
             }
             if (notify) {

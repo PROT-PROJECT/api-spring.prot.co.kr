@@ -1,0 +1,12 @@
+#!/bin/sh
+# 운영 Spring 을 띄우기 전에 환경 변수가 빠지지 않았는지 본다. 값은 출력하지 않고 설정 여부만 말한다.
+# 사용: 서버에서 Spring 과 같은 환경으로 `sh deploy/preflight.sh` (환경 변수를 불러온 셸에서)
+need="PROT_ENVIRONMENT JWT_SECRET SPRING_DATASOURCE_URL SPRING_DATASOURCE_USERNAME SPRING_DATASOURCE_PASSWORD NCP_ACCESS_KEY NCP_SECRET_KEY NCP_SENS_SERVICE_ID NCP_SENS_FROM FIREBASE_CREDENTIALS REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET REVERB_HOST REVERB_PORT REVERB_SCHEME APP_CLIENT_URL TOSS_BILLING_SECRET_KEY"
+bad=0
+for v in $need; do
+  eval "val=\${$v-}"
+  if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi
+done
+[ "${PROT_ENVIRONMENT-}" = "prod" ] || { echo "경고  PROT_ENVIRONMENT 가 prod 가 아니다 (인증번호 123456 고정)"; bad=1; }
+[ ${#JWT_SECRET} -ge 32 ] 2>/dev/null || echo "경고  JWT_SECRET 길이 확인 필요"
+exit $bad

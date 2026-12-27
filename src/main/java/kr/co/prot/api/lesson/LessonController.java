@@ -362,7 +362,7 @@ public class LessonController {
                 notifier.send("trainer", List.of(trainerId), "LESSON_CONFIRM_DISPUTED", name, "수업을 받지 않았다고 답했어요", "lesson", lessonId);
                 long centerId = ((Number) lesson.get("center_id")).longValue();
                 Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
-                notifier.send("owner", List.of(ownerId), "OWNER_LESSON_DISPUTED", "수업 확인이 보류되었습니다.", name + " 회원 · " + trainerName + " 트레이너", "center", centerId);
+                notifier.send("owner", List.of(ownerId), "OWNER_LESSON_DISPUTED", "수업 확인이 보류되었습니다.", name + " 회원 · " + trainerName + " 트레이너", "center", centerId, "lesson", lessonId);
             }
             return null;
         });

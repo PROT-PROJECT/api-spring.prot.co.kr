@@ -68,5 +68,8 @@ public final class AdminRoutes {
             "/api/admin/admins/*",
             "/api/admin/access-logs",
             "/api/admin/sequence", "/api/admin/order", "/api/admin/update", "/api/admin/conversations/*/reports/handle",
+            "/api/admin/conversations/*/original", "/api/admin/inquiries/*/original",
+            "/api/admin/centers/*/subscription/cancel",
+            "/api/admin/subscription-payments/*/refund",
     };
 }

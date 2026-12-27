@@ -12,7 +12,7 @@ import gen
 root = gen.ROOT
 conf = (root / "deploy/nginx/prot-routes.conf").read_text()
 rules = [(re.compile(f"({m.group(1)}):({m.group(2)})/?"), m.group(3))
-         for m in re.finditer(r'"~\^\(([^)]*)\):\((.*)\)/\?\$" (spring_w|spring);', conf)]
+         for m in re.finditer(r'"~\^\(([^)]*)\):\((.*)\)/\?\$" (spring_w|spring_x|spring);', conf)]
 
 
 def backend(method, sample):

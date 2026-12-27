@@ -142,7 +142,7 @@ public class OwnerPaymentController {
     }
 
     // PaymentResource + 회원, 트레이너 (회원은 user 없이)
-    private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean unused) {
+    List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean unused) {
         Map<Long, Map<String, Object>> cu = members.byIds(rows.stream().map(r -> ((Number) r.get("center_user_id")).longValue()).distinct().toList());
         Map<Long, Map<String, Object>> tr = trainers.byIdsWithContact(rows.stream().filter(r -> r.get("trainer_id") != null).map(r -> ((Number) r.get("trainer_id")).longValue()).distinct().toList());
         List<Map<String, Object>> items = new ArrayList<>();

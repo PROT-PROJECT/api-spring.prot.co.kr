@@ -74,12 +74,12 @@ public class AdminWriteAccountController {
                     return false;
                 }
             }
+            // ponytail: 토스 빌링키 삭제가 Spring 에 없다. 카드가 남은 구독은 쓰기 전에 501 로 막는다 (PHP 는 큐로 빌링키를 지운다). 토스 이전 때 여기서 지운다
+            if (subs.stream().anyMatch(s -> s.get("billing_key") != null)) {
+                throw new kr.co.prot.api.common.NotInSpringException("토스 빌링키 삭제가 아직 Spring 에 없습니다");
+            }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             for (Map<String, Object> s : subs) {
-                // ponytail: 토스 빌링키 삭제가 Spring 에 없다. 카드가 남은 구독은 처리하지 않고 막는다 (PHP 는 큐로 빌링키를 지운다). 토스 이전 때 여기서 지운다
-                if (s.get("billing_key") != null) {
-                    throw new IllegalStateException("토스 빌링키 삭제가 아직 Spring 에 없습니다");
-                }
                 jdbc.sql("update center_subscriptions set updated_at = if(monthly_price is null, updated_at, :now), monthly_price = null where id = :id").param("now", now).param("id", s.get("id")).update();
             }
             withdraw("owners", "owner", ids, "");
