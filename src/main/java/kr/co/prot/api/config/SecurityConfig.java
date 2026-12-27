@@ -52,13 +52,15 @@ public class SecurityConfig {
 
     // 옮긴 경로만 연다. 나머지는 닫아 둔다 (아직 PHP 가 처리한다)
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc, UserAccess userAccess, TrainerRouteGate trainerGate, OwnerRouteGate ownerGate, AdminRouteGate adminGate, kr.co.prot.api.center.CenterService centerService) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, NimbusJwtDecoder decoder, JdbcClient jdbc, UserAccess userAccess, TrainerRouteGate trainerGate, OwnerRouteGate ownerGate, AdminRouteGate adminGate, kr.co.prot.api.center.CenterService centerService,
+                                    @org.springframework.beans.factory.annotation.Value("${prot.api-throttle.per-minute:500}") int apiPerMinute) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new JwtAuthFilter(decoder, jdbc), UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new kr.co.prot.api.auth.ApiThrottleFilter(apiPerMinute), JwtAuthFilter.class)
                 .addFilterAfter(new UsableCenterFilter(jdbc, centerService), JwtAuthFilter.class)
                 .addFilterAfter(new AdminRoleFilter(jdbc), JwtAuthFilter.class)
                 .authorizeHttpRequests(a -> a
