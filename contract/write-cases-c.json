@@ -1395,5 +1395,74 @@
    "date": "{D+2}",
    "start_time": 1400
   }
+ },
+ {
+  "name": "회원 이용권 현재 기본",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user"
+ },
+ {
+  "name": "회원 이용권 현재 대기 신청 있음",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_bookings set pt_ticket_id=4, status='PENDING' where id in (6,8);"
+ },
+ {
+  "name": "회원 이용권 현재 대기 신청 많아 0",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_bookings set pt_ticket_id=4, status='PENDING' where id in (6,8); update pt_tickets set lesson_count=(select count(*)+1 from lessons l where l.pt_ticket_id=4 and (l.status!='CANCELED' or l.is_late_canceled=1)) where id=4;"
+ },
+ {
+  "name": "회원 이용권 현재 모두 예약 예정 수업 있음",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_tickets t set lesson_count=(select count(*) from lessons l where l.pt_ticket_id=t.id and (l.status!='CANCELED' or l.is_late_canceled=1)) where center_user_id=1 and lesson_count>0; update lessons set status='SCHEDULED' where id=15;"
+ },
+ {
+  "name": "회원 이용권 현재 모두 예약 진행중 수업 있음",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_tickets t set lesson_count=(select count(*) from lessons l where l.pt_ticket_id=t.id and (l.status!='CANCELED' or l.is_late_canceled=1)) where center_user_id=1 and lesson_count>0; update lessons set status='IN_PROGRESS' where id=15;"
+ },
+ {
+  "name": "회원 이용권 현재 모두 예약 예정 수업 없음",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_tickets t set lesson_count=(select count(*) from lessons l where l.pt_ticket_id=t.id and (l.status!='CANCELED' or l.is_late_canceled=1)) where center_user_id=1 and lesson_count>0; update lessons set status='COMPLETED' where pt_ticket_id in (select id from (select id from pt_tickets where center_user_id=1) x) and status in ('SCHEDULED','IN_PROGRESS');"
+ },
+ {
+  "name": "회원 이용권 현재 횟수 남은 이용권이 늦게 끝남",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_tickets set lesson_count=(select count(*) from lessons l where l.pt_ticket_id=4 and (l.status!='CANCELED' or l.is_late_canceled=1)) where id=4; update lessons set status='SCHEDULED' where id=15;"
+ },
+ {
+  "name": "회원 이용권 현재 환불한 이용권 제외",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_tickets set refunded_at=now() where center_user_id=1;"
+ },
+ {
+  "name": "회원 이용권 현재 삭제한 이용권 제외",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_tickets set deleted_at=now() where center_user_id=1;"
+ },
+ {
+  "name": "회원 이용권 현재 기간 시작 전",
+  "method": "GET",
+  "path": "/api/pt-tickets/current",
+  "as": "user",
+  "before": "update pt_tickets set started_on=date_add(curdate(),interval 3 day) where center_user_id=1;"
  }
 ]

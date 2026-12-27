@@ -107,7 +107,7 @@ public class CenterService {
             m.put("is_booking_restorable", r.get("is_booking_restorable") == null ? 1 : asInt(r.get("is_booking_restorable")));
         }
         m.put("booking_cancel_scheduled", scheduled != null && effective.compareTo(today.toString()) > 0 ? scheduled : null);
-        m.put("lesson_confirm_hours", r.get("lesson_confirm_hours") == null ? 48 : asInt(r.get("lesson_confirm_hours")));
+        m.put("lesson_confirm_hours", r.get("lesson_confirm_hours") == null ? 24 : asInt(r.get("lesson_confirm_hours")));
     }
 
     private List<Map<String, Object>> build(List<Map<String, Object>> rows, Double latitude, Double longitude, LocalDate today, boolean detail, Long respondedCenterId) {

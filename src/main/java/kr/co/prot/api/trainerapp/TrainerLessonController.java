@@ -306,7 +306,7 @@ public class TrainerLessonController {
             } else {
                 Number hours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", ((Number) l.get("center_id")).longValue()).query().listOfRows().get(0).get("lesson_confirm_hours") instanceof Number n ? n : null;
                 jdbc.sql("update lessons set status = 'COMPLETED', ended_at = :now, member_confirm_status = 'PENDING', member_confirm_requested_at = :now, member_confirm_due_at = :due, updated_at = :now where id = :id")
-                        .param("now", now).param("due", now.plusHours(hours == null ? 48 : hours.longValue())).param("id", lessonId).update();
+                        .param("now", now).param("due", now.plusHours(hours == null ? 24 : hours.longValue())).param("id", lessonId).update();
                 String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
                 notifier.send("user", List.of(userId.longValue()), "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
             }
@@ -476,7 +476,7 @@ public class TrainerLessonController {
             if (becomesCompleted && userId != null) {
                 Number hours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", ((Number) l.get("center_id")).longValue()).query().listOfRows().get(0).get("lesson_confirm_hours") instanceof Number n ? n : null;
                 jdbc.sql("update lessons set status = 'COMPLETED', started_at = :sa, ended_at = :ea, confirmed_at = :ca, paused_at = null, paused_seconds = 0, member_confirm_status = 'PENDING', member_confirm_requested_at = :now, member_confirm_due_at = :due, updated_at = :now where id = :id")
-                        .param("sa", startedAt).param("ea", endedAt).param("ca", confirmedAt).param("now", now).param("due", now.plusHours(hours == null ? 48 : hours.longValue())).param("id", lessonId).update();
+                        .param("sa", startedAt).param("ea", endedAt).param("ca", confirmedAt).param("now", now).param("due", now.plusHours(hours == null ? 24 : hours.longValue())).param("id", lessonId).update();
                 String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
                 notifier.send("user", List.of(userId.longValue()), "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
                 notified[0] = true;

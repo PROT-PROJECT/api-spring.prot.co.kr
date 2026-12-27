@@ -359,7 +359,7 @@ public class AdminLessonController {
                         notifyConfirm = !"PENDING".equals(confirmStatus);
                         confirmStatus = "PENDING";
                         confirmRequestedAt = now;
-                        confirmDueAt = now.plusHours(confirmHours == null ? 48 : ((Number) confirmHours).longValue());
+                        confirmDueAt = now.plusHours(confirmHours == null ? 24 : ((Number) confirmHours).longValue());
                     }
                 }
             }
