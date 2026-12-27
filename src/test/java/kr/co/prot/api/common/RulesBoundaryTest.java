@@ -44,4 +44,14 @@ class RulesBoundaryTest {
         new Rules(Map.of("word", "a"), ATTR).in("word", List.of("a", "b")).validate();
         assertThrows(ValidationFailedException.class, () -> new Rules(Map.of("word", "c"), ATTR).in("word", List.of("a", "b")).validate());
     }
+
+    @Test
+    void 정수가_64비트를_넘으면_오류_문구이고_예외가_아니다() {
+        for (String v : new String[]{"99999999999999999999", "9223372036854775808", "-9223372036854775809"}) {
+            var rules = new Rules(java.util.Map.of("n", v), java.util.Map.of()).integerBetween("n", 1, Integer.MAX_VALUE);
+            org.junit.jupiter.api.Assertions.assertThrows(ValidationFailedException.class, rules::validate, v);
+            var within = new Rules(java.util.Map.of("n", v), java.util.Map.of()).integerWithin("n", 1, 5);
+            org.junit.jupiter.api.Assertions.assertThrows(ValidationFailedException.class, within::validate, v);
+        }
+    }
 }

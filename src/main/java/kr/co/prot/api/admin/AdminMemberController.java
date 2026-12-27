@@ -261,7 +261,7 @@ public class AdminMemberController {
         Rules rules = rules(params, List.of("id", "started_on", "ended_on"));
         rules.validate();
         Map<String, Object> bind = new HashMap<>();
-        String where = " where t.deleted_at is null" + common(rules, bind, "t.ended_on");
+        String where = " where t.deleted_at is null" + common(rules, bind, "t.ended_on", false);
         return page("memberships", where, bind, rules, params, request, this::memberships, "t.*");
     }
 
@@ -270,7 +270,8 @@ public class AdminMemberController {
         return one("memberships", id, "Membership", false, this::memberships, "t.*");
     }
 
-    private String common(Rules rules, Map<String, Object> bind, String dateColumn) {
+    // hasTrainer: 그 표에 trainer_id 열이 있는지 (회원권에는 없어 PHP 는 trainer_id 를 무시한다)
+    private String common(Rules rules, Map<String, Object> bind, String dateColumn, boolean hasTrainer) {
         String where = "";
         if (rules.filled("center_id")) {
             where += " and t.center_id = :c";
@@ -280,7 +281,7 @@ public class AdminMemberController {
             where += " and t.center_user_id = :cu";
             bind.put("cu", Long.parseLong(rules.get("center_user_id").trim()));
         }
-        if (rules.filled("trainer_id")) {
+        if (hasTrainer && rules.filled("trainer_id")) {
             where += " and t.trainer_id = :tr";
             bind.put("tr", Long.parseLong(rules.get("trainer_id").trim()));
         }
@@ -332,7 +333,7 @@ public class AdminMemberController {
         Rules rules = rules(params, List.of("id", "started_on", "expired_on"));
         rules.validate();
         Map<String, Object> bind = new HashMap<>();
-        String where = " where t.deleted_at is null" + common(rules, bind, "t.expired_on");
+        String where = " where t.deleted_at is null" + common(rules, bind, "t.expired_on", true);
         return page("pt_tickets", where, bind, rules, params, request, this::ptTickets, "t.*, " + USED + " as used_count");
     }
 

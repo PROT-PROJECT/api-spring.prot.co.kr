@@ -73,6 +73,14 @@ public final class Rules {
     }
 
     /** integer + between:min,max 규칙 (범위 밖이면 "min에서 max 사이" 문구) */
+    private static Long toLong(String v) {
+        try {
+            return Long.parseLong(v.replaceFirst("^\\+", ""));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public Rules integerWithin(String field, int min, int max) {
         String v = params.get(field);
         if (v == null || failed(field)) {
@@ -82,7 +90,12 @@ public final class Rules {
             fail(field, ":attribute(은)는 정수여야 합니다.");
             return this;
         }
-        long n = Long.parseLong(v.replaceFirst("^\\+", ""));
+        Long parsed = toLong(v);
+        if (parsed == null) {   // PHP 의 정수 검사(FILTER_VALIDATE_INT)는 64비트를 넘으면 정수가 아니라고 본다
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        long n = parsed;
         if (n < min || n > max) {
             fail(field, ":attribute(은)는 " + min + "에서 " + max + " 사이여야 합니다.");
         }
@@ -101,7 +114,8 @@ public final class Rules {
             fail(field, ":attribute(은)는 " + name(other) + "보다 커야 합니다.");
             return this;
         }
-        if (Long.parseLong(v.replaceFirst("^\\+", "")) <= Long.parseLong(o.replaceFirst("^\\+", ""))) {
+        Long vl = toLong(v), ol = toLong(o);
+        if (vl != null && ol != null && vl <= ol) {
             fail(field, ":attribute(은)는 " + o.replaceFirst("^\\+", "") + "보다 커야 합니다.");
         }
         return this;
@@ -169,7 +183,12 @@ public final class Rules {
             fail(field, ":attribute(은)는 정수여야 합니다.");
             return this;
         }
-        long n = Long.parseLong(v.replaceFirst("^\\+", ""));
+        Long parsed = toLong(v);
+        if (parsed == null) {   // PHP 의 정수 검사(FILTER_VALIDATE_INT)는 64비트를 넘으면 정수가 아니라고 본다
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        long n = parsed;
         if (n < min) {
             fail(field, ":attribute(은)는 최소 " + min + " 이상이어야 합니다.");
         } else if (n > max) {
@@ -295,7 +314,7 @@ public final class Rules {
 
     private void integerOnly(String field) {
         String v = params.get(field);
-        if (v != null && !INTEGER.matcher(v).matches()) {
+        if (v != null && (!INTEGER.matcher(v).matches() || toLong(v) == null)) {
             fail(field, ":attribute(은)는 정수여야 합니다.");
         }
     }
