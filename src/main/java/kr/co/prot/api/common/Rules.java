@@ -238,7 +238,7 @@ public final class Rules {
         if (v == null) {
             return this;
         }
-        java.time.LocalDate a = parseDate(v);
+        java.time.LocalDate a = parseDate(v.replaceFirst("^(\\d{4})/(\\d{1,2})/(\\d{1,2})$", "$1-$2-$3"));
         if (a == null) {
             // strtotime 은 2월 30일을 3월 2일로 넘겨 읽는다
             java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$").matcher(v);
