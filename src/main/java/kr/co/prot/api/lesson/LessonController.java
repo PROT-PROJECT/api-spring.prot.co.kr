@@ -419,6 +419,7 @@ public class LessonController {
             m.put("trainer_id", ((Number) r.get("trainer_id")).longValue());
             m.put("pt_ticket_id", r.get("pt_ticket_id") == null ? null : ((Number) r.get("pt_ticket_id")).longValue());
             m.put("round", r.get("round") == null ? null : ((Number) r.get("round")).intValue());
+            m.put("is_direct", r.get("pt_booking_id") == null ? 1 : 0);
             m.put("scheduled_started_at", Dates.plain(r.get("scheduled_started_at")));
             m.put("scheduled_ended_at", Dates.plain(r.get("scheduled_ended_at")));
             m.put("started_at", Dates.plain(startedAt));

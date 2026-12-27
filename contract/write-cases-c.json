@@ -1464,5 +1464,446 @@
   "path": "/api/pt-tickets/current",
   "as": "user",
   "before": "update pt_tickets set started_on=date_add(curdate(),interval 3 day) where center_user_id=1;"
+ },
+ {
+  "name": "트레이너 직접등록 옵션",
+  "method": "GET",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 직접등록 옵션 남의 회원",
+  "method": "GET",
+  "path": "/api/trainer/users/3/direct-lesson",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 직접등록 옵션 다른 센터 회원",
+  "method": "GET",
+  "path": "/api/trainer/users/316/direct-lesson",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 직접등록 옵션 없는 회원",
+  "method": "GET",
+  "path": "/api/trainer/users/999999/direct-lesson",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 직접등록 옵션 회차 다 예약",
+  "method": "GET",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "before": "update pt_tickets set lesson_count=(select count(*) from lessons l where l.pt_ticket_id=4 and (l.status!='CANCELED' or l.is_late_canceled=1)) where id=4; update lessons set status='SCHEDULED' where id=15;"
+ },
+ {
+  "name": "트레이너 직접등록 옵션 대기 신청 있음",
+  "method": "GET",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "before": "update pt_bookings set pt_ticket_id=4, status='PENDING' where id in (6,8);"
+ },
+ {
+  "name": "트레이너 직접등록 옵션 만료 임박",
+  "method": "GET",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "before": "update pt_tickets set expired_on=curdate() where id=4;"
+ },
+ {
+  "name": "트레이너 직접등록 옵션 환불한 이용권",
+  "method": "GET",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "before": "update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "트레이너 직접등록 등록",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 메모",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00",
+   "memo": "스쿼트 위주"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 메모 경계",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00",
+   "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 메모 초과",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00",
+   "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 메모 숫자",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00",
+   "memo": 123
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 앱 미연결 회원",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 수업 겹침",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update lessons set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:30:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:30:00'), status='SCHEDULED' where id=15;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 취소된 수업과 겹침",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update lessons set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:30:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:30:00'), status='CANCELED' where id=15;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 맞닿는 수업",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update lessons set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 12:00:00'), status='SCHEDULED' where id=15;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 대기 신청과 겹침",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_bookings set status='PENDING', scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:30:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:30:00') where id=6;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 다른 트레이너 대기 신청",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_bookings set status='PENDING', trainer_id=3, scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:30:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:30:00') where id=6;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 횟수 부족",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_tickets set lesson_count=(select count(*) from lessons l where l.pt_ticket_id=4 and (l.status!='CANCELED' or l.is_late_canceled=1)) where id=4;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 대기 신청이 횟수 차지",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_tickets set lesson_count=(select count(*)+1 from lessons l where l.pt_ticket_id=4 and (l.status!='CANCELED' or l.is_late_canceled=1)) where id=4; update pt_bookings set pt_ticket_id=4, status='PENDING' where id=8;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 이용권 기간 밖",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "2027-03-01 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 이용권 시작 전",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_tickets set started_on=date_add(curdate(),interval 10 day) where id=4;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 휴회 날짜",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "insert into membership_pauses (center_id,center_user_id,status,started_on,ended_on,created_at,updated_at) values (1,1,'APPROVED',curdate(),date_add(curdate(),interval 10 day),now(),now());"
+ },
+ {
+  "name": "트레이너 직접등록 등록 환불한 이용권",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 삭제한 이용권",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_tickets set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 남의 이용권",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 5,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 없는 이용권",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 999999,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 다른 트레이너 이용권",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  },
+  "before": "update pt_tickets set trainer_id=3 where id=4;"
+ },
+ {
+  "name": "트레이너 직접등록 등록 지난 시각",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "2026-12-01 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 형식 오류",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3}T10:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 초 없음",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 시각 없음",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 이용권 없음",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 이용권 문자",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": "abc",
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 본문 없음",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 직접등록 등록 남의 회원",
+  "method": "POST",
+  "path": "/api/trainer/users/3/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 없는 회원",
+  "method": "POST",
+  "path": "/api/trainer/users/999999/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 등록 회원 센터 다름",
+  "method": "POST",
+  "path": "/api/trainer/users/316/direct-lesson",
+  "as": "trainer",
+  "json": {
+   "pt_ticket_id": 4,
+   "scheduled_started_at": "{D+3} 10:00:00"
+  }
+ },
+ {
+  "name": "트레이너 직접등록 취소",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/990001/direct",
+  "as": "trainer",
+  "before": "insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (990001,1,1,1,4,12,concat(date_add(curdate(),interval 3 day),' 10:00:00'),concat(date_add(curdate(),interval 3 day),' 11:00:00'),'SCHEDULED',now(),now());"
+ },
+ {
+  "name": "트레이너 직접등록 취소 뒤 회차 당김",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/990001/direct",
+  "as": "trainer",
+  "before": "insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (990001,1,1,1,4,12,concat(date_add(curdate(),interval 3 day),' 10:00:00'),concat(date_add(curdate(),interval 3 day),' 11:00:00'),'SCHEDULED',now(),now());update lessons set round=13 where id=15;"
+ },
+ {
+  "name": "트레이너 직접등록 취소 앱 미연결",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/990001/direct",
+  "as": "trainer",
+  "before": "insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (990001,1,1,1,4,12,concat(date_add(curdate(),interval 3 day),' 10:00:00'),concat(date_add(curdate(),interval 3 day),' 11:00:00'),'SCHEDULED',now(),now());update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "트레이너 직접등록 취소 예약으로 생긴 수업",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/15/direct",
+  "as": "trainer",
+  "before": "update lessons set pt_booking_id=8, status='SCHEDULED', scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00') where id=15;"
+ },
+ {
+  "name": "트레이너 직접등록 취소 시작 지난 수업",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/15/direct",
+  "as": "trainer",
+  "before": "update lessons set pt_booking_id=null, status='SCHEDULED', scheduled_started_at=date_sub(curdate(),interval 1 day) where id=15;"
+ },
+ {
+  "name": "트레이너 직접등록 취소 이미 취소됨",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/990001/direct",
+  "as": "trainer",
+  "before": "insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (990001,1,1,1,4,12,concat(date_add(curdate(),interval 3 day),' 10:00:00'),concat(date_add(curdate(),interval 3 day),' 11:00:00'),'SCHEDULED',now(),now());update lessons set status='CANCELED' where id=990001;"
+ },
+ {
+  "name": "트레이너 직접등록 취소 진행중",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/990001/direct",
+  "as": "trainer",
+  "before": "insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (990001,1,1,1,4,12,concat(date_add(curdate(),interval 3 day),' 10:00:00'),concat(date_add(curdate(),interval 3 day),' 11:00:00'),'SCHEDULED',now(),now());update lessons set status='IN_PROGRESS' where id=990001;"
+ },
+ {
+  "name": "트레이너 직접등록 취소 남의 수업",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/990001/direct",
+  "as": "trainer",
+  "before": "insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (990001,1,1,1,4,12,concat(date_add(curdate(),interval 3 day),' 10:00:00'),concat(date_add(curdate(),interval 3 day),' 11:00:00'),'SCHEDULED',now(),now());update lessons set trainer_id=3 where id=990001;"
+ },
+ {
+  "name": "트레이너 직접등록 취소 없는 수업",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/999999/direct",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 직접등록 취소 문자 id",
+  "method": "DELETE",
+  "path": "/api/trainer/lessons/abc/direct",
+  "as": "trainer"
  }
 ]
