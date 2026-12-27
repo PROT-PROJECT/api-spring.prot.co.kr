@@ -22,7 +22,9 @@ import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerSummaries;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,8 +37,12 @@ public class PtBookingController {
     private final TrainerSummaries trainers;
     private final JdbcClient jdbc;
     private final kr.co.prot.api.booking.AvailabilityController availability;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
+    private final kr.co.prot.api.notification.Notifier notifier;
 
-    public PtBookingController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.booking.AvailabilityController availability) {
+    public PtBookingController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.booking.AvailabilityController availability, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+        this.tx = tx;
+        this.notifier = notifier;
         this.availability = availability;
         this.currentCenter = currentCenter;
         this.centers = centers;
@@ -264,6 +270,99 @@ public class PtBookingController {
         body.put("data", availability.withCancelDeadlines(days, (String) r.get("cancel_policy"), hours));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    /** PtBookingController::reschedule — 예약 시간 변경. 승인된 신청은 수업 시각도 같이 옮기고 트레이너에게 알린다 */
+    @PatchMapping("/api/pt-bookings/{id}/reschedule")
+    Map<String, Object> reschedule(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
+        if (jdbc.sql("select count(*) from pt_bookings where id = :id").param("id", id).query(Long.class).single() == 0) {
+            throw new ModelNotFoundException("App\\Models\\PtBooking", idText);
+        }
+        Rules rules = Rules.ofBody(body, Map.of("date", "날짜"));
+        rules.required("date").dateYmd("date").required("start_time");
+        if (rules.filled("start_time")) {
+            if (!(body.get("start_time") instanceof String)) {
+                rules.addErrorAlso("start_time", rules.name("start_time"), ":attribute는 문자열이어야 합니다.");
+            }
+            if (!rules.get("start_time").matches("^([01]\\d|2[0-3]):[0-5]\\d$")) {
+                rules.addErrorAlso("start_time", rules.name("start_time"), ":attribute 형식이 올바르지 않습니다.");
+            }
+        }
+        rules.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        String rejected = tx.execute(st -> {
+            // 트레이너, 신청, 명부 행, 이용권, 수업 순서로 잡는다
+            Map<String, Object> first = jdbc.sql("select * from pt_bookings where id = :id").param("id", id).query().listOfRows().get(0);
+            long trainerId = ((Number) first.get("trainer_id")).longValue();
+            jdbc.sql("select id from trainers where id = :id and deleted_at is null for update").param("id", trainerId).query().listOfRows();
+            Map<String, Object> b = jdbc.sql("select * from pt_bookings where id = :id for update").param("id", id).query().listOfRows().get(0);
+            long centerUserId = ((Number) b.get("center_user_id")).longValue();
+            jdbc.sql("select id from center_users where id = :id for update").param("id", centerUserId).query().listOfRows();
+            Map<String, Object> ticket = null;
+            if (b.get("pt_ticket_id") != null) {
+                ticket = jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ((Number) b.get("pt_ticket_id")).longValue()).query().listOfRows().get(0);
+            }
+            boolean accepted = "ACCEPTED".equals(b.get("status"));
+            Map<String, Object> lesson = null;
+            if (accepted) {
+                lesson = jdbc.sql("select * from lessons where pt_booking_id = :id for update").param("id", id).query().listOfRows().get(0);
+            }
+            boolean mine = jdbc.sql("select count(*) from center_users where id = :id and user_id = :u").param("id", centerUserId).param("u", user.id()).query(Long.class).single() > 0;
+            if (!mine) {
+                return "내 신청만 바꿀 수 있습니다.";
+            }
+            String blocked = rescheduleRejected(b);
+            if (blocked != null) {
+                return blocked;
+            }
+            int minutes = ((Number) b.get("lesson_minutes")).intValue();
+            LocalDate date = LocalDate.parse(rules.get("date"));
+            LocalDateTime startedAt = date.atTime(Integer.parseInt(rules.get("start_time").substring(0, 2)), Integer.parseInt(rules.get("start_time").substring(3, 5)));
+            LocalDateTime endedAt = startedAt.plusMinutes(minutes);
+            if (startedAt.equals(b.get("scheduled_started_at"))) {
+                return "지금 예약과 같은 시간입니다.";
+            }
+            if (ticket != null) {
+                boolean paused = jdbc.sql("select count(*) from membership_pauses where center_user_id = :c and status = 'APPROVED' and started_on <= :d and ended_on >= :d")
+                        .param("c", ((Number) ticket.get("center_user_id")).longValue()).param("d", date).query(Long.class).single() > 0;
+                if (paused || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
+                    return "이용권 기간 밖의 날짜입니다.";
+                }
+            }
+            LocalDate today = LocalDate.now(Dates.SEOUL);
+            boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(7));
+            long centerId = ((Number) b.get("center_id")).longValue();
+            boolean free = within && availability.freeSlots(trainerId, centerId, date, minutes, id).contains(rules.get("start_time"));
+            if (!free) {
+                return "예약할 수 없는 시간입니다. 다른 시간을 골라 주세요.";
+            }
+            boolean overlapped = jdbc.sql("select count(*) from pt_bookings where center_user_id = :c and status = 'PENDING' and scheduled_started_at < :e and scheduled_ended_at > :s and id != :id")
+                    .param("c", centerUserId).param("e", endedAt).param("s", startedAt).param("id", id).query(Long.class).single() > 0
+                    || jdbc.sql("select count(*) from lessons where center_user_id = :c and status != 'CANCELED' and scheduled_started_at < :e and scheduled_ended_at > :s and (pt_booking_id is null or pt_booking_id != :id)")
+                    .param("c", centerUserId).param("e", endedAt).param("s", startedAt).param("id", id).query(Long.class).single() > 0;
+            if (overlapped) {
+                return "같은 시간에 신청한 예약이 있습니다.";
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            jdbc.sql("update pt_bookings set scheduled_started_at = :s, scheduled_ended_at = :e, rescheduled_at = :now, updated_at = :now where id = :id")
+                    .param("s", startedAt).param("e", endedAt).param("now", now).param("id", id).update();
+            if (accepted) {
+                jdbc.sql("update lessons set scheduled_started_at = :s, scheduled_ended_at = :e, rescheduled_at = :now, updated_at = :now where id = :id")
+                        .param("s", startedAt).param("e", endedAt).param("now", now).param("id", ((Number) lesson.get("id")).longValue()).update();
+            }
+            String memberName = jdbc.sql("select name from center_users where id = :id").param("id", centerUserId).query(String.class).single();
+            notifier.send("trainer", List.of(trainerId), "PT_BOOKING_RESCHEDULED", memberName, "PT 예약 시간을 바꿨어요", "pt_booking", id);
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", resources(jdbc.sql("select * from pt_bookings where id = :id").param("id", id).query().listOfRows(), true, centers.respondedCenterId(user.id(), request.getHeader("X-Center-Id"))).get(0));
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 
     private static LocalDateTime ts(Object v) {
