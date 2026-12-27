@@ -1,0 +1,12 @@
+.git
+.github
+.gradle
+build
+contract
+deploy
+*.md
+docker-compose.yml
+*.out
+*.log
+.env
+.env.*
