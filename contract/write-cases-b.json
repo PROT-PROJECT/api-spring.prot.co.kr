@@ -1057,5 +1057,324 @@
    "model_url": "/api/admin/pt-products/1",
    "is_visible": 0
   }
+ },
+ {
+  "name": "b관리자 예약수정 목적과 설명",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET",
+    "REHAB"
+   ],
+   "description": "새 설명"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 PATCH 도 받음",
+  "method": "PATCH",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적만",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "BULK_UP"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명만",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "설명만"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 아무 칸 없음",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 예약수정 목적 비움 null",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": null
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 빈 배열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": []
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 빈 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": ""
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 null",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": null
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 빈 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": ""
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 공백 앞뒤",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "  앞뒤  "
+  }
+ },
+ {
+  "name": "b관리자 예약수정 같은 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET"
+   ],
+   "description": "고정"
+  },
+  "before": "set names utf8mb4; update pt_bookings set purposes='[\"DIET\"]', description='고정', updated_at='2026-12-01 10:00:00' where id=6; "
+ },
+ {
+  "name": "b관리자 예약수정 같은 값 목적 순서만 다름",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "REHAB",
+    "DIET"
+   ]
+  },
+  "before": "set names utf8mb4; update pt_bookings set purposes='[\"DIET\",\"REHAB\"]', updated_at='2026-12-01 10:00:00' where id=6; "
+ },
+ {
+  "name": "b관리자 예약수정 상태 시각은 안 바뀜",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "status": "ACCEPTED",
+   "scheduled_started_at": "2030-01-01 10:00:00",
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": "DIET"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 일곱 개",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "BASIC_FITNESS",
+    "DIET",
+    "BULK_UP",
+    "EXERCISE_LEARNING",
+    "BODY_PROFILE",
+    "REHAB",
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 잘못된 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "NOPE",
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 중복",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET",
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 중복과 잘못된 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "NOPE",
+    "NOPE"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 항목 null",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET",
+    null
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 항목 빈 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    ""
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 항목 숫자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    5
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 숫자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": 5
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 201자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 200자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 없는 id",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/999999",
+  "as": "admin",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 없는 id 이면서 잘못된 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/999999",
+  "as": "admin",
+  "json": {
+   "purposes": "DIET"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 문자 id",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/abc",
+  "as": "admin",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 취소된 신청도 수정",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/7",
+  "as": "admin",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 대표는 권한 없음",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "owner",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 공백만",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "   "
+  }
  }
 ]
