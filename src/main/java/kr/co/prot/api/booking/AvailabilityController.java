@@ -248,7 +248,8 @@ public class AvailabilityController {
                 }
                 LocalDateTime startedAt = dayStart.plusMinutes(start);
                 LocalDateTime endedAt = dayStart.plusMinutes(start + length);
-                if (!startedAt.isAfter(now)) {
+                // 신청은 수업 시작 30분 전에 마감한다 (PtBooking::isApprovalDeadlinePassed)
+                if (!startedAt.minusMinutes(30).isAfter(now)) {
                     continue;
                 }
                 String s = startedAt.format(DATETIME);

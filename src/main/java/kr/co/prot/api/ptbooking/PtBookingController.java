@@ -130,6 +130,7 @@ public class PtBookingController {
             m.put("status", status);
             m.put("responded_at", Dates.plain(r.get("responded_at")));
             m.put("canceled_at", Dates.plain(r.get("canceled_at")));
+            m.put("is_expired", r.get("expired_at") != null ? 1 : 0);
             m.put("rescheduled_at", Dates.plain(r.get("rescheduled_at")));
             m.put("lesson_status", lesson == null ? null : lesson.get("status"));
             m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at"))));
@@ -142,6 +143,7 @@ public class PtBookingController {
             m.put("is_cancel_deadline_passed", deadlinePassed ? 1 : 0);
             m.put("trainer_allows_reschedule", blockedByTrainer ? 0 : 1);
             m.put("is_start_passed", !startedAt.isAfter(now) ? 1 : 0);
+            m.put("approval_deadline_at", Dates.plain(startedAt.minusMinutes(30)));
             m.put("trainer", trainerById.get(trainerId));
             if (withCenter) {
                 m.put("center", centerCache.computeIfAbsent(centerId, c -> centers.basic(c, responded)));

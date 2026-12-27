@@ -105,6 +105,7 @@ public class TrainerBookingController {
         m.put("status", status);
         m.put("responded_at", Dates.plain(r.get("responded_at")));
         m.put("canceled_at", Dates.plain(r.get("canceled_at")));
+        m.put("is_expired", r.get("expired_at") != null ? 1 : 0);
         m.put("rescheduled_at", Dates.plain(r.get("rescheduled_at")));
         m.put("lesson_status", lesson == null ? null : lesson.get("status"));
         m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at"))));

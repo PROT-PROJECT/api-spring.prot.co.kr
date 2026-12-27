@@ -196,6 +196,7 @@ public class AdminActivityController {
             m.put("status", r.get("status"));
             m.put("responded_at", Dates.plain(r.get("responded_at")));
             m.put("canceled_at", Dates.plain(r.get("canceled_at")));
+            m.put("is_expired", r.get("expired_at") != null ? 1 : 0);
             m.put("rescheduled_at", Dates.plain(r.get("rescheduled_at")));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             m.put("trainer", trainers.get(id(r.get("trainer_id"))));
