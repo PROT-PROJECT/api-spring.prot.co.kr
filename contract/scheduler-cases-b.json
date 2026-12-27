@@ -1072,5 +1072,89 @@
   "php": "notices:push",
   "spring": "push-notices",
   "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('MEMBERSHIP'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update memberships set ended_on=curdate() - interval 1 day where center_id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 회원권과 PT",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 회원권만",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 조기 해제는 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',now(),now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 오늘 끝나는 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(curdate(),interval 7 day),curdate(),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 이틀 전 끝난 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 2 day),interval 7 day),date_sub(curdate(), interval 2 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 대기 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'PENDING',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 거절 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'REJECTED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 지워진 회원 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update center_users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 앱 연결 없는 회원",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update center_users set user_id=null where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 회원 두 명",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"}]',null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (802,1,3,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":2,\"name\":\"헬스\",\"ended_on\":\"2027-01-01\",\"new_ended_on\":\"2027-01-09\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 탈퇴한 트레이너",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update trainers set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 탈퇴한 회원 계정",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 지운 PT 이용권",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update pt_tickets set deleted_at=now() where id=4; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 알림 끈 회원 설정 없음",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
  }
 ]
