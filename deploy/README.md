@@ -57,6 +57,14 @@ python3 contract/compare.py http://localhost:8199 http://localhost:8300     # �
 
 2026-12-23 결과 (읽기만, 쓰기 분기 전): 3038건 중 3032건 같음 (나머지 6건은 로컬 PHP 에 PR #6, #7 이 없는 차이). 되돌리기 스위치도 확인했다.
 
+## 특정 경우에만 501 을 내는 라우트 (토스 결제 등)
+
+Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽힌 요청에만 HTTP 501 을 낸다 (`deploy/nginx/fallback-501.txt` 에 "METHOD 경로" 한 줄씩). gen.py 는 이 라우트를 `spring_x` 로 지도에 넣고, nginx 는 501 을 받으면 같은 요청(메서드, 헤더, 본문 그대로)을 PHP 로 다시 보낸다. 501 은 Spring 이 아무것도 바꾸기 전에 내는 응답이어야 한다 (바꾼 뒤에 내면 PHP 가 한 번 더 실행한다).
+
+- 이 되돌리기와 GET 의 502/503/504 되돌리기는 server 에 `recursive_error_pages on;` 이 있어야 동작한다 (site-example.conf 참고). 빠지면 nginx 의 502, 501 이 그대로 나간다.
+- 2026-12-27 시험: 가짜 Spring(항상 501)과 가짜 PHP 앞에 nginx 를 두고 `PATCH .../refund` 를 보냈더니 PHP 가 같은 메서드, Authorization, 본문(200KB 포함)을 받았다.
+- 롤백: `prot-switch.conf` 에 그 경로 줄을 더하면 처음부터 PHP 로 간다. 이 라우트를 영구히 PHP 로 두려면 `php-only.txt` 에 적고 gen.py 를 다시 돌린다 (그러면 `fallback-501.txt` 줄은 지운다).
+
 ## 운영 환경 변수 (인증, 문자)
 
 Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
