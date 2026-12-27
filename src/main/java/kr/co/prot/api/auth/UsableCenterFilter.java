@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** PHP UsableCenterMiddleware: 이용요금을 결제하지 않아 이용할 수 없는 센터에서는 대표 API 를 403 으로 막는다 (요금 결제 화면이 쓰는 경로만 뺀다) */
 public class UsableCenterFilter extends OncePerRequestFilter {
 
-    private static final Set<String> EXEMPT = Set.of("/api/owner/owners/me", "/api/owner/centers", "/api/owner/center",
+    private static final Set<String> EXEMPT = Set.of("/api/owner/owners/me", "/api/owner/logout", "/api/owner/centers", "/api/owner/center",
             "/api/owner/subscription", "/api/owner/subscription/payments");
     private static final String BODY = "{\"message\":\"이용요금을 결제한 뒤 이용하실 수 있습니다.\",\"status_code\":403}";
 

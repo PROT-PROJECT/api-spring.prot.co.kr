@@ -66,6 +66,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/centers", "/api/centers/*").permitAll()
                         .requestMatchers(HttpMethod.POST, kr.co.prot.api.auth.AuthRoutes.PATTERNS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/client-errors", "/api/app-install-clicks", "/api/app-installs").permitAll()
+                        .requestMatchers(HttpMethod.POST, kr.co.prot.api.auth.AuthRoutes.CONTACT_SEND).permitAll()
+                        .requestMatchers(HttpMethod.POST, kr.co.prot.api.auth.AuthRoutes.CONTACT_VERIFY).permitAll()
                         .requestMatchers(UserRoutes.PATTERNS).access(userAccess)
                         .requestMatchers(TrainerRoutes.PATTERNS).access(trainerGate)
                         .requestMatchers(OwnerRoutes.PATTERNS).access(ownerGate)

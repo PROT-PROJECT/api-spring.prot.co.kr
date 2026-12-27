@@ -4,7 +4,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.common.Dates;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -32,7 +34,7 @@ public class TokenController {
         this.issuer = issuer;
     }
 
-    @PostMapping({"/api/logout", "/api/trainer/logout"})
+    @PostMapping({"/api/logout", "/api/trainer/logout", "/api/owner/logout"})
     Map<String, Object> logout(HttpServletRequest request) {
         blacklist(request, 0);
         return success(null);
@@ -46,6 +48,31 @@ public class TokenController {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("token", issuer.issue(account.type(), account.id(), request.getRequestURL().toString()));
         return success(data);
+    }
+
+    /** 회원 탈퇴 (PHP UserController::destroy): 사유를 남기고 soft delete, 기기 토큰을 지우고 이 요청의 토큰을 끊는다 */
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/users")
+    Map<String, Object> withdrawUser(@org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        return withdraw(AccountType.USER, body, request, List.of("UNSUPPORTED_GYM", "PRICE", "APP_ERROR", "SLOW_ANSWER", "PAYMENT", "ETC"));
+    }
+
+    /** 트레이너 탈퇴 (Trainer\\TrainerController::destroy). 소속, 이용권, 수업 등은 그대로 둔다 */
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/trainer/trainers")
+    Map<String, Object> withdrawTrainer(@org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        return withdraw(AccountType.TRAINER, body, request, List.of("RARELY_USED", "INCONVENIENT", "MISSING_FEATURE", "PRIVACY", "ETC"));
+    }
+
+    private Map<String, Object> withdraw(AccountType type, Map<String, Object> body, HttpServletRequest request, List<String> reasons) {
+        Object raw = body == null ? null : body.get("withdraw_reason");
+        Rules rules = new Rules(raw == null ? Map.of() : Map.of("withdraw_reason", raw.toString()), Map.of());
+        rules.in("withdraw_reason", reasons).validate();
+        Account account = CurrentAccount.get().orElseThrow();
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("update " + type.table() + " set withdraw_reason = :r, deleted_at = :now, updated_at = :now where id = :id")
+                .param("r", rules.get("withdraw_reason"), java.sql.Types.VARCHAR).param("now", now).param("id", account.id()).update();
+        jdbc.sql("delete from push_tokens where account_type = :t and account_id = :id").param("t", type.morph()).param("id", account.id()).update();
+        blacklist(request, 0);
+        return success(null);
     }
 
     // tymon Blacklist::add — 이미 들어 있으면 그대로 두고, 아니면 (지금 + 유예) 부터 무효로 넣는다
