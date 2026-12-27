@@ -1,0 +1,127 @@
+# 운영 전환 런북 (PHP → Spring)
+
+값(주소, 키, 비밀번호)은 이 문서에 쓰지 않는다. 환경 변수는 이름만 적는다. 이 문서는 운영 서버에 닿지 않는 준비물이고, 실제 전환은 사용자가 정한 날 아래 순서로 한다.
+
+담당 표시: **[사용자]** 운영 서버, 스토어, 계정, 결제 대시보드 등 사람만 닿는 곳. **[AI]** 로컬 저장소와 로컬 DB. **[같이]** 사용자가 서버에서 실행하고 AI 가 결과를 읽어 판단.
+
+> AI 는 운영 서버(ssh, 배포 스크립트, 운영 DB)에 접속하지 않는다. 서버에서 하는 명령은 사용자가 실행하고, 결과(값 없는 요약)만 AI 에게 알려 준다.
+
+## 0. 전환 전에 정해 둘 것
+
+| 항목 | 정할 내용 | 담당 |
+|---|---|---|
+| 날짜, 시간대 | 앱 심사 중에는 `main` 에 올리지 않는다(2026-12-26 결정). 이용이 적은 시간(새벽)에 시작 | 사용자 |
+| 정기 작업 | 아래 "6. 정기 작업"의 결정이 먼저다. Spring 에 아직 옮기지 못한 정기 작업 10개가 있다 | 사용자 + A |
+| 백업 | **운영 DB 백업이 지금 없다**(HANDOVER). 전환 직전 수동 덤프를 하나 받아 둔다 | [사용자] |
+| 리허설 통과 | 아래 1번을 통과한 같은 커밋으로 전환한다 | [같이] |
+
+## 1. 리허설 (운영 DB 덤프, 로컬)
+
+1. **[사용자]** 운영 DB 를 덤프해 저장소 밖 폴더에 둔다 (`mysqldump` 한 스키마, `.sql` 또는 `.sql.gz`). 덤프에는 개인정보가 있다. 저장소 안에 두면 스크립트가 거부한다.
+2. **[AI]** `bash deploy/rehearsal.sh <덤프 경로> --cleanup`
+   - 새 MySQL 컨테이너(포트 3320)에 덤프를 올리고, 덤프에 없는 PHP 마이그레이션을 적용하고(몇 개가 빠졌는지 출력), PHP 와 Spring 을 띄워 `contract/compare.py` 읽기 3,160건을 비교한다.
+   - 값은 가려서 비교한다(`MASK=1`). 요약 파일에는 상태 코드, 키 경로, 타입만 남고 응답 본문은 어디에도 저장하지 않는다. 컨테이너, 볼륨, 임시 폴더, 서버는 `--cleanup` 으로 끝날 때(중간에 실패해도) 지운다.
+   - 실패가 나면 요약의 경로로 같은 경로를 시더 데이터로 재현해 고친다(덤프 값은 코드, 로그, PR 에 옮기지 않는다).
+3. 마이그레이션이 하나라도 빠져 있었다면 그 목록이 곧 **전환 때 PHP 배포가 먼저 적용해야 할 것**이다. Spring 은 DB 스키마를 바꾸지 않는다(`ddl-auto` 없음). PHP 최신 `main` 이 운영에 먼저 올라가 있어야 한다.
+4. 통과 기준: 읽기 비교 전부 같음(또는 남는 차이를 사람이 보고 허용). 쓰기, 동시성은 로컬 시더 DB 로 이미 끝냈다(`write_compare.py`, `race.py` 16개 시나리오).
+
+## 2. 사전 점검
+
+1. **[사용자]** 새 Spring 인스턴스를 띄울 곳을 정한다(같은 서버의 컨테이너 또는 systemd. `deploy/README.md` 의 "컨테이너 / systemd" 참고). 메모리는 컨테이너 512MiB 이상, `JAVA_OPTS` 기본값 그대로(측정표는 README).
+2. **[사용자]** 환경 변수를 PHP `.env` 와 같은 값으로 새 인스턴스에 넣는다. 이름 목록과 확인은 `deploy/preflight.sh` (값은 출력하지 않고 있음/없음만 보여 준다). 반드시 같아야 하는 것:
+   - `JWT_SECRET` (PHP 가 발급한 토큰을 Spring 이, 그 반대도 받아야 한다)
+   - `PROT_ENVIRONMENT=prod` (아니면 인증번호가 123456 으로 고정된다. `EnvironmentGuard` 가 시작을 막기도 한다)
+   - DB 접속(`SPRING_DATASOURCE_*`), NCP SENS, Firebase, Reverb, 토스(결제) 값
+   - `PROT_SCHEDULER_ENABLED` 는 **6번 결정 전까지 `false`**. `prot.scheduler.trigger` 는 운영에 절대 넣지 않는다(시험용 `/internal` 경로가 열린다).
+3. **[사용자]** `bash deploy/preflight.sh` 가 모두 통과하는지 확인.
+4. **[사용자]** nginx 에 `deploy/nginx` 의 파일을 놓고(`prot-routes.conf` 는 `gen.py` 로 만든 것), 서버 블록에 `recursive_error_pages on;` 과 `server_tokens off;` 가 있는지, `/actuator`, `/internal` 은 전달하지 않는지 확인(`site-example.conf`). `prot-switch.conf` 대신 `prot-switch-cutover.conf` 를 include 한다 (모든 그룹이 PHP 로 시작한다).
+5. **[사용자]** `nginx -t` 통과 후 reload. 이 시점은 아직 모든 요청이 PHP 로 간다(변화 없음).
+
+## 3. 새 인스턴스 시작과 상태 확인
+
+1. **[사용자]** Spring 인스턴스 시작. 로그에 DB 주소, 비밀번호, 토큰이 찍히지 않는다(`SafeLog`, 시험 완료). 시작은 3~5초.
+2. **[사용자]** `/actuator/health` 가 `UP`. 서버 안(내부)에서만 열려 있다. nginx 로는 나가지 않는다.
+3. **[사용자]** 서버 안에서 읽기 하나를 Spring 에 직접 보낸다(예: `/api/centers`). 200 이면 다음으로.
+4. 읽기 라우트는 Spring 이 죽으면 nginx 가 PHP 로 되돌린다(502/503/504). 그래서 3번이 실패해도 서비스는 영향이 없다.
+
+## 4. 그룹별로 켜기 (`prot-switch-cutover.conf`)
+
+켜는 방법은 한 가지다. **켤 그룹의 줄만 지우고 `nginx -t && nginx -s reload`**. 줄은 서로 겹치지 않는다. 한 단계씩 켜고 아래 "지켜볼 것"을 5~10분 보고 다음으로 간다. 한 번에 두 단계를 켜지 않는다.
+
+| 순서 | 줄 | 라우트 수 | 위험 | 비고 |
+|---|---|---|---|---|
+| R1 | 관리자 읽기 | 55 | 가장 낮음 | 사용자가 거의 없음 |
+| R2 | 대표 읽기 | 53 | 낮음 | 대표 웹 화면 |
+| R3 | 트레이너앱 읽기 | 41 | 중간 | |
+| R4 | 회원앱, 공통 읽기 | 43 | 높음(사용자가 가장 많음) | 센터 목록, 트레이너 목록, 예약 가능 시간 등 |
+| W1 | 관리자 쓰기 | 74 | 낮음 | 로그인 제외 |
+| W2 | 대표 쓰기 | 49 | 중간 | 가입, 로그인 제외. 회원 등록, 이용권, 구독 |
+| W3 | 트레이너앱 쓰기 | 55 | 중간 | |
+| W4 | 회원앱, 공통 쓰기 | 43 | 높음 | 예약, 결제 확인(`spring_x`) |
+| W5 | 로그인, 가입, 인증번호, 로그아웃 | | 마지막 | 로그인 실패 횟수 제한은 서버마다 따로 센다. 켜는 순간 PHP 에서 쌓인 횟수는 이어지지 않는다 |
+
+(라우트 수는 2026-12-28 기준 생성 결과. 전환 때 `python3 deploy/nginx/gen.py` 를 다시 돌려 확인.) `fallback-501.txt` 의 15개는 Spring 이 501 을 내면 PHP 가 받는다(Spring 이 아직 못 하는 경우만 PHP 로 간다). `php-only.txt` 의 6개는 영구 PHP.
+
+**담당:** 각 단계 모두 **[사용자]** 가 서버에서 줄을 지우고 reload 한다. **[AI]** 는 단계마다 사용자가 알려 준 지표(아래)와 로컬 재현으로 판단을 돕는다. 쓰기 그룹은 읽기 그룹이 하루 이상 문제없이 돈 뒤에 켜기를 권한다.
+
+### 단계마다 지켜볼 것
+
+| 지표 | 정상 | 어디서 |
+|---|---|---|
+| nginx 응답 코드 5xx 비율 | 켜기 전과 같음 | nginx 로그 (`X-Backend` 헤더에 어디로 갔는지 나온다) |
+| Spring 로그의 `ERROR` | 없음. 값은 없고 클래스와 sqlState 만 나온다 | Spring 로그 |
+| Spring → PHP 되돌림(읽기 5xx 폴백) | 거의 없음 | nginx 로그의 `X-Backend` |
+| 501 폴백 | `fallback-501.txt` 의 경우에만 | nginx 로그 |
+| 응답 시간 | 켜기 전과 같거나 빠름(로컬 측정에서 Spring 이 PHP 보다 느린 경로 없음) | nginx 로그 |
+| DB 연결 수, 데드락 | 안정. Spring 풀 크기 기본값 | MySQL |
+| 메모리(컨테이너) | 측정 기준 최대 약 300MiB | docker stats |
+| 알림, 결제(쓰기 단계) | 푸시, 토스 결제 정상 | 사용자가 직접 한 건씩 확인 |
+
+## 5. 되돌리기
+
+| 상황 | 방법 | 시간 |
+|---|---|---|
+| 한 그룹이 이상 | 그 그룹의 줄을 다시 넣고 `nginx -t && nginx -s reload` | 즉시 |
+| 한 경로만 이상 | `prot-switch.conf` 방식으로 그 경로 한 줄만 `1` 로 | 즉시 |
+| 전부 | 이 파일의 모든 줄을 되돌린다(= 처음 상태). 또는 nginx 설정을 전환 전 것으로 | 즉시 |
+| 영구히 PHP 에 둘 경로 | `php-only.txt` 에 추가 → `gen.py` → `prot-routes.conf` 배포 | 배포 필요 |
+| 로그인이 이상 | W5 줄만 되돌린다. 토큰은 PHP, Spring 둘 다 받으니 기존 로그인은 유지 | 즉시 |
+
+되돌려도 사용자는 다시 로그인할 필요가 없다(같은 `JWT_SECRET`). 쓰기 요청은 Spring 이 죽어도 PHP 로 자동 재시도하지 않는다(이중 실행 방지). 쓰기 도중 Spring 이 죽으면 그 요청은 5xx 가 나고, 앱이 다시 시도하도록 둔다.
+
+### 데이터를 되돌려야 하나
+
+대부분 아니다. PHP 와 Spring 은 **같은 DB** 를 쓰고, 둘이 같은 테이블에 같은 의미로 쓴다(쓰기 비교로 DB 상태까지 같음을 확인). 그래서 되돌려도 지울 데이터는 없다. 예외:
+
+- **정기 작업이 두 곳에서 돈 경우**: 알림이 두 번 나가거나 구독이 두 번 청구될 수 있다. 6번대로 한쪽만 켠다. 이중 청구는 토스 쪽 취소가 필요하다 **[사용자]**.
+- **로그인 실패 횟수**: 서버마다 따로 센다. 되돌려도 영향은 잠깐의 한도 초기화.
+- **로그아웃한 토큰(블랙리스트)**: HANDOVER 에 파일 캐시 이슈가 적혀 있다. PHP 와 Spring 이 같은 저장소를 보는지 W5 를 켜기 전에 **[AI]** 가 확인한다(미확인).
+- **Spring 이 쓴 새 행의 형식**: 비교로 같음을 확인했다. 되돌린 뒤 PHP 가 읽다가 깨지는 경우가 보이면 그 경로를 `php-only.txt` 에 두고 알려 준다.
+
+## 6. 정기 작업 (PHP `schedule:run` → Spring)
+
+PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **11개**다.
+
+| Spring 에 있음 (11) | Spring 에 없음, 계속 PHP 가 해야 함 (11) |
+|---|---|
+| lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders, accounts:erase-withdrawn, holidays:sync, model:prune ×2, jwt-blacklist-prune, queue:prune-failed |
+
+그래서 **PHP 의 `schedule:run` 크론을 통째로 끄면 구독 청구와 탈퇴 계정 삭제가 멈춘다.** 둘 중 하나를 고른다. (A 가 정해야 한다)
+
+- **방법 1 (권장): 정기 작업은 마지막에 한다.** Spring 에 나머지 10개를 옮기기 전까지 PHP 크론을 그대로 두고 Spring 은 `PROT_SCHEDULER_ENABLED=false` 로 둔다. 트래픽 전환(4번)과 별개로 진행해도 된다. 중복도 공백도 없다.
+- **방법 2: 11개만 먼저 옮김.** PHP 저장소에서 옮긴 11개를 `Kernel.php` 의 스케줄에서 빼는 변경(환경 변수로 끄는 스위치)을 먼저 `main` 에 배포한다. 그 뒤에 Spring 의 `PROT_SCHEDULER_ENABLED=true`. PHP 저장소 변경이 필요하고 되돌릴 때도 둘을 같이 되돌려야 해서 어렵다.
+
+공백, 중복 없이 넘기는 순서(전부 옮긴 뒤, 또는 방법 2):
+
+1. **[AI]** 비교: `contract/scheduler_compare.py` 로 PHP 와 Spring 의 결과가 같은지 확인(로컬, 완료).
+2. **[사용자]** 매분 도는 작업이 있어서 "정기 작업이 없는 시각"은 없다. 규칙은 하나, 같은 작업을 PHP 와 Spring 이 **동시에** 돌리지 않는다.
+3. **[사용자]** (방법 2) PHP 에서 옮긴 작업을 끄는 배포 → 크론이 다음 분에 PHP 쪽 11개를 건너뛴다.
+4. **[사용자]** Spring `PROT_SCHEDULER_ENABLED=true` 로 재시작. 여러 인스턴스를 띄워도 MySQL 락(`SchedulerLeader`)으로 한 곳에서만 돈다(2 인스턴스 3분, 중복 0 시험 완료). 재시작 때 SIGTERM 으로 진행 중인 작업을 마친 뒤 내려간다(30초).
+5. **[사용자]** 다음 정각(매분 작업), 10분 단위, 해당 시각(09:00, 10:00, 00:10)에 Spring 로그의 "정기 작업 실행"이 한 번씩인지, 알림이 두 번 가지 않는지 확인.
+6. 되돌리기: Spring `PROT_SCHEDULER_ENABLED=false` 로 재시작 → PHP 의 끄는 배포 되돌림. **둘을 동시에 켜지 않는다.**  전환 순간 1분 안의 겹침은 알림이 한 번 더 갈 수 있으니 3번과 4번 사이를 짧게 한다.
+
+## 7. 전환 직후 정리
+
+- **[사용자]** 며칠 뒤 `prot-switch-cutover.conf` 가 모두 비어 있고 문제가 없으면 PHP 의 해당 라우트는 계속 두되(되돌림용) 코드 삭제는 별도 결정.
+- **[AI]** `MIGRATION-STATUS.md` 의 상태표를 갱신한다.
+- **[사용자]** 리허설 덤프 파일은 로컬에서 안전하게 지운다. `bash deploy/rehearsal.sh --cleanup` 은 컨테이너, 볼륨, 임시 폴더만 지운다.
