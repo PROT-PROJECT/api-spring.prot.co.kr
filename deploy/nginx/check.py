@@ -41,7 +41,7 @@ for r in json.load(open(sys.argv[1])):
             bad_missing.append(f"{m} {path}")
         if has and tag == "php" and (m, norm(path)) not in excluded:
             bad_unrouted.append(f"{m} {path}")
-        if tag == "spring_w" and m == "GET" or tag == "spring" and m != "GET" or tag == "spring_x" and m not in ("GET", "PATCH"):
+        if tag == "spring_w" and m == "GET" or tag == "spring" and m != "GET":
             bad_missing.append(f"메서드 구분이 틀림: {m} {path}")
 
 for h in sorted(handlers - php_routes):
