@@ -686,5 +686,236 @@
    "scheduled_ended_at": "2026-12-22 20:00:00"
   },
   "before": "update lessons set paused_at=date_sub(now(), interval 5 minute), paused_seconds=30 where id=14;"
+ },
+ {
+  "name": "트레이너 예약수락 새 이용권",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 새 이용권 센터규정",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set cancel_policy=null, cancel_hours=null where id=6; update centers set booking_cancel_policy='HOURS_BEFORE', booking_cancel_hours=6, is_booking_restorable=0 where id=1;"
+ },
+ {
+  "name": "트레이너 예약수락 새 이용권 예정규정 시행",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set cancel_policy=null, cancel_hours=null where id=6; update centers set scheduled_cancel_rule='{\"effective_on\": \"2026-12-01\", \"booking_cancel_hours\": 3, \"booking_cancel_policy\": \"HOURS_BEFORE\", \"is_booking_restorable\": 0}' where id=1;"
+ },
+ {
+  "name": "트레이너 예약수락 새 이용권 일시정지 규칙",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_products set pause_rule='{\"max_count\": 2, \"max_days\": 30}' where id=1;"
+ },
+ {
+  "name": "트레이너 예약수락 새 이용권 상품 삭제됨",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_products set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "트레이너 예약수락 체험 상품",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set pt_product_id=4 where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 체험 이미 있음",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set pt_product_id=4 where id=6; insert into pt_tickets (center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (1,2,1,4,'체험','TRIAL',1,30,0,curdate(),date_add(curdate(),interval 1 month),now(),now());"
+ },
+ {
+  "name": "트레이너 예약수락 체험 돌려준 뒤",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set pt_product_id=4 where id=6; insert into pt_tickets (center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,deleted_at,created_at,updated_at) values (1,2,1,4,'체험','TRIAL',1,30,0,curdate(),date_add(curdate(),interval 1 month),now(),now(),now()); insert into pt_bookings (center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) select 1,2,1,4,max(id),'체험',30,now(),now(),'CANCELED',now(),now() from pt_tickets;"
+ },
+ {
+  "name": "트레이너 예약수락 결제 주문 이용권",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;insert into pt_booking_orders (order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,discount_amount,lesson_count,lesson_minutes,valid_months,date,start_time,pt_booking_id,created_at,updated_at) values ('ORD-C-1',1,2,1,2,'결제때이름',300000,50000,5,50,3,curdate(),'10:00',6,now(),now());insert into payments (center_id,center_user_id,trainer_id,pt_booking_id,product_name,amount,method,status,paid_at,created_at,updated_at) values (1,2,1,6,'결제때이름',250000,'CARD','PAID',now(),now(),now());"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권 환불",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권 삭제",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;update pt_tickets set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권 횟수 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;update pt_tickets set lesson_count=(select c from (select count(*) c from lessons where pt_ticket_id=4 and (status!='CANCELED' or is_late_canceled=1)) x) where id=4;"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권 기간 지남",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;update pt_tickets set expired_on=date_sub(curdate(),interval 1 day) where id=4;"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권 기간 시작전",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;update pt_tickets set started_on=date_add(curdate(),interval 10 day) where id=4;"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권 휴회 날짜",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;insert into membership_pauses (center_id,center_user_id,status,started_on,ended_on,created_at,updated_at) values (1,1,'APPROVED',curdate(),date_add(curdate(),interval 10 day),now(),now());"
+ },
+ {
+  "name": "트레이너 예약수락 기존 이용권 휴회 대기",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=4 where id=8;insert into membership_pauses (center_id,center_user_id,status,started_on,ended_on,created_at,updated_at) values (1,1,'PENDING',curdate(),date_add(curdate(),interval 10 day),now(),now());"
+ },
+ {
+  "name": "트레이너 예약수락 승인 마감 지남",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=date_format(date_add(now(),interval 10 minute),'%Y-%m-%d %H:%i:00'), scheduled_ended_at=date_format(date_add(now(),interval 70 minute),'%Y-%m-%d %H:%i:00'), status='PENDING', pt_ticket_id=null where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 승인 마감 35분",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=date_format(date_add(now(),interval 35 minute),'%Y-%m-%d %H:%i:00'), scheduled_ended_at=date_format(date_add(now(),interval 95 minute),'%Y-%m-%d %H:%i:00'), status='PENDING', pt_ticket_id=null where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 이미 응답",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set status='ACCEPTED' where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 반려된 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set status='REJECTED' where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 다른 센터 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/9/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=9;"
+ },
+ {
+  "name": "트레이너 예약수락 다른 트레이너 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update pt_bookings set trainer_id=2 where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 겹치는 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update lessons set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:30:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:30:00') where id=15;"
+ },
+ {
+  "name": "트레이너 예약수락 겹치지만 취소된 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update lessons set status='CANCELED', scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:30:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:30:00') where id=15;"
+ },
+ {
+  "name": "트레이너 예약수락 맞닿는 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update lessons set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 12:00:00') where id=15;"
+ },
+ {
+  "name": "트레이너 예약수락 삭제된 명부 회원",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update center_users set deleted_at=now() where id=2;"
+ },
+ {
+  "name": "트레이너 예약수락 탈퇴한 회원",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update users set deleted_at=now() where id=(select user_id from center_users where id=2);"
+ },
+ {
+  "name": "트레이너 예약수락 앱 미연결 회원",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update center_users set user_id=null where id=2;"
+ },
+ {
+  "name": "트레이너 예약수락 지금 센터 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;update trainers set center_id=null where id=1;"
+ },
+ {
+  "name": "트레이너 예약수락 담당 회원 이미 있음",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/6/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;delete from trainer_users where trainer_id=1 and center_user_id=2; insert into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,2,'OWNER',now(),now());"
+ },
+ {
+  "name": "트레이너 예약수락 없는 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/999999/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;"
+ },
+ {
+  "name": "트레이너 예약수락 문자 id",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/abc/accept",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 3 day),' 11:00:00'), status='PENDING', responded_at=null, pt_ticket_id=null where id=6;"
  }
 ]
