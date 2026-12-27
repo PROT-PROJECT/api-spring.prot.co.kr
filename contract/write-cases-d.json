@@ -1561,5 +1561,143 @@
   "method": "POST",
   "path": "/api/owner/sign-in",
   "json": {}
+ },
+ {
+  "name": "대표 로그아웃",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {},
+  "as": "owner"
+ },
+ {
+  "name": "대표 로그아웃 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {}
+ },
+ {
+  "name": "대표 로그아웃 회원 토큰",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {},
+  "as": "user"
+ },
+ {
+  "name": "대표 로그아웃 센터 이용 불가",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {},
+  "as": "owner",
+  "before": "update centers set deleted_at='{T}' where owner_id=1;"
+ },
+ {
+  "name": "회원 탈퇴 사유 있음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {
+   "withdraw_reason": "PRICE"
+  },
+  "as": "user",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('user',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "회원 탈퇴 사유 없음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {},
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 본문 없음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": null,
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 사유 기타",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {
+   "withdraw_reason": "ETC"
+  },
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 사유 틀림",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {
+   "withdraw_reason": "BAD"
+  },
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {}
+ },
+ {
+  "name": "회원 탈퇴 다른 앱 토큰",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {},
+  "as": "owner"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 있음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {
+   "withdraw_reason": "RARELY_USED"
+  },
+  "as": "trainer",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('trainer',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {},
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 본문 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": null,
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 기타",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {
+   "withdraw_reason": "ETC"
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 틀림",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {
+   "withdraw_reason": "PRICE"
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {}
+ },
+ {
+  "name": "트레이너 탈퇴 다른 앱 토큰",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {},
+  "as": "owner"
  }
 ]
