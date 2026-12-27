@@ -7,3 +7,9 @@ PATCH /api/trainer/pt-bookings/{id}/reject
 PATCH /api/pt-bookings/{id}/cancel
 POST /api/pt-bookings/orders
 POST /api/pt-bookings/orders/confirm
+PATCH /api/admin/centers/{id}/subscription/cancel
+DELETE /api/admin/centers
+PATCH /api/admin/subscription-payments/{id}/refund
+POST /api/owner/subscription/cancel
+PATCH /api/admin/centers/{id}
+PUT /api/admin/centers/{id}

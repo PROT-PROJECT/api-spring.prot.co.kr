@@ -6350,5 +6350,1685 @@
    "amount": 800000
   },
   "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "관리자 센터수정 기본",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 PUT",
+  "method": "PUT",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 전부 채움",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": "02-1234-5678",
+   "introduction": "소개 글",
+   "latitude": 37.5,
+   "longitude": 127.0,
+   "beacon_uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+   "beacon_major": 12
+  }
+ },
+ {
+  "name": "관리자 센터수정 바뀐 값 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "x",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  },
+  "before": "update centers set name='x',business_number='1234567890',address='서울시 어딘가 1',contact=null,introduction=null where id=3;"
+ },
+ {
+  "name": "관리자 센터수정 비콘 소문자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": "abcdefab-cdef-abcd-efab-cdefabcdefab"
+  }
+ },
+ {
+  "name": "관리자 센터수정 비콘 번호만",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_major": 3
+  }
+ },
+ {
+  "name": "관리자 센터수정 비콘 번호만 기존 UUID",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_major": 3
+  },
+  "before": "update centers set beacon_uuid='ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB' where id=3;"
+ },
+ {
+  "name": "관리자 센터수정 다른 센터 비콘",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": "abcdefab-cdef-abcd-efab-cdefabcdefab"
+  },
+  "before": "update centers set beacon_uuid='ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB' where id=4;"
+ },
+ {
+  "name": "관리자 센터수정 다른 센터 비콘 번호 달라 통과",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": "abcdefab-cdef-abcd-efab-cdefabcdefab",
+   "beacon_major": 2
+  },
+  "before": "update centers set beacon_uuid='ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB', beacon_major=1 where id=4;"
+ },
+ {
+  "name": "관리자 센터수정 다른 센터 비콘 번호 같음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": "abcdefab-cdef-abcd-efab-cdefabcdefab",
+   "beacon_major": 1
+  },
+  "before": "update centers set beacon_uuid='ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB', beacon_major=1 where id=4;"
+ },
+ {
+  "name": "관리자 센터수정 지운 센터 비콘",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": "abcdefab-cdef-abcd-efab-cdefabcdefab"
+  },
+  "before": "update centers set beacon_uuid='ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB', deleted_at=now() where id=4;"
+ },
+ {
+  "name": "관리자 센터수정 비콘 비움",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": null,
+   "beacon_major": null
+  },
+  "before": "update centers set beacon_uuid='ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB', beacon_major=1 where id=3;"
+ },
+ {
+  "name": "관리자 센터수정 비콘 번호 범위",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": "abcdefab-cdef-abcd-efab-cdefabcdefab",
+   "beacon_major": 70000
+  }
+ },
+ {
+  "name": "관리자 센터수정 비콘 UUID 형식",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "beacon_uuid": "zzz"
+  }
+ },
+ {
+  "name": "관리자 센터수정 이름 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "business_number": "1234567890",
+   "address": "a"
+  }
+ },
+ {
+  "name": "관리자 센터수정 이름 51자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 이름 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": 123,
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 사업자번호 9자리",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "123456789",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 사업자번호 문자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "12345678ab",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 주소 256자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 연락처 형식",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": "abc",
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 연락처 7자리",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": "123-4567",
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 위도만",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "latitude": 37.5
+  }
+ },
+ {
+  "name": "관리자 센터수정 경도만",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "longitude": 127.0
+  }
+ },
+ {
+  "name": "관리자 센터수정 위도 범위",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "latitude": 91,
+   "longitude": 127
+  }
+ },
+ {
+  "name": "관리자 센터수정 위도 문자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "latitude": "x",
+   "longitude": 127
+  }
+ },
+ {
+  "name": "관리자 센터수정 소개 1001자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "관리자 센터수정 빈 본문",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "관리자 센터수정 월요금 150",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 150
+  }
+ },
+ {
+  "name": "관리자 센터수정 월요금 50",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 50
+  }
+ },
+ {
+  "name": "관리자 센터수정 월요금 문자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": "abc"
+  }
+ },
+ {
+  "name": "관리자 센터수정 월요금 10자리",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 1000000000
+  }
+ },
+ {
+  "name": "관리자 센터수정 월요금 100 키 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": 100
+  }
+ },
+ {
+  "name": "관리자 센터수정 월요금 비움 그대로",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 월요금 비움 금액 있는 면제",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": null
+  },
+  "before": "update center_subscriptions set monthly_price=100000 where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 월요금 비움 결제중",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": null
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 월요금 비움 결제중 확인중",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "monthly_price": null
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-3',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 면제 끔",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 0
+  }
+ },
+ {
+  "name": "관리자 센터수정 면제 끔 문자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": "no"
+  }
+ },
+ {
+  "name": "관리자 센터수정 면제 널",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 면제 그대로",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  }
+ },
+ {
+  "name": "관리자 센터수정 면제 켬 첫 결제 전",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0 where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 면제 켬 이용 종료 센터",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ENDED',ended_at=now(),end_reason='CANCELED' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 면제 켬 이용 종료 공지 푸시 대기",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ENDED' where center_id=3;insert into notices (center_id,owner_id,type,title,description,audiences,is_push,published_at,created_at,updated_at) values (3,2,'NOTICE','대기 공지','내용','[\"ALL\"]',1,'2026-12-27 10:00:00',now(),now());"
+ },
+ {
+  "name": "관리자 센터수정 면제 켬 해지 예정",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;update center_subscriptions set cancel_requested_at=now() where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 면제 켬 결제중 카드 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 면제 켬 예약 금액 있음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;update center_subscriptions set scheduled_monthly_price=200000, scheduled_price_on='2027-02-06' where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 면제 켬 확인중",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null,
+   "is_exempt": 1
+  },
+  "before": "update center_subscriptions set is_exempt=0 where center_id=3;insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-3',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 센터수정 센터 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/999",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 지운 센터",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  },
+  "before": "update centers set deleted_at=now() where id=3;"
+ },
+ {
+  "name": "관리자 센터수정 문자 id",
+  "method": "PATCH",
+  "path": "/api/admin/centers/abc",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 일반 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  },
+  "before": "update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "관리자 센터수정 정산 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  },
+  "before": "update admins set role='SETTLEMENT' where id=1;"
+ },
+ {
+  "name": "관리자 센터수정 정산 관리자 없는 센터",
+  "method": "PATCH",
+  "path": "/api/admin/centers/999",
+  "as": "admin",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  },
+  "before": "update admins set role='SETTLEMENT' where id=1;"
+ },
+ {
+  "name": "관리자 센터수정 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": "owner",
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 센터수정 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3",
+  "as": null,
+  "json": {
+   "name": "새 센터",
+   "business_number": "1234567890",
+   "address": "서울시 어딘가 1",
+   "contact": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "관리자 해지접수 면제 센터 바로 종료",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin"
+ },
+ {
+  "name": "관리자 해지접수 면제 센터 트레이너 옮김 대기 예약",
+  "method": "PATCH",
+  "path": "/api/admin/centers/1/subscription/cancel",
+  "as": "admin"
+ },
+ {
+  "name": "관리자 해지접수 면제 센터 예약 신청 반려",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin"
+ },
+ {
+  "name": "관리자 해지접수 결제중 해지 예약",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 결제중 해지 예약 해지 기간 마지막날",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-11-28',period_ended_on='2026-12-28',next_charge_on='2026-12-29' where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 결제중 결제 실패 중 해지",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='PAST_DUE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;update center_subscriptions set retry_count=1 where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 결제중 기간 지남 바로 종료",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-11-26',period_ended_on='2026-12-26',next_charge_on='2026-12-27' where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 결제중 예약 금액 있는 종료",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-11-26',period_ended_on='2026-12-26',next_charge_on='2026-12-27' where center_id=3;update center_subscriptions set scheduled_monthly_price=200000, scheduled_price_on='2026-12-27' where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 이미 해지 예약",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 결제 전 센터",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0 where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 이용 종료 센터",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='ENDED' where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 확인중 결제",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-3',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 확인중 결제 면제",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-3',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 해지접수 센터 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/999/subscription/cancel",
+  "as": "admin"
+ },
+ {
+  "name": "관리자 해지접수 지운 센터",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update centers set deleted_at=now() where id=3;"
+ },
+ {
+  "name": "관리자 해지접수 문자 id",
+  "method": "PATCH",
+  "path": "/api/admin/centers/abc/subscription/cancel",
+  "as": "admin"
+ },
+ {
+  "name": "관리자 해지접수 일반 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "관리자 해지접수 정산 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "admin",
+  "before": "update admins set role='SETTLEMENT' where id=1;"
+ },
+ {
+  "name": "관리자 해지접수 정산 관리자 없는 센터",
+  "method": "PATCH",
+  "path": "/api/admin/centers/999/subscription/cancel",
+  "as": "admin",
+  "before": "update admins set role='SETTLEMENT' where id=1;"
+ },
+ {
+  "name": "관리자 해지접수 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": "owner"
+ },
+ {
+  "name": "관리자 해지접수 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/admin/centers/3/subscription/cancel",
+  "as": null
+ },
+ {
+  "name": "관리자 센터삭제 센터 하나",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 센터 여러 개",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    5,
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=5;update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 비콘 지움",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update centers set beacon_uuid='ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB', beacon_major=1 where id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 대표 지금 센터 옮김",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=2;update owners set center_id=2 where id=1;"
+ },
+ {
+  "name": "관리자 센터삭제 대표 지금 센터 비움",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update owners set center_id=6 where id=5;"
+ },
+ {
+  "name": "관리자 센터삭제 대표 지금 센터 다른 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 없는 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    999
+   ]
+  }
+ },
+ {
+  "name": "관리자 센터삭제 이미 지운 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update centers set deleted_at=now() where id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 회원 있는 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  }
+ },
+ {
+  "name": "관리자 센터삭제 트레이너 있는 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;insert into center_trainers (center_id,trainer_id,status,joined_on,created_at,updated_at) values (6,2,'ACTIVE','2026-12-01',now(),now());"
+ },
+ {
+  "name": "관리자 센터삭제 퇴사 트레이너만",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;insert into center_trainers (center_id,trainer_id,status,joined_on,created_at,updated_at) values (6,2,'RESIGNED','2026-12-01',now(),now());"
+ },
+ {
+  "name": "관리자 센터삭제 지운 회원만",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 하나만 회원 있음",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    5,
+    2
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=5;"
+ },
+ {
+  "name": "관리자 센터삭제 결제중 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 해지 예약 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 이용 종료 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update center_subscriptions set is_exempt=0,status='ENDED' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 확인중 결제",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-6',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 금액 있는 면제 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update center_subscriptions set monthly_price=100000 where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "관리자 센터삭제 ids 빈 배열",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": []
+  }
+ },
+ {
+  "name": "관리자 센터삭제 ids 배열 아님",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": 5
+  }
+ },
+ {
+  "name": "관리자 센터삭제 ids 문자",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "관리자 센터삭제 ids 빈 값",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    null
+   ]
+  }
+ },
+ {
+  "name": "관리자 센터삭제 본문 없음",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin"
+ },
+ {
+  "name": "관리자 센터삭제 일반 관리자",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "관리자 센터삭제 정산 관리자",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;update admins set role='SETTLEMENT' where id=1;"
+ },
+ {
+  "name": "관리자 센터삭제 정산 관리자 본문 오류",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "admin",
+  "json": {},
+  "before": "update admins set role='SETTLEMENT' where id=1;"
+ },
+ {
+  "name": "관리자 센터삭제 대표 토큰",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": "owner",
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;"
+ },
+ {
+  "name": "관리자 센터삭제 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/admin/centers",
+  "as": null,
+  "json": {
+   "ids": [
+    6
+   ]
+  },
+  "before": "update center_users set deleted_at='2026-12-01 10:00:00' where center_id=6;"
+ },
+ {
+  "name": "관리자 이용요금환불 이미 환불",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'REFUNDED','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 결제 안 됨",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'FAILED','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 확인중",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 금액 초과",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 110001,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 금액 초과 환불된 건 먼저",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 110001,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'REFUNDED','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 금액 없음",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_reason": "x"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 금액 0",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 0,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 금액 문자",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": "x",
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 금액 11자리",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 12345678901,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 금액 소수",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 1.5,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 사유 없음",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 1000
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 사유 201자",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 사유 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": 5
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 빈 본문",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {},
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 없는 결제",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/99999/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  }
+ },
+ {
+  "name": "관리자 이용요금환불 문자 id",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/abc/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  }
+ },
+ {
+  "name": "관리자 이용요금환불 일반 관리자",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'PAID','tpk',now(),now() from center_subscriptions where center_id=3;update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "관리자 이용요금환불 정산 관리자 이미 환불",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'REFUNDED','tpk',now(),now() from center_subscriptions where center_id=3;update admins set role='SETTLEMENT' where id=1;"
+ },
+ {
+  "name": "관리자 이용요금환불 일반 관리자 없는 결제",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/99999/refund",
+  "as": "admin",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "update admins set role='GENERAL' where id=1;"
+ },
+ {
+  "name": "관리자 이용요금환불 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": "owner",
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'REFUNDED','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "관리자 이용요금환불 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/admin/subscription-payments/9100/refund",
+  "as": null,
+  "json": {
+   "refund_amount": 50000,
+   "refund_reason": "고객 요청"
+  },
+  "before": "insert into subscription_payments (id,center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,toss_payment_key,created_at,updated_at) select 9100,id,'ord-9100',0,'2026-12-18','2027-01-17',100000,10000,110000,'REFUNDED','tpk',now(),now() from center_subscriptions where center_id=3;"
+ },
+ {
+  "name": "대표 해지 면제 센터",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 결제중 해지 예약",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 결제중 기간 마지막날",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-11-28',period_ended_on='2026-12-28',next_charge_on='2026-12-29' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 결제 실패 중",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='PAST_DUE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 결제중 기간 지남 바로 종료",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-11-26',period_ended_on='2026-12-26',next_charge_on='2026-12-27' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 이미 해지 예약",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 결제 전 센터",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0 where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 확인중 결제",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-2',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 센터 헤더 없음",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "x"
+  }
+ },
+ {
+  "name": "대표 해지 남의 센터",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "대표 해지 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": "trainer",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/subscription/cancel",
+  "as": null,
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 면제 센터",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 해지 예약",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;update center_subscriptions set cancel_requested_at=now() where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 해지 예약 기간 끝나는 날",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-11-28',period_ended_on='2026-12-28',next_charge_on='2026-12-29' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 해지 예약 기간 지남",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-11-26',period_ended_on='2026-12-26',next_charge_on='2026-12-27' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 이용 중",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='ACTIVE',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 결제 전",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0 where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 확인중 결제 있어도",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'ord-conf-2',0,'2026-12-18','2027-01-17',100000,10000,110000,'CONFIRMING',now(),now() from center_subscriptions where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 해지 취소 남의 센터",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": "owner",
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=3;",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "대표 해지 취소 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/owner/subscription/cancel",
+  "as": null,
+  "before": "update center_subscriptions set is_exempt=0,status='CANCEL_RESERVED',monthly_price=100000,billing_day=10,period_started_on='2026-12-18',period_ended_on='2027-01-17',next_charge_on='2027-01-18' where center_id=2;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
  }
 ]

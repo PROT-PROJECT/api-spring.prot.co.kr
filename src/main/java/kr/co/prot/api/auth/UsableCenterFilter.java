@@ -16,7 +16,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class UsableCenterFilter extends OncePerRequestFilter {
 
     private static final Set<String> EXEMPT = Set.of("/api/owner/owners/me", "/api/owner/logout", "/api/owner/centers", "/api/owner/center",
-            "/api/owner/subscription", "/api/owner/subscription/payments");
+            "/api/owner/subscription", "/api/owner/subscription/payments", "/api/owner/subscription/cancel");
     private static final String BODY = "{\"message\":\"이용요금을 결제한 뒤 이용하실 수 있습니다.\",\"status_code\":403}";
 
     private final JdbcClient jdbc;
