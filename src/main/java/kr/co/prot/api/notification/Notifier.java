@@ -88,7 +88,7 @@ public class Notifier {
             try {
                 handle(accountType, ids, type, truncate(title, 100), truncate(message, 500), notifiableType, notifiableId, subjectType, subjectId);
             } catch (RuntimeException e) {
-                LOG.error("알림을 만들지 못했습니다: type={}", type, e);
+                LOG.error("알림을 만들지 못했습니다: type={}", type, kr.co.prot.api.common.SafeLog.scrub(e));
             }
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -217,7 +217,7 @@ public class Notifier {
                 if (attempt < 3) {
                     schedulePush(pushTokenId, accountType, accountId, token, title, body, url, notificationId, centerId, attempt + 1);
                 } else {
-                    LOG.error("푸시를 보내지 못했습니다: token_id={}", pushTokenId, e);
+                    LOG.error("푸시를 보내지 못했습니다: token_id={}", pushTokenId, kr.co.prot.api.common.SafeLog.scrub(e));
                 }
             }
         }, attempt == 1 ? 0 : 60, TimeUnit.SECONDS);

@@ -342,7 +342,7 @@ public class SubscriptionBilling {
             try {
                 task.run();
             } catch (RuntimeException e) {
-                org.slf4j.LoggerFactory.getLogger(SubscriptionBilling.class).error("커밋 뒤 작업 실패", e);
+                org.slf4j.LoggerFactory.getLogger(SubscriptionBilling.class).error("커밋 뒤 작업 실패", kr.co.prot.api.common.SafeLog.scrub(e));
             }
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -368,7 +368,7 @@ public class SubscriptionBilling {
             try {
                 afterTx.executeWithoutResult(st -> rejectBooking(bookingId));
             } catch (RuntimeException e) {
-                org.slf4j.LoggerFactory.getLogger(SubscriptionBilling.class).error("PT 예약 반려 실패", e);
+                org.slf4j.LoggerFactory.getLogger(SubscriptionBilling.class).error("PT 예약 반려 실패", kr.co.prot.api.common.SafeLog.scrub(e));
             }
         }
     }

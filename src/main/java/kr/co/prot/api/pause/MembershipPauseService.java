@@ -476,7 +476,7 @@ public class MembershipPauseService {
             try {
                 notifyEnded(p);
             } catch (RuntimeException e) {
-                org.slf4j.LoggerFactory.getLogger(MembershipPauseService.class).error("휴회 종료 알림 실패: pause={}", p.get("id"), e);
+                org.slf4j.LoggerFactory.getLogger(MembershipPauseService.class).error("휴회 종료 알림 실패: pause={}", p.get("id"), kr.co.prot.api.common.SafeLog.scrub(e));
             }
         }
     }

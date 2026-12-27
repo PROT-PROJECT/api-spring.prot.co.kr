@@ -51,7 +51,7 @@ public class Reverb {
             try {
                 send(accountChannels, event, dataJson);
             } catch (Exception e) {
-                LOG.warn("실시간 알림을 보내지 못했습니다: event={}", event, e);
+                LOG.warn("실시간 알림을 보내지 못했습니다: event={}", event, kr.co.prot.api.common.SafeLog.scrub(e));
             }
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
