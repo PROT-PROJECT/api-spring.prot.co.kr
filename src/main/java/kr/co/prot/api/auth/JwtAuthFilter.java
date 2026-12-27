@@ -92,8 +92,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     // tymon Blacklist::has — 영원히 무효이거나 valid_until 이 지났으면 무효
     private boolean isBlacklisted(String jti) {
-        return jdbc.sql("select valid_until from jwt_blacklists where jti = :jti and (expires_at is null or expires_at > now())")
-                .param("jti", jti)
+        return jdbc.sql("select valid_until from jwt_blacklists where jti = :jti and (expires_at is null or expires_at > :now)")
+                .param("jti", jti).param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL))
                 .query((rs, n) -> {
                     long validUntil = rs.getLong("valid_until");
                     return rs.wasNull() || validUntil <= Instant.now().getEpochSecond();
