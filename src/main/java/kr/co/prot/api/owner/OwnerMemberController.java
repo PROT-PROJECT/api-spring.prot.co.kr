@@ -91,6 +91,23 @@ public class OwnerMemberController {
         long total = jdbc.sql("select count(*) from (" + base + ") x" + where).params(bind).query(Long.class).single();
         List<Map<String, Object>> rows = jdbc.sql("select x.* from (" + base + ") x" + where + " order by x.joined_on desc, x.id desc limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        List<Map<String, Object>> items = boardItems(rows, today);
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+    }
+
+    /** 대표 회원 표의 한 행 (CenterUser::withBoardValues + CenterUserResource). 등록, 수정 응답이 쓴다 */
+    Map<String, Object> boardRow(long centerId, long id, LocalDate today) {
+        Map<String, Object> bind = new HashMap<>();
+        bind.put("c", centerId);
+        bind.put("today", today);
+        bind.put("expiring", today.plusDays(7));
+        bind.put("dormant", today.minusDays(14));
+        bind.put("cid", id);
+        List<Map<String, Object>> rows = jdbc.sql(BASE + " and cu.id = :cid").params(bind).query().listOfRows();
+        return boardItems(rows, today).get(0);
+    }
+
+    private List<Map<String, Object>> boardItems(List<Map<String, Object>> rows, LocalDate today) {
         List<Long> ids = rows.stream().map(r -> ((Number) r.get("id")).longValue()).toList();
         Map<Long, Map<String, Object>> resources = members.byIds(ids);
         Map<Long, Long> checkInCount = new HashMap<>();
@@ -130,7 +147,7 @@ public class OwnerMemberController {
             m.put("user", user);
             items.add(m);
         }
-        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+        return items;
     }
 
     private static String statusOf(Map<String, Object> r, LocalDate today) {

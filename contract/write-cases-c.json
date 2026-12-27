@@ -2891,5 +2891,2014 @@
   "path": "/api/trainer/availabilities/abc",
   "as": "trainer",
   "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "대표 회원 등록 회원만",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 이메일 가입일 없이",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001"
+  }
+ },
+ {
+  "name": "대표 회원 등록 이메일 가입일 빈 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "",
+   "joined_on": ""
+  }
+ },
+ {
+  "name": "대표 회원 등록 연락처 10자리",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "0299990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 회원권 카드",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 회원 등록 회원권 카드 할부",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1,
+   "method": "CARD",
+   "installment_months": 3
+  }
+ },
+ {
+  "name": "대표 회원 등록 회원권 현금 할부 거절",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1,
+   "method": "CASH",
+   "installment_months": 3
+  }
+ },
+ {
+  "name": "대표 회원 등록 회원권 방식 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1
+  }
+ },
+ {
+  "name": "대표 회원 등록 회원권 상품 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 999
+  }
+ },
+ {
+  "name": "대표 회원 등록 회원권 다른 센터 상품",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1
+  },
+  "before": "update membership_products set center_id=2 where id=1;"
+ },
+ {
+  "name": "대표 회원 등록 회원권 지운 상품",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1
+  },
+  "before": "update membership_products set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "대표 회원 등록 회원권 무료",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1
+  },
+  "before": "update membership_products set price=0 where id=1;"
+ },
+ {
+  "name": "대표 회원 등록 회원권 일시정지 규칙",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "membership_product_id": 1,
+   "method": "CASH"
+  },
+  "before": "update membership_products set pause_rule='{\"is_pause_allowed\":true,\"max_pause_count\":1,\"max_pause_days\":30}' where id=1;"
+ },
+ {
+  "name": "대표 회원 등록 PT 현금",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 카드 할부",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CARD",
+   "installment_months": 6
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 트레이너 같음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "trainer_id": 1
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 트레이너 다름",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "trainer_id": 2
+  }
+ },
+ {
+  "name": "대표 회원 등록 트레이너만",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "trainer_id": 1,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 방식 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 상품 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 999,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 지운 상품",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 7,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 다른 센터 상품",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update pt_products set center_id=2 where id=2;"
+ },
+ {
+  "name": "대표 회원 등록 PT 무료 체험",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 4
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 무료 체험 방식 있음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 4,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 회원권 같이",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "membership_product_id": 2,
+   "method": "CARD",
+   "installment_months": 2
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 휴직 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update pt_products set trainer_id=5 where id=2;"
+ },
+ {
+  "name": "대표 회원 등록 PT 퇴직 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update pt_products set trainer_id=6 where id=2;"
+ },
+ {
+  "name": "대표 회원 등록 PT 정지 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update trainers set suspended_at=now() where id=1;"
+ },
+ {
+  "name": "대표 회원 등록 PT 지운 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update trainers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "대표 회원 등록 PT 다른 센터 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "trainer_id": 2
+  },
+  "before": "update center_trainers set center_id=2 where trainer_id=2;"
+ },
+ {
+  "name": "대표 회원 등록 PT 없는 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "trainer_id": 999
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 트레이너 0",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "trainer_id": 0
+  }
+ },
+ {
+  "name": "대표 회원 등록 PT 취소규칙 예약",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update centers set booking_cancel_policy='HOURS_BEFORE', booking_cancel_hours=6, is_booking_restorable=0 where id=1;"
+ },
+ {
+  "name": "대표 회원 등록 PT 일시정지 규칙",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update pt_products set pause_rule='{\"is_pause_allowed\":true,\"max_pause_count\":2,\"max_pause_days\":14}' where id=2;"
+ },
+ {
+  "name": "대표 회원 등록 중복 연락처",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01055663344",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 지운 회원과 같은 연락처",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01055663344",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  },
+  "before": "update center_users set deleted_at=now() where id=25;"
+ },
+ {
+  "name": "대표 회원 등록 다른 센터와 같은 연락처",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01000000010",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 이름 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "contact": "01099990001"
+  }
+ },
+ {
+  "name": "대표 회원 등록 이름 51자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 이름 숫자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": 123,
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 연락처 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규"
+  }
+ },
+ {
+  "name": "대표 회원 등록 연락처 하이픈",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "010-9999-0001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 연락처 짧음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "010999900",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 연락처 12자리",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "010999900011",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 연락처 숫자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": 1099990001,
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 이메일 형식",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "abc",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 이메일 숫자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": 123,
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 가입일 형식",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026/12/20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 가입일 없는 날짜",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-02-30"
+  }
+ },
+ {
+  "name": "대표 회원 등록 상품 id 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": "abc",
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "대표 회원 등록 트레이너 id 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "trainer_id": "x"
+  }
+ },
+ {
+  "name": "대표 회원 등록 방식 이상",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "BITCOIN"
+  }
+ },
+ {
+  "name": "대표 회원 등록 할부 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CARD",
+   "installment_months": "x"
+  }
+ },
+ {
+  "name": "대표 회원 등록 할부 13",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CARD",
+   "installment_months": 13
+  }
+ },
+ {
+  "name": "대표 회원 등록 할부 1",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CARD",
+   "installment_months": 1
+  }
+ },
+ {
+  "name": "대표 회원 등록 할부 0 현금",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "installment_months": 0
+  }
+ },
+ {
+  "name": "대표 회원 등록 빈 본문",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "대표 회원 등록 센터 헤더 3",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  },
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "대표 회원 등록 회원 토큰",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "user",
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 등록 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": null,
+  "json": {
+   "name": "신규회원",
+   "contact": "01099990001",
+   "email": "new@test.com",
+   "joined_on": "2026-12-20"
+  }
+ },
+ {
+  "name": "대표 회원 수정 이름 변경",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "이름바꿈",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 변경 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 가입일 없이 유지",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 이메일 지움",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": null,
+   "joined_on": "2026-12-17"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 가입일 변경",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-01"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 연락처 변경",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01077778888",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 연락처 변경 중복",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01010000023",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 연락처 같은 회원 지운 것만",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01010000023",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  },
+  "before": "update center_users set deleted_at=now() where id=2;"
+ },
+ {
+  "name": "대표 회원 수정 연동 회원 연락처 변경",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/1",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01077778888",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 연동 회원 이름만",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/1",
+  "as": "owner",
+  "json": {
+   "name": "연동이름",
+   "contact": "01010000022"
+  }
+ },
+ {
+  "name": "대표 회원 수정 회원권 추가",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "membership_product_id": 2,
+   "method": "CARD"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 회원권 추가 기존 회원권 뒤",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "membership_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into memberships (id,center_id,center_user_id,membership_product_id,name,months,price,started_on,ended_on,created_at,updated_at) values (9001,1,25,1,'헬스 1개월',1,89000,date_sub(curdate(),interval 5 day),date_add(curdate(),interval 25 day),now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 회원권 추가 환불한 회원권 뒤",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "membership_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into memberships (id,center_id,center_user_id,membership_product_id,name,months,price,started_on,ended_on,refunded_at,created_at,updated_at) values (9001,1,25,1,'헬스 1개월',1,89000,date_sub(curdate(),interval 5 day),date_add(curdate(),interval 25 day),now(),now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 회원권 방식 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "membership_product_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 카드 할부",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2,
+   "method": "CARD",
+   "installment_months": 3
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 트레이너 지정",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "trainer_id": 1
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 트레이너 다름",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2,
+   "method": "CASH",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 무료 체험",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 4
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 무료 체험 이미 받음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 4
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9002,1,25,1,4,'체험','TRIAL',1,60,0,curdate(),date_add(curdate(),interval 20 day),now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 무료 체험 같은 연락처 지운 회원",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 4
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into center_users (id,center_id,name,contact,joined_on,deleted_at,created_at,updated_at) values (9003,1,'옛회원','01055663344','2026-01-01',now(),now(),now()); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,deleted_at,created_at,updated_at) values (9002,1,9003,1,4,'체험','TRIAL',1,60,0,curdate(),date_add(curdate(),interval 20 day),now(),now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 휴직 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;update pt_products set trainer_id=5 where id=2;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 정지 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2,
+   "method": "CASH"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;update trainers set suspended_at=now() where id=1;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 상품 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 999,
+   "method": "CASH"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 추가 방식 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 PT 회원권 같이",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "pt_product_id": 2,
+   "membership_product_id": 1,
+   "method": "CARD"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 같은 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 1
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 이용권 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 예정 수업",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (1,25,1,9001,1,date_add(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),date_add(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),'SCHEDULED',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 끝난 수업만",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (1,25,1,9001,1,date_sub(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),date_sub(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),'COMPLETED',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 대기 신청",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9001,1,25,1,9001,'PT',60,date_add(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),date_add(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),'PENDING',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 휴직 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 6
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 퇴직 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 7
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 없는 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 999
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 정지 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());update trainers set suspended_at=now() where id=2;"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 환불한 이용권",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());update pt_tickets set refunded_at=now() where id=9001;"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 기간 지난 이용권",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());update pt_tickets set expired_on=date_sub(curdate(),interval 1 day) where id=9001;"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 횟수 소진",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());update pt_tickets set lesson_count=1 where id=9001; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (1,25,1,9001,1,date_sub(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),date_sub(date_format(now(),'%Y-%m-%d %H:00:00'),interval 3 day),'COMPLETED',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 휴회 중",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());insert into membership_pauses (center_id,center_user_id,status,started_on,ended_on,created_at,updated_at) values (1,25,'APPROVED',date_sub(curdate(),interval 1 day),date_add(curdate(),interval 5 day),now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경에 PT 추가가 같이",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2,
+   "pt_product_id": 5,
+   "method": "CASH"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 담당 변경 이미 연결 있는 트레이너",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9001,1,25,1,2,'PT 15회','NORMAL',10,60,800000,date_sub(curdate(),interval 10 day),date_add(curdate(),interval 60 day),now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (1,25,'TICKET',now(),now());insert ignore into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (2,25,'CODE',now(),now());"
+ },
+ {
+  "name": "대표 회원 수정 트레이너만 담당 변경 방식 없이 상품 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17",
+   "trainer_id": 2
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 다른 센터 회원",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  },
+  "before": "update center_users set center_id=2 where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 지운 회원",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  },
+  "before": "update center_users set deleted_at=now() where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 없는 회원",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/99999",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 문자 id",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/abc",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 이름 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "contact": "01055663344"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 연락처 하이픈",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "010-5566-3344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 이메일 형식",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "abc",
+   "joined_on": "2026-12-17"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 가입일 형식",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "20261201"
+  },
+  "before": "update center_users set name='김회원', contact='01055663344', email='a@test.com', joined_on='2026-12-17' where id=25;"
+ },
+ {
+  "name": "대표 회원 수정 검증이 404 뒤",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/99999",
+  "as": "owner",
+  "json": {
+   "name": "x"
+  }
+ },
+ {
+  "name": "대표 회원 수정 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "user",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": null,
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  }
+ },
+ {
+  "name": "대표 회원 수정 센터 헤더 3",
+  "method": "PATCH",
+  "path": "/api/owner/center-users/25",
+  "as": "owner",
+  "json": {
+   "name": "김회원",
+   "contact": "01055663344",
+   "email": "a@test.com",
+   "joined_on": "2026-12-17"
+  },
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "대표 현장결제 카드",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 현금",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CASH"
+  }
+ },
+ {
+  "name": "대표 현장결제 이체",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "TRANSFER"
+  }
+ },
+ {
+  "name": "대표 현장결제 간편결제",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "EASY_PAY"
+  }
+ },
+ {
+  "name": "대표 현장결제 카드 할부",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD",
+   "installment_months": 3
+  }
+ },
+ {
+  "name": "대표 현장결제 현금 할부 거절",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CASH",
+   "installment_months": 3
+  }
+ },
+ {
+  "name": "대표 현장결제 할부 0",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD",
+   "installment_months": 0
+  }
+ },
+ {
+  "name": "대표 현장결제 할부 1",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD",
+   "installment_months": 1
+  }
+ },
+ {
+  "name": "대표 현장결제 할부 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD",
+   "installment_months": "x"
+  }
+ },
+ {
+  "name": "대표 현장결제 판매자 다른 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 2,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 판매자 휴직",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 6,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 판매자 퇴직",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 7,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 판매자 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 999,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 판매자 정지",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 2,
+   "method": "CARD"
+  },
+  "before": "update trainers set suspended_at=now() where id=2;"
+ },
+ {
+  "name": "대표 현장결제 판매자 지운 트레이너",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 2,
+   "method": "CARD"
+  },
+  "before": "update trainers set deleted_at=now() where id=2;"
+ },
+ {
+  "name": "대표 현장결제 판매자 다른 센터",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 2,
+   "method": "CARD"
+  },
+  "before": "update center_trainers set center_id=2 where trainer_id=2;"
+ },
+ {
+  "name": "대표 현장결제 상품 담당 정지",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update trainers set suspended_at=now() where id=1;"
+ },
+ {
+  "name": "대표 현장결제 상품 담당 휴직",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update pt_products set trainer_id=5 where id=2;"
+ },
+ {
+  "name": "대표 현장결제 상품 담당 지움",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update trainers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "대표 현장결제 0원 상품",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 4,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 무료 체험 가격 있음",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 4,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update pt_products set price=1000 where id=4;"
+ },
+ {
+  "name": "대표 현장결제 상품 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 999,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 지운 상품",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 7,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 다른 센터 상품",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update pt_products set center_id=2 where id=2;"
+ },
+ {
+  "name": "대표 현장결제 상품 id 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": "x",
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 방식 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1
+  }
+ },
+ {
+  "name": "대표 현장결제 방식 이상",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "BITCOIN"
+  }
+ },
+ {
+  "name": "대표 현장결제 상품 없이",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 판매자 없이",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 빈 본문",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "대표 현장결제 연동 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/1/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 기존 이용권 있는 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/1/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 다른 센터 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update center_users set center_id=2 where id=25;"
+ },
+ {
+  "name": "대표 현장결제 지운 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update center_users set deleted_at=now() where id=25;"
+ },
+ {
+  "name": "대표 현장결제 없는 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/99999/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 문자 id",
+  "method": "POST",
+  "path": "/api/owner/center-users/abc/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 검증이 404 뒤",
+  "method": "POST",
+  "path": "/api/owner/center-users/99999/pt-sales",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "대표 현장결제 취소규칙 예약",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "before": "update centers set booking_cancel_policy='HOURS_BEFORE', booking_cancel_hours=12, is_booking_restorable=0 where id=1;"
+ },
+ {
+  "name": "대표 현장결제 회원 토큰",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "user",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": null,
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  }
+ },
+ {
+  "name": "대표 현장결제 센터 헤더 3",
+  "method": "POST",
+  "path": "/api/owner/center-users/25/pt-sales",
+  "as": "owner",
+  "json": {
+   "pt_product_id": 2,
+   "seller_trainer_id": 1,
+   "method": "CARD"
+  },
+  "headers": {
+   "X-Center-Id": "3"
+  }
  }
 ]
