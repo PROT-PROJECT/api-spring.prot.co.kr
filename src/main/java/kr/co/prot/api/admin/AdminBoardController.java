@@ -200,7 +200,11 @@ public class AdminBoardController {
     // ---- 문의 ----
 
     private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter) {
-        Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList());
+        return inquiryList(rows, withCenter, true);
+    }
+
+    private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter, boolean masked) {
+        Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList(), masked);
         Map<Long, Map<String, Object>> admins = admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
         Map<Long, List<Map<String, Object>>> photos = media.forModels("inquiry", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
         Map<Long, Map<String, Object>> cache = new HashMap<>();
@@ -344,6 +348,49 @@ public class AdminBoardController {
     }
 
     private final org.springframework.transaction.support.TransactionTemplate tx;
+
+    /** 원문 열람 사유 검사 (PHP ConversationRequest, InquiryRequest 의 original). 대상 조회(404) 다음, 열람 가능 검사(403) 앞이다 */
+    static String originalReason(Map<String, Object> body) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("reason", "사유"));
+        if (in.get("reason") != null && !(in.get("reason") instanceof String)) {
+            r.addError("reason", "사유", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("reason").string("reason", 200);
+        }
+        r.validate();
+        return r.get("reason");
+    }
+
+    /** PHP HasAdminAssignee::recordOriginalAccess — 배정된 담당자만, 열린 건만. 통과하면 열람 기록을 남긴다 */
+    static void recordOriginal(JdbcClient jdbc, String targetType, long caseId, Object assignedAdminId, boolean open, String reason) {
+        long me = CurrentAccount.get().orElseThrow().id();
+        if (assignedAdminId == null || ((Number) assignedAdminId).longValue() != me) {
+            throw new kr.co.prot.api.common.FailedException("배정된 담당자만 원문을 열람할 수 있습니다.");
+        }
+        if (!open) {
+            throw new kr.co.prot.api.common.FailedException("처리가 끝난 건은 원문을 열람할 수 없습니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        jdbc.sql("insert into admin_access_logs (admin_id, target_type, target_id, reason, created_at, updated_at) values (:a, :t, :i, :r, :n, :n)")
+                .param("a", me).param("t", targetType).param("i", caseId).param("r", reason).param("n", now).update();
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/admin/inquiries/{id}/original")
+    Map<String, Object> inquiryOriginal(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Inquiry", idText);
+        }
+        String reason = originalReason(body);
+        Map<String, Object> row = found.get(0);
+        recordOriginal(jdbc, "INQUIRY", id(row.get("id")), row.get("assigned_admin_id"), row.get("answered_at") == null, reason);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", inquiryList(found, true, false).get(0));
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
 
     @org.springframework.web.bind.annotation.PatchMapping("/api/admin/inquiries/{id}/assignee")
     Map<String, Object> inquiryAssign(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
