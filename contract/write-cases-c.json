@@ -2080,5 +2080,816 @@
   "method": "GET",
   "path": "/api/owner/center-trainers/1/satisfaction-responses",
   "as": "trainer"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이번만 매주",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이번만 격주",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "BIWEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이번만 격주 다음 회차 범위 밖",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "BIWEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-03-01"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 매주",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 격주",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "BIWEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 요일 바꿈",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "WED",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 요일 앞으로 바꿈",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "SUN",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 격주 요일 바꿈",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "THU",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "BIWEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 반복 바꿈",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "BIWEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 첫 회차부터",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2026-12-28"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 0 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이후 알림",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": true,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이번만 알림",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": true,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이번만 요일 바꿈 거절",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "TUE",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이번만 이번 주 지난 요일",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 그 날짜에 없는 회차",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "BIWEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2026-12-28"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 그 날짜가 다른 요일",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-05"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 그 날짜가 시리즈 밖",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-03-21"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 범위만 날짜 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 날짜만 범위 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 과거 날짜",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2026-12-14"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 오늘 날짜",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2026-12-27"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'SUN','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -8 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 날짜 형식 오류",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2026/12/30"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 범위 값 오류",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ALL",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 범위 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": 1,
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 이번 주만 가능시간에 범위",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "THIS_WEEK",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','THIS_WEEK',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 0 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 범위 없음 예전 방식",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 겹치는 가능시간",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now()); insert into availabilities (trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (1,1,'MON','11:00','13:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 7 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 예약 단위보다 짧음",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "10:00",
+   "end_time": "10:30",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 끝 시간 앞섬",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "13:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 남의 가능시간",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now()); update availabilities set trainer_id=3 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 범위 다른 센터 가능시간",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now()); update availabilities set center_id=3 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 범위 없는 가능시간",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/999999",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 범위 종료일 앞섬",
+  "method": "PATCH",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "json": {
+   "day": "MON",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-01-03",
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 등록 범위 무시",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "as": "trainer",
+  "json": {
+   "day": "TUE",
+   "start_time": "14:00",
+   "end_time": "17:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 등록 범위 날짜 없음",
+  "method": "POST",
+  "path": "/api/trainer/availabilities",
+  "as": "trainer",
+  "json": {
+   "day": "TUE",
+   "start_time": "14:00",
+   "end_time": "17:00",
+   "repeat_type": "WEEKLY",
+   "slot_minutes": 60,
+   "notify_users": false,
+   "ended_on": "2027-03-01",
+   "scope": "ONCE"
+  },
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 전체",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 이번만 매주",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 이번만 격주",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 이후 매주",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 이후 격주",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "FOLLOWING",
+   "occurrence_date": "2027-01-04"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 이후 첫 회차",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 0 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "FOLLOWING",
+   "occurrence_date": "2026-12-28"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 이번만 마지막 회차",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "2027-03-01"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 이번 주만 가능시간에 범위",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','THIS_WEEK',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 0 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-04"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 그 날짜에 없는 회차",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','BIWEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "2026-12-28"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 그 날짜가 다른 요일",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "2027-01-05"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 범위만",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 날짜만",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "occurrence_date": "2027-01-04"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 과거 날짜",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "2026-12-14"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 범위 값 오류",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ALL",
+   "occurrence_date": "2027-01-04"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 날짜 형식 오류",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());",
+  "json": {
+   "scope": "ONCE",
+   "occurrence_date": "abc"
+  }
+ },
+ {
+  "name": "트레이너 가능시간 삭제 남의 가능시간",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now()); update availabilities set trainer_id=3 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 다른 센터 가능시간",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/900",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now()); update availabilities set center_id=3 where id=900;"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 없는 가능시간",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/999999",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
+ },
+ {
+  "name": "트레이너 가능시간 삭제 문자 id",
+  "method": "DELETE",
+  "path": "/api/trainer/availabilities/abc",
+  "as": "trainer",
+  "before": "delete from availabilities where trainer_id in (1,3); insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (900,1,1,'MON','09:00','12:00','WEEKLY',60,date_add(date_sub(curdate(), interval weekday(curdate()) day),interval -14 day),date_add(date_sub(curdate(), interval weekday(curdate()) day),interval 70 day),now(),now());"
  }
 ]
