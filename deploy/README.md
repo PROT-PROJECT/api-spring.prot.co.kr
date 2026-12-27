@@ -73,3 +73,10 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 
 - nginx 는 설정 값 하나가 4096 자를 넘으면 읽지 못해 정규식을 여러 줄로 나눴다.
 - 옮기지 않은 GET: `/api/lessons/*/link-preview`, `/api/trainer/link-previews`, `/api/owner/lessons/*/link-preview`, `/api/owner/subscription`, `/api/owner/payments/*/receipt`, `/log-viewer/*`.
+
+## 운영 띄우기 주의
+
+- 운영은 반드시 `gradle bootJar` 로 만든 jar 를 `java -jar` 로 띄운다. `gradle bootRun`(로컬용)은 DevTools 가 켜져 오류 응답에 스택이 실린다.
+- 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (`PROT_ENVIRONMENT=prod` 가 아니면 인증번호가 123456 으로 고정되어 기동이 거부된다).
+- `prot.scheduler.trigger`(시험용 `/internal/scheduler/**`)는 운영 환경 변수에 넣지 않는다.
+- nginx 서버 설정에 `server_tokens off;` 와 `recursive_error_pages on;` 이 있어야 한다. `/actuator`, `/internal` 은 Spring 으로 넘기지 않는다.
