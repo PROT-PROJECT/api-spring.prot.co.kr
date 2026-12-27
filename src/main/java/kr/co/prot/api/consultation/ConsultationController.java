@@ -18,6 +18,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
+import java.time.LocalTime;
+import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.notification.Notifier;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -31,7 +37,12 @@ public class ConsultationController {
     private final CenterService centers;
     private final JdbcClient jdbc;
 
-    public ConsultationController(CurrentCenter currentCenter, CenterService centers, JdbcClient jdbc) {
+    private final Notifier notifier;
+    private final TransactionTemplate tx;
+
+    public ConsultationController(CurrentCenter currentCenter, CenterService centers, JdbcClient jdbc, Notifier notifier, TransactionTemplate tx) {
+        this.notifier = notifier;
+        this.tx = tx;
         this.currentCenter = currentCenter;
         this.centers = centers;
         this.jdbc = jdbc;
@@ -144,5 +155,87 @@ public class ConsultationController {
         body.put("data", item(found.get(0)));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    /** PHP ConsultationController::store — 상담 신청. 대표 웹 알림 목록에도 남긴다 */
+    @PostMapping("/api/consultations")
+    Map<String, Object> store(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Account user = CurrentAccount.get().orElseThrow();
+        long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        long centerUserId = jdbc.sql("select id from center_users where center_id = :c and user_id = :u and deleted_at is null")
+                .param("c", centerId).param("u", user.id()).query(Long.class).single();
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Map<String, String> attrs = Map.of("purpose", "purpose", "visit_date", "visit date", "visit_time", "visit time", "description", "설명");
+        Rules r = Rules.ofBody(in, attrs);
+        for (String f : List.of("purpose", "visit_date", "visit_time", "description")) {
+            if (in.get(f) != null && !(in.get(f) instanceof String) && !f.equals("purpose") && !f.equals("visit_date")) {
+                r.addError(f, attrs.get(f), ":attribute(은)는 문자열이어야 합니다.");
+            }
+        }
+        r.required("purpose").in("purpose", List.of("MEMBERSHIP", "PT"));
+        r.required("visit_date").dateYmd("visit_date");
+        if (in.get("visit_time") == null || in.get("visit_time") instanceof String) {
+            r.required("visit_time");
+            String time = r.get("visit_time");
+            if (time != null && !r.hasError("visit_time")) {
+                boolean hm = time.matches("([01]\\d|2[0-3]):[0-5]\\d");
+                if (!hm) {
+                    r.addError("visit_time", "visit time", ":attribute(은)는 H:i 형식과 일치하지 않습니다.");
+                }
+                if (!time.matches("([01]\\d|2[0-3]):00")) {
+                    r.addErrorAlso("visit_time", "visit time", ":attribute 형식이 올바르지 않습니다.");
+                }
+            }
+        }
+        if (!r.hasError("description")) {
+            r.string("description", 200);
+        }
+        r.validate();
+        LocalDateTime visitedAt = LocalDateTime.of(java.time.LocalDate.parse(r.get("visit_date")), LocalTime.parse(r.get("visit_time")));
+        String name = jdbc.sql("select name from center_users where id = :id").param("id", centerUserId).query(String.class).single();
+        Object result = tx.execute(st -> {
+            // 잠그는 순서는 명부 행, 센터다 (체크인, PT 예약 신청, 운동 시작과 같다)
+            jdbc.sql("select id from center_users where id = :id for update").param("id", centerUserId).query().listOfRows();
+            jdbc.sql("select id from centers where id = :id for update").param("id", centerId).query().listOfRows();
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            if (visitedAt.isBefore(LocalDateTime.now(Dates.SEOUL))) {
+                return "지난 시간은 신청할 수 없습니다.";
+            }
+            if (!visitedAt.toLocalDate().atStartOfDay().isBefore(LocalDate.now(Dates.SEOUL).plusDays(7).atStartOfDay())) {
+                return "오늘부터 7일 안의 시간만 신청할 수 있습니다.";
+            }
+            String time = r.get("visit_time");
+            if (!openHours(centerId, visitedAt.toLocalDate()).contains(time)) {
+                return "상담 시간이 아닙니다.";
+            }
+            Set<String> occupied = new TreeSet<>();
+            for (Object v : jdbc.sql("select visited_at from consultations where center_id = :c and status in ('PENDING', 'ACCEPTED') and visited_at >= :f and visited_at <= :t")
+                    .param("c", centerId).param("f", visitedAt.toLocalDate().atStartOfDay()).param("t", visitedAt.toLocalDate().atTime(23, 59, 59)).query((rs, n) -> rs.getTimestamp(1).toLocalDateTime()).list()) {
+                occupied.add(String.format("%02d:00", ((LocalDateTime) v).getHour()));
+            }
+            if (occupied.contains(time)) {
+                return "이미 신청된 시간입니다. 다른 시간을 골라 주세요.";
+            }
+            // 방문이 지났거나 반려된 상담만 있으면 새로 신청한다
+            if (jdbc.sql("select count(*) from consultations where center_user_id = :cu and status in ('PENDING', 'ACCEPTED') and visited_at >= :now").param("cu", centerUserId).param("now", now).query(Long.class).single() > 0) {
+                return "이미 신청한 상담이 있습니다.";
+            }
+            Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
+            notifier.send("owner", List.of(ownerId), "OWNER_CONSULTATION_REQUESTED", "PT 상담 신청이 들어왔습니다.", name, "center", centerId);
+            org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+            jdbc.sql("insert into consultations (center_id, center_user_id, purpose, visited_at, description, status, created_at, updated_at) values (:c, :cu, :p, :v, :d, 'PENDING', :now, :now)")
+                    .param("c", centerId).param("cu", centerUserId).param("p", r.get("purpose")).param("v", visitedAt).param("d", r.get("description"), java.sql.Types.VARCHAR).param("now", now).update(keys);
+            return keys.getKey().longValue();
+        });
+        if (result instanceof String message) {
+            throw new FailedException(message);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        Map<String, Object> created = item(jdbc.sql(FROM + " where c.id = :id").param("id", (Long) result).query().listOfRows().get(0));
+        created.remove("center");
+        out.put("data", created);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
     }
 }

@@ -59,7 +59,13 @@ def normalize_times(text, now):
     return re.sub(r"'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d'", sub, text)
 
 
+def dated(text):
+    """{D+1} 은 내일, {D-1} 은 어제 날짜 (Y-m-d). 상대 날짜가 필요한 케이스에 쓴다"""
+    return re.sub(r"\{D([+-]\d+)?\}", lambda m: (datetime.date.today() + datetime.timedelta(days=int(m.group(1) or 0))).isoformat(), text)
+
+
 def call(base, case):
+    case = json.loads(dated(json.dumps(case, ensure_ascii=False)))
     data = json.dumps(case["json"]).encode() if "json" in case else None
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     if case.get("as"):
@@ -129,7 +135,7 @@ def run(case, base_sql):
     for name, base in (("php", PHP), ("spring", SPRING)):
         restore(base_sql)
         if case.get("before"):
-            sh(MYSQL, case["before"])
+            sh(MYSQL, dated(case["before"]))
         now = datetime.datetime.now()
         status, body = call(base, case)
         time.sleep(0.5)  # PHP 는 응답을 보낸 뒤에 앱 사용 기록을 남긴다

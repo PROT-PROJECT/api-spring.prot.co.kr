@@ -11386,5 +11386,248 @@
   "path": "/api/admin/hq-notices/50",
   "as": "owner",
   "before": "insert into hq_notices (id,title,body,created_at,updated_at) values (50,'a','b','2026-12-20 10:00:00','2026-12-20 10:00:00');"
+ },
+ {
+  "name": "상담 신청 신청",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 설명 없이",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 멤버십",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "MEMBERSHIP",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 이미 신청한 상담",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "update consultations set status='PENDING', visited_at=now() + interval 2 day where center_user_id=(select id from center_users where user_id=1 and center_id=1 and deleted_at is null limit 1) limit 1;"
+ },
+ {
+  "name": "상담 신청 같은 시간 다른 회원",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "update consultations set status='PENDING', center_id=1, visited_at=concat('{D+1}',' 10:00:00') where id=(select id from (select min(id) id from consultations) x);"
+ },
+ {
+  "name": "상담 신청 지난 날짜",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D-1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 8일 뒤",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+8}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 7일 뒤 오늘부터 7일 밖",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+7}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 분이 있음",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:30",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 상담 시간 밖",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "03:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 형식 틀림",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "abc",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 날짜 형식 틀림",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "2026/12/30",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 목적 틀림",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "X",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 값 없음",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {},
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 설명 201자",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 숫자 설명",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": 5
+  },
+  "as": "user",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "trainer",
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 토큰 없음",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "before": "delete from consultations;"
+ },
+ {
+  "name": "상담 신청 센터 3",
+  "method": "POST",
+  "path": "/api/consultations",
+  "json": {
+   "purpose": "PT",
+   "visit_date": "{D+1}",
+   "visit_time": "10:00",
+   "description": "PT 받고 싶어요"
+  },
+  "as": "user",
+  "before": "delete from consultations;",
+  "headers": {
+   "X-Center-Id": "3"
+  }
  }
 ]
