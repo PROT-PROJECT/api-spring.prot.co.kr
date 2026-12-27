@@ -531,7 +531,7 @@
   "method": "GET",
   "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D-5}&ended_on={D-2}",
   "as": "owner",
-  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-3} 10:00:00','{D-3}','{D-3} 10:00:00','{D-3} 10:00:00'); insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-4} 10:00:00','{D-4}','{D-4} 10:00:00','{D-4} 10:00:00'); "
+  "before": "set names utf8mb4; delete from check_ins where center_user_id=1 and checked_in_on>='{D-9}'; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-3} 10:00:00','{D-3}','{D-3} 10:00:00','{D-3} 10:00:00'); insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-4} 10:00:00','{D-4}','{D-4} 10:00:00','{D-4} 10:00:00'); "
  },
  {
   "name": "휴회 대표 미리보기 지난 날짜 수업 있음",
@@ -703,7 +703,7 @@
   "method": "POST",
   "path": "/api/owner/membership-pauses",
   "as": "owner",
-  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-3} 10:00:00','{D-3}','{D-3} 10:00:00','{D-3} 10:00:00'); ",
+  "before": "set names utf8mb4; delete from check_ins where center_user_id=1 and checked_in_on>='{D-9}'; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-3} 10:00:00','{D-3}','{D-3} 10:00:00','{D-3} 10:00:00'); ",
   "json": {
    "center_user_id": 1,
    "started_on": "{D-5}",
@@ -915,7 +915,7 @@
   "method": "POST",
   "path": "/api/owner/membership-pauses/1/approve",
   "as": "owner",
-  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-1} 10:00:00','{D-1}','{D-1} 10:00:00','{D-1} 10:00:00'); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D-2}','{D+3}',null,null,null,null,now(),now()); "
+  "before": "set names utf8mb4; delete from check_ins where center_user_id=1 and checked_in_on>='{D-9}'; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-1} 10:00:00','{D-1}','{D-1} 10:00:00','{D-1} 10:00:00'); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D-2}','{D+3}',null,null,null,null,now(),now()); "
  },
  {
   "name": "휴회 대표 승인 며칠 지난 신청",
