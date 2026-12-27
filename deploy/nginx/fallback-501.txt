@@ -3,3 +3,7 @@
 GET /api/owner/subscription
 PATCH /api/owner/payments/{id}/refund
 GET /api/owner/payments/{id}/receipt
+PATCH /api/trainer/pt-bookings/{id}/reject
+PATCH /api/pt-bookings/{id}/cancel
+POST /api/pt-bookings/orders
+POST /api/pt-bookings/orders/confirm

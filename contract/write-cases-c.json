@@ -4900,5 +4900,1455 @@
   "headers": {
    "X-Center-Id": "3"
   }
+ },
+ {
+  "name": "회원 예약신청 이용권",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 이용권 목적 설명",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "purposes": [
+    "DIET",
+    "REHAB"
+   ],
+   "description": "어깨가 아파요"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 이용권 목적 빈 배열",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "purposes": [],
+   "description": ""
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 무료 체험 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 4
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set type='NORMAL' where id=98; "
+ },
+ {
+  "name": "회원 예약신청 무료 체험 이미 사용",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 4
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 무료 체험 대기 신청 있음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 4
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set type='NORMAL' where id=98; insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9101,1,1,1,4,null,'PT',60,'2027-01-02 14:00:00','2027-01-02 15:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 결제 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 2
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 상품 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 999
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 다른 트레이너 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 5
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 숨긴 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 4
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set type='NORMAL' where id=98; update pt_products set is_visible=0 where id=4;"
+ },
+ {
+  "name": "회원 예약신청 지운 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": null,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 7
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 이용권 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 999,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 환불한 이용권",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "회원 예약신청 지운 이용권",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "회원 예약신청 다른 트레이너 이용권",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 122,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 남은 횟수 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 37,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (1,1,1,37,1,'2026-12-25 10:00:00','2026-12-25 11:00:00','COMPLETED',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 대기 신청으로 횟수 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 37,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9101,1,1,1,null,37,'PT',60,'2027-01-02 14:00:00','2027-01-02 15:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 이용권 기간 밖",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set expired_on='2026-12-29' where id=4;"
+ },
+ {
+  "name": "회원 예약신청 휴회 중",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());insert into membership_pauses (center_id,center_user_id,status,started_on,ended_on,created_at,updated_at) values (1,1,'APPROVED','2026-12-29','2027-01-01',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 빈 시간 아님",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "20:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 분 단위 맞지 않음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:30",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 지난 날짜",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-27",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 8일 뒤",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2027-01-05",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 트레이너 수업과 겹침",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (1,2,1,4,1,'2026-12-30 10:00:00','2026-12-30 11:00:00','SCHEDULED',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 회원 다른 신청과 겹침",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9101,1,1,2,null,null,'PT',60,'2026-12-30 10:00:00','2026-12-30 11:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 회원 수업과 겹침",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (1,1,2,4,1,'2026-12-30 10:00:00','2026-12-30 11:00:00','SCHEDULED',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 취소 규정 다름",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "HOURS_BEFORE",
+   "cancel_hours": 6
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 취소 시간 다름",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "cancel_hours": 3
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 이용권 규정으로 신청",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "HOURS_BEFORE",
+   "cancel_hours": 6
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set cancel_policy='HOURS_BEFORE', cancel_hours=6 where id=4;"
+ },
+ {
+  "name": "회원 예약신청 이용권 규정 없음 센터 규정",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "HOURS_BEFORE",
+   "cancel_hours": 6
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_tickets set cancel_policy=null, cancel_hours=null where id=4; update centers set booking_cancel_policy='HOURS_BEFORE', booking_cancel_hours=6, scheduled_cancel_rule=null where id=1;"
+ },
+ {
+  "name": "회원 예약신청 없는 이용권 id 규정",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 999,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "HOURS_BEFORE",
+   "cancel_hours": 6
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 트레이너 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 999,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 트레이너 휴직",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 5,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 트레이너 정지",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update trainers set suspended_at=now() where id=1;"
+ },
+ {
+  "name": "회원 예약신청 트레이너 지움",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update trainers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "회원 예약신청 다른 센터 트레이너",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());delete from center_trainers where center_id=1 and trainer_id=1;"
+ },
+ {
+  "name": "회원 예약신청 센터 헤더 3",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "회원 예약신청 트레이너 id 문자",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": "x",
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 트레이너 없이",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 상품 이용권 둘 다",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_product_id": 4
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 상품 이용권 둘 다 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 날짜 형식",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026/12/30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 시작 시각 형식",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "25:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 시작 시각 숫자",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": 1000,
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 목적 중복",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "purposes": [
+    "DIET",
+    "DIET"
+   ]
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 목적 값 이상",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "purposes": [
+    "X"
+   ]
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 목적 문자열",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "purposes": "DIET"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 설명 201자",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "description": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 취소 정책 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 취소 정책 이상",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "X"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 취소 시간 문자",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "cancel_hours": "x"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 빈 본문",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {},
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "trainer",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약신청 토큰 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": null,
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 예약취소 대기 신청",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/8/cancel",
+  "as": "user"
+ },
+ {
+  "name": "회원 예약취소 대기 신청 이미 취소",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/7/cancel",
+  "as": "user"
+ },
+ {
+  "name": "회원 예약취소 대기 신청 반려됨",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/5/cancel",
+  "as": "user"
+ },
+ {
+  "name": "회원 예약취소 대기 신청 시작 지남",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/8/cancel",
+  "as": "user",
+  "before": "update pt_bookings set scheduled_started_at='2026-01-01 10:00:00', scheduled_ended_at='2026-01-01 11:00:00' where id=8;"
+ },
+ {
+  "name": "회원 예약취소 승인 제때 취소",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','SCHEDULED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 제때 취소 뒤 회차 당김",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','SCHEDULED',now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9101,1,1,1,9100,3,'2027-01-05 10:00:00','2027-01-05 11:00:00','SCHEDULED',now(),now());"
+ },
+ {
+  "name": "회원 예약취소 승인 규정 있는 취소",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00','HOURS_BEFORE',6,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','SCHEDULED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 늦은 취소",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2026-12-29 00:30:00','2026-12-29 00:30:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2026-12-29 00:30:00','2026-12-29 00:30:00','SCHEDULED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 늦은 취소 회차 그대로",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2026-12-29 00:30:00','2026-12-29 00:30:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2026-12-29 00:30:00','2026-12-29 00:30:00','SCHEDULED',now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9101,1,1,1,9100,3,'2027-01-05 10:00:00','2027-01-05 11:00:00','SCHEDULED',now(),now());"
+ },
+ {
+  "name": "회원 예약취소 승인 마감 지남",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2026-12-28 23:59:00','2026-12-28 23:59:00','PREVIOUS_DAY',NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2026-12-28 23:59:00','2026-12-28 23:59:00','SCHEDULED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 수업 시작 지남",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2026-12-27 10:00:00','2026-12-27 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2026-12-27 10:00:00','2026-12-27 10:00:00','SCHEDULED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 수업 끝남",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','COMPLETED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 수업 이미 취소",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','NORMAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','CANCELED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 무료 체험 이용권 돌려줌",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,4,'PT','TRIAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,4,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','SCHEDULED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 승인 무료 체험 이용권 대기 신청 있음",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,4,'PT','TRIAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,4,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','SCHEDULED',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9102,1,1,1,null,9100,'PT',60,'2027-01-05 14:00:00','2027-01-05 15:00:00','PENDING',now(),now());"
+ },
+ {
+  "name": "회원 예약취소 승인 상품 신청 아닌 체험 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/9100/cancel",
+  "as": "user",
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where center_user_id=1 and status='PENDING'; update lessons set status='CANCELED' where center_user_id=1 and status in ('SCHEDULED','IN_PROGRESS'); insert into pt_tickets (id,center_id,center_user_id,trainer_id,pt_product_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,created_at,updated_at) values (9100,1,1,1,NULL,'PT','TRIAL',10,60,0,'2026-12-18','2027-02-26',now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,cancel_hours,status,responded_at,created_at,updated_at) values (9100,1,1,1,NULL,9100,'PT',60,'2027-01-03 10:00:00','2027-01-03 10:00:00',NULL,NULL,'ACCEPTED',now(),now(),now()); insert into lessons (id,center_id,center_user_id,trainer_id,pt_ticket_id,pt_booking_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (9100,1,1,1,9100,9100,2,'2027-01-03 10:00:00','2027-01-03 10:00:00','SCHEDULED',now(),now()); "
+ },
+ {
+  "name": "회원 예약취소 남의 신청",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/8/cancel",
+  "as": "user",
+  "before": "update pt_bookings set center_user_id=2 where id=8;"
+ },
+ {
+  "name": "회원 예약취소 지운 명부 행",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/8/cancel",
+  "as": "user",
+  "before": "update center_users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "회원 예약취소 없는 신청",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/99999/cancel",
+  "as": "user"
+ },
+ {
+  "name": "회원 예약취소 문자 id",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/abc/cancel",
+  "as": "user"
+ },
+ {
+  "name": "회원 예약취소 트레이너 토큰",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/8/cancel",
+  "as": "trainer"
+ },
+ {
+  "name": "회원 예약취소 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/pt-bookings/8/cancel",
+  "as": null
+ },
+ {
+  "name": "트레이너 예약반려 대기 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 예약반려 대기 신청 시간 지남",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": "trainer",
+  "before": "update pt_bookings set scheduled_started_at='2026-01-01 10:00:00', scheduled_ended_at='2026-01-01 11:00:00' where id=8;"
+ },
+ {
+  "name": "트레이너 예약반려 회원 계정 없는 명부",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": "trainer",
+  "before": "update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "트레이너 예약반려 이미 응답",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/4/reject",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 예약반려 반려된 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/5/reject",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 예약반려 취소된 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/7/reject",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 예약반려 남의 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": "trainer",
+  "before": "update pt_bookings set trainer_id=2 where id=8;"
+ },
+ {
+  "name": "트레이너 예약반려 다른 센터 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": "trainer",
+  "before": "update pt_bookings set center_id=2 where id=8;"
+ },
+ {
+  "name": "트레이너 예약반려 없는 신청",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/99999/reject",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 예약반려 문자 id",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/abc/reject",
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 예약반려 센터 헤더 3",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": "trainer",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "트레이너 예약반려 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": "user"
+ },
+ {
+  "name": "트레이너 예약반려 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/pt-bookings/8/reject",
+  "as": null
+ },
+ {
+  "name": "회원 결제주문 상품 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 999,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 다른 트레이너 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 5,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 결제 없는 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 0원 상품",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());update pt_products set price=0 where id=2;"
+ },
+ {
+  "name": "회원 결제주문 취소 규정 다름",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "HOURS_BEFORE",
+   "cancel_hours": 6
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 빈 시간 아님",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "20:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 지난 날짜",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-27",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 회원 겹침",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,created_at,updated_at) values (1,1,2,4,1,'2026-12-30 10:00:00','2026-12-30 11:00:00','SCHEDULED',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 트레이너 휴직",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 5,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 센터 헤더 3",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());",
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "회원 결제주문 이용권 id 금지",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "pt_ticket_id": 4
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 상품 없이",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 날짜 형식",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "x",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 쿠폰 문자",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY",
+   "user_coupon_id": "x"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 정책 이상",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "X"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 빈 본문",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "user",
+  "json": {},
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": "trainer",
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제주문 토큰 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders",
+  "as": null,
+  "json": {
+   "trainer_id": 1,
+   "pt_product_id": 2,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now());"
+ },
+ {
+  "name": "회원 결제승인 주문 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "nope",
+   "amount": 800000
+  }
+ },
+ {
+  "name": "회원 결제승인 남의 주문",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); update pt_booking_orders set center_user_id=2 where id=9100;"
+ },
+ {
+  "name": "회원 결제승인 금액 다름",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 1000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 이미 끝난 주문 다른 키",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); update pt_booking_orders set confirmed_at=now(), toss_payment_key='other' where id=9100;"
+ },
+ {
+  "name": "회원 결제승인 이미 끝난 주문 신청 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); update pt_booking_orders set confirmed_at=now(), toss_payment_key='key1' where id=9100;"
+ },
+ {
+  "name": "회원 결제승인 이미 끝난 주문 같은 키",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); update pt_booking_orders set confirmed_at=now(), toss_payment_key='key1', pt_booking_id=8 where id=9100;"
+ },
+ {
+  "name": "회원 결제승인 닫힌 주문",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); update pt_booking_orders set closed_at=now() where id=9100;"
+ },
+ {
+  "name": "회원 결제승인 트레이너 휴직",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); update pt_booking_orders set trainer_id=5 where id=9100;"
+ },
+ {
+  "name": "회원 결제승인 결제 키 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 주문번호 65자",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 금액 0",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 0
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 금액 문자",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": "x"
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 결제 키 숫자",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {
+   "payment_key": 123,
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 빈 본문",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "user",
+  "json": {},
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": "trainer",
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
+ },
+ {
+  "name": "회원 결제승인 토큰 없음",
+  "method": "POST",
+  "path": "/api/pt-bookings/orders/confirm",
+  "as": null,
+  "json": {
+   "payment_key": "key1",
+   "order_id": "ord1",
+   "amount": 800000
+  },
+  "before": "insert into pt_booking_orders (id,order_id,center_id,center_user_id,trainer_id,pt_product_id,order_name,amount,lesson_count,lesson_minutes,valid_months,`date`,start_time,cancel_policy,created_at,updated_at) values (9100,'ord1',1,1,1,2,'PT 15회',800000,15,60,6,'2026-12-30','10:00','PREVIOUS_DAY',now(),now()); "
  }
 ]

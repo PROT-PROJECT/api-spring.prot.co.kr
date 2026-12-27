@@ -84,7 +84,7 @@ public class PtBookingController {
         return body;
     }
 
-    private List<Map<String, Object>> resources(List<Map<String, Object>> rows, boolean withCenter, Long responded) {
+    List<Map<String, Object>> resources(List<Map<String, Object>> rows, boolean withCenter, Long responded) {
         Map<Long, Map<String, Object>> trainerById = trainers.byIds(rows.stream().map(r -> ((Number) r.get("trainer_id")).longValue()).distinct().toList());
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         Map<Long, Map<String, Object>> centerCache = new HashMap<>();
