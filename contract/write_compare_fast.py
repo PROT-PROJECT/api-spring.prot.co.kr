@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""write_compare.py 와 같은 비교인데, 기준 DB 되돌리기를 표 비우기(truncate) + 데이터만 다시 넣기로 해 케이스당 3초로 줄인다 (전체 복원은 30초).
+사용: python3 contract/write_compare_fast.py [케이스 이름 일부]   환경 변수는 write_compare.py 와 같다 (PHP_URL, SPRING_URL, DB_CONTAINER)"""
+import sys, pathlib
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import write_compare as w
+
+SKIP = ("migrations",)
+
+
+def baseline():
+    path = HERE / ".baseline-fast.sql"
+    if not path.exists():
+        w.restore(w.baseline())
+        tables = w.sh(["docker", "exec", w.DB_CONTAINER, "mysql", "-uroot", "-proot", "-N", "-e", "select table_name from information_schema.tables where table_schema='prot' and table_type='BASE TABLE'", "prot"]).split()
+        data = w.sh(w.DUMP + ["--no-create-info", "--skip-triggers"] + [f"--ignore-table=prot.{t}" for t in SKIP])
+        path.write_text("set foreign_key_checks=0; set unique_checks=0; set autocommit=0;\n" + "".join(f"truncate table `{t}`;\n" for t in tables if t not in SKIP) + data + "\ncommit;\n")
+    return path.read_text()
+
+
+if __name__ == "__main__":
+    import json
+    cases = [c for f in [HERE / "write-cases.json", *sorted(HERE.glob("write-cases-*.json"))] for c in json.loads(f.read_text())]
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    base_sql = baseline()
+    bad = ran = 0
+    for case in cases:
+        if only not in case["name"]:
+            continue
+        ran += 1
+        problems = w.run(case, base_sql)
+        print(("OK   " if not problems else "FAIL ") + case["name"], flush=True)
+        for p in problems[:8]:
+            print("      " + p[:300])
+        bad += bool(problems)
+    w.restore(base_sql)
+    print(f"{ran - bad}/{ran} 같음")
+    sys.exit(1 if bad else 0)

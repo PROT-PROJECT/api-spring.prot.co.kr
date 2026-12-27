@@ -1,0 +1,56 @@
+package kr.co.prot.api.scheduler;
+
+import kr.co.prot.api.admin.HqNoticeController;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** PHP artisan 과 비교하려고 정기 명령을 한 번 돌리는 입구. prot.scheduler.trigger=true 인 로컬에서만 열린다 (기본 꺼짐, 운영에서 켜지 않는다) */
+@RestController
+@ConditionalOnProperty(name = "prot.scheduler.trigger", havingValue = "true")
+class SchedulerTrigger {
+
+    private final ScheduledCommands commands;
+    private final HqNoticeController hqNotices;
+
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices) {
+        this.commands = commands;
+        this.hqNotices = hqNotices;
+    }
+
+    @PostMapping("/internal/scheduler/{name}")
+    String run(@PathVariable String name) {
+        switch (name) {
+            case "lesson-reminders" -> commands.lessonReminders();
+            case "routine-reminders" -> commands.routineReminders();
+            case "notify-expiring-points" -> commands.notifyExpiringPoints();
+            case "notify-expiring-coupons" -> commands.notifyExpiringCoupons();
+            case "auto-confirm" -> commands.autoConfirmLessons();
+            case "close-unapproved" -> commands.closeUnapprovedBookings();
+            case "close-check-ins" -> commands.closeOpenCheckIns();
+            case "expire-points" -> commands.expirePoints();
+            case "push-notices" -> commands.pushNotices();
+            case "hq-notices" -> hqNotices.publishDue();
+            default -> throw new IllegalArgumentException(name);
+        }
+        return "ok";
+    }
+
+    @Configuration
+    @ConditionalOnProperty(name = "prot.scheduler.trigger", havingValue = "true")
+    static class Open {
+        @Bean
+        @Order(0)
+        SecurityFilterChain schedulerTriggerChain(HttpSecurity http) throws Exception {
+            return http.securityMatcher("/internal/scheduler/**").csrf(AbstractHttpConfigurer::disable)
+                    .authorizeHttpRequests(a -> a.anyRequest().permitAll()).build();
+        }
+    }
+}
