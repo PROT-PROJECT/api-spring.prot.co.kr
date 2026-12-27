@@ -1,0 +1,391 @@
+[
+ {
+  "name": "b관리자 users 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "set names utf8mb4; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('user',1,'tokuser1',now(),now()),('user',1,'tok2user1',now(),now()); insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('user',3,'tokuser3',now(),now()),('user',3,'tok2user3',now(),now()); "
+ },
+ {
+  "name": "b관리자 users 탈퇴 한 명",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 없는 id 섞임",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    999999
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 이미 탈퇴한 계정",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "set names utf8mb4; update users set deleted_at='2026-12-01 10:00:00', updated_at='2026-12-01 10:00:00' where id=1; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('user',1,'tokuser1',now(),now()),('user',1,'tok2user1',now(),now()); "
+ },
+ {
+  "name": "b관리자 users 탈퇴 같은 id 두 번",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 빈 배열",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": []
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": "1"
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 항목 문자",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 항목 숫자 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "2"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 항목 빈값",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    null
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 대표 계정은 권한 없음",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "owner",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "set names utf8mb4; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('trainer',1,'toktrainer1',now(),now()),('trainer',1,'tok2trainer1',now(),now()); insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('trainer',3,'toktrainer3',now(),now()),('trainer',3,'tok2trainer3',now(),now()); "
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 한 명",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 없는 id 섞임",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    999999
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 이미 탈퇴한 계정",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "set names utf8mb4; update trainers set deleted_at='2026-12-01 10:00:00', updated_at='2026-12-01 10:00:00' where id=1; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('trainer',1,'toktrainer1',now(),now()),('trainer',1,'tok2trainer1',now(),now()); "
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 같은 id 두 번",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 빈 배열",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": []
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": "1"
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 항목 문자",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 항목 숫자 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "2"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 항목 빈값",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    null
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 대표 계정은 권한 없음",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "owner",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 사유 지움",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "set names utf8mb4; update users set withdraw_reason='PRICE' where id=1; "
+ },
+ {
+  "name": "b관리자 owners 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  }
+ },
+ {
+  "name": "b관리자 owners 탈퇴 여럿",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2,
+    3,
+    4
+   ]
+  }
+ },
+ {
+  "name": "b관리자 owners 탈퇴 결제 중인 센터",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ACTIVE', monthly_price=50000 where center_id in (select id from centers where owner_id=2); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 한 명이 결제 중이면 모두 막음",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2,
+    3
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='PAST_DUE' where center_id in (select id from centers where owner_id=3); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 해지 예정",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='CANCEL_RESERVED' where center_id in (select id from centers where owner_id=2); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 이용 종료 구독 월 요금 지움",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ENDED', monthly_price=50000 where center_id in (select id from centers where owner_id=2); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 결제 확인 중",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ENDED' where center_id in (select id from centers where owner_id=2); insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'o1',0,curdate(),curdate(),1,0,1,'CONFIRMING',now(),now() from center_subscriptions where center_id in (select id from centers where owner_id=2) limit 1; "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 이미 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update owners set deleted_at='2026-12-01 10:00:00', updated_at='2026-12-01 10:00:00' where id=2; "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 owners 탈퇴 ids 항목 문자",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "x"
+   ]
+  }
+ }
+]
