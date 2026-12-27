@@ -37,8 +37,10 @@ public class PasswordLoginController {
     private final OwnerAccountController owners;
     private final AdminCenterController admins;
     private final long defaultTtl;
+    private final SignInController auth;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public PasswordLoginController(JdbcClient jdbc, JwtIssuer jwt, LoginThrottle throttle, OwnerAccountController owners, AdminCenterController admins,
+    public PasswordLoginController(JdbcClient jdbc, JwtIssuer jwt, LoginThrottle throttle, OwnerAccountController owners, AdminCenterController admins, SignInController auth, org.springframework.transaction.support.TransactionTemplate tx,
                                    @org.springframework.beans.factory.annotation.Value("${prot.jwt.ttl:43200}") long defaultTtl) {
         this.jdbc = jdbc;
         this.jwt = jwt;
@@ -46,6 +48,8 @@ public class PasswordLoginController {
         this.owners = owners;
         this.admins = admins;
         this.defaultTtl = defaultTtl;
+        this.auth = auth;
+        this.tx = tx;
     }
 
     @PostMapping("/api/admin/login")
@@ -111,6 +115,61 @@ public class PasswordLoginController {
         data.put("owner", owners.profile(new Account(AccountType.OWNER, ownerId), null));
         return success(data);
     }
+
+    /** PHP Owner\\AuthController::resetPassword — 헬스장 코드와 대표자 휴대폰 인증으로 비밀번호를 바꾼다. 바꾼 시각을 남겨 그 전에 발급한 토큰을 막는다 */
+    @PostMapping("/api/owner/password-reset")
+    Map<String, Object> ownerResetPassword(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Rules rules = SignInController.newRules(body, Map.of("code", "헬스장 코드", "contact", "대표자 휴대폰"), "code", "contact", "password");
+        string(rules, body, "code", "헬스장 코드", 20);
+        SignInController.addContactRules(rules, body);
+        Object rawPw = body == null ? null : body.get("password");
+        rules.required("password");
+        if (rawPw != null) {
+            // string, regex, confirmed 는 각각 따로 검사한다 (숫자 비밀번호는 string 과 regex 둘 다 실패)
+            String pw = rawPw.toString();   // 비밀번호는 앞뒤 공백도 그대로
+            if (!(rawPw instanceof String)) {
+                rules.addErrorAlso("password", "비밀번호", ":attribute(은)는 문자열이어야 합니다.");
+            }
+            if (!PASSWORD_RULE.matcher(pw).matches()) {
+                rules.addErrorAlso("password", "비밀번호", ":attribute 형식이 올바르지 않습니다.");
+            }
+            Object confirm = body.get("password_confirmation");
+            if (confirm == null || !pw.equals(confirm.toString())) {
+                rules.addErrorAlso("password", "비밀번호", ":attribute 확인이 일치하지 않습니다.");
+            }
+        }
+        rules.validate();
+        String contact = rules.get("contact").replaceAll("[^0-9]", "");
+        // 인증부터 본다. 인증하지 않은 사람이 코드와 휴대폰 짝을 맞춰 보며 대표 휴대폰을 알아내지 못하게 한다
+        if (!auth.isVerified(AccountType.OWNER, contact)) {
+            throw new FailedException("휴대폰 인증을 완료해 주세요.");
+        }
+        String code = rules.get("code").toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        List<Map<String, Object>> centers = jdbc.sql("select id, code, owner_id from centers where code = :c and deleted_at is null limit 1").param("c", code).query().listOfRows();
+        List<Map<String, Object>> found = centers.isEmpty() ? List.of()
+                : jdbc.sql("select id, contact from owners where id = :id and deleted_at is null").param("id", centers.get(0).get("owner_id")).query().listOfRows();
+        if (found.isEmpty() || !contact.equals(found.get(0).get("contact"))) {
+            throw new FailedException("헬스장 코드와 대표자 휴대폰이 맞지 않습니다.");
+        }
+        long ownerId = ((Number) found.get(0).get("id")).longValue();
+        Boolean changed = tx.execute(s -> {
+            if (!auth.consume(AccountType.OWNER, contact)) {
+                return false;
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+            jdbc.sql("update owners set password = :p, password_changed_at = :now, updated_at = :now where id = :id")
+                    .param("p", new BCryptPasswordEncoder(12).encode((String) body.get("password"))).param("now", now).param("id", ownerId).update();
+            return true;
+        });
+        if (!Boolean.TRUE.equals(changed)) {
+            throw new FailedException("휴대폰 인증을 완료해 주세요.");
+        }
+        // 잠긴 로그인을 비밀번호를 바꿔 풀 수 있게 한다 (이 요청의 IP 것만)
+        throttle.clear(LoginThrottle.key("owner", ownerId, String.valueOf(centers.get(0).get("code")), AuthThrottle.clientIp(request)));
+        return success(null);
+    }
+
+    private static final java.util.regex.Pattern PASSWORD_RULE = java.util.regex.Pattern.compile("^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*\\d)(?=.*[\\W_])|(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_])).{8,16}$");
 
     // required, string, max:N. 숫자 같은 글자가 아닌 값은 문자열 규칙 실패
     private static void string(Rules rules, Map<String, Object> body, String field, String label, int max) {

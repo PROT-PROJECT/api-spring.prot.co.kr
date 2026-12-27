@@ -2173,5 +2173,165 @@
   "method": "POST",
   "path": "/api/owner/contact-verifications/verify",
   "json": {}
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 성공",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 코드 소문자 하이픈 번호",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "ks-482",
+   "contact": "010-2345-6789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 인증 안 함",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 번호가 다름",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01011112222",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01011112222','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 없는 코드",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "ZZZZZ",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 지운 대표",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update owners set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 확인 불일치",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Other123x"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 확인 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 규칙 미달",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "abcdefgh",
+   "password_confirmation": "abcdefgh"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 규칙 미달 확인 다름",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "abc",
+   "password_confirmation": "x"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 17자",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123Newpass1",
+   "password_confirmation": "Newpass123Newpass1"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 비밀번호 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 숫자 비밀번호",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": 12345678,
+   "password_confirmation": 12345678
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 코드 연락처 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {}
  }
 ]

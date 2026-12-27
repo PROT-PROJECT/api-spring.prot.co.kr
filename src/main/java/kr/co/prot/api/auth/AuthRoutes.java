@@ -12,6 +12,7 @@ public final class AuthRoutes {
             "/api/trainer/sign-up",
             "/api/admin/login",
             "/api/owner/sign-in",
+            "/api/owner/password-reset",
     };
 
     /** 인증번호 발송 (한도는 컨트롤러가 센다) */
