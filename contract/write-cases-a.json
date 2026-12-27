@@ -1536,5 +1536,323 @@
    "routine_exercises": []
   },
   "before": ""
+ },
+ {
+  "name": "회원 체크인 QR 첫 체크인",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 QR 코드 틀림",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "x"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 QR 숫자 코드",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": 0
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 QR 비콘 센터",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set beacon_uuid='AAAA-BBBB' where id=1;"
+ },
+ {
+  "name": "회원 체크인 비콘 성공",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "aaaa-bbbb",
+   "beacon_minor": 3,
+   "beacon_rssi": -60
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set beacon_uuid='AAAA-BBBB' where id=1;"
+ },
+ {
+  "name": "회원 체크인 비콘 번호 맞음",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "AAAA-BBBB",
+   "beacon_major": 7
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set beacon_uuid='AAAA-BBBB', beacon_major=7 where id=1;"
+ },
+ {
+  "name": "회원 체크인 비콘 번호 틀림",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "AAAA-BBBB",
+   "beacon_major": 8
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set beacon_uuid='AAAA-BBBB', beacon_major=7 where id=1;"
+ },
+ {
+  "name": "회원 체크인 비콘 번호 없음",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "AAAA-BBBB"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set beacon_uuid='AAAA-BBBB', beacon_major=7 where id=1;"
+ },
+ {
+  "name": "회원 체크인 비콘 UUID 틀림",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "ZZZ"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set beacon_uuid='AAAA-BBBB' where id=1;"
+ },
+ {
+  "name": "회원 체크인 비콘 없는 센터",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "AAAA-BBBB"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 값 없음",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {},
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 둘 다 보냄",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "a",
+   "check_in_code": "b"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 범위 오류",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": "a",
+   "beacon_major": 70000,
+   "beacon_minor": "x",
+   "beacon_rssi": 0
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 uuid 숫자",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "beacon_uuid": 5
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 코드 65자",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 코드 배열",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": [
+    "x"
+   ]
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';"
+ },
+ {
+  "name": "회원 체크인 이미 체크인",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(curdate(),' 10:00:00'),curdate(),0,now(),now());"
+ },
+ {
+  "name": "회원 체크인 휴회 중",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into membership_pauses (center_id,center_user_id,status,started_on,ended_on,created_at,updated_at) values (1,1,'APPROVED',date_sub(curdate(),interval 1 day),date_add(curdate(),interval 3 day),now(),now());"
+ },
+ {
+  "name": "회원 체크인 회원권 없음",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update memberships set ended_on=date_sub(curdate(),interval 1 day) where center_user_id=1; update pt_tickets set expired_on=date_sub(curdate(),interval 1 day) where center_user_id=1;"
+ },
+ {
+  "name": "회원 체크인 포인트 켬",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set is_point_enabled=1 where id=1;"
+ },
+ {
+  "name": "회원 체크인 같은 날 다른 센터 이미 보상",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (3,316,'QR',concat(curdate(),' 09:00:00'),curdate(),0,now(),now()); insert into xp_histories (user_id,reason,xp,check_in_id,earned_on,created_at,updated_at) values (1,'CHECK_IN',10,(select max(id) from check_ins where center_user_id=316),curdate(),now(),now());"
+ },
+ {
+  "name": "회원 체크인 복귀 20일 만에",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_sub(curdate(),interval 20 day),' 10:00:00'),date_sub(curdate(),interval 20 day),0,now(),now());"
+ },
+ {
+  "name": "회원 체크인 복귀 14일 만에",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_sub(curdate(),interval 14 day),' 10:00:00'),date_sub(curdate(),interval 14 day),0,now(),now());"
+ },
+ {
+  "name": "회원 체크인 복귀 15일 만에",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_sub(curdate(),interval 15 day),' 10:00:00'),date_sub(curdate(),interval 15 day),0,now(),now());"
+ },
+ {
+  "name": "회원 체크인 경험치 있음 칭호 오름",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into xp_histories (user_id,reason,xp,earned_on,created_at,updated_at) values (1,'CHECK_IN',65,date_sub(curdate(),interval 5 day),now(),now());"
+ },
+ {
+  "name": "회원 체크인 경험치 70 넘음",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into xp_histories (user_id,reason,xp,earned_on,created_at,updated_at) values (1,'CHECK_IN',2500,date_sub(curdate(),interval 5 day),now(),now());"
+ },
+ {
+  "name": "회원 체크인 2주 연속 보너스",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),0,now(),now());"
+ },
+ {
+  "name": "회원 체크인 2주 연속 보너스 포인트",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';update centers set is_point_enabled=1 where id=1;insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),0,now(),now());"
+ },
+ {
+  "name": "회원 체크인 2주 연속 이미 받음",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),0,now(),now());insert into xp_histories (user_id,reason,xp,earned_on,created_at,updated_at) values (1,'STREAK_TWO_WEEKS',20,date_sub(curdate(),interval 1 day),now(),now());"
+ },
+ {
+  "name": "회원 체크인 3주 연속",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),0,now(),now());"
+ },
+ {
+  "name": "회원 체크인 4주 연속 보너스",
+  "method": "POST",
+  "path": "/api/check-ins",
+  "as": "user",
+  "json": {
+   "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
+  },
+  "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),0,now(),now());"
  }
 ]

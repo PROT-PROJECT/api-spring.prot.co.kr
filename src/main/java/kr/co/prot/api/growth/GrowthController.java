@@ -32,7 +32,7 @@ public class GrowthController {
     private static final String ESCAPE_TITLE = "NOVICE";
     private static final String DEFAULT_REPRESENTATIVE_TITLE = "STARTER";
     // 칭호 순서와 필요한 경험치
-    private static final List<Map.Entry<String, Integer>> TITLES = List.of(
+    public static final List<Map.Entry<String, Integer>> TITLES = List.of(
             Map.entry("STARTER", 10), Map.entry("HELLINI", 30), Map.entry("NOVICE", 70), Map.entry("INTERMEDIATE", 200),
             Map.entry("ADVANCED", 500), Map.entry("MASTER", 1000), Map.entry("HELLCHANG", 2000));
 
@@ -144,11 +144,11 @@ public class GrowthController {
         return dates;
     }
 
-    private static Integer threshold(String title) {
+    public static Integer threshold(String title) {
         return TITLES.stream().filter(t -> t.getKey().equals(title)).map(Map.Entry::getValue).findFirst().orElse(null);
     }
 
-    private static String findTitle(int xp) {
+    public static String findTitle(int xp) {
         String found = null;
         for (Map.Entry<String, Integer> t : TITLES) {
             if (t.getValue() <= xp) {
@@ -158,7 +158,7 @@ public class GrowthController {
         return found;
     }
 
-    private static String findNextTitle(int xp) {
+    public static String findNextTitle(int xp) {
         return TITLES.stream().filter(t -> t.getValue() > xp).map(Map.Entry::getKey).findFirst().orElse(null);
     }
 
