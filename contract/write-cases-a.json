@@ -1854,5 +1854,194 @@
    "check_in_code": "eSqTno8cMHTl2eUD7bO37rZMewJmeJOO"
   },
   "before": "delete from check_ins where center_user_id=316 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from check_ins where center_user_id=1 and checked_in_on>=date_sub(curdate(),interval 30 day); delete from xp_histories where user_id=1 and earned_on>=date_sub(curdate(),interval 30 day); delete from point_histories where user_id=1 and center_id=1 and reason in ('CHECK_IN','STREAK_TWO_WEEKS','STREAK_FOUR_WEEKS'); delete from membership_pauses where center_user_id=1; update centers set beacon_uuid=null, beacon_major=null, is_point_enabled=0 where id=1; update users set xp=0, attendance_count=0 where id=1; delete from notifications where notifiable_type='check_in';insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 7 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 14 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 0 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 1 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 1 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 2 day),' 10:00:00'),date_add(date_sub(date_sub(curdate(),interval weekday(curdate()) day),interval 21 day),interval 2 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 0 day),0,now(),now());insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,is_auto_checked_out,created_at,updated_at) values (1,1,'QR',concat(date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),' 10:00:00'),date_add(date_sub(curdate(),interval weekday(curdate()) day),interval 1 day),0,now(),now());"
+ },
+ {
+  "name": "회원 센터 고르기 새 센터 동의",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 새 센터 동의 문자 1",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": "2",
+   "agrees": {
+    "third_party": "1"
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 새 센터 동의 안 함",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": {
+    "third_party": false
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 새 센터 동의 항목 없음",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 이미 연결된 센터",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 3
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 이미 연결된 센터 동의 없이",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 3,
+   "agrees": {
+    "third_party": false
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 지금 센터 다시 고름",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 1
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 대표가 추가한 같은 번호 행에 연결",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; insert into center_users (center_id,user_id,name,contact,joined_on,created_at,updated_at) values (2,null,'추가회원','01010000022','2026-12-01',now(),now());"
+ },
+ {
+  "name": "회원 센터 고르기 탈퇴 계정 행은 지우고 새로 만듦",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; insert into center_users (center_id,user_id,name,contact,joined_on,created_at,updated_at) values (2,27,'옛회원','01010000022','2026-12-01',now(),now());"
+ },
+ {
+  "name": "회원 센터 고르기 대표가 지운 행은 되살리지 않음",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; insert into center_users (center_id,user_id,name,contact,joined_on,created_at,updated_at,deleted_at) values (2,null,'지운회원','01010000022','2026-12-01',now(),now(),now());"
+ },
+ {
+  "name": "회원 센터 고르기 없는 센터",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 999999,
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 지운 센터",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; update centers set deleted_at=now() where id=2;"
+ },
+ {
+  "name": "회원 센터 고르기 센터 id 없음",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {},
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 센터 id 문자",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": "a"
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 동의 문자",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": {
+    "third_party": "maybe"
+   }
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
+ },
+ {
+  "name": "회원 센터 고르기 동의 배열",
+  "method": "POST",
+  "path": "/api/center-users",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "agrees": "x"
+  },
+  "before": "delete from consent_records where account_type='user' and account_id=1 and document='CENTER_THIRD_PARTY'; delete from center_users where center_id=2 and (user_id=1 or contact='01010000022'); update users set center_id=1 where id=1; update centers set deleted_at=null where id=2; "
  }
 ]
