@@ -21,6 +21,10 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerSummaries;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import kr.co.prot.api.notification.Notifier;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -37,10 +41,14 @@ public class LessonController {
     private final CenterService centers;
     private final TrainerSummaries trainers;
     private final JdbcClient jdbc;
+    private final Notifier notifier;
+    private final TransactionTemplate tx;
     private final kr.co.prot.api.trainer.TrainerAccess trainerAccess;
 
-    public LessonController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.trainer.TrainerAccess trainerAccess) {
+    public LessonController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.trainer.TrainerAccess trainerAccess, Notifier notifier, TransactionTemplate tx) {
         this.trainerAccess = trainerAccess;
+        this.notifier = notifier;
+        this.tx = tx;
         this.currentCenter = currentCenter;
         this.centers = centers;
         this.trainers = trainers;
@@ -153,6 +161,158 @@ public class LessonController {
         body.put("data", data);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    private static final List<String> KEYWORDS = List.of("KIND", "PROFESSIONAL", "CLEAR_EXPLANATION", "POSTURE_CARE", "FITS_MY_LEVEL");
+
+    /** PHP Api\\LessonSatisfactionController::update — 만족도 남기기. 좋아요는 후기, 키워드를 받고 아쉬워요는 의견만 받는다. 트레이너에게 알림이 간다 */
+    @PatchMapping("/api/lessons/{lesson}/satisfaction")
+    Map<String, Object> updateSatisfaction(@PathVariable("lesson") String lessonText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        long lessonId = lessonText.matches("\\d{1,18}") ? Long.parseLong(lessonText) : -1;
+        List<Map<String, Object>> rows = jdbc.sql("select * from lessons where id = :id").param("id", lessonId).query().listOfRows();
+        if (rows.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Lesson", lessonText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("satisfaction", "satisfaction"));
+        if (in.get("satisfaction") != null && !(in.get("satisfaction") instanceof String)) {
+            r.addError("satisfaction", "satisfaction", ":attribute(은)는 문자열이어야 합니다.");
+            r.addErrorAlso("satisfaction", "satisfaction", "선택한 :attribute(이)가 올바르지 않습니다.");
+        } else {
+            r.required("satisfaction").in("satisfaction", List.of("LIKE", "DISLIKE"));
+        }
+        boolean dislike = "DISLIKE".equals(in.get("satisfaction"));
+        List<?> keywords = null;
+        if (in.containsKey("keywords") && in.get("keywords") != null) {
+            if (!(in.get("keywords") instanceof List<?> list)) {
+                r.addError("keywords", "키워드", ":attribute(은)는 배열이어야 합니다.");
+            } else {
+                keywords = list;
+                if (dislike && !list.isEmpty()) {
+                    r.addError("keywords", "키워드", "아쉬워요에는 키워드를 선택할 수 없습니다.");
+                }
+                for (int i = 0; i < list.size(); i++) {
+                    Object k = list.get(i);
+                    String key = "keywords." + i;
+                    if (k == null || "".equals(k)) {
+                        r.addError(key, "키워드", ":attribute(을)를 입력해주세요.");
+                        continue;
+                    }
+                    if (!(k instanceof String ks)) {
+                        r.addErrorAlso(key, "키워드", ":attribute(은)는 문자열이어야 합니다.");
+                        r.addErrorAlso(key, "키워드", "선택한 :attribute(이)가 올바르지 않습니다.");
+                        continue;
+                    }
+                    if (list.indexOf(ks) != list.lastIndexOf(ks) || list.subList(0, i).contains(ks)) {
+                        r.addErrorAlso(key, "키워드", ":attribute에 중복된 값이 있습니다.");
+                    }
+                    if (!KEYWORDS.contains(ks)) {
+                        r.addErrorAlso(key, "키워드", "선택한 :attribute(이)가 올바르지 않습니다.");
+                    }
+                }
+            }
+        }
+        for (String f : List.of("review", "opinion")) {
+            String label = f.equals("review") ? "후기" : "의견";
+            Object v = in.get(f);
+            if (v instanceof String str && str.isEmpty()) {
+                continue;
+            }
+            if (v != null && !(v instanceof String)) {
+                r.addError(f, label, ":attribute(은)는 문자열이어야 합니다.");
+            } else if (v instanceof String str && str.codePointCount(0, str.length()) > 500) {
+                r.addError(f, label, ":attribute(은)는 500자를 초과할 수 없습니다.");
+            }
+        }
+        r.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        String rejected = satisfactionRejected(rows.get(0), user);
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        String satisfaction = r.get("satisfaction");
+        String review = in.get("review") instanceof String str && !str.isEmpty() ? str : null;
+        String opinion = in.get("opinion") instanceof String str && !str.isEmpty() ? str : null;
+        List<?> keywordList = keywords;
+        String failed = tx.execute(st -> {
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            String again = satisfactionRejected(lesson, user);
+            if (again != null) {
+                return again;
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            boolean likedNow = "LIKE".equals(satisfaction) && !"LIKE".equals(lesson.get("satisfaction"));
+            if (!satisfaction.equals(lesson.get("satisfaction"))) {
+                jdbc.sql("update lessons set satisfaction = :s, satisfaction_responded_at = :now, updated_at = :now where id = :id").param("s", satisfaction).param("now", now).param("id", lessonId).update();
+            }
+            // 의견은 '아쉬워요' 에만 남는다. 예전 화면은 opinion 을 보내지 않으므로 그때는 그대로 둔다
+            if ("LIKE".equals(satisfaction)) {
+                setOpinion(lessonId, null, lesson, now);
+            } else if (in.containsKey("opinion")) {
+                setOpinion(lessonId, opinion, lesson, now);
+            }
+            if ("DISLIKE".equals(satisfaction)) {
+                jdbc.sql("delete from lesson_keywords where lesson_id = :id").param("id", lessonId).update();
+            } else if (in.containsKey("keywords")) {
+                List<String> wanted = keywordList == null ? List.of() : keywordList.stream().map(String::valueOf).toList();
+                List<String> saved = jdbc.sql("select keyword from lesson_keywords where lesson_id = :id").param("id", lessonId).query(String.class).list();
+                for (String k : saved) {
+                    if (!wanted.contains(k)) {
+                        jdbc.sql("delete from lesson_keywords where lesson_id = :id and keyword = :k").param("id", lessonId).param("k", k).update();
+                    }
+                }
+                for (String k : wanted) {
+                    if (!saved.contains(k)) {
+                        jdbc.sql("insert into lesson_keywords (lesson_id, keyword, created_at, updated_at) values (:id, :k, :now, :now)").param("id", lessonId).param("k", k).param("now", now).update();
+                        saved = new ArrayList<>(saved);
+                        saved.add(k);
+                    }
+                }
+            }
+            Long createdReview = null;
+            if (in.containsKey("review")) {
+                Map<String, Object> existing = jdbc.sql("select id from reviews where lesson_id = :id").param("id", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+                if (review == null) {
+                    if (existing != null) {
+                        jdbc.sql("delete from reviews where id = :id").param("id", ((Number) existing.get("id")).longValue()).update();
+                    }
+                } else if (existing != null) {
+                    jdbc.sql("update reviews set content = :c, updated_at = :now where id = :id and content <> :c").param("c", review).param("now", now).param("id", ((Number) existing.get("id")).longValue()).update();
+                } else {
+                    org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+                    jdbc.sql("insert into reviews (center_id, center_user_id, trainer_id, lesson_id, content, created_at, updated_at) values (:c, :cu, :t, :l, :content, :now, :now)")
+                            .param("c", lesson.get("center_id")).param("cu", lesson.get("center_user_id")).param("t", lesson.get("trainer_id")).param("l", lessonId).param("content", review).param("now", now).update(keys);
+                    createdReview = keys.getKey().longValue();
+                }
+            }
+            long trainerId = ((Number) lesson.get("trainer_id")).longValue();
+            if (createdReview != null) {
+                String memberName = jdbc.sql("select name from center_users where id = :id").param("id", ((Number) lesson.get("center_user_id")).longValue()).query(String.class).single();
+                notifier.send("trainer", List.of(trainerId), "REVIEW_CREATED", memberName, "후기를 남겼어요", "review", createdReview);
+            } else if (likedNow) {
+                notifier.send("trainer", List.of(trainerId), "SATISFACTION_RECEIVED", "수업 만족도", "회원의 수업 만족도 응답이 도착했어요.", "lesson", lessonId);
+            }
+            return null;
+        });
+        if (failed != null) {
+            throw new FailedException(failed);
+        }
+        return satisfaction(lessonText, request);
+    }
+
+    private void setOpinion(long lessonId, String opinion, Map<String, Object> before, LocalDateTime now) {
+        if (java.util.Objects.equals(before.get("satisfaction_opinion"), opinion)) {
+            return;
+        }
+        jdbc.sql("update lessons set satisfaction_opinion = :o, updated_at = :now where id = :id").param("o", opinion, java.sql.Types.VARCHAR).param("now", now).param("id", lessonId).update();
+    }
+
+    private String satisfactionRejected(Map<String, Object> row, Account user) {
+        Object owner = jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) row.get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+        if (owner == null || ((Number) owner).longValue() != user.id()) {
+            return "본인 수업이 아닙니다.";
+        }
+        return "COMPLETED".equals(row.get("status")) ? null : "끝난 수업에만 만족도를 남길 수 있어요.";
     }
 
     /** 알림 요약의 다가오는 일정: LessonResource 에 일지 없이 트레이너, 센터만 실어 낸다 */

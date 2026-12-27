@@ -11889,5 +11889,321 @@
   "headers": {
    "X-Center-Id": "3"
   }
+ },
+ {
+  "name": "수업 만족도 남기기 좋아요",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 좋아요 키워드 후기",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "keywords": [
+    "KIND",
+    "POSTURE_CARE"
+   ],
+   "review": "좋았어요"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 좋아요 후기 수정",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "review": "바뀐 후기"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;insert into reviews (center_id,center_user_id,trainer_id,lesson_id,content,created_at,updated_at) select center_id,center_user_id,trainer_id,id,'옛 후기',now(),now() from lessons where id=842; update lessons set satisfaction='LIKE' where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 후기 지우기",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "review": null
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;insert into reviews (center_id,center_user_id,trainer_id,lesson_id,content,created_at,updated_at) select center_id,center_user_id,trainer_id,id,'옛 후기',now(),now() from lessons where id=842; update lessons set satisfaction='LIKE' where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 키워드 바꾸기",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "keywords": [
+    "PROFESSIONAL"
+   ]
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;insert into lesson_keywords (lesson_id,keyword,created_at,updated_at) values (842,'KIND',now(),now()),(842,'PROFESSIONAL',now(),now()); update lessons set satisfaction='LIKE' where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 아쉬워요 의견",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "DISLIKE",
+   "opinion": "아쉬웠어요"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;insert into lesson_keywords (lesson_id,keyword,created_at,updated_at) values (842,'KIND',now(),now());"
+ },
+ {
+  "name": "수업 만족도 남기기 아쉬워요 의견 없이",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "DISLIKE"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set satisfaction_opinion='예전' where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 아쉬워요 빈 키워드",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "DISLIKE",
+   "keywords": []
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 아쉬워요 키워드",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "DISLIKE",
+   "keywords": [
+    "KIND"
+   ]
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 좋아요로 바꾸면 의견 삭제",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set satisfaction='DISLIKE', satisfaction_opinion='예전' where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 같은 값 다시",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set satisfaction='LIKE', satisfaction_responded_at='2026-12-01 00:00:00' where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 값 없음",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {},
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 값 틀림",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "X"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 숫자",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": 5
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 키워드 틀림",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "keywords": [
+    "X"
+   ]
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 키워드 중복",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "keywords": [
+    "KIND",
+    "KIND"
+   ]
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 키워드 배열 아님",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "keywords": "KIND"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 키워드 널",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "keywords": null
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 키워드 빈칸 원소",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "keywords": [
+    null
+   ]
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 후기 501자",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "review": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 의견 501자",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "DISLIKE",
+   "opinion": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 후기 숫자",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "review": 5
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 후기 빈 문자열",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE",
+   "review": ""
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 진행 전 수업",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set status='SCHEDULED' where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 남의 수업",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "user",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update center_users set user_id=2 where id=(select center_user_id from (select center_user_id from lessons where id=842) x);"
+ },
+ {
+  "name": "수업 만족도 남기기 없는 수업",
+  "method": "PATCH",
+  "path": "/api/lessons/99999/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "user"
+ },
+ {
+  "name": "수업 만족도 남기기 문자 id",
+  "method": "PATCH",
+  "path": "/api/lessons/abc/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "user"
+ },
+ {
+  "name": "수업 만족도 남기기 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "수업 만족도 남기기 트레이너 토큰",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "as": "trainer",
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
  }
 ]

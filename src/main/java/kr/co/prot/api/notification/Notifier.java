@@ -62,7 +62,7 @@ public class Notifier {
     private final Fcm fcm;
     private final ScheduledExecutorService pushes = Executors.newScheduledThreadPool(4);
 
-    public Notifier(JdbcClient jdbc, NotificationController urls, Fcm fcm) {
+    public Notifier(JdbcClient jdbc, @org.springframework.context.annotation.Lazy NotificationController urls, Fcm fcm) {
         this.jdbc = jdbc;
         this.urls = urls;
         this.fcm = fcm;
