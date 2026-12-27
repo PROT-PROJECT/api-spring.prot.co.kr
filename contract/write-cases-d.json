@@ -1312,5 +1312,254 @@
     "profile": true
    }
   }
+ },
+ {
+  "name": "관리자 로그인 성공",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 이메일 대문자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "ADMIN@NAVER.COM",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 비밀번호 틀림",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "wrong"
+  }
+ },
+ {
+  "name": "관리자 로그인 없는 이메일",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "none@naver.com",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 탈퇴한 관리자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "admin@naver.com"
+  },
+  "before": "update admins set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "관리자 로그인 이메일 없음",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 비밀번호 없음",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 이메일 형식 틀림",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "abc",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 이메일 숫자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": 123,
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 비밀번호 501자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ },
+ {
+  "name": "관리자 로그인 본문 없음",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {}
+ },
+ {
+  "name": "관리자 로그인 5회 실패 뒤 잠김 안내 없음 (한 번만)",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": ""
+  }
+ },
+ {
+  "name": "대표 로그인 성공",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 상태 유지",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": true
+  }
+ },
+ {
+  "name": "대표 로그인 상태 유지 끔",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": false
+  }
+ },
+ {
+  "name": "대표 로그인 상태 유지 문자열 true",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": "true"
+  }
+ },
+ {
+  "name": "대표 로그인 다른 지점 코드",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "WUPHN",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 코드 소문자와 하이픈",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "ks-482",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 비밀번호 틀림",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "wrong"
+  }
+ },
+ {
+  "name": "대표 로그인 없는 코드",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "ZZZZZ",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 지운 센터",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com"
+  },
+  "before": "update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 로그인 탈퇴한 대표",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com"
+  },
+  "before": "update owners set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 로그인 코드 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 비밀번호 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482"
+  }
+ },
+ {
+  "name": "대표 로그인 코드 숫자",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": 0,
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 코드 21자",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "AAAAAAAAAAAAAAAAAAAAA",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 keep_login 잘못",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": "x"
+  }
+ },
+ {
+  "name": "대표 로그인 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {}
  }
 ]

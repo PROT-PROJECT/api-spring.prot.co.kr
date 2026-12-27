@@ -33,10 +33,15 @@ public class JwtIssuer {
 
     /** issuer: PHP 는 요청 주소(쿼리 뺀 url)를 iss 로 넣는다. 읽는 쪽은 iss 를 보지 않는다 */
     public String issue(AccountType type, long id, String issuer) {
-        return issue(type, id, issuer, Instant.now().getEpochSecond());
+        return issue(type, id, issuer, ttlMinutes);
     }
 
-    String issue(AccountType type, long id, String issuer, long iat) {
+    /** 유지 시간을 따로 정한다 (대표가 로그인 상태 유지를 끄면 1일) */
+    public String issue(AccountType type, long id, String issuer, long ttlMinutes) {
+        return issue(type, id, issuer, Instant.now().getEpochSecond(), ttlMinutes);
+    }
+
+    String issue(AccountType type, long id, String issuer, long iat, long ttlMinutes) {
         Map<String, Object> header = new LinkedHashMap<>();
         header.put("typ", "JWT");
         header.put("alg", "HS256");

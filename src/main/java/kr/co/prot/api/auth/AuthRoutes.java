@@ -10,6 +10,8 @@ public final class AuthRoutes {
             "/api/trainer/sign-in/restore",
             "/api/sign-up",
             "/api/trainer/sign-up",
+            "/api/admin/login",
+            "/api/owner/sign-in",
     };
 
     private AuthRoutes() {

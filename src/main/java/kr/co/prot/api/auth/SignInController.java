@@ -163,7 +163,7 @@ public class SignInController {
                 params.put(f, raw instanceof Boolean b ? (b ? "1" : "0") : raw.toString());
             }
         }
-        return new Rules(params, Map.of("contact", "연락처", "name", "이름", "gender", "성별"));
+        return new Rules(params, Map.of("contact", "연락처", "name", "이름", "gender", "성별", "email", "이메일", "password", "비밀번호", "keep_login", "로그인 상태 유지", "code", "헬스장 코드"));
     }
 
     /** 휴대폰 규칙을 rules 에 더한다 (validate 는 부르는 쪽이) */
