@@ -163,7 +163,7 @@ public class OwnerPaymentWriteController {
             }
             // ponytail: 토스페이먼츠 결제 취소(TossPayments::cancel)가 Spring 에 없어 토스로 받은 결제는 PHP 가 처리한다
             if (p.get("toss_payment_key") != null) {
-                throw new IllegalStateException("토스 결제의 환불 취소는 아직 Spring 에 없습니다: payment=" + id);
+                throw new kr.co.prot.api.common.NotInSpringException("토스 결제의 환불 취소는 아직 Spring 에 없습니다: payment=" + id);
             }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             jdbc.sql("update payments set status = 'REFUNDED', refunded_at = :now, refund_amount = :a, updated_at = :now where id = :id").param("now", now).param("a", amount).param("id", id).update();
@@ -201,7 +201,7 @@ public class OwnerPaymentWriteController {
             throw new FailedException("회원앱에서 결제한 결제만 영수증을 출력할 수 있습니다.");
         }
         // ponytail: 토스페이먼츠 결제 조회(TossPayments::find)가 Spring 에 없다
-        throw new IllegalStateException("토스 영수증 조회는 아직 Spring 에 없습니다: payment=" + payment.get("id"));
+        throw new kr.co.prot.api.common.NotInSpringException("토스 영수증 조회는 아직 Spring 에 없습니다: payment=" + payment.get("id"));
     }
 
     /** 지금 센터의 구독. 해지 확인 모달이 보여줄 사람 수와 트레이너가 아직 응답하지 않은 PT 예약 신청 수를 같이 준다 */
@@ -215,7 +215,7 @@ public class OwnerPaymentWriteController {
         // ponytail: 해지한 기간이 지났는데 종료 명령이 아직 돌지 않았으면 PHP 는 여기서 끝낸다(토스 빌링키 삭제 포함). Spring 에는 그 끝내기가 없다
         Map<String, Object> raw = jdbc.sql("select status, period_ended_on from center_subscriptions where center_id = :c").param("c", centerId).query().listOfRows().get(0);
         if ("CANCEL_RESERVED".equals(raw.get("status")) && raw.get("period_ended_on") != null && ((java.sql.Date) raw.get("period_ended_on")).toLocalDate().isBefore(LocalDate.now(Dates.SEOUL))) {
-            throw new IllegalStateException("해지 기간이 지난 구독 끝내기는 아직 Spring 에 없습니다: center=" + centerId);
+            throw new kr.co.prot.api.common.NotInSpringException("해지 기간이 지난 구독 끝내기는 아직 Spring 에 없습니다: center=" + centerId);
         }
         Map<String, Object> data = new LinkedHashMap<>(s);
         data.put("user_count", jdbc.sql("select count(*) from users u where u.deleted_at is null and exists (select 1 from center_users cu where cu.user_id = u.id and cu.center_id = :c and cu.deleted_at is null)").param("c", centerId).query(Long.class).single());
