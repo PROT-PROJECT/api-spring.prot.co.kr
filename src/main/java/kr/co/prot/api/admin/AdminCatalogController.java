@@ -162,6 +162,7 @@ public class AdminCatalogController {
             m.put("months", asInt(r.get("months")));
             m.put("price", id(r.get("price")));
             m.put("is_visible", asInt(r.get("is_visible")));
+            m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
             m.put("order", id(r.get("order")));
             m.put("center", cache.computeIfAbsent(id(r.get("center_id")), centers::embedded));
             out.add(m);
@@ -223,6 +224,7 @@ public class AdminCatalogController {
             m.put("price", price);
             m.put("valid_months", id(r.get("valid_months")));
             m.put("is_visible", asInt(r.get("is_visible")));
+            m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
             m.put("order", id(r.get("order")));
             m.put("price_per_lesson", price / count);
             m.put("trainer", trainers.get(id(r.get("trainer_id"))));
