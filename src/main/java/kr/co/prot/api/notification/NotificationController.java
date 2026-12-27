@@ -110,9 +110,10 @@ public class NotificationController {
 
     // ---- 대표 웹 알림 (PHP Owner\\NotificationController). 지금 센터로 거르지 않고 가진 모든 지점의 알림 ----
 
-    // PHP NotificationType::getOwnerUrl 의 배열 문법 때문에 `A, B => url` 로 묶은 앞 종류(문의, 수업 보류, 공지 게시)는 주소가 없다. PHP 와 같게 둔다
+    // PHP NotificationType::getOwnerUrl — 대표 알림 8종의 이동 주소 (저장하지 않고 볼 때 계산)
     private static final Map<String, String> OWNER_URL = Map.of(
-            "OWNER_LESSON_RESTORED", "/owner/dashboard", "OWNER_CONSULTATION_REQUESTED", "/owner/consultations", "OWNER_HQ_NOTICE", "/owner/notices",
+            "OWNER_INQUIRY_RECEIVED", "/owner/dashboard", "OWNER_LESSON_DISPUTED", "/owner/dashboard", "OWNER_LESSON_RESTORED", "/owner/dashboard",
+            "OWNER_CONSULTATION_REQUESTED", "/owner/consultations", "OWNER_NOTICE_PUBLISHED", "/owner/notices", "OWNER_HQ_NOTICE", "/owner/notices",
             "OWNER_COUPON_USED", "/owner/points", "OWNER_SUBSCRIPTION_PAID", "/owner/settings/billing");
 
     @GetMapping("/api/owner/notifications")
