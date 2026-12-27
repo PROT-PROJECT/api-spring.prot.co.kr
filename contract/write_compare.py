@@ -3,7 +3,7 @@
 요청마다 기준 DB 를 되돌려 놓고 시작하므로 서로 영향을 주지 않는다 (케이스당 약 3초).
 사용: python3 contract/write_compare.py [케이스 이름 일부]  (PHP 8199, Spring 8080, Docker MySQL 3307 이 떠 있어야 한다)
 케이스: contract/write-cases.json  {name, method, path, as, json, before(SQL, 선택)}"""
-import json
+import json, uuid
 import os, os, re, subprocess, sys, time, urllib.request, urllib.error, datetime, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -82,14 +82,47 @@ def dated(text):
     return re.sub(r"\{D([+-]\d+)?\}", lambda m: (datetime.date.today() + datetime.timedelta(days=int(m.group(1) or 0))).isoformat(), text)
 
 
+MODE = os.environ.get("MODE", "json")  # multipart 이면 웹 화면(lib/util/axiosInstance.js, form.js)과 똑같이 보낸다
+
+
+def form_fields(data, key=None, out=None):
+    """lib/util/form.js buildFormData: 중첩은 a[b], 배열은 a[0], null 은 '', 불리언은 '1'/'0', 빈 배열과 빈 객체는 보내지 않는다"""
+    out = [] if out is None else out
+    if isinstance(data, (dict, list)):
+        for k, v in (data.items() if isinstance(data, dict) else enumerate(data)):
+            form_fields(v, f"{key}[{k}]" if key is not None else str(k), out)
+    else:
+        out.append((key, "" if data is None else ("1" if data is True else "0" if data is False else json_scalar(data))))
+    return out
+
+
+def json_scalar(v):
+    return str(v) if not isinstance(v, float) or v != int(v) else str(int(v))
+
+
+def multipart(fields):
+    b = "----prot" + uuid.uuid4().hex
+    body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields) + f"--{b}--\r\n".encode()
+    return body, "multipart/form-data; boundary=" + b
+
+
 def call(base, case):
     case = json.loads(dated(json.dumps(case, ensure_ascii=False)))
     data = json.dumps(case["json"]).encode() if "json" in case else None
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    method = case["method"]
+    if MODE == "multipart" and method in ("POST", "PATCH"):
+        # axios 는 GET 이 아닌 요청을 모두 multipart 로 보내고 PATCH 는 POST + _method 로 바꾼다. 본문이 객체가 아닌 케이스(깨진 JSON 시험 등)는 그대로 둔다
+        body = case.get("json", {}) if isinstance(case.get("json", {}), dict) else None
+        if body is not None:
+            fields = form_fields(body)
+            if method == "PATCH":
+                fields.append(("_method", "patch")); method = "POST"
+            data, headers["Content-Type"] = multipart(fields)
     if case.get("as"):
         headers["Authorization"] = "Bearer " + TOKENS[case["as"]]
     headers.update(case.get("headers", {}))
-    req = urllib.request.Request(base + case["path"], data=data, method=case["method"], headers=headers)
+    req = urllib.request.Request(base + case["path"], data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req) as r:
             status, body = r.status, r.read()

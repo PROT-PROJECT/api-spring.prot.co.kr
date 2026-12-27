@@ -44,6 +44,8 @@
 3. **[사용자]** 서버 안에서 읽기 하나를 Spring 에 직접 보낸다(예: `/api/centers`). 200 이면 다음으로.
 4. 읽기 라우트는 Spring 이 죽으면 nginx 가 PHP 로 되돌린다(502/503/504). 그래서 3번이 실패해도 서비스는 영향이 없다.
 
+> **쓰기 그룹(W1~W5)을 켜기 전 선행 조건 (2026-12-28 발견):** 웹 화면은 GET 이 아닌 요청을 모두 `multipart/form-data` 로 보내고 PATCH 는 POST + `_method=patch` 로 보낸다(`lib/util/axiosInstance.js`). Spring 의 `RequestNormalizeFilter` 가 이를 PHP 처럼 받도록 고친 뒤(multipart 글 필드를 중첩, 빈 값 null 로 풀고 `_method` 로 메서드를 바꿈), `MODE=multipart` 쓰기 비교가 JSON 모드와 같게 나와야 한다. nginx 지도는 `gen.py` 가 PATCH 경로의 POST 를 "PHP 의 POST, PATCH 라우트가 모두 Spring 에 있을 때만" Spring 으로 보낸다(`php-routes.txt` 로 PHP 라우트를 안다). PHP 라우트가 바뀌면 `gen-php-routes.py` 로 `php-routes.txt` 를 다시 만들고 `gen.py`, `check.py` 를 돌린다. 읽기 그룹(R1~R4)은 영향이 없다.
+
 ## 4. 그룹별로 켜기 (`prot-switch-cutover.conf`)
 
 켜는 방법은 한 가지다. **켤 그룹의 줄만 지우고 `nginx -t && nginx -s reload`**. 줄은 서로 겹치지 않는다. 한 단계씩 켜고 아래 "지켜볼 것"을 5~10분 보고 다음으로 간다. 한 번에 두 단계를 켜지 않는다.

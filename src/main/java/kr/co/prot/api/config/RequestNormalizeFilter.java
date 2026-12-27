@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
  * - 쿼리: 같은 키가 겹치면 마지막 값(a=1&a=2 → 2), 깨진 퍼센트 인코딩·빈 키는 건너뛰거나 글자 그대로 둔다. 오류로 막지 않는다.
  *   단 a[]=1&a[]=2 처럼 [] 로 끝나는 키는 값을 모두 둔다.
  * - 본문: JSON 이 아니거나 깨졌거나 객체가 아니면 빈 입력으로 본다 (PHP 는 422 검증 오류가 된다). form-urlencoded 는 JSON 객체로 바꿔 준다.
- *   multipart 는 건드리지 않는다. 8MB(PHP post_max_size)를 넘는 본문도 빈 입력이다.
+ *   multipart/form-data 는 글 필드만 form 과 같게 JSON 으로 바꾼다 (웹 화면은 쓰기를 모두 multipart 로 보낸다). 중첩 키 a[b], a[0], a[] 는 PHP 처럼 배열이 된다. POST 의 _method 필드, 쿼리, 헤더로 메서드를 바꾼다 (PHP 와 같게). 8MB(PHP post_max_size)를 넘는 본문도 빈 입력이다.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -44,18 +44,168 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
         String type = req.getContentType() == null ? "" : req.getContentType().toLowerCase();
-        if (type.startsWith("multipart/")) {
-            chain.doFilter(req, res);
-            return;
-        }
         Map<String, String[]> query = parse(req.getQueryString());
         byte[] body = null;
         String method = req.getMethod();
+        String override = null;
         if (!method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS") && !method.equals("TRACE")) {
-            byte[] raw = read(req);
-            body = raw.length == 0 ? raw : normalize(raw, type);
+            byte[] raw;
+            if (type.startsWith("multipart/")) {
+                // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 Spring 이 처리하는 경로에 없다)
+                raw = multipartToJson(req);
+            } else {
+                raw = read(req);
+                raw = raw.length == 0 ? raw : normalize(raw, type);
+            }
+            raw = normalizeLineEndings(raw);
+            body = raw;
+            if (method.equals("POST")) {
+                override = methodOverride(req, raw, query);
+                if (override != null && !ALLOWED_OVERRIDE.contains(override)) {
+                    res.setStatus(400);
+                    res.setContentType("application/json;charset=UTF-8");
+                    res.getWriter().write("{\"message\":\"Bad Request\"}");
+                    return;
+                }
+            }
         }
-        chain.doFilter(new Normalized(req, query, body), res);
+        chain.doFilter(new Normalized(req, query, body, override), res);
+    }
+
+    // Symfony Request::getMethod: POST 일 때만, 헤더 X-HTTP-Method-Override, 본문(JSON 이든 form 이든)의 _method, 쿼리의 _method 순서
+    private static final java.util.Set<String> ALLOWED_OVERRIDE = java.util.Set.of("HEAD", "GET", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "PATCH", "PURGE", "TRACE");
+
+    private static String methodOverride(HttpServletRequest req, byte[] body, Map<String, String[]> query) {
+        String o = req.getHeader("X-HTTP-Method-Override");
+        if (o == null || o.isEmpty()) {
+            o = null;
+            if (body.length > 0) {
+                try {
+                    JsonNode n = JSON.readTree(body).get("_method");
+                    if (n != null && n.isString()) {
+                        o = n.asString();
+                    }
+                } catch (RuntimeException e) {
+                    // 본문이 JSON 이 아니면 입력이 없는 것과 같다
+                }
+            }
+            if (o == null && query.containsKey("_method")) {
+                o = query.get("_method")[0];
+            }
+        }
+        return o == null || o.isEmpty() ? null : o.toUpperCase();
+    }
+
+    // NormalizeLineEndings 미들웨어: 글자 값의 CRLF 를 LF 로 (브라우저는 multipart 글 필드의 줄바꿈을 CRLF 로 보낸다). 최상위 비밀번호 칸은 그대로 둔다
+    private static final java.util.Set<String> KEEP_LINE_ENDINGS = java.util.Set.of("current_password", "password", "password_confirmation");
+
+    @SuppressWarnings("unchecked")
+    private static byte[] normalizeLineEndings(byte[] raw) {
+        if (raw.length == 0 || !new String(raw, StandardCharsets.UTF_8).contains("\\r")) {
+            return raw;
+        }
+        try {
+            Object tree = JSON.readValue(raw, Object.class);
+            if (!(tree instanceof Map)) {
+                return raw;
+            }
+            Map<String, Object> m = (Map<String, Object>) tree;
+            m.replaceAll((k, v) -> KEEP_LINE_ENDINGS.contains(k) ? v : lf(v));
+            return JSON.writeValueAsBytes(m);
+        } catch (RuntimeException e) {
+            return raw;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object lf(Object v) {
+        if (v instanceof String str) {
+            return str.replace("\r\n", "\n");
+        }
+        if (v instanceof Map) {
+            ((Map<String, Object>) v).replaceAll((k, x) -> lf(x));
+        } else if (v instanceof List) {
+            ((List<Object>) v).replaceAll(RequestNormalizeFilter::lf);
+        }
+        return v;
+    }
+
+    private static byte[] multipartToJson(HttpServletRequest req) {
+        try {
+            List<String[]> pairs = new java.util.ArrayList<>();
+            for (var part : req.getParts()) {
+                if (part.getSubmittedFileName() != null) {
+                    continue;
+                }
+                pairs.add(new String[] {part.getName(), new String(part.getInputStream().readAllBytes(), StandardCharsets.UTF_8)});
+            }
+            return JSON.writeValueAsBytes(nest(pairs));
+        } catch (IOException | ServletException | RuntimeException e) {
+            return EMPTY_OBJECT;
+        }
+    }
+
+    private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("^([^\\[]+)((?:\\[[^\\]]*\\])*)$");
+    private static final java.util.regex.Pattern SEG = java.util.regex.Pattern.compile("\\[([^\\]]*)\\]");
+
+    /** PHP 의 입력 해석: a[b][c]=1, a[0]=x, a[]=y 는 중첩 배열이 된다. 키 번호가 0 부터 이어지면 목록이다. 값은 모두 문자열 */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> nest(List<String[]> pairs) {
+        Map<String, Object> root = new LinkedHashMap<>();
+        for (String[] kv : pairs) {
+            var m = KEY.matcher(kv[0]);
+            List<String> path = new java.util.ArrayList<>();
+            if (m.matches()) {
+                path.add(m.group(1));
+                var sm = SEG.matcher(m.group(2));
+                while (sm.find()) {
+                    path.add(sm.group(1));
+                }
+            } else {
+                path.add(kv[0]);
+            }
+            Map<String, Object> cur = root;
+            for (int i = 0; i < path.size(); i++) {
+                String k = path.get(i).isEmpty() ? String.valueOf(nextIndex(cur)) : path.get(i);
+                if (i == path.size() - 1) {
+                    cur.put(k, kv[1]);
+                } else {
+                    Object child = cur.get(k);
+                    if (!(child instanceof Map)) {
+                        child = new LinkedHashMap<String, Object>();
+                        cur.put(k, child);
+                    }
+                    cur = (Map<String, Object>) child;
+                }
+            }
+        }
+        return (Map<String, Object>) finish(root);
+    }
+
+    private static int nextIndex(Map<String, Object> m) {
+        int max = -1;
+        for (String k : m.keySet()) {
+            if (k.matches("\\d{1,9}")) {
+                max = Math.max(max, Integer.parseInt(k));
+            }
+        }
+        return max + 1;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object finish(Object o) {
+        if (!(o instanceof Map)) {
+            return o;
+        }
+        Map<String, Object> m = (Map<String, Object>) o;
+        m.replaceAll((k, v) -> finish(v));
+        int i = 0;
+        for (String k : m.keySet()) {
+            if (!k.equals(String.valueOf(i++))) {
+                return m;
+            }
+        }
+        return m.isEmpty() ? m : new java.util.ArrayList<>(m.values());
     }
 
     private static byte[] read(HttpServletRequest req) throws IOException {
@@ -82,9 +232,15 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             }
         }
         if (type.startsWith("application/x-www-form-urlencoded")) {
-            Map<String, Object> o = new LinkedHashMap<>();
-            parse(new String(raw, StandardCharsets.UTF_8)).forEach((k, v) -> o.put(k.endsWith("[]") ? k.substring(0, k.length() - 2) : k, k.endsWith("[]") ? List.of(v) : v[v.length - 1]));
-            return JSON.writeValueAsBytes(o);
+            List<String[]> pairs = new java.util.ArrayList<>();
+            for (String pair : new String(raw, StandardCharsets.UTF_8).split("&")) {
+                int eq = pair.indexOf('=');
+                String key = decode(eq < 0 ? pair : pair.substring(0, eq));
+                if (!key.isEmpty()) {
+                    pairs.add(new String[] {key, eq < 0 ? "" : decode(pair.substring(eq + 1))});
+                }
+            }
+            return JSON.writeValueAsBytes(nest(pairs));
         }
         return EMPTY_OBJECT;
     }
@@ -147,11 +303,18 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     private static class Normalized extends HttpServletRequestWrapper {
         private final Map<String, String[]> query;
         private final byte[] body;
+        private final String method;
 
-        Normalized(HttpServletRequest req, Map<String, String[]> query, byte[] body) {
+        Normalized(HttpServletRequest req, Map<String, String[]> query, byte[] body, String method) {
             super(req);
             this.query = query;
             this.body = body;
+            this.method = method;
+        }
+
+        @Override
+        public String getMethod() {
+            return method == null ? super.getMethod() : method;
         }
 
         @Override
