@@ -1117,26 +1117,6 @@ public class TrainerLessonController {
         return body;
     }
 
-    /** PHP Trainer\\AvailabilityController::destroy — 지금 센터의 내 가능시간만 지운다 (이미 잡힌 수업과 신청은 그대로) */
-    @org.springframework.web.bind.annotation.DeleteMapping("/api/trainer/availabilities/{id}")
-    Map<String, Object> availabilityDestroy(@org.springframework.web.bind.annotation.PathVariable("id") String idText, HttpServletRequest request) {
-        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select id, trainer_id, center_id from availabilities where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
-        if (found.isEmpty()) {
-            throw new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\Availability", idText);
-        }
-        Account trainer = CurrentAccount.get().orElseThrow();
-        Long current = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
-        if (((Number) found.get(0).get("trainer_id")).longValue() != trainer.id() || current == null || ((Number) found.get(0).get("center_id")).longValue() != current) {
-            throw new kr.co.prot.api.common.FailedException("지금 센터의 내 가능시간이 아닙니다.");
-        }
-        jdbc.sql("delete from availabilities where id = :id").param("id", ((Number) found.get(0).get("id")).longValue()).update();
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("success", true);
-        body.put("data", null);
-        body.put("message", "성공적으로 처리되었습니다.");
-        return body;
-    }
-
     @GetMapping("/api/trainer/lesson-records")
     Map<String, Object> records(@RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = new Rules(params, Map.of("per_page", "페이지 크기")).integerBetween("per_page", 1, Integer.MAX_VALUE).integerBetween("page", 1, Integer.MAX_VALUE);
