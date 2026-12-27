@@ -156,6 +156,11 @@ public class SignInController {
     }
 
     static Rules newRules(Map<String, Object> body, String... fields) {
+        return newRules(body, Map.of(), fields);
+    }
+
+    /** extra: 항목 이름을 덮어쓴다 (같은 code 라도 인증번호, 헬스장 코드로 다르다) */
+    static Rules newRules(Map<String, Object> body, Map<String, String> extra, String... fields) {
         Map<String, String> params = new java.util.HashMap<>();
         for (String f : fields) {
             Object raw = body == null ? null : body.get(f);
@@ -163,7 +168,9 @@ public class SignInController {
                 params.put(f, raw instanceof Boolean b ? (b ? "1" : "0") : raw.toString());
             }
         }
-        return new Rules(params, Map.of("contact", "연락처", "name", "이름", "gender", "성별", "email", "이메일", "password", "비밀번호", "keep_login", "로그인 상태 유지", "code", "헬스장 코드"));
+        Map<String, String> names = new java.util.HashMap<>(Map.of("contact", "연락처", "name", "이름", "gender", "성별", "email", "이메일", "password", "비밀번호", "keep_login", "로그인 상태 유지", "code", "인증번호"));
+        names.putAll(extra);
+        return new Rules(params, names);
     }
 
     /** 휴대폰 규칙을 rules 에 더한다 (validate 는 부르는 쪽이) */

@@ -35,6 +35,17 @@ prot:
     # PHP 서버의 JWT_SECRET 과 같은 값. 저장소에 두지 않는다 (환경 변수로 받는다)
     secret: ${JWT_SECRET:}
     ttl: ${JWT_TTL:43200}   # 분 (30일). PHP config/jwt.php 의 ttl 과 같다
+  sms:
+    # 네이버 클라우드 SENS (PHP config/services.php 의 sens 와 같은 환경 변수). 운영(prot.environment=prod)에서만 실제로 보낸다
+    base-url: ${PROT_SMS_BASE_URL:https://sens.apigw.ntruss.com}
+    access-key: ${NCP_ACCESS_KEY:}
+    secret-key: ${NCP_SECRET_KEY:}
+    service-id: ${NCP_SENS_SERVICE_ID:}
+    from: ${NCP_SENS_FROM:}
+  review:
+    # 스토어 심사용 번호(쉼표로 구분)와 그 번호의 고정 인증번호. 둘 중 하나라도 비우면 쓰지 않는다
+    contacts: ${REVIEW_CONTACTS:}
+    code: ${REVIEW_CODE:}
 
 # 서버 환경. 운영(prod)일 때만 토스 키가 없는 센터의 앱 결제를 막는다 (PHP Environment::isProd). 로컬과 개발은 local, dev
 prot.environment: ${PROT_ENVIRONMENT:local}

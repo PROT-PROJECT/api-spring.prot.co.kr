@@ -1,0 +1,31 @@
+package kr.co.prot.api.auth;
+
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Component;
+
+/**
+ * Laravel RateLimiter(hit, tooManyAttempts) 와 같은 고정 창 횟수 세기. 첫 hit 부터 decay 초 동안 센다.
+ * ponytail: 서버 메모리. PHP 의 캐시와 합쳐지지 않고 재시작하면 비워진다 (여러 대로 늘리면 DB 나 Redis 로)
+ */
+@Component
+public class RateCounter {
+
+    private record Entry(long expiresAtMs, int hits) {
+    }
+
+    private final ConcurrentHashMap<String, Entry> entries = new ConcurrentHashMap<>();
+
+    public boolean tooMany(String key, int max) {
+        Entry e = entries.get(key);
+        return e != null && e.expiresAtMs > System.currentTimeMillis() && e.hits >= max;
+    }
+
+    public void hit(String key, int decaySeconds) {
+        long now = System.currentTimeMillis();
+        entries.compute(key, (k, old) -> old == null || old.expiresAtMs <= now
+                ? new Entry(now + decaySeconds * 1000L, 1) : new Entry(old.expiresAtMs, old.hits + 1));
+        if (entries.size() > 100_000) {
+            entries.values().removeIf(v -> v.expiresAtMs <= now);
+        }
+    }
+}

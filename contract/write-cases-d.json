@@ -1699,5 +1699,479 @@
   "path": "/api/trainer/trainers",
   "json": {},
   "as": "owner"
+ },
+ {
+  "name": "회원 인증번호 발송",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "회원 인증번호 발송 하이픈",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "010-7777-0001"
+  }
+ },
+ {
+  "name": "회원 인증번호 재발송 기존 행 갱신",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','654321','9.9.9.9',3,'{T-5m}','{T-4m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 발송 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {}
+ },
+ {
+  "name": "회원 인증번호 발송 검증 형식",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "123"
+  }
+ },
+ {
+  "name": "회원 인증번호 발송 검증 숫자",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": 1077770001
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 성공",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 하이픈과 공백 코드",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "010-7777-0001",
+   "code": " 123456 "
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 코드 틀림",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "000000"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 행 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 만료",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T-1m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 시도 초과",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',5,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 다른 앱 행만 있음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 이미 인증됨 다시 확인",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}','{T-2m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 검증 코드 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 검증 코드 숫자",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": 123456
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 검증 코드 11자",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "12345678901"
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {}
+ },
+ {
+  "name": "트레이너 인증번호 발송",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 발송 하이픈",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "010-7777-0001"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 재발송 기존 행 갱신",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','654321','9.9.9.9',3,'{T-5m}','{T-4m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 발송 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {}
+ },
+ {
+  "name": "트레이너 인증번호 발송 검증 형식",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "123"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 발송 검증 숫자",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": 1077770001
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 성공",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 하이픈과 공백 코드",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "010-7777-0001",
+   "code": " 123456 "
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 코드 틀림",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "000000"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 행 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 만료",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T-1m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 시도 초과",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',5,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 다른 앱 행만 있음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 이미 인증됨 다시 확인",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}','{T-2m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 코드 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 코드 숫자",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": 123456
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 코드 11자",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "12345678901"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {}
+ },
+ {
+  "name": "대표 인증번호 발송",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "대표 인증번호 발송 하이픈",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "010-7777-0001"
+  }
+ },
+ {
+  "name": "대표 인증번호 재발송 기존 행 갱신",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','654321','9.9.9.9',3,'{T-5m}','{T-4m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 발송 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {}
+ },
+ {
+  "name": "대표 인증번호 발송 검증 형식",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "123"
+  }
+ },
+ {
+  "name": "대표 인증번호 발송 검증 숫자",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": 1077770001
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 성공",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 하이픈과 공백 코드",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "010-7777-0001",
+   "code": " 123456 "
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 코드 틀림",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "000000"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 행 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 만료",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T-1m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 시도 초과",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',5,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 다른 앱 행만 있음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 이미 인증됨 다시 확인",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}','{T-2m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 검증 코드 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 검증 코드 숫자",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": 123456
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 검증 코드 11자",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "12345678901"
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {}
  }
 ]

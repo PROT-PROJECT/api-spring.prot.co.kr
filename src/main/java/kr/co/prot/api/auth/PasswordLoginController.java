@@ -81,7 +81,7 @@ public class PasswordLoginController {
 
     @PostMapping("/api/owner/sign-in")
     Map<String, Object> ownerSignIn(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Rules rules = SignInController.newRules(body, "code", "password", "keep_login");
+        Rules rules = SignInController.newRules(body, Map.of("code", "헬스장 코드"), "code", "password", "keep_login");
         Map<String, String> names = Map.of("code", "헬스장 코드", "password", "비밀번호");
         string(rules, body, "code", names.get("code"), 20);
         string(rules, body, "password", names.get("password"), 500);
