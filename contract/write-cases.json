@@ -13019,5 +13019,178 @@
   },
   "as": "user",
   "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "트레이너 출결 노쇼",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/15/no-show",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 노쇼 미래",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/15/no-show",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set scheduled_started_at=concat(date_add(curdate(),interval 3 day),' 10:00:00') where id=15;"
+ },
+ {
+  "name": "트레이너 출결 노쇼 완료수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/4/no-show",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 노쇼 없는수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/999999/no-show",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 노쇼 문자 id",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/abc/no-show",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 노쇼 남의수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/86/no-show",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 복구",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "회원 사정 확인"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;"
+ },
+ {
+  "name": "트레이너 출결 복구 사유없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {},
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;"
+ },
+ {
+  "name": "트레이너 출결 복구 사유 긴",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;"
+ },
+ {
+  "name": "트레이너 출결 복구 사유 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": 5
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;"
+ },
+ {
+  "name": "트레이너 출결 복구 사유 공백",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "  "
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;"
+ },
+ {
+  "name": "트레이너 출결 복구 늦은취소 아님",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "x"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 복구 이미 복구",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "x"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;update lessons set restored_at='2026-12-26 10:00:00' where id=10;"
+ },
+ {
+  "name": "트레이너 출결 복구 불가 이용권",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "x"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;update pt_tickets set is_restorable=0 where id=4;"
+ },
+ {
+  "name": "트레이너 출결 복구 환불 이용권",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "x"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10;update pt_tickets set refunded_at='2026-12-26 10:00:00' where id=4;"
+ },
+ {
+  "name": "트레이너 출결 복구 노쇼후",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/15/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "노쇼 착오"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set status='CANCELED', is_late_canceled=1, is_no_show=1 where id=15;"
+ },
+ {
+  "name": "트레이너 출결 복구 없는수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/999999/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "x"
+  },
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 복구 사유 없고 없는수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/999999/restore",
+  "as": "trainer",
+  "json": {},
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 복구 사유 없고 남의수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/86/restore",
+  "as": "trainer",
+  "json": {},
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
+  "name": "트레이너 출결 확인현황 목록",
+  "method": "GET",
+  "path": "/api/trainer/lesson-confirmations",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=13;update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=9;"
  }
 ]

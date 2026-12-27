@@ -27,8 +27,12 @@ public class TrainerLessonController {
     private final kr.co.prot.api.lesson.LessonController lessons;
     private final kr.co.prot.api.routine.RoutineController routines;
     private final org.springframework.transaction.support.TransactionTemplate tx;
+    private final kr.co.prot.api.notification.Notifier notifier;
+    private final kr.co.prot.api.center.CenterService centers;
 
-    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx) {
+    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, kr.co.prot.api.center.CenterService centers) {
+        this.centers = centers;
+        this.notifier = notifier;
         this.tx = tx;
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
@@ -156,6 +160,105 @@ public class TrainerLessonController {
             throw new FailedException("진행 중인 수업이 아닙니다.");
         }
         return reload(lessonId);
+    }
+
+    /** PHP Trainer\\LessonAttendanceController::change — 잠금 뒤 변경, 거절 문구는 403 */
+    private Map<String, Object> attendance(String idText, HttpServletRequest request, java.util.function.Function<Map<String, Object>, String> change) {
+        Map<String, Object> r = lessonOrFail(idText);
+        checkMine(r, request);
+        long id = ((Number) r.get("id")).longValue();
+        String rejected = tx.execute(status -> {
+            jdbc.sql("select id from trainers where id = :id lock in share mode").param("id", ((Number) r.get("trainer_id")).longValue()).query().listOfRows();
+            jdbc.sql("select id from center_users where id = :id for update").param("id", ((Number) r.get("center_user_id")).longValue()).query().listOfRows();
+            return change.apply(jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0));
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return reload(id);
+    }
+
+    private void notifyMember(Map<String, Object> l, String type, String message) {
+        Long userId = jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) l.get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id") instanceof Number n ? n.longValue() : null;
+        if (userId == null) {
+            return;
+        }
+        String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
+        notifier.send("user", List.of(userId), type, trainerName, message, "lesson", ((Number) l.get("id")).longValue());
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/no-show")
+    Map<String, Object> noShow(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        return attendance(id, request, l -> {
+            if (!"SCHEDULED".equals(l.get("status")) || ((java.time.LocalDateTime) l.get("scheduled_started_at")).isAfter(now())) {
+                return "노쇼로 처리할 수 있는 수업이 아닙니다.";
+            }
+            jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1, is_no_show = 1, updated_at = :now where id = :id").param("now", now()).param("id", ((Number) l.get("id")).longValue()).update();
+            notifyMember(l, "LESSON_NO_SHOW", "노쇼로 처리되어 PT 1회가 차감됐어요");
+            return null;
+        });
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/restore")
+    Map<String, Object> restore(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        lessonOrFail(id);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules rules = Rules.ofBody(in, Map.of("reason", "복구 사유"));
+        if (in.get("reason") != null && !(in.get("reason") instanceof String)) {
+            rules.addError("reason", "복구 사유", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            rules.required("reason").string("reason", 200);
+        }
+        rules.validate();
+        String reason = rules.get("reason");
+        return attendance(id, request, l -> {
+            Object tid = l.get("pt_ticket_id");
+            Map<String, Object> t = tid == null ? null : jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ((Number) tid).longValue()).query().listOfRows().stream().findFirst().orElse(null);
+            Object late = l.get("is_late_canceled");
+            boolean isLate = late instanceof Boolean b ? b : late != null && ((Number) late).intValue() == 1;
+            if (!isLate || l.get("restored_at") != null || t == null || t.get("refunded_at") != null) {
+                return "복구할 수 있는 수업이 아닙니다.";
+            }
+            Object rs = t.get("is_restorable");
+            if (!(rs instanceof Boolean b ? b : rs != null && ((Number) rs).intValue() == 1)) {
+                return "이 이용권은 회차를 복구할 수 없습니다.";
+            }
+            java.time.LocalDateTime now = now();
+            long lessonId = ((Number) l.get("id")).longValue();
+            jdbc.sql("update lessons set is_late_canceled = 0, restored_at = :now, restore_reason = :r, updated_at = :now where id = :id").param("now", now).param("r", reason).param("id", lessonId).update();
+            jdbc.sql("update lessons set round = round - 1, updated_at = :now where pt_ticket_id = :t and round > :round and (status != 'CANCELED' or is_late_canceled = 1)")
+                    .param("now", now).param("t", ((Number) tid).longValue()).param("round", ((Number) l.get("round")).longValue()).update();
+            String cuName = jdbc.sql("select name from center_users where id = :id").param("id", ((Number) l.get("center_user_id")).longValue()).query(String.class).single();
+            String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
+            notifyMember(l, "LESSON_RESTORED", "PT 1회가 복구됐어요");
+            long centerId = ((Number) l.get("center_id")).longValue();
+            Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
+            notifier.send("owner", List.of(ownerId), "OWNER_LESSON_RESTORED", trainerName + " 트레이너가 회차를 복구했어요", cuName + " 회원 · " + reason, "center", centerId);
+            return null;
+        });
+    }
+
+    /** PHP Trainer\\LessonAttendanceController::index — 확인을 요청했거나 차감, 복구한 내 수업 (지금 센터, 최근 30건) */
+    @GetMapping("/api/trainer/lesson-confirmations")
+    Map<String, Object> confirmations(HttpServletRequest request) {
+        Account trainer = CurrentAccount.get().orElseThrow();
+        long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
+        List<Map<String, Object>> rows = jdbc.sql("select l.*, cu.name as cu_name from lessons l join center_users cu on cu.id = l.center_user_id where l.trainer_id = :t and l.center_id = :c and (l.member_confirm_status is not null or l.is_late_canceled = 1 or l.restored_at is not null) order by l.scheduled_started_at desc, l.id desc limit 30")
+                .param("t", trainer.id()).param("c", centerId).query().listOfRows();
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            Map<String, Object> m = TrainerLessonView.of(r, TrainerLessonView.restorable(jdbc, r));
+            Map<String, Object> cu = new LinkedHashMap<>();
+            cu.put("id", ((Number) r.get("center_user_id")).longValue());
+            cu.put("name", r.get("cu_name"));
+            m.put("center_user", cu);
+            m.put("pt_ticket", r.get("pt_ticket_id") == null ? null : ticket(((Number) r.get("pt_ticket_id")).longValue()));
+            m.put("center", centers.basic(centerId, null));
+            items.add(m);
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("data", items);
+        return body;
     }
 
     /** PHP Trainer\\LessonController::start — 회원 루틴으로 수업을 시작하고 일지와 일지 운동을 만든다 */
