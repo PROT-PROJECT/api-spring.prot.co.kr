@@ -1,0 +1,1540 @@
+[
+ {
+  "name": "트레이너 수업 종료 종료",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 수업 종료 일시정지 중",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;update lessons set paused_at=concat(curdate(),' 09:10:00'), paused_seconds=30 where id=14;"
+ },
+ {
+  "name": "트레이너 수업 종료 확인 기한 72시간",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;update centers set lesson_confirm_hours=72 where id=1;"
+ },
+ {
+  "name": "트레이너 수업 종료 앱 미연결 회원",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "트레이너 수업 종료 카드 이미 있음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;insert into conversations (center_id,type,center_user_id,trainer_id,created_at,updated_at) select 1,'USER_TRAINER',1,1,now(),now() from dual where not exists (select 1 from conversations where type='USER_TRAINER' and center_user_id=1 and trainer_id=1 and center_id=1); insert into messages (conversation_id,sender_type,sender_id,type,lesson_id,created_at,updated_at) select id,'trainer',1,'LESSON_ENDED',14,now(),now() from conversations where type='USER_TRAINER' and center_user_id=1 and trainer_id=1 and center_id=1 limit 1;"
+ },
+ {
+  "name": "트레이너 수업 종료 예정 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/15/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 수업 종료 이미 끝남",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/13/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 수업 종료 남의 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/86/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 수업 종료 없는 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/999999/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 수업 종료 문자 id",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/abc/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 일지 작성완료",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "오늘 수고하셨습니다",
+   "exercises": [
+    {
+     "id": 4,
+     "comment": "좋아요"
+    },
+    {
+     "id": 5,
+     "comment": null
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 작성완료 무게",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "총평",
+   "exercises": [
+    {
+     "id": 4,
+     "comment": "c",
+     "weight": 50.5,
+     "reps": 10
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 저장만",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "저장",
+   "send": 0
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 저장만 불린",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "저장",
+   "send": false
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 보내기 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "저장",
+   "send": "yes"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 링크",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "링크",
+   "link_url": "https://example.com/a"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 링크 지우기",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "링크",
+   "link_url": ""
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));update lesson_journals set link_url='https://old.example' where lesson_id=12;"
+ },
+ {
+  "name": "트레이너 일지 링크 형식",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "링크",
+   "link_url": "abc"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 링크 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "링크",
+   "link_url": 5
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 총평 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {},
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 총평 빈 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": ""
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 총평 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": 5
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 총평 301자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 총평 300자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 운동 형식",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": "x"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 운동 id 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": [
+    {
+     "comment": "c"
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 운동 id 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": [
+    {
+     "id": "a"
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 운동 코멘트 길이",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": [
+    {
+     "id": 4,
+     "comment": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 운동 무게만",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": [
+    {
+     "id": 4,
+     "weight": 10
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 운동 횟수만",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": [
+    {
+     "id": 4,
+     "reps": 10
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 운동 무게 범위",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": [
+    {
+     "id": 4,
+     "weight": -1,
+     "reps": 1
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 다른 수업 운동",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r",
+   "exercises": [
+    {
+     "id": 1,
+     "comment": "c"
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 이미 보낸 일지 수정",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/13/journal",
+  "as": "trainer",
+  "json": {
+   "review": "수정",
+   "exercises": [
+    {
+     "id": 1,
+     "comment": "새 코멘트"
+    }
+   ]
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 이미 보낸 일지 저장만",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/13/journal",
+  "as": "trainer",
+  "json": {
+   "review": "수정",
+   "send": 0
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 앱 미연결 회원",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "트레이너 일지 일지 없는 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/4/journal",
+  "as": "trainer",
+  "json": {
+   "review": "새 일지"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));delete from lesson_journal_drafts where lesson_journal_id in (select id from lesson_journals where lesson_id=4); delete from lesson_journals where lesson_id=4;"
+ },
+ {
+  "name": "트레이너 일지 수업 종료 전 진행중",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 수업 종료 전 예정",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/15/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 남의 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/86/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 없는 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/999999/journal",
+  "as": "trainer",
+  "json": {
+   "review": "r"
+  },
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 검증 실패 남의 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/86/journal",
+  "as": "trainer",
+  "json": {},
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 전송",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 전송 앱 미연결",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "트레이너 일지 전송 저장 안 함",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));update lesson_journals set saved_at=null where lesson_id=12;"
+ },
+ {
+  "name": "트레이너 일지 전송 이미 보냄",
+  "method": "POST",
+  "path": "/api/trainer/lessons/13/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 전송 일지 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/4/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));delete from lesson_journals where lesson_id=4;"
+ },
+ {
+  "name": "트레이너 일지 전송 없는 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/999999/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 일지 전송 남의 수업",
+  "method": "POST",
+  "path": "/api/trainer/lessons/86/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update lesson_journals set review='보냄', link_url=null, saved_at='2026-12-20 20:00:00', written_at='2026-12-20 21:00:00' where lesson_id=13; update lesson_journal_exercises set comment=null, updated_at='2026-12-01 10:00:00' where lesson_journal_id in (select id from lesson_journals where lesson_id in (12,13));"
+ },
+ {
+  "name": "트레이너 지난수업 확인 성공",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 자정 24:00",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "23:00",
+   "ended_at": "24:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 앱 미연결",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;update center_users set user_id=null where id=24;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 확인 기한 72시간",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;update centers set lesson_confirm_hours=72 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 미래 시각",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "03:00",
+   "ended_at": "23:59"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;update lessons set scheduled_started_at=concat(curdate(),' 02:00:00'), scheduled_ended_at=concat(curdate(),' 03:00:00') where id=3;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 끝이 시작보다 앞",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "16:00",
+   "ended_at": "15:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 끝이 시작과 같음",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "16:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {},
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 형식",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "3pm",
+   "ended_at": "4pm"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 끝 00:00",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "00:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": 15,
+   "ended_at": 16
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 예정 수업 아직 안 지남",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;update lessons set scheduled_started_at=concat(date_add(curdate(),interval 2 day),' 10:00:00'), scheduled_ended_at=concat(date_add(curdate(),interval 2 day),' 11:00:00') where id=3;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 다시 확인(일지 미작성)",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:10",
+   "ended_at": "16:10"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;update lessons set status='COMPLETED', started_at='2026-12-25 15:00:00', ended_at='2026-12-25 16:00:00', confirmed_at='2026-12-26 10:00:00' where id=3; insert into lesson_journals (lesson_id,created_at,updated_at) values (3,'2026-12-26 10:00:00','2026-12-26 10:00:00');"
+ },
+ {
+  "name": "트레이너 지난수업 확인 다시 확인(일지 보냄)",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:10",
+   "ended_at": "16:10"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;update lessons set status='COMPLETED', started_at='2026-12-25 15:00:00', ended_at='2026-12-25 16:00:00', confirmed_at='2026-12-26 10:00:00' where id=3; insert into lesson_journals (lesson_id,saved_at,written_at,created_at,updated_at) values (3,'2026-12-26 10:00:00','2026-12-26 10:00:00','2026-12-26 10:00:00','2026-12-26 10:00:00');"
+ },
+ {
+  "name": "트레이너 지난수업 확인 진행중 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;update lessons set status='IN_PROGRESS' where id=3;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 남의 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/86/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 없는 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/999999/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 지난수업 확인 검증 실패 남의 수업",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/86/confirm",
+  "as": "trainer",
+  "json": {},
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "트레이너 루틴 저장",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "exercise_id": 1,
+     "routine_sets": [
+      {
+       "type": "WARMUP",
+       "weight": 10,
+       "reps": 12
+      },
+      {
+       "type": "MAIN",
+       "weight": 40,
+       "reps": 8
+      }
+     ],
+     "rest_seconds": 60,
+     "tempo": "3-1-1",
+     "target_rpe": 7,
+     "comment": "c"
+    },
+    {
+     "exercise_id": 2,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 20.5,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 운동 없이 저장",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 임시저장",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": true,
+   "title": "임시"
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 임시저장 불린 문자",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": "1",
+   "title": "임시"
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 알림",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "is_start_alarm_on": true,
+   "repeat_weekdays": [
+    "MON",
+    "WED"
+   ],
+   "start_alarm_time": "07:30",
+   "memo": "메모"
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 알림 요일 없음",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "is_start_alarm_on": true,
+   "start_alarm_time": "07:30"
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 알림 시각 없음",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "is_start_alarm_on": true,
+   "repeat_weekdays": [
+    "MON"
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 알림 시각 형식",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "is_start_alarm_on": true,
+   "repeat_weekdays": [
+    "MON"
+   ],
+   "start_alarm_time": "7시"
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 요일 중복 오류",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "repeat_weekdays": [
+    "MON",
+    "MON",
+    "XXX"
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 빈 요일",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "repeat_weekdays": []
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 값 없음",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {},
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 저장 필수값 없음",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "t"
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 제목 51자",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 부위 오류",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "X",
+   "difficulty": "Y",
+   "target_minutes": 0
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 목표 시간 1000",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 1000
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 메모 501자",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 운동 형식 오류",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "exercise_id": "x",
+     "rest_seconds": 5000,
+     "tempo": 5,
+     "routine_sets": []
+    },
+    {
+     "routine_sets": [
+      {
+       "type": "X",
+       "weight": "a",
+       "reps": -1
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 세트 무게 소수 둘째",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "exercise_id": 1,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 10.55,
+       "reps": 1000
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 RPE 범위",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "exercise_id": 1,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 20.5,
+       "reps": 10
+      }
+     ],
+     "target_rpe": 11,
+     "comment": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 없는 운동",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "exercise_id": 999999,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 20.5,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 담당 아닌 회원",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 3,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 없는 회원",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 999999,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 회원 id 문자",
+  "method": "POST",
+  "path": "/api/trainer/routines",
+  "as": "trainer",
+  "json": {
+   "center_user_id": "a",
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "id": 1,
+     "exercise_id": 2,
+     "routine_sets": [
+      {
+       "id": 1,
+       "type": "MAIN",
+       "weight": 30,
+       "reps": 5
+      },
+      {
+       "type": "WARMUP",
+       "weight": 5,
+       "reps": 15
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 운동 교체",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "exercise_id": 5,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 20.5,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "id": 1,
+     "exercise_id": 3,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 모두 지움",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": []
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 운동 키 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 운동 null",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": null
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 남의 운동",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "id": 99,
+     "exercise_id": 2,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 남의 세트",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "id": 1,
+     "exercise_id": 2,
+     "routine_sets": [
+      {
+       "id": 5,
+       "type": "MAIN",
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 id 중복",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "id": 1,
+     "exercise_id": 2,
+     "routine_sets": [
+      {
+       "id": 1,
+       "type": "MAIN",
+       "weight": 1,
+       "reps": 1
+      },
+      {
+       "id": 1,
+       "type": "MAIN",
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    },
+    {
+     "id": 1,
+     "exercise_id": 2,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 id 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "id": "a",
+     "exercise_id": 2,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 1,
+       "reps": 1
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 없는 운동",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": [
+    {
+     "exercise_id": 999999,
+     "routine_sets": [
+      {
+       "type": "MAIN",
+       "weight": 20.5,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 저장한 일지 임시저장",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "is_draft": true,
+   "title": "t",
+   "routine_exercises": []
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 임시저장 -> 저장",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": []
+  },
+  "before": "update routines set is_draft=1 where id=1;"
+ },
+ {
+  "name": "트레이너 루틴 수정 임시저장 유지",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "is_draft": true,
+   "title": "t",
+   "routine_exercises": []
+  },
+  "before": "update routines set is_draft=1 where id=1;"
+ },
+ {
+  "name": "트레이너 루틴 수정 알림 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "is_start_alarm_on": false,
+   "repeat_weekdays": null,
+   "routine_exercises": []
+  },
+  "before": "update routines set is_start_alarm_on=1, repeat_weekdays='[\"MON\"]', start_alarm_time='07:00' where id=1;"
+ },
+ {
+  "name": "트레이너 루틴 수정 검증 실패",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {},
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 진행 중 운동 세트 삭제",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/1",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": []
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 남의 루틴",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/2",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": []
+  },
+  "before": "update routines set trainer_id=2 where id=2;"
+ },
+ {
+  "name": "트레이너 루틴 수정 없는 루틴",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/999999",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": []
+  },
+  "before": ""
+ },
+ {
+  "name": "트레이너 루틴 수정 루틴 id 문자",
+  "method": "PATCH",
+  "path": "/api/trainer/routines/abc",
+  "as": "trainer",
+  "json": {
+   "center_user_id": 1,
+   "is_draft": false,
+   "title": "새 루틴",
+   "body_part": "CHEST",
+   "difficulty": "NOVICE",
+   "target_minutes": 30,
+   "routine_exercises": []
+  },
+  "before": ""
+ }
+]
