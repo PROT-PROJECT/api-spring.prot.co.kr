@@ -50,14 +50,15 @@ public class OwnerMemberController {
     }
 
     // 상태 계산에 쓰는 값을 붙인 회원 목록 (CenterUser::scopeWithAliveValues, withUserStatusValues)
-    private static final String BASE = """
+    private static final String SELECT = """
             select cu.*,
               (exists (select 1 from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.started_on <= :today and m.ended_on >= :today)
                or exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today and %1$s < t.lesson_count)) as alive,
               (exists (select 1 from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.ended_on > :expiring)
                or exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.expired_on > :expiring and %1$s < t.lesson_count)) as ends_after,
               (select max(ci.checked_in_on) from check_ins ci where ci.center_user_id = cu.id) as last_in
-            from center_users cu where cu.center_id = :c and cu.deleted_at is null""".formatted(USED);
+            """.formatted(USED);
+    private static final String BASE = SELECT + "from center_users cu where cu.center_id = :c and cu.deleted_at is null";
 
     private static String statusWhere(String status) {
         String visited = "coalesce(x.last_in, x.joined_on) <= :dormant";
@@ -81,16 +82,26 @@ public class OwnerMemberController {
         bind.put("today", today);
         bind.put("expiring", today.plusDays(7));
         bind.put("dormant", today.minusDays(14));
-        String base = BASE + (rules.filled("word") ? " and cu.name like :word" : "");
+        String word = rules.filled("word") ? " and cu.name like :word" : "";
         if (rules.filled("word")) {
             bind.put("word", "%" + rules.get("word") + "%");
         }
-        String where = rules.filled("status") ? " where " + statusWhere(rules.get("status")) : "";
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
-        long total = jdbc.sql("select count(*) from (" + base + ") x" + where).params(bind).query(Long.class).single();
-        List<Map<String, Object>> rows = jdbc.sql("select x.* from (" + base + ") x" + where + " order by x.joined_on desc, x.id desc limit :limit offset :offset")
-                .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        long total;
+        List<Map<String, Object>> rows;
+        if (rules.filled("status")) {
+            String where = " where " + statusWhere(rules.get("status"));
+            total = jdbc.sql("select count(*) from (" + BASE + word + ") x" + where).params(bind).query(Long.class).single();
+            rows = jdbc.sql("select x.* from (" + BASE + word + ") x" + where + " order by x.joined_on desc, x.id desc limit :limit offset :offset")
+                    .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        } else {
+            // 상태로 거르지 않으면 먼저 한 쪽만 잘라 낸 뒤 그 행에만 상태 값을 계산한다 (회원이 많아도 느려지지 않게)
+            total = jdbc.sql("select count(*) from center_users cu where cu.center_id = :c and cu.deleted_at is null" + word).params(bind).query(Long.class).single();
+            rows = jdbc.sql(SELECT + "from (select * from center_users cu where cu.center_id = :c and cu.deleted_at is null" + word
+                            + " order by cu.joined_on desc, cu.id desc limit :limit offset :offset) cu order by cu.joined_on desc, cu.id desc")
+                    .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
+        }
         List<Map<String, Object>> items = boardItems(rows, today);
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
     }
@@ -225,8 +236,13 @@ public class OwnerMemberController {
         long reCount = jdbc.sql(alive + " and exists (select 1 from pt_tickets t where t.center_user_id = cu.id and " + ended + ") and (select count(*) from pt_tickets t where t.center_user_id = cu.id and t.type = 'NORMAL' and t.deleted_at is null) >= 2").params(bind).query(Long.class).single();
         d.put("re_registration_rate", endedCount == 0 ? null : (Object) Math.round((double) reCount / endedCount * 100));
         Map<String, Object> counts = new LinkedHashMap<>();
+        StringBuilder sums = new StringBuilder();
         for (String s : STATUSES) {
-            counts.put(s, jdbc.sql("select count(*) from (" + BASE + ") x where " + statusWhere(s)).params(bind).query(Long.class).single());
+            sums.append(sums.isEmpty() ? "" : ", ").append("coalesce(sum(").append(statusWhere(s)).append("), 0) as ").append(s);
+        }
+        Map<String, Object> row = jdbc.sql("select " + sums + " from (" + BASE + ") x").params(bind).query().singleRow();
+        for (String s : STATUSES) {
+            counts.put(s, ((Number) row.get(s)).longValue());
         }
         d.put("status_counts", counts);
         Map<String, Object> body = new LinkedHashMap<>();

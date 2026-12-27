@@ -232,10 +232,30 @@ public class AvailabilityController {
     public List<String> freeSlots(long trainerId, long centerId, LocalDate date, Integer lessonMinutes, Long movingBookingId) {
         LocalDateTime dayStart = date.atStartOfDay();
         List<Map<String, Object>> busy = busyRanges(trainerId, dayStart, dayStart.plusDays(1), movingBookingId);
+        List<Map<String, Object>> rows = jdbc.sql("select * from availabilities where trainer_id = :t and center_id = :c and started_on <= :d and ended_on >= :d")
+                .param("t", trainerId).param("c", centerId).param("d", date).query().listOfRows();
+        return slotsOn(date, lessonMinutes, rows, busy);
+    }
+
+    /** from 부터 days 일 동안 날짜별 예약 가능 시각. 날마다 따로 묻지 않고 기간 전체를 한 번에 읽는다 (freeSlots 와 같은 결과) */
+    public Map<LocalDate, List<String>> freeSlotsByDay(long trainerId, long centerId, LocalDate from, int days, Integer lessonMinutes) {
+        LocalDate last = from.plusDays(days - 1);
+        List<Map<String, Object>> busy = busyRanges(trainerId, from.atStartOfDay(), last.plusDays(1).atStartOfDay(), null);
+        List<Map<String, Object>> rows = jdbc.sql("select * from availabilities where trainer_id = :t and center_id = :c and started_on <= :last and ended_on >= :from")
+                .param("t", trainerId).param("c", centerId).param("last", last).param("from", from).query().listOfRows();
+        Map<LocalDate, List<String>> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < days; i++) {
+            LocalDate date = from.plusDays(i);
+            out.put(date, slotsOn(date, lessonMinutes, rows, busy));
+        }
+        return out;
+    }
+
+    private static List<String> slotsOn(LocalDate date, Integer lessonMinutes, List<Map<String, Object>> rows, List<Map<String, Object>> busy) {
+        LocalDateTime dayStart = date.atStartOfDay();
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         java.util.TreeSet<String> times = new java.util.TreeSet<>();
-        for (Map<String, Object> a : jdbc.sql("select * from availabilities where trainer_id = :t and center_id = :c and started_on <= :d and ended_on >= :d")
-                .param("t", trainerId).param("c", centerId).param("d", date).query().listOfRows()) {
+        for (Map<String, Object> a : rows) {
             if (!occursOn(a, date)) {
                 continue;
             }

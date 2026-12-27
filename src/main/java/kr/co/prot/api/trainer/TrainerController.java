@@ -288,9 +288,12 @@ public class TrainerController {
             return out;
         }
         LocalDate today = LocalDate.now(Dates.SEOUL);
-        for (int offset = 0; offset < 7 && out.size() < NEXT_SLOT_COUNT; offset++) {
-            LocalDate date = today.plusDays(offset);
-            for (String time : availability.freeSlots(trainerId, centerId, date, null)) {
+        for (Map.Entry<LocalDate, List<String>> day : availability.freeSlotsByDay(trainerId, centerId, today, 7, null).entrySet()) {
+            if (out.size() >= NEXT_SLOT_COUNT) {
+                break;
+            }
+            LocalDate date = day.getKey();
+            for (String time : day.getValue()) {
                 boolean outOfHours = startHour != null && (time.compareTo(String.format("%02d:00", startHour)) < 0 || time.compareTo(String.format("%02d:00", endHour)) >= 0);
                 if (!outOfHours) {
                     out.add(date + " " + time + ":00");
