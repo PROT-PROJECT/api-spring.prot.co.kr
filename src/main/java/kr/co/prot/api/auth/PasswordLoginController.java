@@ -28,7 +28,7 @@ public class PasswordLoginController {
     private static final String OWNER_FAILED = "헬스장 코드 또는 비밀번호가 맞지 않습니다.";
     private static final String ADMIN_FAILED = "이메일 또는 비밀번호를 잘못 입력했습니다.";
     private static final long SHORT_LOGIN_TTL_MINUTES = 1440;
-    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$");
+    static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$");
 
     private final JdbcClient jdbc;
     private final JwtIssuer jwt;
@@ -169,7 +169,7 @@ public class PasswordLoginController {
         return success(null);
     }
 
-    private static final java.util.regex.Pattern PASSWORD_RULE = java.util.regex.Pattern.compile("^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*\\d)(?=.*[\\W_])|(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_])).{8,16}$");
+    static final java.util.regex.Pattern PASSWORD_RULE = java.util.regex.Pattern.compile("^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*\\d)(?=.*[\\W_])|(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_])).{8,16}$");
 
     // required, string, max:N. 숫자 같은 글자가 아닌 값은 문자열 규칙 실패
     private static void string(Rules rules, Map<String, Object> body, String field, String label, int max) {

@@ -13,6 +13,7 @@ public final class AuthRoutes {
             "/api/admin/login",
             "/api/owner/sign-in",
             "/api/owner/password-reset",
+            "/api/owner/business-numbers/verify", "/api/owner/sign-up",
     };
 
     /** 인증번호 발송 (한도는 컨트롤러가 센다) */
