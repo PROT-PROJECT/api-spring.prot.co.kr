@@ -700,5 +700,617 @@
   "path": "/api/trainer/renew-token",
   "as": "owner",
   "json": {}
+ },
+ {
+  "name": "회원 가입 성공",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 하이픈과 플랫폼 헤더",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "010-7777-0001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "회원 가입 알 수 없는 플랫폼",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "PC"
+  }
+ },
+ {
+  "name": "회원 가입 인증 안 함",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 이미 가입된 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01010000022",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 탈퇴 3일 전 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update users set contact='01077770001', deleted_at='{T-3d}' where id=1;"
+ },
+ {
+  "name": "회원 가입 탈퇴 9일 전 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update users set contact='01077770001', deleted_at='{T-9d}' where id=1;"
+ },
+ {
+  "name": "회원 가입 정지된 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update users set contact='01077770001', deleted_at='{T-20d}', suspended_at='{T-10d}' where id=1;"
+ },
+ {
+  "name": "회원 가입 검증 이름 없음",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 이름 51자",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 이름 숫자",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": 123,
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 동의 전부 없음",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김",
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "회원 가입 검증 동의 false",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": false,
+    "terms": false,
+    "privacy": false
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 동의 문자열 on",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": "on",
+    "terms": "on",
+    "privacy": "on"
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 검증 동의 일부",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 연락처 형식",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "12345",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 본문 비어 있음",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {}
+ },
+ {
+  "name": "회원 가입 마케팅 동의",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 마케팅 거부",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": false
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 마케팅 숫자 1",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": 1
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 검증 마케팅 문자열",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": "true"
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 검증 마케팅 2",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": 2
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 성공",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 하이픈과 플랫폼 헤더",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "010-7777-0001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "트레이너 가입 알 수 없는 플랫폼",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "PC"
+  }
+ },
+ {
+  "name": "트레이너 가입 인증 안 함",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 이미 가입된 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01010000005",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 탈퇴 3일 전 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update trainers set contact='01077770001', deleted_at='{T-3d}' where id=1;"
+ },
+ {
+  "name": "트레이너 가입 탈퇴 9일 전 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update trainers set contact='01077770001', deleted_at='{T-9d}' where id=1;"
+ },
+ {
+  "name": "트레이너 가입 정지된 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update trainers set contact='01077770001', deleted_at='{T-20d}', suspended_at='{T-10d}' where id=1;"
+ },
+ {
+  "name": "트레이너 가입 검증 이름 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 이름 51자",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 이름 숫자",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": 123,
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 동의 전부 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김",
+   "contact": "01077770001",
+   "gender": "MALE"
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 동의 false",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": false,
+    "privacy": false,
+    "profile": false
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 동의 문자열 on",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": "on",
+    "privacy": "on",
+    "profile": "on"
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 검증 동의 일부",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 연락처 형식",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "12345",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 본문 비어 있음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {}
+ },
+ {
+  "name": "트레이너 가입 여성",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "FEMALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 검증 성별 틀림",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "X",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 성별 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
  }
 ]

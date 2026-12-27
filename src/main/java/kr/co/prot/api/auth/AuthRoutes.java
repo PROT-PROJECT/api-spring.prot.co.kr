@@ -8,6 +8,8 @@ public final class AuthRoutes {
             "/api/sign-in/restore",
             "/api/trainer/sign-in",
             "/api/trainer/sign-in/restore",
+            "/api/sign-up",
+            "/api/trainer/sign-up",
     };
 
     private AuthRoutes() {

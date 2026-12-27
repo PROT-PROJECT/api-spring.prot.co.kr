@@ -44,6 +44,8 @@ def snapshot(now):
     lines = []
     for line in out.splitlines():
         if line.startswith("INSERT INTO"):
+            if line.startswith("INSERT INTO `trainers` "):
+                line = re.sub(r"'[A-HJ-NP-Z2-9]{5}'", "'<CODE5>'", line)  # 트레이너 코드는 가입할 때마다 무작위
             lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", re.sub(r"'[A-Za-z0-9]{32}'", "'<RAND32>'", normalize_times(line, now))))
     return sorted(lines)
 
@@ -120,7 +122,7 @@ def norm_json(v, now, base):
     if isinstance(v, dict):
         if isinstance(v.get("token"), str) and v["token"].count(".") == 2:
             v = {**v, "token": jwt_shape(v["token"])}
-        return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else "<RAND32>" if k == "check_in_code" and isinstance(x, str) and len(x) == 32 else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
+        return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else "<RAND32>" if k == "check_in_code" and isinstance(x, str) and len(x) == 32 else "<CODE5>" if k == "trainer_code" and isinstance(x, str) and len(x) == 5 else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
     if isinstance(v, list):
         return [norm_json(x, now, base) for x in v]
     if isinstance(v, float) and v == int(v):

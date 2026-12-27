@@ -135,7 +135,7 @@ public class SignInController {
         return withToken(type, id, request);
     }
 
-    private Map<String, Object> withToken(AccountType type, long id, HttpServletRequest request, Object... head) {
+    Map<String, Object> withToken(AccountType type, long id, HttpServletRequest request, Object... head) {
         Map<String, Object> data = new LinkedHashMap<>();
         for (int i = 0; i < head.length; i += 2) {
             data.put((String) head[i], head[i + 1]);
@@ -147,36 +147,48 @@ public class SignInController {
         return success(data);
     }
 
-    // PHP Request: extractNumber(contact) 전에 AuthRequest 가 검증한다 (required, string, max:20, 휴대폰 정규식)
-    private String contact(Map<String, Object> body) {
-        Map<String, String> params = new java.util.HashMap<>();
-        Object raw = body == null ? null : body.get("contact");
-        if (raw != null) {
-            params.put("contact", raw.toString());
-        }
-        Rules rules = new Rules(params, Map.of("contact", "연락처"));
-        if (raw != null && !(raw instanceof String)) {
-            rules.addError("contact", "연락처", ":attribute(은)는 문자열이어야 합니다.");
-        } else {
-            rules.required("contact").string("contact", 20);
-            // Laravel 은 규칙마다 따로 검사해 max 와 regex 가 함께 실패하면 둘 다 낸다
-            if (rules.filled("contact") && !rules.get("contact").matches("(\\d-?){9,10}\\d")) {
-                rules.addErrorAlso("contact", "연락처", ":attribute 형식이 올바르지 않습니다.");
-            }
-        }
+    // AuthRequest: contact required, string, max:20, 휴대폰 정규식. 검증만 하고 값은 숫자만 남겨 돌려준다
+    String contact(Map<String, Object> body) {
+        Rules rules = newRules(body, "contact");
+        addContactRules(rules, body);
         rules.validate();
         return rules.get("contact").replaceAll("[^0-9]", "");
     }
 
+    static Rules newRules(Map<String, Object> body, String... fields) {
+        Map<String, String> params = new java.util.HashMap<>();
+        for (String f : fields) {
+            Object raw = body == null ? null : body.get(f);
+            if (raw != null) {
+                params.put(f, raw instanceof Boolean b ? (b ? "1" : "0") : raw.toString());
+            }
+        }
+        return new Rules(params, Map.of("contact", "연락처", "name", "이름", "gender", "성별"));
+    }
+
+    /** 휴대폰 규칙을 rules 에 더한다 (validate 는 부르는 쪽이) */
+    static void addContactRules(Rules rules, Map<String, Object> body) {
+        Object raw = body == null ? null : body.get("contact");
+        if (raw != null && !(raw instanceof String)) {
+            rules.addError("contact", "연락처", ":attribute(은)는 문자열이어야 합니다.");
+            return;
+        }
+        rules.required("contact").string("contact", 20);
+        // Laravel 은 규칙마다 따로 검사해 max 와 regex 가 함께 실패하면 둘 다 낸다
+        if (rules.filled("contact") && !rules.get("contact").matches("(\\d-?){9,10}\\d")) {
+            rules.addErrorAlso("contact", "연락처", ":attribute 형식이 올바르지 않습니다.");
+        }
+    }
+
     // ContactVerification::isVerified — 인증을 마친 지 30분 안
-    private boolean isVerified(AccountType type, String contact) {
+    boolean isVerified(AccountType type, String contact) {
         return jdbc.sql("select count(*) from contact_verifications where contact = :c and account_type = :t and verified_at >= :since")
                 .param("c", contact).param("t", type.morph())
                 .param("since", LocalDateTime.now(Dates.SEOUL).minusMinutes(VERIFIED_TTL_MINUTES)).query(Long.class).single() > 0;
     }
 
     // ContactVerification::consume — 행을 잠그고 지운다 (이미 썼으면 false). 트랜잭션 안에서 부른다
-    private boolean consume(AccountType type, String contact) {
+    boolean consume(AccountType type, String contact) {
         List<Map<String, Object>> rows = jdbc.sql("select id from contact_verifications where contact = :c and account_type = :t and verified_at >= :since for update")
                 .param("c", contact).param("t", type.morph())
                 .param("since", LocalDateTime.now(Dates.SEOUL).minusMinutes(VERIFIED_TTL_MINUTES)).query().listOfRows();
@@ -190,7 +202,7 @@ public class SignInController {
     }
 
     // SuspendsAccount::isContactSuspended — 탈퇴한 계정도 본다
-    private boolean isContactSuspended(AccountType type, String contact) {
+    boolean isContactSuspended(AccountType type, String contact) {
         return jdbc.sql("select count(*) from " + type.table() + " where contact = :c and suspended_at is not null").param("c", contact).query(Long.class).single() > 0;
     }
 
@@ -202,11 +214,11 @@ public class SignInController {
     }
 
     // JDBC 가 돌려주는 시각(Timestamp)을 'Y-m-d H:i:s' 로 (Dates.plain 은 LocalDateTime 만 안다)
-    private static String ts(Object v) {
+    static String ts(Object v) {
         return Dates.plain(v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v);
     }
 
-    private static Map<String, Object> success(Object data) {
+    static Map<String, Object> success(Object data) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", data);
@@ -214,7 +226,7 @@ public class SignInController {
         return body;
     }
 
-    private static Map<String, Object> map(Object... kv) {
+    static Map<String, Object> map(Object... kv) {
         Map<String, Object> m = new LinkedHashMap<>();
         for (int i = 0; i < kv.length; i += 2) {
             m.put((String) kv[i], kv[i + 1]);
