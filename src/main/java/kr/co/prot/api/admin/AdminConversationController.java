@@ -43,6 +43,25 @@ public class AdminConversationController {
         return ((Number) v).longValue();
     }
 
+    private boolean isHoliday(java.time.LocalDateTime t) {
+        java.time.DayOfWeek d = t.getDayOfWeek();
+        return d == java.time.DayOfWeek.SATURDAY || d == java.time.DayOfWeek.SUNDAY
+                || jdbc.sql("select count(*) from holidays where date = :d").param("d", t.toLocalDate()).query(Long.class).single() > 0;
+    }
+
+    /** PHP ConversationReport::getFirstCheckDueAt — 영업일 24시간, 쉬는 날 접수는 다음 영업일 0시부터 센다 */
+    private java.time.LocalDateTime firstCheckDueAt(java.time.LocalDateTime reportedAt) {
+        java.time.LocalDateTime started = reportedAt;
+        while (isHoliday(started)) {
+            started = started.toLocalDate().plusDays(1).atStartOfDay();
+        }
+        java.time.LocalDateTime due = started.plusDays(1);
+        while (isHoliday(due)) {
+            due = due.plusDays(1);
+        }
+        return due;
+    }
+
     private static Object ts(Object v) {
         return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
     }
@@ -107,6 +126,7 @@ public class AdminConversationController {
             m.put("reporter_name", byUser && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
             m.put("handled_at", Dates.plain(ts(r.get("handled_at"))));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+            m.put("first_check_due_at", firstCheckDueAt((java.time.LocalDateTime) ts(r.get("created_at"))).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             out.add(m);
         }
         return out;

@@ -50,7 +50,7 @@ echo json_encode([
 
 
 def make_tokens():
-    env = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT": "3307", "DB_DATABASE": "prot", "DB_USERNAME": "root", "DB_PASSWORD": "root"}
+    env = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT": os.environ.get("DB_PORT", "3307"), "DB_DATABASE": "prot", "DB_USERNAME": "root", "DB_PASSWORD": "root"}
     php = os.environ.get("PHP_BIN", "/opt/homebrew/opt/php@8.5/bin/php")
     raw = subprocess.run([php, "artisan", "tinker", "--execute", TOKEN_SCRIPT], cwd=PHP_DIR, env=env, capture_output=True, text=True).stdout
     if "{" not in raw:

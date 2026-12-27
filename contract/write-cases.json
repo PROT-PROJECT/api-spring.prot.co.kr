@@ -13192,5 +13192,276 @@
   "path": "/api/trainer/lesson-confirmations",
   "as": "trainer",
   "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);update lessons set member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=13;update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=9;"
+ },
+ {
+  "name": "본사 공지 대상 지점 하나",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": [
+    1
+   ]
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 지점 둘",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": [
+    1,
+    2
+   ]
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 전체 null",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": null
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 빈 배열",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": []
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 없는 지점",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": [
+    999999
+   ]
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 문자 지점",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": [
+    "abc"
+   ]
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 실수 지점",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": [
+    1.5
+   ]
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 문자열 숫자 지점",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": [
+    "1"
+   ]
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 배열 아님",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": "x"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 null 항목",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "center_ids": [
+    null
+   ]
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 시작일 과거",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "2020-01-01"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 시작일 미래",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "{D+3}"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 시작일 오늘",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "{D+0}"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 시작 종료 기간",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "{D+2}",
+   "ends_on": "{D+5}"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 종료일 시작보다 앞",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "{D+5}",
+   "ends_on": "{D+2}"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 종료일 과거",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "ends_on": "{D-1}"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 종료일만 오늘",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "ends_on": "{D+0}"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 시작일 형식",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "2026-13-01"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 종료일 형식",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "ends_on": "26/12/30"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 시작일 숫자",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": 20261230
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "본사 공지 대상 대표 목록",
+  "method": "GET",
+  "path": "/api/owner/hq-notices",
+  "as": "owner",
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';insert into hq_notices (id,title,body,center_ids,starts_on,ends_on,created_at,updated_at) values (1,'전체','a',null,null,null,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(2,'1만','b','[1]',null,null,'2026-12-02 10:00:00','2026-12-02 10:00:00'),(3,'2만','c','[2]',null,null,'2026-12-03 10:00:00','2026-12-03 10:00:00'),(4,'1과2','d','[1,2]','{D-1}','{D+1}','2026-12-04 10:00:00','2026-12-04 10:00:00'),(5,'미래','e',null,'{D+2}',null,'2026-12-05 10:00:00','2026-12-05 10:00:00'),(6,'지남','f',null,'{D-9}','{D-1}','2026-12-06 10:00:00','2026-12-06 10:00:00'),(7,'오늘끝','g','[1]','{D-3}','{D+0}','2026-12-07 10:00:00','2026-12-07 10:00:00'),(8,'빈','h','[]',null,null,'2026-12-08 10:00:00','2026-12-08 10:00:00');"
+ },
+ {
+  "name": "본사 공지 대상 관리자 목록",
+  "method": "GET",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';insert into hq_notices (id,title,body,center_ids,starts_on,ends_on,created_at,updated_at) values (1,'전체','a',null,null,null,'2026-12-01 10:00:00','2026-12-01 10:00:00'),(2,'1만','b','[1]',null,null,'2026-12-02 10:00:00','2026-12-02 10:00:00'),(3,'2만','c','[2]',null,null,'2026-12-03 10:00:00','2026-12-03 10:00:00'),(4,'1과2','d','[1,2]','{D-1}','{D+1}','2026-12-04 10:00:00','2026-12-04 10:00:00'),(5,'미래','e',null,'{D+2}',null,'2026-12-05 10:00:00','2026-12-05 10:00:00'),(6,'지남','f',null,'{D-9}','{D-1}','2026-12-06 10:00:00','2026-12-06 10:00:00'),(7,'오늘끝','g','[1]','{D-3}','{D+0}','2026-12-07 10:00:00','2026-12-07 10:00:00'),(8,'빈','h','[]',null,null,'2026-12-08 10:00:00','2026-12-08 10:00:00');"
  }
 ]

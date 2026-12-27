@@ -7,9 +7,10 @@ import json
 import os, os, re, subprocess, sys, time, urllib.request, urllib.error, datetime, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
-PHP, SPRING = os.environ.get("PHP_URL", "http://localhost:8199"), "http://localhost:8080"
-MYSQL = ["docker", "exec", "-i", "api-springprotcokr-mysql-1", "mysql", "-uroot", "-proot", "prot"]
-DUMP = ["docker", "exec", "api-springprotcokr-mysql-1", "mysqldump", "-uroot", "-proot", "--single-transaction", "prot"]
+PHP, SPRING = os.environ.get("PHP_URL", "http://localhost:8199"), os.environ.get("SPRING_URL", "http://localhost:8080")
+DB_CONTAINER = os.environ.get("DB_CONTAINER", "api-springprotcokr-mysql-1")
+MYSQL = ["docker", "exec", "-i", DB_CONTAINER, "mysql", "-uroot", "-proot", "prot"]
+DUMP = ["docker", "exec", DB_CONTAINER, "mysqldump", "-uroot", "-proot", "--single-transaction", "prot"]
 # center_app_usages 는 PHP 가 캐시로 하루 한 번만 쓰므로 DB 를 되돌려도 다시 쓰지 않아 비교에서 뺀다 (읽기 비교에서 확인했다)
 SKIP_TABLES = {"center_app_usages", "jwt_blacklists", "migrations", "failed_jobs", "cache", "cache_locks", "sessions"}
 
@@ -153,7 +154,7 @@ def run(case, base_sql):
 
 
 if __name__ == "__main__":
-    cases = json.loads((HERE / "write-cases.json").read_text())
+    cases = [c for f in [HERE / "write-cases.json", *sorted(HERE.glob("write-cases-*.json"))] for c in json.loads(f.read_text())]
     only = sys.argv[1] if len(sys.argv) > 1 else ""
     base_sql = baseline()
     bad = 0
