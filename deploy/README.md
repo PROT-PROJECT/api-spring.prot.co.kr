@@ -1,26 +1,47 @@
 # nginx 로 PHP 와 Spring 나누기
 
-Spring 은 GET 만 처리한다. nginx 가 GET, HEAD 이면서 옮긴 경로면 Spring 으로, 나머지(쓰기, 로그인, 결제, 옮기지 않은 읽기)는 모두 PHP 로 보낸다.
+nginx 가 (메서드, 경로) 로 Spring 과 PHP 를 고른다. 지도는 `auth/*Routes.java` 가 아니라 컨트롤러의 매핑(`@GetMapping`, `@PostMapping`, `@PatchMapping`, `@PutMapping`, `@DeleteMapping`, `@RequestMapping`)에서 만든다. Spring 핸들러가 있는 (메서드, 경로)만 Spring 으로 가고 나머지(옮기지 않은 것, 결제, 로그인 등)는 PHP 다.
+
+| 지도 값 | 대상 | Spring 이 죽으면 |
+|---|---|---|
+| `spring` | GET, HEAD | PHP 로 되돌린다 (502, 503, 504) |
+| `spring_w` | POST, PATCH, PUT, DELETE | 되돌리지 않고 502 를 준다 (처리 도중 죽었으면 PHP 가 한 번 더 실행해 이중 반영될 수 있다) |
+| `php` | 나머지 | - |
 
 | 파일 | 내용 |
 |---|---|
-| `nginx/gen.py` | `auth/*Routes.java` 에서 경로 지도 `prot-routes.conf` 를 만든다. 경로를 옮기면 다시 돌린다 |
+| `nginx/gen.py` | 컨트롤러 매핑에서 지도 `prot-routes.conf` 를 만든다. 핸들러를 옮기면 다시 돌린다 |
+| `nginx/php-only.txt` | Spring 핸들러가 있어도 PHP 에 남길 `METHOD 경로` (영구). 고치면 gen.py 를 다시 돌린다 |
 | `nginx/prot-routes.conf` | 자동 생성. 직접 고치지 않는다 |
-| `nginx/prot-switch.conf` | 되돌리기 스위치. 한 줄 더하고 `nginx -s reload` 하면 그 경로가 PHP 로 돌아간다 |
+| `nginx/prot-switch.conf` | 되돌리기 스위치. 한 줄 더하고 `nginx -s reload` 하면 바로 PHP 로 돌아간다 |
 | `nginx/site-example.conf` | 기존 server 블록에 더할 부분 (예시, 운영 nginx 에서는 시험하지 않았다) |
-| `nginx/check.py` | PHP 의 GET 경로 전체와 지도를 맞춰 본다 |
+| `nginx/check.py` | PHP 라우트 전체와 지도를 메서드별로 맞춰 본다 |
 | `nginx/test-local.conf` | 로컬 docker 시험용 |
 
-## 경로를 옮길 때
+## 라우트를 옮길 때
 
-1. `python3 deploy/nginx/gen.py > deploy/nginx/prot-routes.conf`
-2. `php artisan route:list --json --path=api > routes.json` 후 `python3 deploy/nginx/check.py routes.json` (오류 없이 끝나야 한다)
+1. 컨트롤러에 핸들러를 만들고 `contract/write-cases*.json` 에 쓰기 비교 케이스를 넣어 PHP 와 같게 맞춘다 (쓰기는 케이스가 없으면 check.py 가 막는다)
+2. `python3 deploy/nginx/gen.py > deploy/nginx/prot-routes.conf`
+3. `php artisan route:list --json --path=api > routes.json` 후 `python3 deploy/nginx/check.py routes.json --strict-cases` (오류 없이 끝나야 한다)
 
-## 되돌리기
+검증이 덜 된 쓰기를 열기 싫으면 `php-only.txt` 에 적는다.
 
-- 경로 하나: `prot-switch.conf` 의 map 안에 `~^/api/admin/payments 1;` 처럼 적고 reload
-- 전부: `~^/ 1;` 한 줄 (Spring 을 거치지 않고 모두 PHP)
-- Spring 이 죽으면(502, 503, 504) 예시 설정이 PHP 로 보낸다. 404 나 500 은 되돌리지 않는다
+## 되돌리기 (롤백)
+
+가장 빠른 것부터. 모두 `prot-switch.conf` 의 `map "$request_method:$uri" $prot_disabled { ... }` 안에 줄을 더하고 `nginx -t && nginx -s reload`. 키는 `메서드:경로` 다.
+
+1. 쓰기 전체를 PHP 로 (Spring 쓰기에 문제가 있을 때): `"~^(POST|PATCH|PUT|DELETE):" 1;`
+2. 경로 하나, 모든 메서드: `"~^[A-Z]+:/api/admin/payments" 1;`
+3. 경로 하나, 쓰기만: `"~^(POST|PATCH|PUT|DELETE):/api/admin/payments" 1;`
+4. 전부 PHP 로 (Spring 을 거치지 않는다): `"~^" 1;`
+5. 영구: `php-only.txt` 에 적고 gen.py 를 다시 돌려 배포
+
+주의:
+- Spring 이 죽으면 GET 은 자동으로 PHP 가 받는다. 쓰기는 자동으로 돌아가지 않으니 1번을 한다.
+- 404 나 500 은 되돌리지 않는다.
+- 쓰기를 PHP 로 돌려도 Spring 이 이미 반영한 데이터는 같은 DB 이므로 그대로 보인다 (DB 는 하나다).
+- 되돌린 뒤 `X-Backend` 헤더가 있는 시험 환경이면 `dis=1` 로 확인한다.
+- 점검: 스위치 줄을 지우고 reload 하면 원래대로 Spring 으로 돌아간다.
 
 ## 로컬 시험
 
@@ -31,7 +52,7 @@ docker run -d --name prot-nginx-test -p 8300:8300 \
 python3 contract/compare.py http://localhost:8199 http://localhost:8300
 ```
 
-2026-12-23 결과: 3038건 중 3032건 같음 (나머지 6건은 로컬 PHP 에 PR #6, #7 이 없는 차이). 되돌리기 스위치도 확인했다.
+2026-12-23 결과 (읽기만, 쓰기 분기 전): 3038건 중 3032건 같음 (나머지 6건은 로컬 PHP 에 PR #6, #7 이 없는 차이). 되돌리기 스위치도 확인했다.
 
 ## 알아 둘 것
 
