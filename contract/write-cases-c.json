@@ -1905,5 +1905,180 @@
   "method": "DELETE",
   "path": "/api/trainer/lessons/abc/direct",
   "as": "trainer"
+ },
+ {
+  "name": "회원 만족도 의견 좋아요 의견 같이",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "LIKE",
+   "opinion": "아주 좋아요"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 좋아요 의견 없이",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 좋아요 의견 null",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "LIKE",
+   "opinion": null
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 좋아요 의견 빈 문자",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "LIKE",
+   "opinion": ""
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 싫어요 의견 같이",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "DISLIKE",
+   "opinion": "별로"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 싫어요 의견 없이",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "DISLIKE"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 싫어요 의견 null",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "DISLIKE",
+   "opinion": null
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 기존 의견 있는 채 좋아요 의견 없이",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "LIKE"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set satisfaction='DISLIKE', satisfaction_opinion='예전 의견', satisfaction_responded_at=now() where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 기존 의견 있는 채 좋아요 의견 바꿈",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "LIKE",
+   "opinion": "바꾼 의견"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set satisfaction='DISLIKE', satisfaction_opinion='예전 의견', satisfaction_responded_at=now() where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 기존 의견 있는 채 싫어요 의견 없이",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "DISLIKE"
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set satisfaction='DISLIKE', satisfaction_opinion='예전 의견', satisfaction_responded_at=now() where id=842;"
+ },
+ {
+  "name": "회원 만족도 의견 기존 의견 있는 채 의견 비움",
+  "method": "PATCH",
+  "path": "/api/lessons/842/satisfaction",
+  "as": "user",
+  "json": {
+   "satisfaction": "LIKE",
+   "opinion": ""
+  },
+  "before": "delete from reviews where lesson_id=842; delete from lesson_keywords where lesson_id=842; update lessons set satisfaction=NULL, satisfaction_opinion=NULL, satisfaction_responded_at=NULL where id=842;update lessons set satisfaction='LIKE', satisfaction_opinion='예전 의견', satisfaction_responded_at=now() where id=842;"
+ },
+ {
+  "name": "대표 의견함 목록",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/1/satisfaction-responses",
+  "as": "owner"
+ },
+ {
+  "name": "대표 의견함 목록 응답 없음",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/1/satisfaction-responses",
+  "as": "owner",
+  "before": "update lessons set satisfaction=null where trainer_id=1;"
+ },
+ {
+  "name": "대표 의견함 목록 취소 수업 제외",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/1/satisfaction-responses",
+  "as": "owner",
+  "before": "update lessons set status='CANCELED' where id in (11,12);"
+ },
+ {
+  "name": "대표 의견함 목록 같은 시각 정렬",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/1/satisfaction-responses",
+  "as": "owner",
+  "before": "update lessons set scheduled_started_at='2026-12-10 10:00:00' where id in (11,12,170);"
+ },
+ {
+  "name": "대표 의견함 다른 트레이너",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/3/satisfaction-responses",
+  "as": "owner"
+ },
+ {
+  "name": "대표 의견함 없는 트레이너",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/999999/satisfaction-responses",
+  "as": "owner"
+ },
+ {
+  "name": "대표 의견함 문자 id",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/abc/satisfaction-responses",
+  "as": "owner"
+ },
+ {
+  "name": "대표 의견함 다른 센터 트레이너",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/1/satisfaction-responses",
+  "as": "owner",
+  "before": "update center_trainers set center_id=2 where id=1;"
+ },
+ {
+  "name": "대표 의견함 관리자 거부",
+  "method": "GET",
+  "path": "/api/owner/center-trainers/1/satisfaction-responses",
+  "as": "trainer"
  }
 ]

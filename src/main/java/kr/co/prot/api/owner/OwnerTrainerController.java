@@ -270,6 +270,31 @@ public class OwnerTrainerController {
         return body;
     }
 
+    /** PHP Owner\\CenterTrainerController::satisfactionResponses — 대표 전용 의견함: 그 트레이너가 지금 센터에서 한 수업의 응답. 회원 이름은 주지 않는다 (PHP PR #21) */
+    @GetMapping("/api/owner/center-trainers/{id}/satisfaction-responses")
+    Map<String, Object> satisfactionResponses(@PathVariable("id") String idText, HttpServletRequest request) {
+        Map<String, Object> ct = centerTrainerOrFail(idText);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) ct.get("center_id")).longValue() != centerId) {
+            throw new FailedException("지금 센터의 트레이너만 볼 수 있습니다.");
+        }
+        List<Map<String, Object>> items = new java.util.ArrayList<>();
+        for (Map<String, Object> l : jdbc.sql("select id, scheduled_started_at, satisfaction, satisfaction_opinion from lessons where center_id = :c and trainer_id = :t and status = 'COMPLETED' and satisfaction is not null order by scheduled_started_at desc, id desc")
+                .param("c", centerId).param("t", ((Number) ct.get("trainer_id")).longValue()).query().listOfRows()) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", ((Number) l.get("id")).longValue());
+            m.put("scheduled_started_at", kr.co.prot.api.common.Dates.plain(l.get("scheduled_started_at")));
+            m.put("satisfaction", l.get("satisfaction"));
+            m.put("opinion", l.get("satisfaction_opinion"));
+            items.add(m);
+        }
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", items);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
     /** PHP Owner\\CenterTrainerController::satisfaction — 트레이너별 수업 만족도. 회원은 트레이너마다 마지막 응답으로 한 번만 센다 */
     @GetMapping("/api/owner/center-trainers/satisfaction")
     Map<String, Object> satisfaction(HttpServletRequest request) {

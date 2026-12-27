@@ -245,11 +245,11 @@ public class LessonController {
             if (!satisfaction.equals(lesson.get("satisfaction"))) {
                 jdbc.sql("update lessons set satisfaction = :s, satisfaction_responded_at = :now, updated_at = :now where id = :id").param("s", satisfaction).param("now", now).param("id", lessonId).update();
             }
-            // 의견은 '아쉬워요' 에만 남는다. 예전 화면은 opinion 을 보내지 않으므로 그때는 그대로 둔다
-            if ("LIKE".equals(satisfaction)) {
-                setOpinion(lessonId, null, lesson, now);
-            } else if (in.containsKey("opinion")) {
+            // 대표 전용 의견은 만족도와 무관하게 받는다. 보내지 않는 예전 화면이 좋아요로 바꾸면 지운다
+            if (in.containsKey("opinion")) {
                 setOpinion(lessonId, opinion, lesson, now);
+            } else if ("LIKE".equals(satisfaction)) {
+                setOpinion(lessonId, null, lesson, now);
             }
             if ("DISLIKE".equals(satisfaction)) {
                 jdbc.sql("delete from lesson_keywords where lesson_id = :id").param("id", lessonId).update();

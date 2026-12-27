@@ -71,5 +71,6 @@ public final class OwnerRoutes {
             "/api/owner/dashboard/trainer-timetable",
             "/api/owner/dashboard/lesson-journals",
             "/api/owner/center/booking-cancel-policy",
+            "/api/owner/center-trainers/*/satisfaction-responses",
     };
 }
