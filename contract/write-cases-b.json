@@ -1,0 +1,1611 @@
+[
+ {
+  "name": "b관리자 users 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "set names utf8mb4; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('user',1,'tokuser1',now(),now()),('user',1,'tok2user1',now(),now()); insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('user',3,'tokuser3',now(),now()),('user',3,'tok2user3',now(),now()); "
+ },
+ {
+  "name": "b관리자 users 탈퇴 한 명",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 없는 id 섞임",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    999999
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 이미 탈퇴한 계정",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "set names utf8mb4; update users set deleted_at='2026-12-01 10:00:00', updated_at='2026-12-01 10:00:00' where id=1; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('user',1,'tokuser1',now(),now()),('user',1,'tok2user1',now(),now()); "
+ },
+ {
+  "name": "b관리자 users 탈퇴 같은 id 두 번",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 빈 배열",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": []
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": "1"
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 항목 문자",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 항목 숫자 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "2"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 ids 항목 빈값",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    null
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 대표 계정은 권한 없음",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "owner",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  },
+  "before": "set names utf8mb4; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('trainer',1,'toktrainer1',now(),now()),('trainer',1,'tok2trainer1',now(),now()); insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('trainer',3,'toktrainer3',now(),now()),('trainer',3,'tok2trainer3',now(),now()); "
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 한 명",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 없는 id 섞임",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    999999
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 이미 탈퇴한 계정",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "set names utf8mb4; update trainers set deleted_at='2026-12-01 10:00:00', updated_at='2026-12-01 10:00:00' where id=1; insert into push_tokens (account_type,account_id,token,created_at,updated_at) values ('trainer',1,'toktrainer1',now(),now()),('trainer',1,'tok2trainer1',now(),now()); "
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 같은 id 두 번",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 빈 배열",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": []
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": "1"
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 항목 문자",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 항목 숫자 문자열",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "2"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 ids 항목 빈값",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    null
+   ]
+  }
+ },
+ {
+  "name": "b관리자 trainers 탈퇴 대표 계정은 권한 없음",
+  "method": "DELETE",
+  "path": "/api/admin/trainers",
+  "as": "owner",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 users 탈퇴 사유 지움",
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "set names utf8mb4; update users set withdraw_reason='PRICE' where id=1; "
+ },
+ {
+  "name": "b관리자 owners 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  }
+ },
+ {
+  "name": "b관리자 owners 탈퇴 여럿",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2,
+    3,
+    4
+   ]
+  }
+ },
+ {
+  "name": "b관리자 owners 탈퇴 결제 중인 센터",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ACTIVE', monthly_price=50000 where center_id in (select id from centers where owner_id=2); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 한 명이 결제 중이면 모두 막음",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2,
+    3
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='PAST_DUE' where center_id in (select id from centers where owner_id=3); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 해지 예정",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='CANCEL_RESERVED' where center_id in (select id from centers where owner_id=2); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 이용 종료 구독 월 요금 지움",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ENDED', monthly_price=50000 where center_id in (select id from centers where owner_id=2); "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 결제 확인 중",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ENDED' where center_id in (select id from centers where owner_id=2); insert into subscription_payments (center_subscription_id,order_id,is_scheduled,period_started_on,period_ended_on,supply_amount,tax_amount,amount,status,created_at,updated_at) select id,'o1',0,curdate(),curdate(),1,0,1,'CONFIRMING',now(),now() from center_subscriptions where center_id in (select id from centers where owner_id=2) limit 1; "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 이미 탈퇴",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  },
+  "before": "set names utf8mb4; update owners set deleted_at='2026-12-01 10:00:00', updated_at='2026-12-01 10:00:00' where id=2; "
+ },
+ {
+  "name": "b관리자 owners 탈퇴 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 owners 탈퇴 ids 항목 문자",
+  "method": "DELETE",
+  "path": "/api/admin/owners",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "x"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 아래",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 위",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 맨 위에서 위",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 맨 아래에서 아래",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/9",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 지운 이웃 건너뜀",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/6",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 PT 상품 같은 순서값",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/8",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 방향 없음은 아래",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2"
+  }
+ },
+ {
+  "name": "b관리자 순서 회원권 상품",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/membership-products/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 운동",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/exercises/3",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 센터 편의시설",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/center-facilities/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 전체 주소",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "http://localhost:8100/api/admin/pt-products/2?x=1",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 순서 칸 없는 모델",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 루틴 운동 막음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/routine-exercises/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 수업일지 운동 막음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/lesson-journal-exercises/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 없는 id",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/999999",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 지운 행",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/7",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 없는 자원",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/nothing/1",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 url 없음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 url 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": 5,
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 url 한 조각",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "5",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 순서 id 가 숫자로 시작",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/2abc",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 순서 대표 계정은 권한 없음",
+  "method": "PATCH",
+  "path": "/api/admin/order",
+  "as": "owner",
+  "json": {
+   "model_url": "/api/admin/pt-products/2",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 위아래 PT 상품 아래",
+  "method": "PATCH",
+  "path": "/api/admin/sequence",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/3",
+   "direction": "down"
+  }
+ },
+ {
+  "name": "b관리자 위아래 회원권 상품 위",
+  "method": "PATCH",
+  "path": "/api/admin/sequence",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/membership-products/3",
+   "direction": "up"
+  }
+ },
+ {
+  "name": "b관리자 토글 PT 상품 숨김",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "b관리자 토글 PT 상품 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 1
+  },
+  "before": "set names utf8mb4; update pt_products set updated_at='2026-12-01 10:00:00' where id=1; "
+ },
+ {
+  "name": "b관리자 토글 PT 상품 문자열 값 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": "1"
+  },
+  "before": "set names utf8mb4; update pt_products set updated_at='2026-12-01 10:00:00' where id=1; "
+ },
+ {
+  "name": "b관리자 토글 PT 상품 참거짓 값 같은 값",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": true
+  },
+  "before": "set names utf8mb4; update pt_products set updated_at='2026-12-01 10:00:00' where id=1; "
+ },
+ {
+  "name": "b관리자 토글 PT 상품 거짓",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": false
+  }
+ },
+ {
+  "name": "b관리자 토글 회원권 상품",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/membership-products/2",
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "b관리자 토글 리뷰 나만 보기",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "is_private": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 리뷰 다른 칸",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "content": "x"
+  }
+ },
+ {
+  "name": "b관리자 토글 리뷰 토글과 다른 칸 같이",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/reviews/1",
+   "is_private": 1,
+   "content": "x"
+  }
+ },
+ {
+  "name": "b관리자 토글 값 2",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 2
+  }
+ },
+ {
+  "name": "b관리자 토글 값 실수 1.0",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 1.0
+  }
+ },
+ {
+  "name": "b관리자 토글 값 문자",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": "yes"
+  }
+ },
+ {
+  "name": "b관리자 토글 값 없음(칸 없음)",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1"
+  }
+ },
+ {
+  "name": "b관리자 토글 표에 없는 칸은 버림",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "nothing": 5
+  }
+ },
+ {
+  "name": "b관리자 토글 PT 상품 이름은 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "name": "x"
+  }
+ },
+ {
+  "name": "b관리자 토글 결제 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/payments/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 루틴 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/routines/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 예약 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-bookings/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 상담 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/consultations/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 수업 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/lessons/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 일지 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/lesson-journals/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 명부 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/center-users/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 회원권 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/memberships/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 이용권 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-tickets/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 게시글 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/notices/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 문의 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/inquiries/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 프로필 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/trainer-profiles/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 자격증 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/trainer-certificates/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 대화 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/conversations/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 메시지 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/messages/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 차단 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/blocks/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 운동기록 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/workouts/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 가능시간 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/availabilities/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 회원 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/users/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 트레이너 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/trainers/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 센터 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/centers/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 운동 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/exercises/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 관리자 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/admins/1",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 센터 지금 센터 칸 막음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/users/1",
+   "center_id": 2
+  }
+ },
+ {
+  "name": "b관리자 토글 없는 id",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/999999",
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 url 없음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "is_visible": 1
+  }
+ },
+ {
+  "name": "b관리자 토글 지운 행",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "admin",
+  "json": {
+   "model_url": "/api/admin/pt-products/7",
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "b관리자 토글 대표 계정은 권한 없음",
+  "method": "PATCH",
+  "path": "/api/admin/update",
+  "as": "owner",
+  "json": {
+   "model_url": "/api/admin/pt-products/1",
+   "is_visible": 0
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적과 설명",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET",
+    "REHAB"
+   ],
+   "description": "새 설명"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 PATCH 도 받음",
+  "method": "PATCH",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적만",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "BULK_UP"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명만",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "설명만"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 아무 칸 없음",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 예약수정 목적 비움 null",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": null
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 빈 배열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": []
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 빈 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": ""
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 null",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": null
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 빈 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": ""
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 공백 앞뒤",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "  앞뒤  "
+  }
+ },
+ {
+  "name": "b관리자 예약수정 같은 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET"
+   ],
+   "description": "고정"
+  },
+  "before": "set names utf8mb4; update pt_bookings set purposes='[\"DIET\"]', description='고정', updated_at='2026-12-01 10:00:00' where id=6; "
+ },
+ {
+  "name": "b관리자 예약수정 같은 값 목적 순서만 다름",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "REHAB",
+    "DIET"
+   ]
+  },
+  "before": "set names utf8mb4; update pt_bookings set purposes='[\"DIET\",\"REHAB\"]', updated_at='2026-12-01 10:00:00' where id=6; "
+ },
+ {
+  "name": "b관리자 예약수정 상태 시각은 안 바뀜",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "status": "ACCEPTED",
+   "scheduled_started_at": "2030-01-01 10:00:00",
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": "DIET"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 일곱 개",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "BASIC_FITNESS",
+    "DIET",
+    "BULK_UP",
+    "EXERCISE_LEARNING",
+    "BODY_PROFILE",
+    "REHAB",
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 잘못된 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "NOPE",
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 중복",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET",
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 중복과 잘못된 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "NOPE",
+    "NOPE"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 항목 null",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    "DIET",
+    null
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 항목 빈 문자열",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    ""
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 목적 항목 숫자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "purposes": [
+    5
+   ]
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 숫자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": 5
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 201자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 200자",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 없는 id",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/999999",
+  "as": "admin",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 없는 id 이면서 잘못된 값",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/999999",
+  "as": "admin",
+  "json": {
+   "purposes": "DIET"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 문자 id",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/abc",
+  "as": "admin",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 취소된 신청도 수정",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/7",
+  "as": "admin",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 대표는 권한 없음",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "owner",
+  "json": {
+   "description": "x"
+  }
+ },
+ {
+  "name": "b관리자 예약수정 설명 공백만",
+  "method": "PUT",
+  "path": "/api/admin/pt-bookings/6",
+  "as": "admin",
+  "json": {
+   "description": "   "
+  }
+ },
+ {
+  "name": "b관리자 신고처리 전부",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 일부까지",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 102
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 정확히 한 건",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 101
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 처리할 신고 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 100
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 이미 처리한 신고만",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 104
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,reason,handled_at,created_at,updated_at) values (104,1,1,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "b관리자 신고처리 다른 대화 신고는 안 건드림",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 담당자 아님",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "update conversations set assigned_admin_id=null where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 다른 관리자가 담당",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 999
+  },
+  "before": "insert into admins (id,name,email,password,role,created_at,updated_at) values (5,'x','x5@x.com','x','GENERAL',now(),now()); update conversations set assigned_admin_id=5 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {},
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id 문자",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": "a"
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id 문자 숫자",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": "102"
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 last_report_id null",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": null
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 신고처리 없는 대화",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/9999/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 5
+  }
+ },
+ {
+  "name": "b관리자 신고처리 문자 id",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/abc/reports/handle",
+  "as": "admin",
+  "json": {
+   "last_report_id": 5
+  }
+ },
+ {
+  "name": "b관리자 신고처리 대표 계정은 권한 없음",
+  "method": "PATCH",
+  "path": "/api/admin/conversations/1/reports/handle",
+  "as": "owner",
+  "json": {
+   "last_report_id": 5
+  },
+  "before": "update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,1,null,'b',null,now(),now()),(103,1,null,1,'c',null,now(),now()),(104,1,1,null,'d','2026-12-01 10:00:00','2026-12-01 10:00:00','2026-12-01 10:00:00'),(201,2,1,null,'e',null,now(),now()); "
+ },
+ {
+  "name": "b관리자 게시글삭제 여럿",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "b관리자 게시글삭제 한 명",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ },
+ {
+  "name": "b관리자 게시글삭제 없는 id 섞임",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1,
+    99999
+   ]
+  }
+ },
+ {
+  "name": "b관리자 게시글삭제 이미 지운 글",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "admin",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "before": "update notices set deleted_at='2026-12-01 10:00:00', updated_at='2026-12-01 10:00:00' where id=1;"
+ },
+ {
+  "name": "b관리자 게시글삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "b관리자 게시글삭제 ids 빈 배열",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "admin",
+  "json": {
+   "ids": []
+  }
+ },
+ {
+  "name": "b관리자 게시글삭제 ids 문자",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "admin",
+  "json": {
+   "ids": [
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "b관리자 게시글삭제 대표 계정은 권한 없음",
+  "method": "DELETE",
+  "path": "/api/admin/notices",
+  "as": "owner",
+  "json": {
+   "ids": [
+    1
+   ]
+  }
+ }
+]

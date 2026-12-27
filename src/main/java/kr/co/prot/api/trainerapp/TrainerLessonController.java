@@ -29,8 +29,12 @@ public class TrainerLessonController {
     private final org.springframework.transaction.support.TransactionTemplate tx;
     private final kr.co.prot.api.notification.Notifier notifier;
     private final kr.co.prot.api.center.CenterService centers;
+    private final kr.co.prot.api.conversation.ConversationWriter conversations;
+    private final TrainerMeController trainerMe;
 
-    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, kr.co.prot.api.center.CenterService centers) {
+    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, kr.co.prot.api.center.CenterService centers, kr.co.prot.api.conversation.ConversationWriter conversations, TrainerMeController trainerMe) {
+        this.trainerMe = trainerMe;
+        this.conversations = conversations;
         this.centers = centers;
         this.notifier = notifier;
         this.tx = tx;
@@ -93,6 +97,23 @@ public class TrainerLessonController {
         if (((Number) r.get("trainer_id")).longValue() != trainer.id() || ((Number) r.get("center_id")).longValue() != centerId) {
             throw new FailedException("본인 수업이 아닙니다.");
         }
+    }
+
+    /** 상세 응답에 트레이너와 센터를 pt_ticket 뒤, journal 앞에 싣는다 (PHP 가 관계를 불러 둔 채로 응답하는 경우) */
+    private Map<String, Object> reloadWithTrainerAndCenter(long id, HttpServletRequest request) {
+        Map<String, Object> row = jdbc.sql("select * from lessons where id = :id").param("id", id).query().listOfRows().get(0);
+        Map<String, Object> m = detail(row);
+        Map<String, Object> out = new LinkedHashMap<>();
+        m.forEach((k, v) -> {
+            if (k.equals("journal")) {
+                Map<String, Object> self = new LinkedHashMap<>(trainerMe.resource(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id")));
+                self.remove("center");
+                out.put("trainer", self);
+                out.put("center", centers.basic(((Number) row.get("center_id")).longValue(), null));
+            }
+            out.put(k, v);
+        });
+        return ok(out);
     }
 
     private Map<String, Object> reload(long id) {
@@ -259,6 +280,224 @@ public class TrainerLessonController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("data", items);
         return body;
+    }
+
+    /** PHP Trainer\\LessonController::end — 수업을 끝내고 회원에게 확인을 요청하고 수업 종료 카드를 보낸다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/end")
+    Map<String, Object> end(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        checkMine(r0, request);
+        long lessonId = ((Number) r0.get("id")).longValue();
+        String rejected = tx.execute(status -> {
+            jdbc.sql("select id from trainers where id = :id lock in share mode").param("id", ((Number) r0.get("trainer_id")).longValue()).query().listOfRows();
+            Map<String, Object> cu = jdbc.sql("select * from center_users where id = :id for update").param("id", ((Number) r0.get("center_user_id")).longValue()).query().listOfRows().get(0);
+            Map<String, Object> l = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            if (!"IN_PROGRESS".equals(l.get("status"))) {
+                return "진행 중인 수업이 아닙니다.";
+            }
+            java.time.LocalDateTime now = now();
+            if (l.get("paused_at") != null) {
+                long add = Math.max(0, java.time.Duration.between((java.time.LocalDateTime) l.get("paused_at"), now).getSeconds());
+                jdbc.sql("update lessons set paused_at = null, paused_seconds = paused_seconds + :a, updated_at = :now where id = :id").param("a", add).param("now", now).param("id", lessonId).update();
+            }
+            Number userId = (Number) cu.get("user_id");
+            if (userId == null) {
+                jdbc.sql("update lessons set status = 'COMPLETED', ended_at = :now, updated_at = :now where id = :id").param("now", now).param("id", lessonId).update();
+            } else {
+                Number hours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", ((Number) l.get("center_id")).longValue()).query().listOfRows().get(0).get("lesson_confirm_hours") instanceof Number n ? n : null;
+                jdbc.sql("update lessons set status = 'COMPLETED', ended_at = :now, member_confirm_status = 'PENDING', member_confirm_requested_at = :now, member_confirm_due_at = :due, updated_at = :now where id = :id")
+                        .param("now", now).param("due", now.plusHours(hours == null ? 48 : hours.longValue())).param("id", lessonId).update();
+                String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
+                notifier.send("user", List.of(userId.longValue()), "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
+            }
+            conversations.sendLessonNotice(l, "LESSON_ENDED");
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Object linked = jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) r0.get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+        return linked == null ? reload(lessonId) : reloadWithTrainerAndCenter(lessonId, request);
+    }
+
+    /** PHP Trainer\\LessonJournalController::update — 수업일지 작성완료, 수정완료 (send 를 비우면 회원에게 보낸다) */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/journal")
+    Map<String, Object> journalUpdate(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        kr.co.prot.api.common.Rules r = journalRules(in, new java.util.HashMap<>(java.util.Map.of("review", "총평", "link_url", "링크 주소")), true);
+        Object sendRaw = in.get("send");
+        if (sendRaw != null && !(sendRaw.toString().isEmpty()) && !List.of("1", "0", "true", "false").contains(sendRaw.toString())) {
+            r.addErrorAlso("send", "send", ":attribute(은)는 참 또는 거짓이어야 합니다.");
+        }
+        r.validate();
+        checkMine(r0, request);
+        long lessonId = ((Number) r0.get("id")).longValue();
+        Object review = in.get("review");
+        Object link = in.get("link_url");
+        boolean hasLink = in.containsKey("link_url");
+        String linkText = link instanceof String ls && !ls.isEmpty() ? ls : null;
+        boolean isSending = sendRaw == null || sendRaw.toString().isEmpty() || List.of("1", "true").contains(sendRaw.toString());
+        List<?> exList = in.get("exercises") instanceof List<?> l ? l : List.of();
+        Map<Long, String> comments = new java.util.LinkedHashMap<>();
+        Map<Long, Object[]> records = new java.util.LinkedHashMap<>();
+        for (Object o : exList) {
+            Map<?, ?> e = (Map<?, ?>) o;
+            long eid = Long.parseLong(e.get("id").toString().replaceFirst("^\\+", ""));
+            Object c = e.get("comment");
+            comments.put(eid, c instanceof String cs && !cs.isEmpty() ? cs : null);
+            Object w = e.get("weight");
+            Object rp = e.get("reps");
+            if (w != null && !w.toString().isEmpty() && rp != null && !rp.toString().isEmpty()) {
+                records.put(eid, new Object[] {Double.parseDouble(w.toString()), Integer.parseInt(rp.toString().replaceFirst("^\\+", ""))});
+            }
+        }
+        String rejected = tx.execute(status -> {
+            Map<String, Object> l = lockForNotice(r0);
+            if (!"COMPLETED".equals(l.get("status"))) {
+                return "수업을 종료한 뒤 일지를 작성할 수 있습니다.";
+            }
+            if (!comments.isEmpty() && jdbc.sql("select count(*) from lesson_journal_exercises e join lesson_journals j on j.id = e.lesson_journal_id where e.id in (:ids) and j.lesson_id = :l")
+                    .param("ids", comments.keySet()).param("l", lessonId).query(Long.class).single() != comments.size()) {
+                return "이 수업의 운동이 아닙니다.";
+            }
+            java.time.LocalDateTime now = now();
+            Map<String, Object> journal = jdbc.sql("select * from lesson_journals where lesson_id = :l").param("l", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+            if (journal == null) {
+                jdbc.sql("insert into lesson_journals (lesson_id, created_at, updated_at) values (:l, :now, :now)").param("l", lessonId).param("now", now).update();
+                journal = jdbc.sql("select * from lesson_journals where lesson_id = :l").param("l", lessonId).query().listOfRows().get(0);
+            }
+            long journalId = ((Number) journal.get("id")).longValue();
+            boolean firstWritten = isSending && journal.get("written_at") == null;
+            Object savedAt = journal.get("saved_at") != null ? journal.get("saved_at") : now;
+            Object writtenAt = firstWritten ? now : journal.get("written_at");
+            String reviewText = review.toString();
+            Object newLink = hasLink ? linkText : journal.get("link_url");
+            boolean changed = !reviewText.equals(journal.get("review")) || !java.util.Objects.equals(newLink, journal.get("link_url")) || journal.get("saved_at") == null || firstWritten;
+            if (changed) {
+                jdbc.sql("update lesson_journals set review = :r, link_url = :lk, saved_at = :s, written_at = :w, updated_at = :now where id = :id")
+                        .param("r", reviewText).param("lk", newLink, java.sql.Types.VARCHAR).param("s", savedAt).param("w", writtenAt, java.sql.Types.TIMESTAMP).param("now", now).param("id", journalId).update();
+            }
+            comments.forEach((eid, comment) -> jdbc.sql("update lesson_journal_exercises set comment = :c, updated_at = :now where id = :id and lesson_journal_id = :j")
+                    .param("c", comment, java.sql.Types.VARCHAR).param("now", now).param("id", eid).param("j", journalId).update());
+            records.forEach((eid, rec) -> jdbc.sql("update lesson_journal_exercises set weight = :w, reps = :r, updated_at = :now where id = :id and lesson_journal_id = :j")
+                    .param("w", rec[0]).param("r", rec[1]).param("now", now).param("id", eid).param("j", journalId).update());
+            if (firstWritten) {
+                conversations.sendLessonNotice(l, "JOURNAL_ARRIVED");
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return reload(lessonId);
+    }
+
+    /** PHP Trainer\\LessonJournalController::send — 저장한 일지를 회원에게 보낸다 (한 번만) */
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/journal/send")
+    Map<String, Object> journalSend(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        checkMine(r0, request);
+        long lessonId = ((Number) r0.get("id")).longValue();
+        String rejected = tx.execute(status -> {
+            Map<String, Object> l = lockForNotice(r0);
+            Map<String, Object> journal = jdbc.sql("select * from lesson_journals where lesson_id = :l").param("l", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+            if (journal == null || journal.get("saved_at") == null) {
+                return "저장한 수업일지만 보낼 수 있습니다.";
+            }
+            if (journal.get("written_at") != null) {
+                return "이미 회원에게 보낸 수업일지입니다.";
+            }
+            java.time.LocalDateTime now = now();
+            jdbc.sql("update lesson_journals set written_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ((Number) journal.get("id")).longValue()).update();
+            conversations.sendLessonNotice(l, "JOURNAL_ARRIVED");
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return reload(lessonId);
+    }
+
+    /** Lesson::lockForLessonNotice — 트레이너, 명부 행, 수업 순으로 잠그고 수업 행을 돌려준다 */
+    private Map<String, Object> lockForNotice(Map<String, Object> r0) {
+        jdbc.sql("select id from trainers where id = :id lock in share mode").param("id", ((Number) r0.get("trainer_id")).longValue()).query().listOfRows();
+        jdbc.sql("select id from center_users where id = :id for update").param("id", ((Number) r0.get("center_user_id")).longValue()).query().listOfRows();
+        return jdbc.sql("select * from lessons where id = :id for update").param("id", ((Number) r0.get("id")).longValue()).query().listOfRows().get(0);
+    }
+
+    /** PHP Trainer\\LessonRecordController::confirm — 지난 수업 진행 확인 (실제 시간을 남기고 끝낸 수업으로, 빈 일지를 만든다) */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lesson-records/{id}/confirm")
+    Map<String, Object> recordConfirm(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        kr.co.prot.api.common.Rules r = kr.co.prot.api.common.Rules.ofBody(in, Map.of("started_at", "시작일", "ended_at", "종료일"));
+        for (String f : List.of("started_at", "ended_at")) {
+            String label = f.equals("started_at") ? "시작일" : "종료일";
+            r.required(f);
+            Object v = in.get(f);
+            if (v != null && !(v instanceof String)) {
+                r.addError(f, label, ":attribute(은)는 문자열이어야 합니다.");
+                r.addErrorAlso(f, label, ":attribute 형식이 올바르지 않습니다.");
+            } else if (v instanceof String s && !r.hasError(f) && !(f.equals("started_at") ? s.matches("([01]\\d|2[0-3]):[0-5]\\d") : (s.matches("([01]\\d|2[0-3]):[0-5]\\d") && !s.equals("00:00")) || s.equals("24:00"))) {
+                r.addError(f, label, ":attribute 형식이 올바르지 않습니다.");
+            }
+        }
+        if (in.get("started_at") instanceof String sa && in.get("ended_at") instanceof String ea && !r.hasError("started_at") && !r.hasError("ended_at")
+                && toMinutes(ea) <= toMinutes(sa)) {
+            r.addErrorAlso("ended_at", "종료일", ":attribute(은)는 시작일 이후여야 합니다.");
+        } else if ("00:00".equals(in.get("ended_at")) && in.get("started_at") instanceof String sa0 && sa0.matches("([01]\\d|2[0-3]):[0-5]\\d") && !sa0.equals("00:00")) {
+            r.addErrorAlso("ended_at", "종료일", ":attribute(은)는 시작일 이후여야 합니다.");
+        }
+        r.validate();
+        checkMine(r0, request);
+        long lessonId = ((Number) r0.get("id")).longValue();
+        String startedText = (String) in.get("started_at");
+        String endedText = (String) in.get("ended_at");
+        boolean[] notified = {false};
+        String rejected = tx.execute(status -> {
+            Map<String, Object> l = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            java.time.LocalDateTime now = now();
+            Map<String, Object> journal = jdbc.sql("select * from lesson_journals where lesson_id = :l").param("l", lessonId).query().listOfRows().stream().findFirst().orElse(null);
+            boolean startMissed = "SCHEDULED".equals(l.get("status")) && !((java.time.LocalDateTime) l.get("scheduled_ended_at")).isAfter(now);
+            boolean confirmable = startMissed || ("COMPLETED".equals(l.get("status")) && l.get("confirmed_at") != null && (journal == null || journal.get("written_at") == null));
+            if (!confirmable) {
+                return "진행을 확인할 수 있는 지난 수업이 아닙니다.";
+            }
+            java.time.LocalDate date = ((java.time.LocalDateTime) l.get("scheduled_started_at")).toLocalDate();
+            java.time.LocalDateTime endedAt = endedText.equals("24:00") ? date.plusDays(1).atStartOfDay() : java.time.LocalDateTime.of(date, java.time.LocalTime.parse(endedText));
+            if (endedAt.isAfter(now)) {
+                return "아직 지나지 않은 시간은 넣을 수 없습니다.";
+            }
+            java.time.LocalDateTime startedAt = java.time.LocalDateTime.of(date, java.time.LocalTime.parse(startedText));
+            Object confirmedAt = l.get("confirmed_at") != null ? l.get("confirmed_at") : now;
+            Number userId = (Number) jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) l.get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+            boolean becomesCompleted = !"COMPLETED".equals(l.get("status"));
+            if (becomesCompleted && userId != null) {
+                Number hours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", ((Number) l.get("center_id")).longValue()).query().listOfRows().get(0).get("lesson_confirm_hours") instanceof Number n ? n : null;
+                jdbc.sql("update lessons set status = 'COMPLETED', started_at = :sa, ended_at = :ea, confirmed_at = :ca, paused_at = null, paused_seconds = 0, member_confirm_status = 'PENDING', member_confirm_requested_at = :now, member_confirm_due_at = :due, updated_at = :now where id = :id")
+                        .param("sa", startedAt).param("ea", endedAt).param("ca", confirmedAt).param("now", now).param("due", now.plusHours(hours == null ? 48 : hours.longValue())).param("id", lessonId).update();
+                String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
+                notifier.send("user", List.of(userId.longValue()), "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
+                notified[0] = true;
+            } else {
+                String statusSql = becomesCompleted ? "status = 'COMPLETED', member_confirm_status = member_confirm_status, " : "";
+                jdbc.sql("update lessons set " + statusSql + "started_at = :sa, ended_at = :ea, confirmed_at = :ca, paused_at = null, paused_seconds = 0, updated_at = :now where id = :id")
+                        .param("sa", startedAt).param("ea", endedAt).param("ca", confirmedAt).param("now", now).param("id", lessonId).update();
+            }
+            if (journal == null) {
+                jdbc.sql("insert into lesson_journals (lesson_id, created_at, updated_at) values (:l, :now, :now)").param("l", lessonId).param("now", now).update();
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return notified[0] ? reloadWithTrainerAndCenter(lessonId, request) : reload(lessonId);
+    }
+
+    private static int toMinutes(String hm) {
+        return Integer.parseInt(hm.substring(0, 2)) * 60 + Integer.parseInt(hm.substring(3, 5));
     }
 
     /** PHP Trainer\\LessonController::start — 회원 루틴으로 수업을 시작하고 일지와 일지 운동을 만든다 */
@@ -510,17 +749,15 @@ public class TrainerLessonController {
     }
 
     /** PHP Trainer\\LessonJournalDraftController::store — 일지 작성 칸을 그대로 임시저장 (일지 본문은 바꾸지 않는다) */
-    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/journal-drafts")
-    Map<String, Object> saveDraft(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Map<String, Object> r0 = lessonOrFail(id);
-        Map<String, Object> in = body == null ? Map.of() : body;
-        Map<String, Object> flat = new java.util.HashMap<>();
-        Map<String, String> labels = new java.util.HashMap<>();
-        labels.put("review", "총평");
-        labels.put("link_url", "링크 주소");
-        kr.co.prot.api.common.Rules r = kr.co.prot.api.common.Rules.ofBody(Map.of(), labels);
+    /** 일지 본문 검사 (임시저장과 작성완료가 같이 쓴다). reviewRequired: 총평 필수 여부 */
+    private kr.co.prot.api.common.Rules journalRules(Map<String, Object> in, Map<String, String> labels, boolean reviewRequired) {
         Object review = in.get("review");
-        if (review != null && !(review instanceof String)) {
+        Object link = in.get("link_url");
+        Map<String, Object> flat = new java.util.HashMap<>();
+        kr.co.prot.api.common.Rules r = kr.co.prot.api.common.Rules.ofBody(Map.of(), labels);
+        if (reviewRequired && (review == null || review.toString().isEmpty())) {
+            r.addErrorAlso("review", r.name("review"), ":attribute(을)를 입력해주세요.");
+        } else if (review != null && !(review instanceof String)) {
             r.addErrorAlso("review", r.name("review"), ":attribute(은)는 문자열이어야 합니다.");
         } else if (review instanceof String rs && rs.codePointCount(0, rs.length()) > 300) {
             r.addErrorAlso("review", r.name("review"), ":attribute(은)는 300자를 초과할 수 없습니다.");
@@ -578,7 +815,6 @@ public class TrainerLessonController {
                 }
             }
         }
-        Object link = in.get("link_url");
         if (link != null) {
             String lk = "link_url";
             if (!(link instanceof String ls)) {
@@ -593,6 +829,20 @@ public class TrainerLessonController {
                 }
             }
         }
+        return r;
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/journal-drafts")
+    Map<String, Object> saveDraft(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> r0 = lessonOrFail(id);
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Map<String, String> labels = new java.util.HashMap<>();
+        labels.put("review", "총평");
+        labels.put("link_url", "링크 주소");
+        kr.co.prot.api.common.Rules r = journalRules(in, labels, false);
+        Object review = in.get("review");
+        Object link = in.get("link_url");
+        List<?> exList = in.get("exercises") instanceof List<?> l ? l : null;
         r.validate();
         checkMine(r0, request);
         long lessonId = ((Number) r0.get("id")).longValue();

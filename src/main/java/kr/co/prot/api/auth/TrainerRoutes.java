@@ -35,7 +35,7 @@ public final class TrainerRoutes {
             "/api/trainer/lessons/*/memo",
             "/api/trainer/lessons/*/sets",
             "/api/trainer/lessons/*/journal/exercises",
-            "/api/trainer/lessons/*/start", "/api/trainer/lesson-confirmations", "/api/trainer/lessons/*/no-show", "/api/trainer/lessons/*/restore",
+            "/api/trainer/lessons/*/start", "/api/trainer/lesson-confirmations", "/api/trainer/lessons/*/end", "/api/trainer/lessons/*/journal", "/api/trainer/lessons/*/journal/send", "/api/trainer/lesson-records/*/confirm", "/api/trainer/routines", "/api/trainer/routines/*", "/api/trainer/lessons/*/no-show", "/api/trainer/lessons/*/restore",
             "/api/trainer/availabilities",
             "/api/trainer/availabilities/*",
             "/api/trainer/lesson-records",
@@ -63,6 +63,7 @@ public final class TrainerRoutes {
             "/api/trainer/pt-products/*/visibility",
             "/api/trainer/center-trainers",
             "/api/trainer/center-trainers/*",
+            "/api/trainer/pt-bookings/*/accept",
             "/api/trainer/logout", "/api/trainer/renew-token", "/api/trainer/trainers",
     };
 
