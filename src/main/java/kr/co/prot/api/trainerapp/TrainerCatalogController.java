@@ -67,6 +67,7 @@ public class TrainerCatalogController {
         m.put("price", price);
         m.put("valid_months", ((Number) r.get("valid_months")).longValue());
         m.put("is_visible", asInt(r.get("is_visible")));
+        m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
         m.put("order", ((Number) r.get("order")).longValue());
         m.put("price_per_lesson", price / count);
         return m;

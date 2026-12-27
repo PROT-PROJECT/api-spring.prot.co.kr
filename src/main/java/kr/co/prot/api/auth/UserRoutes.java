@@ -68,6 +68,7 @@ public final class UserRoutes {
             "/api/notices/*",
             "/api/points",
             "/api/points/histories",
+            "/api/logout", "/api/renew-token",
             "/api/pt-bookings/*/reschedule",
     };
 

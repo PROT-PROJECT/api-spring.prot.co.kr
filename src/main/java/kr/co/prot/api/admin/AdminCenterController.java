@@ -38,7 +38,11 @@ public class AdminCenterController {
 
     @GetMapping("/api/admin/admins/me")
     Map<String, Object> me() {
-        Account admin = CurrentAccount.get().orElseThrow();
+        return ok(resource(CurrentAccount.get().orElseThrow()));
+    }
+
+    /** AdminResource */
+    public Map<String, Object> resource(Account admin) {
         Map<String, Object> a = jdbc.sql("select * from admins where id = :id").param("id", admin.id()).query().listOfRows().get(0);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", admin.id());
@@ -48,7 +52,7 @@ public class AdminCenterController {
         m.put("created_at", Dates.isoUtc(Dates.plain(ts(a.get("created_at")))));
         m.put("updated_at", Dates.isoUtc(Dates.plain(ts(a.get("updated_at")))));
         m.put("deleted_at", Dates.isoUtc(Dates.plain(ts(a.get("deleted_at")))));
-        return ok(m);
+        return m;
     }
 
     @GetMapping("/api/admin/centers")
