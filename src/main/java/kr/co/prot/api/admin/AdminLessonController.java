@@ -76,6 +76,7 @@ public class AdminLessonController {
             m.put("trainer_id", id(r.get("trainer_id")));
             m.put("pt_ticket_id", r.get("pt_ticket_id") == null ? null : id(r.get("pt_ticket_id")));
             m.put("round", r.get("round") == null ? null : ((Number) r.get("round")).intValue());
+            m.put("is_direct", r.get("pt_booking_id") == null ? 1 : 0);
             m.put("scheduled_started_at", Dates.plain(r.get("scheduled_started_at")));
             m.put("scheduled_ended_at", Dates.plain(r.get("scheduled_ended_at")));
             m.put("started_at", Dates.plain(startedAt));
@@ -359,7 +360,7 @@ public class AdminLessonController {
                         notifyConfirm = !"PENDING".equals(confirmStatus);
                         confirmStatus = "PENDING";
                         confirmRequestedAt = now;
-                        confirmDueAt = now.plusHours(confirmHours == null ? 48 : ((Number) confirmHours).longValue());
+                        confirmDueAt = now.plusHours(confirmHours == null ? 24 : ((Number) confirmHours).longValue());
                     }
                 }
             }

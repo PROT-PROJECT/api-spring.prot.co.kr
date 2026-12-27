@@ -72,6 +72,7 @@ public final class UserRoutes {
             "/api/points/histories",
             "/api/membership-pauses", "/api/membership-pauses/preview", "/api/membership-pauses/*/release",
             "/api/logout", "/api/renew-token",
+            "/api/pt-bookings/*/reschedule",
     };
 
     private UserRoutes() {

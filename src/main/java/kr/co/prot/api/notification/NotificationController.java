@@ -326,7 +326,7 @@ public class NotificationController {
             case "NOTICE_PUBLISHED", "EVENT_PUBLISHED": return "/news/" + id;
             case "LESSON_CONFIRM_REQUESTED": return "/home";
             case "LESSON_CONFIRM_DISPUTED": return "/mypage/confirmations";
-            case "LESSON_NO_SHOW", "LESSON_RESTORED": return "/pt";
+            case "LESSON_NO_SHOW", "LESSON_RESTORED", "LESSON_REGISTERED": return "/pt";
             case "SATISFACTION_RECEIVED": return "/mypage/satisfaction";
             case "REVIEW_CREATED": return "/mypage/reviews";
             case "ROUTINE_REMINDER": return "/routine";

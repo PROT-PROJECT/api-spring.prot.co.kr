@@ -73,12 +73,20 @@ public class MembershipController {
         long centerUserId = centerUserId(centerId, user.id());
         LocalDate today = LocalDate.now(Dates.SEOUL);
 
-        // CenterUser::currentPtTicket — 살아 있는 이용권(PtTicket::scopeAlive) 가운데 만료일이 가장 이른 것
-        List<Map<String, Object>> rows = jdbc.sql("""
-                select t.*, (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED'))))) as used_count
+        // 남은 횟수가 있는 이용권(만료일이 가장 이른 것)이 먼저이고, 없을 때만 모두 예약해 둔 이용권을 예약 가능 0회로 보여 준다
+        String select = """
+                select t.*, (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED'))))) as used_count,
+                  (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) as uses_count,
+                  (select count(*) from pt_bookings b where b.pt_ticket_id = t.id and b.status = 'PENDING') as pending_count
                 from pt_tickets t where t.center_user_id = :cu and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today
-                  and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count
-                order by t.expired_on, t.id limit 1""").param("cu", centerUserId).param("today", today).query().listOfRows();
+                """;
+        String order = " order by t.expired_on, t.id limit 1";
+        List<Map<String, Object>> rows = jdbc.sql(select + " and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count" + order)
+                .param("cu", centerUserId).param("today", today).query().listOfRows();
+        if (rows.isEmpty()) {
+            rows = jdbc.sql(select + " and exists (select 1 from lessons l where l.pt_ticket_id = t.id and l.status in ('SCHEDULED', 'IN_PROGRESS'))" + order)
+                    .param("cu", centerUserId).param("today", today).query().listOfRows();
+        }
         if (rows.isEmpty()) {
             return ok(null);
         }
@@ -100,6 +108,7 @@ public class MembershipController {
         m.put("refunded_at", null);
         m.put("used_count", used);
         m.put("remaining_count", lessonCount - used);
+        m.put("bookable_count", Math.max(0, lessonCount - ((Number) r.get("uses_count")).longValue() - ((Number) r.get("pending_count")).longValue()));
         return ok(m);
     }
 
