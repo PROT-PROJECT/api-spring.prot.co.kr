@@ -112,6 +112,32 @@ class LinkPreviewDosTest {
     }
 
     @Test
+    void 일꾼_스레드는_16개까지만_가득_차면_바로_포기한다() throws Exception {
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService callers = java.util.concurrent.Executors.newFixedThreadPool(16);
+        for (int i = 0; i < 16; i++) {
+            callers.submit(() -> LinkPreview.within(10_000, () -> {
+                release.await();
+                return "x";
+            }));
+        }
+        long deadline = System.nanoTime() + 3_000_000_000L;
+        while (LinkPreview.WORKERS.getActiveCount() < 16 && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        try {
+            assertEquals(16, LinkPreview.WORKERS.getActiveCount());
+            long start = System.nanoTime();
+            assertEquals(null, LinkPreview.within(5000, () -> "17번째"));
+            assertTrue((System.nanoTime() - start) / 1_000_000 < 500);
+            assertTrue(LinkPreview.WORKERS.getPoolSize() <= 16);
+        } finally {
+            release.countDown();
+            callers.shutdownNow();
+        }
+    }
+
+    @Test
     void 압축_푼_크기_한도는_4MB() {
         assertEquals(4 * 1024 * 1024, LinkPreview.MAX_DECODED_BYTES);
         assertTrue(LinkPreview.MAX_BODY_BYTES <= LinkPreview.MAX_DECODED_BYTES);

@@ -74,15 +74,22 @@ public class LinkPreview {
     private final ConcurrentHashMap<String, Entry> cache = new ConcurrentHashMap<>();
     private final JsonMapper json = JsonMapper.builder().build();
 
-    private static final java.util.concurrent.ExecutorService WORKERS = java.util.concurrent.Executors.newCachedThreadPool(r -> {
-        Thread t = new Thread(r, "link-preview-worker");
-        t.setDaemon(true);
-        return t;
-    });
+    /** 최대 16개, 대기열 없음. 가득 차면 일을 받지 않고 빈 미리보기로 둔다 (느린 DNS 요청이 스레드를 무한히 쌓지 못하게) */
+    static final java.util.concurrent.ThreadPoolExecutor WORKERS = new java.util.concurrent.ThreadPoolExecutor(0, 16, 30, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.SynchronousQueue<>(), r -> {
+                Thread t = new Thread(r, "link-preview-worker");
+                t.setDaemon(true);
+                return t;
+            });
 
     /** 별도 스레드에서 돌려 시간이 지나면 포기한다 (null). 안의 일은 모두 입력 길이에 비례하게 끝나도록 짜 두었고 이것은 마지막 안전장치다 */
     static <T> T within(long millis, java.util.concurrent.Callable<T> task) {
-        java.util.concurrent.Future<T> f = WORKERS.submit(task);
+        java.util.concurrent.Future<T> f;
+        try {
+            f = WORKERS.submit(task);
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return null;
+        }
         try {
             return f.get(Math.max(1, millis), java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
