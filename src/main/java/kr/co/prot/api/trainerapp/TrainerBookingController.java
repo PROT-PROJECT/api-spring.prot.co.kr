@@ -29,13 +29,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class TrainerBookingController {
 
     private final JdbcClient jdbc;
+    private final TrainerMeController me;
     private final TrainerCenter trainerCenter;
     private final CenterService centers;
     private final TrainerUserController users;
     private final org.springframework.transaction.support.TransactionTemplate tx;
     private final kr.co.prot.api.notification.Notifier notifier;
 
-    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, TrainerMeController me) {
+        this.me = me;
         this.tx = tx;
         this.notifier = notifier;
         this.jdbc = jdbc;
@@ -198,6 +200,61 @@ public class TrainerBookingController {
         data.remove("lesson_status");
         data.remove("center");
         data.remove("center_user");
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
+    /** PHP Trainer\\PtBookingController::reject — 반려. 예약 시각이 지난 대기 신청도 반려한다. 결제한 신청은 토스 환불이 필요해 PHP 로 되돌린다 */
+    @PatchMapping("/api/trainer/pt-bookings/{id}/reject")
+    Map<String, Object> reject(@PathVariable String id, HttpServletRequest request) {
+        long bookingId = id.matches("\\d{1,18}") ? Long.parseLong(id) : -1;
+        if (jdbc.sql("select count(*) from pt_bookings where id = :id").param("id", bookingId).query(Long.class).single() == 0) {
+            throw new ModelNotFoundException("App\\Models\\PtBooking", id);
+        }
+        Account trainer = CurrentAccount.get().orElseThrow();
+        Long centerId = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
+        if (centerId == null) {
+            throw new FailedException(TrainerCenter.NOT_SELECTED);
+        }
+        Map<String, Object> first = jdbc.sql("select * from pt_bookings where id = :id").param("id", bookingId).query().listOfRows().get(0);
+        if (((Number) first.get("trainer_id")).longValue() != trainer.id() || ((Number) first.get("center_id")).longValue() != centerId) {
+            throw new FailedException("내 예약 신청만 처리할 수 있습니다.");
+        }
+        String rejected = tx.execute(st -> {
+            Map<String, Object> b = jdbc.sql("select * from pt_bookings where id = :id for update").param("id", bookingId).query().listOfRows().get(0);
+            if (!"PENDING".equals(b.get("status"))) {
+                return "이미 응답한 신청입니다.";
+            }
+            // Payment::refundForBooking — 신청 때 결제한 신청은 토스 결제를 취소해야 한다. DB 를 바꾸기 전에 PHP 로 되돌린다
+            if (jdbc.sql("select count(*) from payments where pt_booking_id = :id and status = 'PAID'").param("id", bookingId).query(Long.class).single() > 0) {
+                throw new kr.co.prot.api.common.NotInSpringException("결제한 예약 신청의 토스 환불은 아직 Spring 에 없습니다: pt_booking=" + bookingId);
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            jdbc.sql("update pt_bookings set status = 'REJECTED', responded_at = :now, expired_at = null, updated_at = :now where id = :id").param("now", now).param("id", bookingId).update();
+            Object userRaw = jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) b.get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+            Long userId = userRaw == null ? null : ((Number) userRaw).longValue();
+            String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", trainer.id()).query(String.class).single();
+            notifier.send("user", userId == null ? List.<Long>of() : List.of(userId), "PT_BOOKING_REJECTED", trainerName + " 트레이너", "PT 예약이 반려됐어요", "pt_booking", bookingId);
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> data = resource(jdbc.sql("select * from pt_bookings where id = :id").param("id", bookingId).query().listOfRows().get(0), trainer.id(), false);
+        // 반려는 트레이너와 명부 행을 읽어 알림을 보내서 두 관계가 실린다 (수업, 센터는 아니다). 트레이너 경로의 명부 행은 id 와 이름뿐이다
+        data.remove("lesson_status");
+        data.remove("center");
+        Map<String, Object> trainerRes = new LinkedHashMap<>(me.resource(trainer, request.getHeader("X-Center-Id")));
+        trainerRes.remove("center");
+        data.put("trainer", trainerRes);
+        Map<String, Object> memberRes = new LinkedHashMap<>();
+        Map<String, Object> cuRow = jdbc.sql("select id, name from center_users where id = :id").param("id", ((Number) first.get("center_user_id")).longValue()).query().listOfRows().get(0);
+        memberRes.put("id", ((Number) cuRow.get("id")).longValue());
+        memberRes.put("name", cuRow.get("name"));
+        data.put("center_user", memberRes);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", data);

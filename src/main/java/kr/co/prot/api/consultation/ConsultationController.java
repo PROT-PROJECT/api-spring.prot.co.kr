@@ -221,11 +221,13 @@ public class ConsultationController {
                 return "이미 신청한 상담이 있습니다.";
             }
             Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
-            notifier.send("owner", List.of(ownerId), "OWNER_CONSULTATION_REQUESTED", "PT 상담 신청이 들어왔습니다.", name, "center", centerId);
             org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
             jdbc.sql("insert into consultations (center_id, center_user_id, purpose, visited_at, description, status, created_at, updated_at) values (:c, :cu, :p, :v, :d, 'PENDING', :now, :now)")
                     .param("c", centerId).param("cu", centerUserId).param("p", r.get("purpose")).param("v", visitedAt).param("d", r.get("description"), java.sql.Types.VARCHAR).param("now", now).update(keys);
-            return keys.getKey().longValue();
+            long consultationId = keys.getKey().longValue();
+            // 알림이 가리키는 상담 (subject) 을 남긴다. 처리할 일 건수가 이걸로 센다
+            notifier.send("owner", List.of(ownerId), "OWNER_CONSULTATION_REQUESTED", "PT 상담 신청이 들어왔습니다.", name, "center", centerId, "consultation", consultationId);
+            return consultationId;
         });
         if (result instanceof String message) {
             throw new FailedException(message);

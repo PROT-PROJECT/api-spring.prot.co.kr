@@ -74,6 +74,7 @@ public final class UserRoutes {
             "/api/pt-bookings/*/reschedule",
             "/api/logout", "/api/renew-token", "/api/users",
             "/api/lessons/*/link-preview",
+            "/api/pt-bookings/orders", "/api/pt-bookings/orders/confirm", "/api/pt-bookings/*/cancel",
     };
 
     private UserRoutes() {

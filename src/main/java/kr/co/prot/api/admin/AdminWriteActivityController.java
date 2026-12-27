@@ -31,7 +31,7 @@ public class AdminWriteActivityController {
     }
 
     /** 목적 칸 규칙 (PtBookingRequest::purposeRules): purposes nullable array max:6, purposes.* required in distinct, description nullable string max:200 */
-    static Rules purposeRules(Map<String, Object> in) {
+    public static Rules purposeRules(Map<String, Object> in) {
         Rules r = new Rules(Map.of(), Map.of());
         Object purposes = in.get("purposes");
         if (purposes != null && !(purposes instanceof List<?>) && !"".equals(purposes)) {

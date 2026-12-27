@@ -22,8 +22,8 @@ public class AdminRoleFilter extends OncePerRequestFilter {
         this.jdbc = jdbc;
     }
 
-    static List<String> rolesFor(String path) {
-        if (path.equals("/api/admin/admins/me") || path.equals("/api/admin/centers")) {
+    static List<String> rolesFor(String path, String method) {
+        if (path.equals("/api/admin/admins/me") || (path.equals("/api/admin/centers") && "GET".equals(method))) {
             return null;
         }
         if (path.startsWith("/api/admin/payments") || path.startsWith("/api/admin/subscription-payments")) {
@@ -54,7 +54,7 @@ public class AdminRoleFilter extends OncePerRequestFilter {
             java.util.Map.entry("notices", "notices where deleted_at is null"), java.util.Map.entry("inquiries", "inquiries"), java.util.Map.entry("conversations", "conversations"), java.util.Map.entry("lessons", "lessons"), java.util.Map.entry("payments", "payments"), java.util.Map.entry("subscription-payments", "subscription_payments"), java.util.Map.entry("admins", "admins where deleted_at is null"));
 
     private boolean bindingMissing(String path) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/api/admin/([a-z-]+)/([^/]+)(?:/suspension|/assignee)?$").matcher(path);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/api/admin/([a-z-]+)/([^/]+)(?:/suspension|/assignee|/subscription/cancel|/refund)?$").matcher(path);
         if (!m.matches() || !BOUND.containsKey(m.group(1))) {
             return false;
         }
@@ -74,7 +74,7 @@ public class AdminRoleFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        List<String> roles = rolesFor(request.getRequestURI());
+        List<String> roles = rolesFor(request.getRequestURI(), request.getMethod());
         if (roles != null && !bindingMissing(request.getRequestURI()) && auth != null && auth.getPrincipal() instanceof Account a && a.type() == AccountType.ADMIN) {
             String role = jdbc.sql("select role from admins where id = :id").param("id", a.id()).query(String.class).optional().orElse(null);
             if (role == null || !roles.contains(role)) {

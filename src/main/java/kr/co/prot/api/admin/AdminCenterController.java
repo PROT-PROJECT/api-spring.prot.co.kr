@@ -112,6 +112,11 @@ public class AdminCenterController {
         return ok(resource(id, isOperation(), true));
     }
 
+    /** 수정, 해지 접수 뒤의 센터 상세 (CenterResource 관리자 경로) */
+    public Map<String, Object> detail(long id) {
+        return resource(id, isOperation(), true);
+    }
+
     private boolean isOperation() {
         Account admin = CurrentAccount.get().orElseThrow();
         String role = jdbc.sql("select role from admins where id = :id").param("id", admin.id()).query(String.class).single();
