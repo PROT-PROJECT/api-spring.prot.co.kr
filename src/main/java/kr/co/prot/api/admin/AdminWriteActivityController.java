@@ -134,6 +134,19 @@ public class AdminWriteActivityController {
         return out;
     }
 
+    /** PHP Admin\NoticeController::destroy — soft delete. 조회 기록과 게시 알림은 남는다 */
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/admin/notices")
+    Map<String, Object> noticeDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        jdbc.sql("update notices set deleted_at = :now, updated_at = :now where id in (:ids) and deleted_at is null").param("now", now).param("ids", ids).update();
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
     private static String toJson(List<?> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
