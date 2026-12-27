@@ -2203,5 +2203,194 @@
    "trainer_code": "3GA26"
   },
   "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update trainers set deleted_at=now() where id=9;"
+ },
+ {
+  "name": "공개 기록 앱 설치 안드로이드",
+  "method": "POST",
+  "path": "/api/app-installs",
+  "json": {
+   "platform": "ANDROID"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 앱 설치 IOS",
+  "method": "POST",
+  "path": "/api/app-installs",
+  "json": {
+   "platform": "IOS"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 앱 설치 웹",
+  "method": "POST",
+  "path": "/api/app-installs",
+  "json": {
+   "platform": "WEB"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 앱 설치 값 없음",
+  "method": "POST",
+  "path": "/api/app-installs",
+  "json": {},
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 앱 설치 숫자",
+  "method": "POST",
+  "path": "/api/app-installs",
+  "json": {
+   "platform": 5
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 앱 설치 배열",
+  "method": "POST",
+  "path": "/api/app-installs",
+  "json": {
+   "platform": [
+    "IOS"
+   ]
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {
+   "center_id": 1,
+   "device_os": "IOS"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭 센터 없이",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {
+   "device_os": "OTHER"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭 없는 센터",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {
+   "center_id": 999999,
+   "device_os": "ANDROID"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭 센터 0",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {
+   "center_id": 0,
+   "device_os": "ANDROID"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭 센터 문자",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {
+   "center_id": "a",
+   "device_os": "ANDROID"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭 os 틀림",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {
+   "device_os": "WINDOWS"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭 값 없음",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {},
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 설치 클릭 os 숫자",
+  "method": "POST",
+  "path": "/api/app-install-clicks",
+  "json": {
+   "device_os": 1
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 클라이언트 오류",
+  "method": "POST",
+  "path": "/api/client-errors",
+  "json": {
+   "url": "https://prot.example/a",
+   "message": "오류 발생"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 클라이언트 오류 회원 토큰",
+  "method": "POST",
+  "path": "/api/client-errors",
+  "json": {
+   "url": "u",
+   "message": "m"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;",
+  "as": "user"
+ },
+ {
+  "name": "공개 기록 클라이언트 오류 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/client-errors",
+  "json": {
+   "url": "u",
+   "message": "m"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;",
+  "as": "trainer"
+ },
+ {
+  "name": "공개 기록 클라이언트 오류 값 없음",
+  "method": "POST",
+  "path": "/api/client-errors",
+  "json": {},
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 클라이언트 오류 300자",
+  "method": "POST",
+  "path": "/api/client-errors",
+  "json": {
+   "url": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "message": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
+ },
+ {
+  "name": "공개 기록 클라이언트 오류 숫자",
+  "method": "POST",
+  "path": "/api/client-errors",
+  "json": {
+   "url": 5,
+   "message": [
+    "x"
+   ]
+  },
+  "before": "delete from app_installs; delete from app_install_clicks; delete from client_errors;"
  }
 ]
