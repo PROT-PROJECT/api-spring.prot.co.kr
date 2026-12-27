@@ -12799,5 +12799,225 @@
   "method": "DELETE",
   "path": "/api/trainer/availabilities/99999",
   "as": "trainer"
+ },
+ {
+  "name": "수업 확인 회원 목록",
+  "method": "GET",
+  "path": "/api/lesson-confirmations",
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 회원 목록 비어 있음",
+  "method": "GET",
+  "path": "/api/lesson-confirmations",
+  "as": "user",
+  "before": "update lessons set member_confirm_status=null where member_confirm_status in ('PENDING');"
+ },
+ {
+  "name": "수업 확인 회원 목록 토큰 없음",
+  "method": "GET",
+  "path": "/api/lesson-confirmations",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 받았어요",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": true
+  },
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 받지 않았어요",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": false
+  },
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 받았어요 문자 1",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": "1"
+  },
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 값 없음",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {},
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 값 틀림",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": "x"
+  },
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 이미 처리",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": true
+  },
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대기 아님",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": true
+  },
+  "as": "user",
+  "before": "update lessons set member_confirm_status=null where id=842;"
+ },
+ {
+  "name": "수업 확인 남의 수업",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": true
+  },
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;update center_users set user_id=2 where id=(select center_user_id from (select center_user_id from lessons where id=842) x);"
+ },
+ {
+  "name": "수업 확인 없는 수업",
+  "method": "PATCH",
+  "path": "/api/lessons/99999/confirmation",
+  "json": {
+   "is_received": true
+  },
+  "as": "user"
+ },
+ {
+  "name": "수업 확인 문자 id",
+  "method": "PATCH",
+  "path": "/api/lessons/abc/confirmation",
+  "json": {
+   "is_received": true
+  },
+  "as": "user"
+ },
+ {
+  "name": "수업 확인 트레이너 토큰",
+  "method": "PATCH",
+  "path": "/api/lessons/842/confirmation",
+  "json": {
+   "is_received": true
+  },
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 목록",
+  "method": "GET",
+  "path": "/api/owner/lesson-confirmations",
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 목록 센터 헤더 2",
+  "method": "GET",
+  "path": "/api/owner/lesson-confirmations",
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "수업 확인 대표 차감",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/842/confirmation",
+  "json": {
+   "is_deducted": true
+  },
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 취소",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/842/confirmation",
+  "json": {
+   "is_deducted": false
+  },
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 값 없음",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/842/confirmation",
+  "json": {},
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 값 틀림",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/842/confirmation",
+  "json": {
+   "is_deducted": "x"
+  },
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 이미 처리",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/842/confirmation",
+  "json": {
+   "is_deducted": true
+  },
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='PENDING', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 다른 센터",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/842/confirmation",
+  "json": {
+   "is_deducted": true
+  },
+  "as": "owner",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;update lessons set center_id=2 where id=842;"
+ },
+ {
+  "name": "수업 확인 대표 없는 수업",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/99999/confirmation",
+  "json": {
+   "is_deducted": true
+  },
+  "as": "owner"
+ },
+ {
+  "name": "수업 확인 대표 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/lessons/842/confirmation",
+  "json": {
+   "is_deducted": true
+  },
+  "as": "user",
+  "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
  }
 ]

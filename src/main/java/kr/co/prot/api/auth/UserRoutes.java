@@ -32,6 +32,8 @@ public final class UserRoutes {
             "/api/lessons",
             "/api/lessons/*",
             "/api/lessons/*/satisfaction",
+            "/api/lessons/*/confirmation",
+            "/api/lesson-confirmations",
             "/api/growth",
             "/api/growth/representative-title",
             "/api/check-ins",

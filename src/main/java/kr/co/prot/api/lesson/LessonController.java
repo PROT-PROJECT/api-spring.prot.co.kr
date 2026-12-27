@@ -315,6 +315,78 @@ public class LessonController {
         return "COMPLETED".equals(row.get("status")) ? null : "끝난 수업에만 만족도를 남길 수 있어요.";
     }
 
+    /** PHP Api\\LessonConfirmationController::index — 내가 답할 확인 대기 수업 */
+    @GetMapping("/api/lesson-confirmations")
+    Map<String, Object> confirmations(HttpServletRequest request) {
+        Account user = CurrentAccount.get().orElseThrow();
+        List<Map<String, Object>> rows = jdbc.sql("""
+                select l.* from lessons l where l.member_confirm_status = 'PENDING'
+                and exists (select 1 from center_users cu where cu.id = l.center_user_id and cu.user_id = :u and cu.deleted_at is null)
+                order by l.member_confirm_requested_at, l.id""").param("u", user.id()).query().listOfRows();
+        List<Map<String, Object>> items = new ArrayList<>(resources(rows, user, request.getHeader("X-Center-Id"), false));
+        items.forEach(m -> m.remove("journal"));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("data", items);
+        return body;
+    }
+
+    /** 받았어요면 차감하고, 받지 않았어요면 센터가 확인할 때까지 보류한다. 보류하면 트레이너와 대표에게 알림이 간다 */
+    @PatchMapping("/api/lessons/{lesson}/confirmation")
+    Map<String, Object> confirm(@PathVariable("lesson") String lessonText, @RequestBody(required = false) Map<String, Object> in, HttpServletRequest request) {
+        long lessonId = lessonText.matches("\\d{1,18}") ? Long.parseLong(lessonText) : -1;
+        List<Map<String, Object>> rows = jdbc.sql("select * from lessons where id = :id").param("id", lessonId).query().listOfRows();
+        if (rows.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Lesson", lessonText);
+        }
+        Rules r = Rules.ofBody(in, Map.of("is_received", "is received"));
+        r.required("is_received").bool("is_received");
+        r.validate();
+        Account user = CurrentAccount.get().orElseThrow();
+        Object owner = jdbc.sql("select user_id from center_users where id = :id").param("id", ((Number) rows.get(0).get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+        if (owner == null || ((Number) owner).longValue() != user.id()) {
+            throw new FailedException("내 수업만 확인할 수 있습니다.");
+        }
+        boolean received = "1".equals(r.get("is_received"));
+        String rejected = tx.execute(st -> {
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
+            if (!"PENDING".equals(lesson.get("member_confirm_status"))) {
+                return "이미 처리한 수업입니다.";
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            jdbc.sql("update lessons set member_confirm_status = :s, member_confirm_resolved_at = :now, updated_at = :now where id = :id")
+                    .param("s", received ? "CONFIRMED" : "DISPUTED").param("now", now).param("id", lessonId).update();
+            if (!received) {
+                String name = jdbc.sql("select name from center_users where id = :id").param("id", ((Number) lesson.get("center_user_id")).longValue()).query(String.class).single();
+                long trainerId = ((Number) lesson.get("trainer_id")).longValue();
+                String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", trainerId).query(String.class).single();
+                notifier.send("trainer", List.of(trainerId), "LESSON_CONFIRM_DISPUTED", name, "수업을 받지 않았다고 답했어요", "lesson", lessonId);
+                long centerId = ((Number) lesson.get("center_id")).longValue();
+                Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
+                notifier.send("owner", List.of(ownerId), "OWNER_LESSON_DISPUTED", "수업 확인이 보류되었습니다.", name + " 회원 · " + trainerName + " 트레이너", "center", centerId);
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        List<Map<String, Object>> fresh = jdbc.sql("select * from lessons where id = :id").param("id", lessonId).query().listOfRows();
+        Map<String, Object> plain = resources(fresh, user, request.getHeader("X-Center-Id"), false).get(0);
+        plain.remove("journal");
+        // 본인 확인에서 불러온 회원 관계가 응답에도 실린다 (트레이너 앞)
+        Map<String, Object> item = new LinkedHashMap<>();
+        plain.forEach((k, v) -> {
+            if (k.equals("trainer")) {
+                item.put("center_user", centerUser(((Number) fresh.get(0).get("center_user_id")).longValue()));
+            }
+            item.put(k, v);
+        });
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", item);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
     /** 알림 요약의 다가오는 일정: LessonResource 에 일지 없이 트레이너, 센터만 실어 낸다 */
     public Map<String, Object> summaryResource(Map<String, Object> row, Account user, String header) {
         Map<String, Object> m = resources(List.of(row), user, header, false).get(0);

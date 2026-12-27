@@ -8,6 +8,7 @@ import java.util.Map;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.lesson.LessonController;
 import kr.co.prot.api.trainer.TrainerSummaries;
@@ -28,7 +29,11 @@ public class OwnerLessonController {
     private final TrainerSummaries trainers;
     private final LessonController lessons;
 
-    public OwnerLessonController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, TrainerSummaries trainers, LessonController lessons) {
+    private final org.springframework.transaction.support.TransactionTemplate tx;
+
+    public OwnerLessonController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, TrainerSummaries trainers, LessonController lessons,
+                                 org.springframework.transaction.support.TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.members = members;
@@ -65,6 +70,72 @@ public class OwnerLessonController {
             m.put("journal", jm);
         }
         return ok(m);
+    }
+
+    // LessonResource (대표 경로): 회원과 트레이너를 싣고 일지는 싣지 않는다
+    private Map<String, Object> confirmItem(Map<String, Object> r) {
+        long cuId = ((Number) r.get("center_user_id")).longValue();
+        long trainerId = ((Number) r.get("trainer_id")).longValue();
+        Map<String, Object> m = TrainerLessonView.of(r);
+        m.remove("memo");
+        Map<String, Object> member = OwnerMemberView.withUser(members.byIds(List.of(cuId)).get(cuId));
+        member.remove("user");
+        m.put("center_user", member);
+        m.put("trainer", trainers.byIdsWithContact(List.of(trainerId)).get(trainerId));
+        return m;
+    }
+
+    @GetMapping("/api/owner/lesson-confirmations")
+    Map<String, Object> confirmations(HttpServletRequest request) {
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        List<Map<String, Object>> rows = jdbc.sql("select * from lessons where center_id = :c and member_confirm_status = 'DISPUTED' order by scheduled_started_at, id").param("c", centerId).query().listOfRows();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("data", rows.stream().map(this::confirmItem).toList());
+        return body;
+    }
+
+    /** is_deducted 1 이면 수업한 것으로 차감하고, 0 이면 수업을 취소해 회차를 돌려준다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/lessons/{id}/confirmation")
+    Map<String, Object> confirm(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> in, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from lessons where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Lesson", idText);
+        }
+        Rules r = Rules.ofBody(in, Map.of("is_deducted", "is deducted"));
+        r.required("is_deducted").bool("is_deducted");
+        r.validate();
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) found.get(0).get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 헬스장 수업만 처리할 수 있습니다.");
+        }
+        long id = ((Number) found.get(0).get("id")).longValue();
+        boolean deducted = "1".equals(r.get("is_deducted"));
+        String rejected = tx.execute(st -> {
+            jdbc.sql("select id from center_users where id = :id for update").param("id", ((Number) found.get(0).get("center_user_id")).longValue()).query().listOfRows();
+            Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0);
+            if (!"DISPUTED".equals(lesson.get("member_confirm_status"))) {
+                return "이미 처리한 수업입니다.";
+            }
+            java.time.LocalDateTime now = java.time.LocalDateTime.now(Dates.SEOUL).withNano(0);
+            if (deducted) {
+                jdbc.sql("update lessons set member_confirm_status = 'CONFIRMED', member_confirm_resolved_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
+                return null;
+            }
+            if (lesson.get("pt_ticket_id") != null) {
+                jdbc.sql("select id from pt_tickets where id = :id for update").param("id", ((Number) lesson.get("pt_ticket_id")).longValue()).query().listOfRows();
+            }
+            // 끝난 수업이 아니게 되면 회원 확인 요청을 지운다
+            jdbc.sql("update lessons set status = 'CANCELED', member_confirm_status = null, member_confirm_requested_at = null, member_confirm_due_at = null, member_confirm_resolved_at = null, updated_at = :now where id = :id").param("now", now).param("id", id).update();
+            if (lesson.get("pt_ticket_id") != null && lesson.get("round") != null) {
+                jdbc.sql("update lessons set round = round - 1, updated_at = :now where pt_ticket_id = :t and round > :round and (status != 'CANCELED' or is_late_canceled = 1)")
+                        .param("t", ((Number) lesson.get("pt_ticket_id")).longValue()).param("round", ((Number) lesson.get("round")).intValue()).param("now", now).update();
+            }
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        return ok(confirmItem(jdbc.sql("select * from lessons where id = :id").param("id", id).query().listOfRows().get(0)));
     }
 
     @GetMapping("/api/owner/center/app-stats")
