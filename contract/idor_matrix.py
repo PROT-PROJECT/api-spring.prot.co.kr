@@ -125,7 +125,11 @@ findings = {"leak": [], "stricter": [], "body": [], "both_foreign": [], "code": 
 total = 0
 
 
+CLEAN = [False]
+
+
 def reset(before=None):
+    CLEAN[0] = before is None
     w.restore(BASE_SQL)
     if before:
         w.sh(w.MYSQL, w.dated(before))
@@ -139,6 +143,7 @@ def send(case, before):
         status, body = w.call(base, case)
         time.sleep(0.05)
         out.append((status, w.norm_json(body, now, base), body))
+        CLEAN[0] = CLEAN[0] and not two_xx(status)
         if two_xx(status):   # update_time 은 초 단위라 바뀐 것을 놓칠 수 있어 성공하면 늘 되돌린다
             reset(before)
     return out
@@ -214,6 +219,7 @@ def run_write():
         cases += json.loads(f.read_text())
     cases = [c for c in cases if c.get("as") in IDENT and c["method"] in ("POST", "PATCH", "PUT", "DELETE") and ONLY in c["name"] + c["path"]]
     seen = set()
+    header_done = set()
     for n, c in enumerate(cases):
         path, _, query = c["path"].partition("?")
         route = next((r for r in ROUTES if r["method"] == c["method"] and r["role"] == c["as"] and r["rx"].match(path)), None)
@@ -234,10 +240,13 @@ def run_write():
                 ids = list(orig)
                 ids[pos] = fid
                 variants.append((with_ids(route, ids, query=("?" + query) if query else ""), {}, list(zip(tables, ids))))
-        for fc in FOREIGN_CENTERS[:2]:
-            variants.append((c["path"], {"X-Center-Id": str(fc)}, list(zip(tables, orig))))
+        if key not in header_done:   # X-Center-Id 변형은 라우트마다 한 번만 (같은 라우트의 다른 본문 케이스는 id 변형만)
+            header_done.add(key)
+            for fc in FOREIGN_CENTERS[:2]:
+                variants.append((c["path"], {"X-Center-Id": str(fc)}, list(zip(tables, orig))))
         w.CASE_NOW = __import__("datetime").datetime.now().replace(microsecond=0)
-        reset(c.get("before"))
+        if c.get("before") or not CLEAN[0]:
+            reset(c.get("before"))
         for path2, headers, info in variants[:8]:
             case = {**c, "path": path2, "headers": {**c.get("headers", {}), **headers}}
             compare(c["name"], case, c["as"], info, send(case, c.get("before")))

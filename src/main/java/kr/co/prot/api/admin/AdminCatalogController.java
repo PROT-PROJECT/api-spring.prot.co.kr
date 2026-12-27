@@ -170,10 +170,11 @@ public class AdminCatalogController {
         return out;
     }
 
-    private String productWhere(Rules rules, Map<String, Object> bind) {
+    // hasTrainer: 회원권 상품에는 trainer_id 열이 없어 PHP 는 그 필터를 무시한다
+    private String productWhere(Rules rules, Map<String, Object> bind, boolean hasTrainer) {
         StringBuilder w = new StringBuilder(" where t.deleted_at is null");
         centerFilter(rules, bind, w);
-        if (rules.filled("trainer_id")) {
+        if (hasTrainer && rules.filled("trainer_id")) {
             w.append(" and t.trainer_id = :tr");
             bind.put("tr", Long.parseLong(rules.get("trainer_id").trim()));
         }
@@ -196,7 +197,7 @@ public class AdminCatalogController {
         Rules rules = rules(params, List.of("id", "order", "price"));
         rules.validate();
         Map<String, Object> bind = new HashMap<>();
-        return list("membership_products", productWhere(rules, bind), bind, rules, params, request, " order by t.created_at desc, t.id desc", this::membershipProducts);
+        return list("membership_products", productWhere(rules, bind, false), bind, rules, params, request, " order by t.created_at desc, t.id desc", this::membershipProducts);
     }
 
     @GetMapping("/api/admin/membership-products/{id}")
@@ -239,7 +240,7 @@ public class AdminCatalogController {
         Rules rules = rules(params, List.of("id", "order", "price"));
         rules.validate();
         Map<String, Object> bind = new HashMap<>();
-        return list("pt_products", productWhere(rules, bind), bind, rules, params, request, " order by t.created_at desc, t.id desc", this::ptProducts);
+        return list("pt_products", productWhere(rules, bind, true), bind, rules, params, request, " order by t.created_at desc, t.id desc", this::ptProducts);
     }
 
     @GetMapping("/api/admin/pt-products/{id}")
