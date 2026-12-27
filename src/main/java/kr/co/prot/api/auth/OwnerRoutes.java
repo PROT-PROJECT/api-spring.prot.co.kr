@@ -72,5 +72,6 @@ public final class OwnerRoutes {
             "/api/owner/dashboard/lesson-journals",
             "/api/owner/logout",
             "/api/owner/center/booking-cancel-policy",
+            "/api/owner/center-users/link-requests",
     };
 }

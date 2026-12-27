@@ -42,6 +42,8 @@ prot:
     secret-key: ${NCP_SECRET_KEY:}
     service-id: ${NCP_SENS_SERVICE_ID:}
     from: ${NCP_SENS_FROM:}
+  # 앱 설치 안내 주소의 앞부분 (PHP APP_CLIENT_URL)
+  client-url: ${APP_CLIENT_URL:}
   review:
     # 스토어 심사용 번호(쉼표로 구분)와 그 번호의 고정 인증번호. 둘 중 하나라도 비우면 쓰지 않는다
     contacts: ${REVIEW_CONTACTS:}

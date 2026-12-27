@@ -2333,5 +2333,240 @@
   "method": "POST",
   "path": "/api/owner/password-reset",
   "json": {}
+ },
+ {
+  "name": "대표 연동 요청 성공",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11901,
+    11902
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11901,1,null,'연동1','0109001190','2026-01-01','{T}','{T}');insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11902,1,null,'연동2','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 이미 연동된 회원 섞임",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11903,
+    11904
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11903,1,null,'연동3','0109001190','2026-01-01','{T}','{T}');insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11904,1,1,'연동4','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 연동된 회원만",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 이미 보낸 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11905
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11905,1,null,'연동5','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 중복 id",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11906,
+    11906
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11906,1,null,'연동6','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 문자열 숫자 id",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    "11907"
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11907,1,null,'연동7','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 다른 센터 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11908
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11908,2,null,'연동8','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 없는 id",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    999999
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 지운 명부",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11909
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11909,1,null,'연동9','0109001190','2026-01-01','{T}','{T}');update center_users set deleted_at='{T}' where id=11909;"
+ },
+ {
+  "name": "대표 연동 요청 검증 ids 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {},
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 빈 배열",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": []
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 배열 아님",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": 5
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    "a"
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 소수",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    1.5
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 null",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    null
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 여러 개 틀림",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    "a",
+    null,
+    "b"
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "대표 공지 삭제 성공",
+  "method": "DELETE",
+  "path": "/api/owner/notices/1",
+  "json": null,
+  "as": "owner"
+ },
+ {
+  "name": "대표 공지 삭제 이미 지운 글",
+  "method": "DELETE",
+  "path": "/api/owner/notices/1",
+  "json": null,
+  "as": "owner",
+  "before": "update notices set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 공지 삭제 없는 글",
+  "method": "DELETE",
+  "path": "/api/owner/notices/9999",
+  "json": null,
+  "as": "owner"
+ },
+ {
+  "name": "대표 공지 삭제 문자 id",
+  "method": "DELETE",
+  "path": "/api/owner/notices/abc",
+  "json": null,
+  "as": "owner"
+ },
+ {
+  "name": "대표 공지 삭제 다른 센터 글",
+  "method": "DELETE",
+  "path": "/api/owner/notices/1",
+  "json": null,
+  "as": "owner",
+  "before": "update notices set center_id=2 where id=1;"
+ },
+ {
+  "name": "대표 공지 삭제 아주 큰 id",
+  "method": "DELETE",
+  "path": "/api/owner/notices/99999999999999999999",
+  "json": null,
+  "as": "owner"
  }
 ]
