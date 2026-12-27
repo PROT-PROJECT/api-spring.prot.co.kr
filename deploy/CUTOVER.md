@@ -11,7 +11,7 @@
 | 항목 | 정할 내용 | 담당 |
 |---|---|---|
 | 날짜, 시간대 | 앱 심사 중에는 `main` 에 올리지 않는다(2026-12-26 결정). 이용이 적은 시간(새벽)에 시작 | 사용자 |
-| 정기 작업 | 아래 "6. 정기 작업"의 결정이 먼저다. Spring 에 아직 옮기지 못한 정기 작업 10개가 있다 | 사용자 + A |
+| 정기 작업 | 결정됨: PHP 크론 유지, Spring 스케줄러 꺼 둠 (6장) | 확정 |
 | 백업 | **운영 DB 백업이 지금 없다**(HANDOVER). 전환 직전 수동 덤프를 하나 받아 둔다 | [사용자] |
 | 리허설 통과 | 아래 1번을 통과한 같은 커밋으로 전환한다 | [같이] |
 
@@ -106,19 +106,14 @@ PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **11개**다.
 |---|---|
 | lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders, accounts:erase-withdrawn, holidays:sync, model:prune ×2, jwt-blacklist-prune, queue:prune-failed |
 
-그래서 **PHP 의 `schedule:run` 크론을 통째로 끄면 구독 청구와 탈퇴 계정 삭제가 멈춘다.** 둘 중 하나를 고른다. (A 가 정해야 한다)
+그래서 **PHP 의 `schedule:run` 크론을 통째로 끄면 구독 청구와 탈퇴 계정 삭제가 멈춘다.**
 
-- **방법 1 (권장): 정기 작업은 마지막에 한다.** Spring 에 나머지 10개를 옮기기 전까지 PHP 크론을 그대로 두고 Spring 은 `PROT_SCHEDULER_ENABLED=false` 로 둔다. 트래픽 전환(4번)과 별개로 진행해도 된다. 중복도 공백도 없다.
-- **방법 2: 11개만 먼저 옮김.** PHP 저장소에서 옮긴 11개를 `Kernel.php` 의 스케줄에서 빼는 변경(환경 변수로 끄는 스위치)을 먼저 `main` 에 배포한다. 그 뒤에 Spring 의 `PROT_SCHEDULER_ENABLED=true`. PHP 저장소 변경이 필요하고 되돌릴 때도 둘을 같이 되돌려야 해서 어렵다.
+**결정 (A, 2026-12-28): 방법 1.** PHP 크론(`schedule:run`)은 그대로 두고, Spring 은 `PROT_SCHEDULER_ENABLED=false` 로 둔다. 나머지 10개는 출시 뒤 토스, 구독과 같이 Spring 으로 옮긴 다음 이 장을 다시 쓴다.
 
-공백, 중복 없이 넘기는 순서(전부 옮긴 뒤, 또는 방법 2):
-
-1. **[AI]** 비교: `contract/scheduler_compare.py` 로 PHP 와 Spring 의 결과가 같은지 확인(로컬, 완료).
-2. **[사용자]** 매분 도는 작업이 있어서 "정기 작업이 없는 시각"은 없다. 규칙은 하나, 같은 작업을 PHP 와 Spring 이 **동시에** 돌리지 않는다.
-3. **[사용자]** (방법 2) PHP 에서 옮긴 작업을 끄는 배포 → 크론이 다음 분에 PHP 쪽 11개를 건너뛴다.
-4. **[사용자]** Spring `PROT_SCHEDULER_ENABLED=true` 로 재시작. 여러 인스턴스를 띄워도 MySQL 락(`SchedulerLeader`)으로 한 곳에서만 돈다(2 인스턴스 3분, 중복 0 시험 완료). 재시작 때 SIGTERM 으로 진행 중인 작업을 마친 뒤 내려간다(30초).
-5. **[사용자]** 다음 정각(매분 작업), 10분 단위, 해당 시각(09:00, 10:00, 00:10)에 Spring 로그의 "정기 작업 실행"이 한 번씩인지, 알림이 두 번 가지 않는지 확인.
-6. 되돌리기: Spring `PROT_SCHEDULER_ENABLED=false` 로 재시작 → PHP 의 끄는 배포 되돌림. **둘을 동시에 켜지 않는다.**  전환 순간 1분 안의 겹침은 알림이 한 번 더 갈 수 있으니 3번과 4번 사이를 짧게 한다.
+- 이 결정이면 **정기 작업 인계 단계는 전환 때 없다.** PHP 크론을 끄지 않고, Spring 에서 스케줄러를 켜지 않는다. 중복도 공백도 생기지 않는다.
+- **[사용자]** 전환 때 확인할 것: Spring 인스턴스 환경에 `PROT_SCHEDULER_ENABLED` 가 없거나 `false` 인지(`preflight.sh` 가 이름 설정 여부를 보여 준다), PHP 서버의 `crontab` 이 그대로인지.
+- **[AI]** Spring 의 정기 작업 11개 코드와 `SchedulerLeader` 는 켜지 않은 채 남는다. 나중에 옮길 때 쓰는 시험(`scheduler_compare.py`, 2 인스턴스 중복 0)은 이미 있다.
+- 나중에 옮길 때의 순서(참고): 10개를 Spring 에 옮기고 비교 → PHP `Kernel.php` 에서 옮긴 작업을 환경 변수로 끄는 변경을 `main` 에 배포 → Spring `PROT_SCHEDULER_ENABLED=true` → 한 분 단위로 "정기 작업 실행" 로그가 한 번씩인지 확인. PHP 와 Spring 이 같은 작업을 **동시에** 돌리면 알림이 두 번 가고 구독이 두 번 청구될 수 있다. 되돌리기는 켠 순서의 반대.
 
 ## 7. 전환 직후 정리
 
