@@ -1,0 +1,290 @@
+[
+ {
+  "name": "대표 취소규칙 시간 전 즉시",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시작 전 복구불가",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START",
+   "is_booking_restorable": false
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 전날 복구 문자1",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "is_booking_restorable": "1"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 변경 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 미래 시행일",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 24,
+   "effective_on": "{D+10}"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 미래 시행일 같은 규정 다시",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "effective_on": "2027-02-01"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;update centers set scheduled_cancel_rule='{\"effective_on\": \"2027-02-01\", \"booking_cancel_hours\": 6, \"booking_cancel_policy\": \"HOURS_BEFORE\", \"is_booking_restorable\": 0}' where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 예정 규정 있는 채 오늘 시행",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;update centers set scheduled_cancel_rule='{\"effective_on\": \"2027-02-01\", \"booking_cancel_hours\": 6, \"booking_cancel_policy\": \"HOURS_BEFORE\", \"is_booking_restorable\": 0}' where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시행일 지난 예정 규정 위에 미래 시행",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START",
+   "effective_on": "{D+5}"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;update centers set scheduled_cancel_rule='{\"effective_on\": \"2026-12-01\", \"booking_cancel_hours\": 3, \"booking_cancel_policy\": \"HOURS_BEFORE\", \"is_booking_restorable\": 0}' where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 오늘 시행일 명시",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 12,
+   "effective_on": "{D+0}"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 확인기한만",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "lesson_confirm_hours": 72
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 확인기한 경계 168",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "lesson_confirm_hours": 168
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 확인기한 0",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "lesson_confirm_hours": 0
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 확인기한 169",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "lesson_confirm_hours": 169
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 확인기한 문자",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "lesson_confirm_hours": "abc"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 과거 시행일",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "effective_on": "{D-1}"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시행일 형식오류",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "effective_on": "abc"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시행일 없는날짜",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "effective_on": "2027-02-30"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 복구 값 오류",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "is_booking_restorable": "maybe"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 정책 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {},
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 본문 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 정책 오류",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "X"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시간 전인데 시간 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시간 목록 밖",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 5
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시간 문자",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": "x"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 전날인데 시간 무시",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "booking_cancel_hours": 6
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 시간 전 뒤 전날로 시간 지움",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START"
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;update centers set booking_cancel_policy='HOURS_BEFORE', booking_cancel_hours=6 where id=1;"
+ },
+ {
+  "name": "대표 취소규칙 이용권 없는 회원만",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 3
+  },
+  "before": "update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1;update pt_tickets set refunded_at=now() where center_id=1;"
+ }
+]
