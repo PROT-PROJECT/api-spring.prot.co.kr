@@ -55,6 +55,8 @@ class ConsentRecordControllerTest {
         consent("user", user, "USER_TERMS", null, null, "2026-12-01 09:00:00", null);
         consent("user", user, "CENTER_THIRD_PARTY", "2027-01-01", center, "2027-01-02 09:00:00", null);
         consent("user", user, "MARKETING", "2027-01-06", null, "2027-01-03 09:00:00", "2027-01-04 09:00:00");
+        consent("user", user, "PT_CANCEL_RULE", "2027-01-06", null, "2026-11-20 09:00:00", null);
+        consent("user", user, "PT_HEALTH", "2027-01-06", null, "2026-11-10 09:00:00", null);
         consent("user", user, "OLD_DOC", "1", null, "2025-01-01 00:00:00", null);
         consent("user", otherUser, "USER_TERMS", "2027-01-06", null, "2027-01-05 09:00:00", null);
         consent("trainer", trainer, "TRAINER_TERMS", "2027-01-06", null, "2027-01-02 09:00:00", null);
@@ -79,7 +81,7 @@ class ConsentRecordControllerTest {
         mvc.perform(get("/api/consent-records").header("Authorization", bearer(AccountType.USER, user)).header("X-Real-IP", "10.9.7.1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.length()").value(4))
+                .andExpect(jsonPath("$.data.length()").value(6))
                 .andExpect(jsonPath("$.data[0].document").value("MARKETING"))
                 .andExpect(jsonPath("$.data[0].label").value("선택 마케팅 정보 수신"))
                 .andExpect(jsonPath("$.data[0].version").value("2027-01-06"))
@@ -91,8 +93,12 @@ class ConsentRecordControllerTest {
                 .andExpect(jsonPath("$.data[1].withdrawn_at").doesNotExist())
                 .andExpect(jsonPath("$.data[2].document").value("USER_TERMS"))
                 .andExpect(jsonPath("$.data[2].version").doesNotExist())
-                .andExpect(jsonPath("$.data[3].document").value("OLD_DOC"))
-                .andExpect(jsonPath("$.data[3].label").doesNotExist());
+                .andExpect(jsonPath("$.data[3].document").value("PT_CANCEL_RULE"))
+                .andExpect(jsonPath("$.data[3].label").value("PT 이용권 취소 규정 변경"))
+                .andExpect(jsonPath("$.data[4].document").value("PT_HEALTH"))
+                .andExpect(jsonPath("$.data[4].label").value("PT 건강정보 수집·이용"))
+                .andExpect(jsonPath("$.data[5].document").value("OLD_DOC"))
+                .andExpect(jsonPath("$.data[5].label").doesNotExist());
     }
 
     @Test
