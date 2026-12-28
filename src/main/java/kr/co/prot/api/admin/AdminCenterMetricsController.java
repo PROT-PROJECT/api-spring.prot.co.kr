@@ -47,16 +47,21 @@ public class AdminCenterMetricsController {
             where += " and (c.name like :w or c.code like :w)";
             bind.put("w", "%" + rules.get("word") + "%");
         }
-        String order = " order by c.created_at desc, c.id desc";
+        // 기본 정렬: 긴급 신고가 있는 지점 먼저(건수 많은 순), 그 다음 생성일 최신순. order_by 를 주면 그 정렬만 쓴다.
+        // 화면이 앞 100곳만 보므로 긴급 지점이 지점 수에 밀리지 않게 DB 에서 페이지 전에 정한다. 긴급 건수는 처리 전 신고만 센 작은 묶음 표를 붙여 구한다.
+        String from = where;
+        String order = " order by coalesce(ur.u, 0) desc, c.created_at desc, c.id desc";
+        from = from.replace(" from centers c", " from centers c left join (select cv.center_id, count(*) u from conversations cv join conversation_reports r on r.conversation_id = cv.id where r.handled_at is null and r.reason in " + ReportUrgency.SQL_IN + " group by cv.center_id) ur on ur.center_id = c.id");
         if (rules.filled("order_by")) {
             String dir = "asc".equals(rules.get("order_direction")) ? "asc" : "desc";
             String col = rules.get("order_by");
+            from = where;
             order = " order by c." + col + " " + dir + ("id".equals(col) ? "" : ", c.id " + dir);
         }
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
-        List<Map<String, Object>> centers = jdbc.sql("select c.id, c.name" + where + order + " limit :limit offset :offset").params(bind)
+        List<Map<String, Object>> centers = jdbc.sql("select c.id, c.name" + from + order + " limit :limit offset :offset").params(bind)
                 .param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
         List<Long> ids = centers.stream().map(c -> ((Number) c.get("id")).longValue()).toList();
 
