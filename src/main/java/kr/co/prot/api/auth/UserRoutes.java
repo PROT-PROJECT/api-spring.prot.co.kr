@@ -75,7 +75,7 @@ public final class UserRoutes {
             "/api/logout", "/api/renew-token", "/api/users",
             "/api/lessons/*/link-preview",
             "/api/pt-bookings/orders", "/api/pt-bookings/orders/confirm", "/api/pt-bookings/*/cancel",
-            "/api/users/me/contact", "/api/social/kakao/link",
+            "/api/users/me/contact", "/api/users/me/contact/merge", "/api/social/kakao/link", "/api/social/apple/link",
     };
 
     private UserRoutes() {

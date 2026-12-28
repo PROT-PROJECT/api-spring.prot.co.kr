@@ -14,7 +14,7 @@ public final class AuthRoutes {
             "/api/owner/sign-in",
             "/api/owner/password-reset",
             "/api/owner/business-numbers/verify", "/api/owner/sign-up",
-            "/api/social/kakao", "/api/social/apple",
+            "/api/social/kakao", "/api/social/apple", "/api/social/restore",
     };
 
     /** 인증번호 발송 (한도는 컨트롤러가 센다) */

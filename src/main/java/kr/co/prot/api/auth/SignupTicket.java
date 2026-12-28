@@ -49,6 +49,35 @@ public class SignupTicket {
         }
     }
 
+    /** 다른 용도(aud)의 서명 티켓 (번호 연결 확인, 탈퇴 복구). 변조, 만료, 용도가 다르면 403 */
+    public String issueFor(String aud, long ttlMs, java.util.Map<String, Object> claims) {
+        try {
+            JWTClaimsSet.Builder c = new JWTClaimsSet.Builder().audience(aud).jwtID(UUID.randomUUID().toString()).issueTime(new Date()).expirationTime(new Date(System.currentTimeMillis() + ttlMs));
+            claims.forEach(c::claim);
+            SignedJWT j = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), c.build());
+            j.sign(new MACSigner(secret));
+            return j.serialize();
+        } catch (com.nimbusds.jose.JOSEException e) {
+            throw new IllegalStateException("서명 실패");
+        }
+    }
+
+    public JWTClaimsSet readFor(String ticket, String aud) {
+        try {
+            SignedJWT j = SignedJWT.parse(ticket);
+            JWTClaimsSet c = j.getJWTClaimsSet();
+            if (!JWSAlgorithm.HS256.equals(j.getHeader().getAlgorithm()) || !j.verify(new MACVerifier(secret)) || c.getAudience() == null || !c.getAudience().contains(aud)
+                    || c.getExpirationTime() == null || c.getExpirationTime().getTime() < System.currentTimeMillis()) {
+                throw new FailedException(INVALID);
+            }
+            return c;
+        } catch (FailedException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new FailedException(INVALID);
+        }
+    }
+
     /** 변조, 만료, 다른 공급자면 403 */
     public SocialIdentity read(String ticket, String provider) {
         try {

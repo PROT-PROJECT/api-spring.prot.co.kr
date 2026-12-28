@@ -407,7 +407,7 @@ class SocialLoginTest {
         long other = newUser("테스트소셜", null, false);
         String t2 = jwt.issue(AccountType.USER, other, "http://x/api/users/me/contact");
         jdbc.sql("insert into contact_verifications (contact, account_type, code, verified_at, created_at, updated_at) values ('01077770003', 'user', '1', now(), now(), now())").update();
-        call("/api/users/me/contact", "{\"contact\":\"01077770003\"}", t2, 403);   // 다른 회원이 가진 번호
+        assertEquals("link_required", data(call("/api/users/me/contact", "{\"contact\":\"01077770003\"}", t2, 200)).get("result"));   // 다른 회원이 가진 번호: 병합하지 않고 확인을 요구
         call("/api/users/me/contact", "{\"contact\":\"abc\"}", t2, 422);
     }
 
@@ -431,5 +431,153 @@ class SocialLoginTest {
         call("/api/social/kakao/link", kakaoBody("t-nophone", ""), tb, 403);   // 다른 계정이 가졌다
         call("/api/social/kakao/link", kakaoBody("t-phone-new", ""), ta, 403);   // 이 계정엔 이미 다른 카카오가 있다
         call("/api/social/kakao/link", kakaoBody("t-nophone", ""), null, 401);
+    }
+
+    @Test
+    void marketingConsentAndNameRules() throws Exception {
+        call("/api/social/kakao", kakaoBody("t-nophone", ",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true,\"marketing\":\"x\"}"), null, 422);
+        assertEquals(0, userCount("name = '번호없음'"));
+        call("/api/social/kakao", kakaoBody("t-nophone", ",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true,\"marketing\":true}"), null, 200);
+        assertEquals(1, userCount("name = '번호없음' and marketing_agreed_at is not null"));
+        assertEquals(2, jdbc.sql("select count(*) from consent_records where account_type = 'user' and document in ('USER_TERMS','MARKETING') and account_id = (select id from users where name = '번호없음')").query(Long.class).single());
+        // 마케팅 없이 가입하면 기록하지 않는다. 이름이 50자를 넘으면 기본값
+        call("/api/social/apple", appleLogin("apple-020", null, ",\"name\":\"" + "가".repeat(51) + "\"" + AG), null, 200);
+        assertEquals(1, jdbc.sql("select count(*) from users where name = '회원' and marketing_agreed_at is null and id = (select user_id from user_social_accounts where provider_user_id = 'apple-020')").query(Long.class).single());
+        assertEquals(1, jdbc.sql("select count(*) from consent_records where account_type = 'user' and account_id = (select user_id from user_social_accounts where provider_user_id = 'apple-020')").query(Long.class).single());
+        jdbc.sql("delete from consent_records where account_type = 'user' and account_id = (select user_id from user_social_accounts where provider_user_id = 'apple-020')").update();
+        jdbc.sql("delete from users where id = (select user_id from user_social_accounts where provider_user_id = 'apple-020')").update();
+    }
+
+    /** 웹 화면의 multipart(agrees[age]=1 ...)는 RequestNormalizeFilter 가 모든 값이 문자열인 중첩 JSON 으로 바꿔 준다 (MockMvc 는 multipart 본문을 풀지 않아 그 결과 모양으로 시험한다) */
+    @Test
+    void normalizedMultipartShapeWorks() throws Exception {
+        call("/api/social/kakao", kakaoBody("t-nophone", ",\"guest_id\":\"g-1\",\"agrees\":{\"age\":\"1\",\"terms\":\"1\",\"privacy\":\"1\",\"marketing\":\"0\"}"), null, 200);
+        assertEquals(1, userCount("name = '번호없음' and marketing_agreed_at is null"));
+    }
+
+    long socialUser(String provider, String puid, String name, String contact) {
+        long id = newUser(name, contact, false);
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, created_at, updated_at) values (:u, :p, :i, now(), now())").param("u", id).param("p", provider).param("i", puid).update();
+        return id;
+    }
+
+    void verified(String contact) {
+        jdbc.sql("insert into contact_verifications (contact, account_type, code, verified_at, created_at, updated_at) values (:c, 'user', '1', now(), now(), now())").param("c", contact).update();
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void contactOfExistingMemberAsksToLinkThenMerges() throws Exception {
+        long target = socialUser("KAKAO", "9000111", "테스트소셜", "01077770005");
+        long cur = socialUser("APPLE", "apple-030", "회원", null);
+        String tc = jwt.issue(AccountType.USER, cur, "http://x/");
+        verified("01077770005");
+        Map<String, Object> d = data(call("/api/users/me/contact", "{\"contact\":\"01077770005\",\"name\":\"새이름\"}", tc, 200));
+        assertEquals("link_required", d.get("result"));
+        assertEquals("010-****-0005", d.get("masked_contact"));
+        assertEquals(List.of("KAKAO", "PHONE"), d.get("providers"));
+        String ticket = (String) d.get("link_ticket");
+        assertEquals(0, jdbc.sql("select count(*) from contact_verifications where contact = '01077770005'").query(Long.class).single());
+        assertEquals(1, jdbc.sql("select count(*) from users where id = :i and contact is null and name = '회원'").param("i", cur).query(Long.class).single());
+        // 다른 회원의 토큰, 변조된 티켓은 403
+        call("/api/users/me/contact/merge", "{\"link_ticket\":\"" + ticket + "\"}", jwt.issue(AccountType.USER, target, "http://x/"), 403);
+        call("/api/users/me/contact/merge", "{\"link_ticket\":\"" + ticket + "x\"}", tc, 403);
+        call("/api/users/me/contact/merge", "{}", tc, 422);
+        // 대상이 정지되면 거절
+        jdbc.sql("update users set suspended_at = now() where id = :i").param("i", target).update();
+        call("/api/users/me/contact/merge", "{\"link_ticket\":\"" + ticket + "\"}", tc, 403);
+        jdbc.sql("update users set suspended_at = null where id = :i").param("i", target).update();
+        // 지금 계정에 이용 기록이 있으면 거절
+        jdbc.sql("update users set xp = 5 where id = :i").param("i", cur).update();
+        call("/api/users/me/contact/merge", "{\"link_ticket\":\"" + ticket + "\"}", tc, 403);
+        jdbc.sql("update users set xp = 0 where id = :i").param("i", cur).update();
+        Map<String, Object> ok = data(call("/api/users/me/contact/merge", "{\"link_ticket\":\"" + ticket + "\"}", tc, 200));
+        assertEquals("signed_in", ok.get("result"));
+        assertEquals(false, ok.get("is_new"));
+        assertNotNull(ok.get("token"));
+        assertEquals(0, userCount("id = " + cur));
+        assertEquals(2, jdbc.sql("select count(*) from user_social_accounts where user_id = :i").param("i", target).query(Long.class).single());
+        call("/api/users/me/contact/merge", "{\"link_ticket\":\"" + ticket + "\"}", tc, 401);   // 지운 계정의 토큰은 더 못 쓴다
+    }
+
+    @Test
+    void mergeRefusesWhenTargetAlreadyHasSameProvider() throws Exception {
+        long target = socialUser("APPLE", "apple-031", "테스트소셜", "01077770006");
+        long cur = socialUser("APPLE", "apple-032", "회원", null);
+        String tc = jwt.issue(AccountType.USER, cur, "http://x/");
+        verified("01077770006");
+        String ticket = (String) data(call("/api/users/me/contact", "{\"contact\":\"01077770006\"}", tc, 200)).get("link_ticket");
+        call("/api/users/me/contact/merge", "{\"link_ticket\":\"" + ticket + "\"}", tc, 403);
+        assertEquals(1, userCount("id = " + cur));
+        assertEquals(1, jdbc.sql("select count(*) from user_social_accounts where user_id = :i").param("i", target).query(Long.class).single());
+        // 정지된 번호 주인에게는 link_required 도 주지 않는다
+        jdbc.sql("update users set suspended_at = now() where id = :i").param("i", target).update();
+        verified("01077770006");
+        call("/api/users/me/contact", "{\"contact\":\"01077770006\"}", tc, 403);
+    }
+
+    @Test
+    void contactSaveFillsDefaultNameOnly() throws Exception {
+        long a = newUser("회원", null, false);
+        long b = newUser("테스트소셜", null, false);
+        verified("01077770007");
+        call("/api/users/me/contact", "{\"contact\":\"01077770007\",\"name\":\"홍길동\"}", jwt.issue(AccountType.USER, a, "http://x/"), 200);
+        assertEquals(1, userCount("id = " + a + " and name = '홍길동'"));
+        verified("01077770008");
+        call("/api/users/me/contact", "{\"contact\":\"01077770008\",\"name\":\"홍길동\"}", jwt.issue(AccountType.USER, b, "http://x/"), 200);
+        assertEquals(1, userCount("id = " + b + " and name = '테스트소셜'"));
+        jdbc.sql("update users set name = '테스트소셜' where id = :i").param("i", a).update();
+    }
+
+    @Test
+    void appleLinkAttaches() throws Exception {
+        long a = newUser("테스트소셜", null, false);
+        String ta = jwt.issue(AccountType.USER, a, "http://x/");
+        call("/api/social/apple/link", appleLogin("apple-040", "n9", ",\"nonce\":\"n9\""), ta, 200);
+        assertEquals(1, jdbc.sql("select count(*) from user_social_accounts where user_id = :i and provider = 'APPLE'").param("i", a).query(Long.class).single());
+        call("/api/social/apple/link", appleLogin("apple-041", null, ""), ta, 403);   // 이미 다른 Apple
+        long b = newUser("테스트소셜", null, false);
+        call("/api/social/apple/link", appleLogin("apple-040", null, ""), jwt.issue(AccountType.USER, b, "http://x/"), 403);   // 남의 Apple
+        call("/api/social/apple/link", appleLogin("apple-042", "bad", ",\"nonce\":\"n9\""), jwt.issue(AccountType.USER, b, "http://x/"), 403);   // nonce 틀림
+        call("/api/social/apple/link", appleLogin("apple-043", null, ""), null, 401);
+    }
+
+    @Test
+    void withdrawnSocialAccountRestoresWithTicket() throws Exception {
+        call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200);
+        jdbc.sql("update users set deleted_at = now(), withdraw_reason = '그냥' where name = '번호없음'").update();
+        Map<String, Object> w = data(call("/api/social/kakao", kakaoBody("t-nophone", ""), null, 200));
+        assertEquals("withdrawn", w.get("result"));
+        assertNull(w.get("token"));
+        String ticket = (String) w.get("restore_ticket");
+        assertNotNull(ticket);
+        call("/api/social/restore", "{\"restore_ticket\":\"" + ticket + "x\"}", null, 403);
+        call("/api/social/restore", "{\"restore_ticket\":\"" + w.get("signup_ticket") + "\"}", null, 403);
+        Map<String, Object> ok = data(call("/api/social/restore", "{\"restore_ticket\":\"" + ticket + "\"}", null, 200));
+        assertEquals("signed_in", ok.get("result"));
+        assertEquals(false, ok.get("is_new"));
+        assertEquals(true, ok.get("needs_contact"));
+        assertEquals(1, userCount("name = '번호없음' and deleted_at is null and withdraw_reason is null"));
+        call("/api/social/restore", "{\"restore_ticket\":\"" + ticket + "\"}", null, 403);   // 이미 복구했다
+        // 7일이 지난 뒤에는 티켓이 있어도 403
+        jdbc.sql("update users set deleted_at = now() where name = '번호없음'").update();
+        String t2 = (String) data(call("/api/social/kakao", kakaoBody("t-nophone", ""), null, 200)).get("restore_ticket");
+        jdbc.sql("update users set deleted_at = date_sub(now(), interval 8 day) where name = '번호없음'").update();
+        call("/api/social/restore", "{\"restore_ticket\":\"" + t2 + "\"}", null, 403);
+        assertEquals(1, userCount("name = '번호없음' and deleted_at is not null"));
+        // 정지된 계정은 복구하지 못한다
+        jdbc.sql("update users set deleted_at = now(), suspended_at = now() where name = '번호없음'").update();
+        call("/api/social/restore", "{\"restore_ticket\":\"" + t2 + "\"}", null, 403);
+    }
+
+    @Test
+    void withdrawnMemberFoundByPhoneRestoresAndLinks() throws Exception {
+        long id = newUser("테스트소셜", "01077770001", false);
+        jdbc.sql("update users set deleted_at = date_sub(now(), interval 1 day) where id = :i").param("i", id).update();
+        Map<String, Object> w = data(call("/api/social/kakao", kakaoBody("t-phone-existing", ""), null, 200));
+        assertEquals("withdrawn", w.get("result"));
+        Map<String, Object> ok = data(call("/api/social/restore", "{\"restore_ticket\":\"" + w.get("restore_ticket") + "\"}", null, 200));
+        assertEquals(false, ok.get("needs_contact"));
+        assertEquals(1, jdbc.sql("select count(*) from user_social_accounts where user_id = :i and provider = 'KAKAO'").param("i", id).query(Long.class).single());
     }
 }

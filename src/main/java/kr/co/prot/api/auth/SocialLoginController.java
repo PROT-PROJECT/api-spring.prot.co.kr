@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SocialLoginController {
 
     private static final String SUSPENDED = "이용이 정지된 계정입니다.";
+    private static final java.util.Set<String> ACCEPTED = java.util.Set.of("yes", "on", "1", "true");
     private static final String CONSENT_VERSION = "2027-01-01";
     private static final DateTimeFormatter FULL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -59,8 +60,17 @@ public class SocialLoginController {
     /** 로그인한 회원 계정에 카카오 계정을 잇는다 */
     @PostMapping("/api/social/kakao/link")
     Map<String, Object> kakaoLink(@RequestBody(required = false) Map<String, Object> body) {
+        return link(kakao.identify(str(body, "code"), str(body, "redirect_uri")), "카카오");
+    }
+
+    /** 로그인한 회원 계정에 Apple 계정을 잇는다 */
+    @PostMapping("/api/social/apple/link")
+    Map<String, Object> appleLink(@RequestBody(required = false) Map<String, Object> body) {
+        return link(apple.identify(str(body, "code"), str(body, "redirect_uri"), optional(body, "nonce"), null), "Apple");
+    }
+
+    private Map<String, Object> link(SocialIdentity who, String label) {
         long userId = CurrentAccount.get().orElseThrow().id();
-        SocialIdentity who = kakao.identify(str(body, "code"), str(body, "redirect_uri"));
         try {
             tx.executeWithoutResult(st -> {
                 jdbc.sql("select id from users where id = :id for update").param("id", userId).query().listOfRows();
@@ -68,19 +78,60 @@ public class SocialLoginController {
                         .param("p", who.provider()).param("i", who.id()).query().listOfRows();
                 if (!owner.isEmpty()) {
                     if (((Number) owner.get(0).get("user_id")).longValue() != userId) {
-                        throw new FailedException("이미 다른 계정에 연결된 카카오 계정입니다.");
+                        throw new FailedException("이미 다른 계정에 연결된 " + label + " 계정입니다.");
                     }
                     return;
                 }
                 if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", userId).param("p", who.provider()).query(Long.class).single() > 0) {
-                    throw new FailedException("이미 다른 카카오 계정이 연결된 계정입니다.");
+                    throw new FailedException("이미 다른 " + label + " 계정이 연결된 계정입니다.");
                 }
                 insertLink(userId, who);
             });
         } catch (DuplicateKeyException e) {
-            throw new FailedException("이미 다른 계정에 연결된 카카오 계정입니다.");
+            throw new FailedException("이미 다른 계정에 연결된 " + label + " 계정입니다.");
         }
         return SignInController.success(SignInController.map("linked", true));
+    }
+
+    /** 탈퇴한 계정을 소셜 로그인 응답의 restore_ticket 으로 되살린다 (기존 번호 복구와 같은 처리) */
+    @PostMapping("/api/social/restore")
+    Map<String, Object> restore(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        com.nimbusds.jwt.JWTClaimsSet c = tickets.readFor(str(body, "restore_ticket"), "social_restore");
+        long userId;
+        String provider;
+        String puid;
+        try {
+            userId = c.getLongClaim("user_id");
+            provider = c.getStringClaim("provider");
+            puid = c.getStringClaim("puid");
+        } catch (java.text.ParseException | NullPointerException e) {
+            throw new FailedException(SignupTicket.INVALID);
+        }
+        Boolean ok = tx.execute(st -> {
+            List<Map<String, Object>> rows = jdbc.sql("select * from users where id = :id for update").param("id", userId).query().listOfRows();
+            if (rows.isEmpty() || rows.get(0).get("deleted_at") == null) {
+                return false;
+            }
+            Map<String, Object> u = rows.get(0);
+            if (u.get("suspended_at") != null || (u.get("contact") != null && auth.isContactSuspended(AccountType.USER, (String) u.get("contact")))) {
+                throw new FailedException(SUSPENDED);
+            }
+            if (LocalDateTime.parse(SignInController.ts(u.get("deleted_at")).replace(' ', 'T')).plusDays(7).isBefore(LocalDateTime.now(Dates.SEOUL))) {
+                return false;
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+            jdbc.sql("update users set withdraw_reason = null, deleted_at = null, updated_at = :now where id = :id").param("now", now).param("id", userId).update();
+            // 번호로 찾은 탈퇴 계정이면 이 소셜 계정을 이어 둔다 (그 사용자에게 이 공급자가 이미 있으면 그대로)
+            if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", userId).param("p", provider).query(Long.class).single() == 0) {
+                insertLink(userId, new SocialIdentity(provider, puid, null, null));
+            }
+            return true;
+        });
+        if (!Boolean.TRUE.equals(ok)) {
+            throw new FailedException(SignupTicket.INVALID);
+        }
+        Map<String, Object> u = jdbc.sql("select * from users where id = :id").param("id", userId).query().listOfRows().get(0);
+        return signedIn(u, false, request);
     }
 
     /** 필수 문자열 항목 (없거나 문자열이 아니면 422) */
@@ -123,7 +174,7 @@ public class SocialLoginController {
             if (u.get("deleted_at") == null) {
                 return signedIn(u, false, request);
             }
-            Map<String, Object> w = withdrawn(u);
+            Map<String, Object> w = withdrawn(u, who);
             if (w != null) {
                 return w;
             }
@@ -148,7 +199,7 @@ public class SocialLoginController {
             List<Map<String, Object>> gone = jdbc.sql("select * from users where contact = :c and deleted_at > :since order by deleted_at desc limit 1")
                     .param("c", phone).param("since", LocalDateTime.now(Dates.SEOUL).minusDays(7)).query().listOfRows();
             if (!gone.isEmpty()) {
-                return withdrawn(gone.get(0));
+                return withdrawn(gone.get(0), who);
             }
         }
         // 새 계정은 약관 동의가 필수: agrees 가 없으면 만들지 않고 동의 화면을 거쳐 다시 보내게 한다. 있는데 하나라도 아니면 422
@@ -159,12 +210,18 @@ public class SocialLoginController {
         Rules r = SignInController.newRules(null, Map.of());
         for (Map.Entry<String, String> e : Map.of("age", "만 14세 이상", "terms", "서비스 이용약관", "privacy", "개인정보 처리방침").entrySet()) {
             Object v = a.get(e.getKey());
-            if (!(Boolean.TRUE.equals(v) || "1".equals(String.valueOf(v)) || "true".equals(String.valueOf(v)))) {
+            if (v == null || !ACCEPTED.contains(String.valueOf(v).toLowerCase())) {
                 r.addError("agrees." + e.getKey(), e.getValue(), ":attribute에 동의해야 합니다.");
             }
         }
+        // 마케팅(선택): 번호 가입과 같은 검사 (1, 0, true, false 만)
+        Object mk = a.get("marketing");
+        if (mk != null && !List.of("1", "0", "true", "false").contains(mk.toString())) {
+            r.addError("agrees.marketing", "마케팅 정보 수신", ":attribute(은)는 참 또는 거짓이어야 합니다.");
+        }
+        boolean marketing = mk != null && ACCEPTED.contains(mk.toString().toLowerCase());
         r.validate();
-        long id = createUser(who, request);
+        long id = createUser(who, request, marketing);
         insertLink(id, who);
         return signedIn(jdbc.sql("select * from users where id = :id").param("id", id).query().listOfRows().get(0), true, request);
     }
@@ -178,7 +235,7 @@ public class SocialLoginController {
     }
 
     /** 탈퇴 7일 안이면 번호 로그인과 같은 모양(토큰 없음)으로 알려 준다. 지났으면 null */
-    private Map<String, Object> withdrawn(Map<String, Object> u) {
+    private Map<String, Object> withdrawn(Map<String, Object> u, SocialIdentity who) {
         if (u.get("suspended_at") != null) {
             throw new FailedException(SUSPENDED);
         }
@@ -190,22 +247,25 @@ public class SocialLoginController {
                 : jdbc.sql("select name from centers where id = :id").param("id", u.get("center_id")).query().listOfRows();
         Map<String, Object> card = SignInController.map("name", u.get("name"), "nickname", u.get("nickname"), "created_at", SignInController.ts(u.get("created_at")),
                 "center_name", center.isEmpty() ? null : center.get(0).get("name"));
-        return SignInController.success(SignInController.map("result", "withdrawn", "deleted_at", FULL.format(deleted), "restorable_until", FULL.format(deleted.plusDays(7)), "withdrawn_user", card));
+        return SignInController.success(SignInController.map("result", "withdrawn", "deleted_at", FULL.format(deleted), "restorable_until", FULL.format(deleted.plusDays(7)), "withdrawn_user", card,
+                "restore_ticket", tickets.issueFor("social_restore", 600_000, Map.of("user_id", ((Number) u.get("id")).longValue(), "provider", who.provider(), "puid", who.id()))));
     }
 
-    private long createUser(SocialIdentity who, HttpServletRequest request) {
+    private long createUser(SocialIdentity who, HttpServletRequest request, boolean marketing) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         String name = who.name() == null ? "" : Rules.phpTrim(who.name().replaceAll("\\p{Cntrl}", ""));
-        name = name.isEmpty() ? "회원" : name.codePoints().limit(50).collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+        if (name.isEmpty() || name.codePointCount(0, name.length()) > 50) {
+            name = "회원";   // 번호 가입의 이름 규칙(문자열, 50자 이하)에 어긋나면 기본값
+        }
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
-        jdbc.sql("insert into users (name, contact, terms_agreed_at, created_at, updated_at) values (:n, :c, :t, :now, :now)")
-                .param("n", name).param("c", who.phone(), java.sql.Types.VARCHAR).param("t", now).param("now", now).update(keys);
+        jdbc.sql("insert into users (name, contact, terms_agreed_at, marketing_agreed_at, created_at, updated_at) values (:n, :c, :t, :m, :now, :now)")
+                .param("n", name).param("c", who.phone(), java.sql.Types.VARCHAR).param("t", now).param("m", marketing ? now : null, java.sql.Types.TIMESTAMP).param("now", now).update(keys);
         long id = keys.getKey().longValue();
-        {
-            String platform = request.getHeader("X-Client-Platform");
-            boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
-            jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, 'USER_TERMS', :v, null, :p, :now, :now, :now)")
-                    .param("id", id).param("v", CONSENT_VERSION).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
+        String platform = request.getHeader("X-Client-Platform");
+        boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
+        for (String doc : marketing ? List.of("USER_TERMS", "MARKETING") : List.of("USER_TERMS")) {
+            jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, :d, :v, null, :p, :now, :now, :now)")
+                    .param("id", id).param("d", doc).param("v", CONSENT_VERSION).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
         }
         return id;
     }
