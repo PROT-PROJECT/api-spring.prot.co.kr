@@ -191,6 +191,7 @@ public class LessonController {
                 if (dislike && !list.isEmpty()) {
                     r.addError("keywords", "키워드", "아쉬워요에는 키워드를 선택할 수 없습니다.");
                 }
+                var counts = Rules.counts(list, x -> x instanceof String ? x : new Object());
                 for (int i = 0; i < list.size(); i++) {
                     Object k = list.get(i);
                     String key = "keywords." + i;
@@ -203,7 +204,7 @@ public class LessonController {
                         r.addErrorAlso(key, "키워드", "선택한 :attribute(이)가 올바르지 않습니다.");
                         continue;
                     }
-                    if (list.indexOf(ks) != list.lastIndexOf(ks) || list.subList(0, i).contains(ks)) {
+                    if (counts.get(ks) > 1) {
                         r.addErrorAlso(key, "키워드", ":attribute에 중복된 값이 있습니다.");
                     }
                     if (!KEYWORDS.contains(ks)) {

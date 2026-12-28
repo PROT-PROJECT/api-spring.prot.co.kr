@@ -89,6 +89,7 @@ public class OwnerCatalogController {
                 }
                 hours.add(m);
             }
+            var dayCounts = Rules.counts(hours.stream().map(h -> h.get("day")).filter(java.util.Objects::nonNull).toList(), d -> String.valueOf(d));
             for (String field : List.of("day", "start_time", "end_time", "is_closed")) {
                 for (int i = 0; i < hours.size(); i++) {
                     String key = "hours." + i + "." + field;
@@ -115,8 +116,7 @@ public class OwnerCatalogController {
                             rules.addErrorAlso(key, key, "선택한 :attribute(이)가 올바르지 않습니다.");
                         }
                         final String dayText = text;
-                        long same = hours.stream().filter(h -> h.get("day") != null && String.valueOf(h.get("day")).equals(dayText)).count();
-                        if (same > 1) {
+                        if (dayCounts.get(dayText) > 1) {
                             rules.addErrorAlso(key, key, ":attribute에 중복된 값이 있습니다.");
                         }
                     } else if (!("start_time".equals(field) ? START : END).matcher(text).matches()) {
