@@ -11,7 +11,6 @@ PHP 라우트 459개(메서드별) 중 PHP 가 전부 처리하는 것은 32개(
 | 사진 | images, trainer/profile, owner/center, owner/notices(POST, PATCH), inquiries, admin trainer-profiles, admin notices(PUT, PATCH) | 미디어 라이브러리(S3, 썸네일, multipart) 이전 필요 |
 | 대표 회원 쓰기 | owner/center-users(POST, PATCH), pt-sales | 작업 중 (work-c) |
 | 대표 센터 가입 | owner/sign-up, owner/centers, business-numbers/verify | 외부 사업자 API, 센터 생성 이벤트 |
-| 비밀번호 찾기(관리자) | admin/password-reset(+code) | Laravel 캐시, 메일 |
 | 원문 열람 | admin conversations/inquiries original | 마스킹을 풀고 접근 기록을 남기는 응답 (보안상 출시 뒤) |
 | 링크 미리보기 | lessons/{id}/link-preview, owner 동일, trainer/link-previews | 외부 URL 가져오기 (SSRF 방어 포함해 옮겨야 함) |
 

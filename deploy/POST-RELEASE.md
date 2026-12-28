@@ -8,18 +8,17 @@ PHP 라우트 459개(메서드별) 가운데 Spring 이 처리하는 것을 빼�
 
 | 구분 | 개수 | 내용 |
 |---|---|---|
-| PHP 가 전부 처리 | 32 | 사진 10, 채팅 10, 채팅 접속 인증 3, 비밀번호 재설정 2, 구독 카드와 결제 2, 토스 키 2, 이미 Spring 핸들러가 있는 3(아래 0-A) |
+| PHP 가 전부 처리 | 30 | 사진 10, 채팅 10, 채팅 접속 인증 3, 구독 카드와 결제 2, 토스 키 2, 이미 Spring 핸들러가 있는 3(아래 0-A) |
 | Spring 이 일부만 처리(501 이면 PHP 로 되돌림, `fallback-501.txt`) | 13 | 토스 결제, 환불, 영수증, 구독, 센터 삭제와 수정 |
 | Spring 핸들러는 있으나 nginx 가 PHP 로 보냄(`php-only.txt`) | 3 | 케이스만 더하면 열린다 |
 | PHP 정기 작업 | 10 | Spring 에 없는 것 (PHP 크론이 계속 돈다, `CUTOVER.md` 6장) |
 
-PHP 에 남은 32개를 컨트롤러별로 보면:
+PHP 에 남은 30개를 컨트롤러별로 보면:
 
 - 사진(multipart): `POST /api/images`, `PATCH /api/owner/center`, `POST·PATCH /api/owner/notices`, `POST /api/inquiries`, `PATCH /api/trainer/profile`, `PUT·PATCH /api/admin/trainer-profiles/{}`, `PUT·PATCH /api/admin/notices/{}`
 - 채팅: `POST /api/conversations`(회원, 트레이너, 대표 각 1), `PATCH …/{}/read`(회원, 트레이너), `POST …/{}/reports`(회원, 트레이너), `POST …/{}/messages`(3종), `POST /api/broadcasting/auth`(3종)
 - 토스: `POST /api/owner/subscription/card`, `POST /api/owner/subscription/pay`, `PATCH·DELETE /api/owner/center/toss-key`
-- 관리자 비밀번호 재설정: `POST /api/admin/password-reset`, `…/code`
-- 취소 규정 1개와 대표 알림 읽음 2개는 Spring 핸들러가 이미 있고 `php-only.txt` 에 있어 위 합계 32에 들어 있다(0-A).
+- 취소 규정 1개와 대표 알림 읽음 2개는 Spring 핸들러가 이미 있고 `php-only.txt` 에 있어 위 합계 30에 들어 있다(0-A).
 
 `PUT` 과 `PATCH` 가 함께 보이는 것은 같은 컨트롤러 메서드다.
 
