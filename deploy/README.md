@@ -116,4 +116,5 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 
 ## 소셜 로그인 (Spring 전용 라우트, PHP 에 없다)
 `POST /api/social/kakao`, `/api/social/apple`, `/api/social/kakao/link`, `/api/users/me/contact`. 표 `user_social_accounts` 가 필요하다 (PHP 마이그레이션이 들어오면 `contract/ci/regen-schema.sh` 로 `schema.sql` 을 다시 만든다).
-환경 변수 `KAKAO_APP_ID`(카카오 앱 ID), `APPLE_CLIENT_ID`(앱 번들 ID). 비어 있으면 그 로그인은 모두 거절한다. 시험용으로 `KAKAO_API_BASE`, `APPLE_KEYS_URL` 로 주소를 바꿀 수 있다. 시험은 `SocialLoginTest` (가짜 카카오·Apple 키 서버).
+입력은 인가 코드 {code, redirect_uri} (Apple 은 nonce, name 도). 서버가 공급자와 코드를 교환한다. 새 계정은 약관 동의가 필요해 첫 응답이 `{result:'agree_required', signup_ticket}` 이고, 앱이 `{signup_ticket, agrees:{age,terms,privacy}}` 를 다시 보낸다 (티켓은 10분, 서명됨).
+환경 변수(값은 서버에만): `KAKAO_APP_ID`(있으면 토큰의 앱 ID 도 확인), `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`(있으면), `KAKAO_REDIRECT_URIS`(쉼표, 정확히 일치), `APPLE_CLIENT_ID`(Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`(p8 PEM, 개행은 `\n` 표기도 가능), `APPLE_REDIRECT_URIS`. 필수 값이 비면 그 로그인은 모두 거절한다. 시험용으로 `KAKAO_API_BASE`, `KAKAO_AUTH_BASE`, `APPLE_AUTH_BASE`, `APPLE_KEYS_URL` 로 주소를 바꿀 수 있다. 시험은 `SocialLoginTest`.

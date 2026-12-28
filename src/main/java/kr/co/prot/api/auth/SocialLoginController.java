@@ -35,31 +35,32 @@ public class SocialLoginController {
     private final SignInController auth;
     private final KakaoClient kakao;
     private final AppleVerifier apple;
+    private final SignupTicket tickets;
 
-    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple) {
+    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.auth = auth;
         this.kakao = kakao;
         this.apple = apple;
+        this.tickets = tickets;
     }
 
     @PostMapping("/api/social/kakao")
     Map<String, Object> kakaoLogin(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        return login(kakao.identify(token(body, "access_token")), body, request);
+        return login(body, "KAKAO", () -> kakao.identify(str(body, "code"), str(body, "redirect_uri")), request);
     }
 
     @PostMapping("/api/social/apple")
     Map<String, Object> appleLogin(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Object nonce = body == null ? null : body.get("nonce");
-        return login(apple.identify(token(body, "identity_token"), nonce instanceof String s ? s : null), body, request);
+        return login(body, "APPLE", () -> apple.identify(str(body, "code"), str(body, "redirect_uri"), optional(body, "nonce"), optional(body, "name")), request);
     }
 
     /** 로그인한 회원 계정에 카카오 계정을 잇는다 */
     @PostMapping("/api/social/kakao/link")
     Map<String, Object> kakaoLink(@RequestBody(required = false) Map<String, Object> body) {
         long userId = CurrentAccount.get().orElseThrow().id();
-        SocialIdentity who = kakao.identify(token(body, "access_token"));
+        SocialIdentity who = kakao.identify(str(body, "code"), str(body, "redirect_uri"));
         try {
             tx.executeWithoutResult(st -> {
                 jdbc.sql("select id from users where id = :id for update").param("id", userId).query().listOfRows();
@@ -82,22 +83,29 @@ public class SocialLoginController {
         return SignInController.success(SignInController.map("linked", true));
     }
 
-    private static String token(Map<String, Object> body, String field) {
-        Rules r = SignInController.newRules(body, Map.of(field, "토큰"), field);
+    /** 필수 문자열 항목 (없거나 문자열이 아니면 422) */
+    private static String str(Map<String, Object> body, String field) {
+        Rules r = SignInController.newRules(body, Map.of(field, field.equals("code") ? "인가 코드" : "리다이렉트 주소"), field);
         r.required(field);
         if (body != null && body.get(field) != null && !(body.get(field) instanceof String)) {
-            r.addError(field, "토큰", ":attribute(은)는 문자열이어야 합니다.");
+            r.addError(field, field.equals("code") ? "인가 코드" : "리다이렉트 주소", ":attribute(은)는 문자열이어야 합니다.");
         }
-        r.string(field, 4096);
+        r.string(field, 2048);
         r.validate();
         return r.get(field);
     }
 
-    private Map<String, Object> login(SocialIdentity who, Map<String, Object> body, HttpServletRequest request) {
+    private static String optional(Map<String, Object> body, String field) {
+        return body != null && body.get(field) instanceof String s && !s.isBlank() ? (s.length() > 512 ? s.substring(0, 512) : s) : null;
+    }
+
+    private Map<String, Object> login(Map<String, Object> body, String provider, java.util.function.Supplier<SocialIdentity> identify, HttpServletRequest request) {
+        // 약관 동의를 거쳐 다시 온 요청은 코드 없이 티켓으로 (코드는 한 번만 쓸 수 있다). 티켓이 있으면 코드는 보지 않는다
+        Object t = body == null ? null : body.get("signup_ticket");
+        SocialIdentity who = t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider);
         for (int attempt = 0; ; attempt++) {
             try {
-                Map<String, Object> out = tx.execute(st -> attemptLogin(who, body, request));
-                return out;
+                return tx.execute(st -> attemptLogin(who, body, request));
             } catch (DuplicateKeyException e) {
                 if (attempt >= 1) {
                     throw e;
@@ -146,7 +154,7 @@ public class SocialLoginController {
         // 새 계정은 약관 동의가 필수: agrees 가 없으면 만들지 않고 동의 화면을 거쳐 다시 보내게 한다. 있는데 하나라도 아니면 422
         Object agrees = body == null ? null : body.get("agrees");
         if (!(agrees instanceof Map<?, ?> a) || a.isEmpty()) {
-            return SignInController.success(SignInController.map("result", "agree_required"));
+            return SignInController.success(SignInController.map("result", "agree_required", "signup_ticket", tickets.issue(who)));
         }
         Rules r = SignInController.newRules(null, Map.of());
         for (Map.Entry<String, String> e : Map.of("age", "만 14세 이상", "terms", "서비스 이용약관", "privacy", "개인정보 처리방침").entrySet()) {
