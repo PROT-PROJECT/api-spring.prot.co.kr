@@ -210,7 +210,7 @@ public class TrainerCatalogController {
 
     /** PHP Trainer\\CenterTrainerController::store — 헬스장 코드로 근무 센터를 더한다 */
     @PostMapping("/api/trainer/center-trainers")
-    Map<String, Object> joinCenter(@RequestBody(required = false) Map<String, Object> body) {
+    Map<String, Object> joinCenter(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Map<String, Object> in = body == null ? Map.of() : body;
         Rules r = Rules.ofBody(in, Map.of("code", "인증번호", "center_id", "헬스장"));
         if (in.get("code") != null && !(in.get("code") instanceof String)) {
@@ -236,6 +236,9 @@ public class TrainerCatalogController {
         if (!centers.isUsable(centerId)) {
             throw new FailedException("지금 이용할 수 없는 헬스장입니다.");
         }
+        boolean agreed = in.get("agrees") instanceof Map<?, ?> m && m.get("third_party") != null && List.of("1", "true", "yes", "on").contains(m.get("third_party").toString());
+        String header = request.getHeader("X-Client-Platform");
+        String platform = header != null && List.of("web", "ios", "android").contains(header) ? header : null;
         Object result = tx.execute(status -> {
             jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
             if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
@@ -245,7 +248,13 @@ public class TrainerCatalogController {
             if (!existing.isEmpty()) {
                 return "RESIGNED".equals(existing.get(0).get("status")) ? "퇴사 처리된 헬스장입니다. 대표님께 문의해주세요." : "이미 근무 중인 헬스장입니다.";
             }
+            // 소속을 등록하려면 그 지점에 개인정보를 제공하는 데 동의해야 한다
+            if (!agreed) {
+                return "헬스장에 개인정보를 제공하는 데 동의해주세요.";
+            }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+            jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('trainer', :u, 'CENTER_THIRD_PARTY', :v, :c, :p, :now, :now, :now)")
+                    .param("u", trainer.id()).param("v", "2027-01-06").param("c", centerId).param("p", platform, java.sql.Types.VARCHAR).param("now", now).update();
             jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on, created_at, updated_at) values (:c, :t, 'ACTIVE', :d, :now, :now)")
                     .param("c", centerId).param("t", trainer.id()).param("d", now.toLocalDate()).param("now", now).update();
             membership.reassignCurrentCenter(trainer.id());
