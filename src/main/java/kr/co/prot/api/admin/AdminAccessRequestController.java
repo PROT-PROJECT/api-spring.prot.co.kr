@@ -265,7 +265,7 @@ public class AdminAccessRequestController {
     }
 
     private static Object ts(Object v) {
-        return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
+        return v instanceof java.sql.Timestamp t ? t.toInstant().atZone(Dates.SEOUL).toLocalDateTime() : v;
     }
 
     private List<Map<String, Object>> resources(List<Map<String, Object>> rows) {

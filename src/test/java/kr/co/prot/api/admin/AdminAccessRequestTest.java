@@ -147,7 +147,7 @@ class AdminAccessRequestTest {
     }
 
     LocalDateTime expires(long requestId) {
-        return jdbc.sql("select expires_at from admin_access_requests where id = :id").param("id", requestId).query((rs, n) -> rs.getTimestamp(1) == null ? null : rs.getTimestamp(1).toLocalDateTime()).list().get(0);
+        return jdbc.sql("select expires_at from admin_access_requests where id = :id").param("id", requestId).query((rs, n) -> rs.getTimestamp(1) == null ? null : rs.getTimestamp(1).toInstant().atZone(Dates.SEOUL).toLocalDateTime()).list().get(0);
     }
 
     long logs(String type, long id) {
