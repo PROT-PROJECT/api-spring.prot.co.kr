@@ -104,7 +104,7 @@ class TrainerJoinCenterConsentTest {
         join("{\"third_party\":true}");
         Map<String, Object> row = jdbc.sql("select * from consent_records where account_type = 'trainer' and account_id = :t").param("t", trainer).query().singleRow();
         assertEquals(center, ((Number) row.get("center_id")).longValue());
-        assertEquals("2027-01-01", row.get("version"));
+        assertEquals("2027-01-06", row.get("version"));
         assertEquals("IOS", row.get("platform"));
     }
 

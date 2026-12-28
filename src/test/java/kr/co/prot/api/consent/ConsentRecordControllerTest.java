@@ -53,7 +53,7 @@ class ConsentRecordControllerTest {
         owner = insert("insert into owners (name, contact, email, password, created_at, updated_at) values ('대표', :c, :e, 'x', :n, :n)", Map.of("c", "0106" + u.substring(0, 7), "e", u + "@t.kr", "n", now));
         center = insert("insert into centers (owner_id, name, code, business_number, address, created_at, updated_at) values (:o, '동의점', :c, :b, '서울', :n, :n)", Map.of("o", owner, "c", u.substring(3), "b", "cc" + u, "n", now));
         consent("user", user, "USER_TERMS", null, null, "2026-12-01 09:00:00", null);
-        consent("user", user, "CENTER_THIRD_PARTY", "2027-01-01", center, "2027-01-02 09:00:00", null);
+        consent("user", user, "CENTER_THIRD_PARTY", "2027-01-06", center, "2027-01-02 09:00:00", null);
         consent("user", user, "MARKETING", "2027-01-06", null, "2027-01-03 09:00:00", "2027-01-04 09:00:00");
         consent("user", user, "PT_CANCEL_RULE", "2027-01-06", null, "2026-11-20 09:00:00", null);
         consent("user", user, "PT_HEALTH", "2027-01-06", null, "2026-11-10 09:00:00", null);

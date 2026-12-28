@@ -254,7 +254,7 @@ public class TrainerCatalogController {
             }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
             jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('trainer', :u, 'CENTER_THIRD_PARTY', :v, :c, :p, :now, :now, :now)")
-                    .param("u", trainer.id()).param("v", "2027-01-01").param("c", centerId).param("p", platform, java.sql.Types.VARCHAR).param("now", now).update();
+                    .param("u", trainer.id()).param("v", kr.co.prot.api.common.ConsentVersions.of("CENTER_THIRD_PARTY")).param("c", centerId).param("p", platform, java.sql.Types.VARCHAR).param("now", now).update();
             jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on, created_at, updated_at) values (:c, :t, 'ACTIVE', :d, :now, :now)")
                     .param("c", centerId).param("t", trainer.id()).param("d", now.toLocalDate()).param("now", now).update();
             membership.reassignCurrentCenter(trainer.id());
