@@ -39,4 +39,6 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 운영과 같은 JVM 시간대 (main 을 안 타는 @SpringBootTest 가 실행 PC 시간대를 따르지 않게)
+	jvmArgs "-Duser.timezone=${System.getenv('TEST_TZ') ?: 'Asia/Seoul'}"
 }
