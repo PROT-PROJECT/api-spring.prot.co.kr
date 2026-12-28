@@ -17,7 +17,8 @@
   "name": "리뷰 지우기 남의 비공개 리뷰",
   "method": "DELETE",
   "path": "/api/reviews/4",
-  "as": "user"
+  "as": "user",
+  "before": "update reviews set is_private=1 where id=4;"
  },
  {
   "name": "리뷰 지우기 토큰 없음",

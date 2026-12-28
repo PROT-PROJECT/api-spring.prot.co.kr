@@ -4296,14 +4296,15 @@
   "name": "user 리뷰 신고 나만보기",
   "method": "POST",
   "path": "/api/reviews/4/reports",
-  "as": "user"
+  "as": "user",
+  "before": "update reviews set is_private=1 where id=4;"
  },
  {
   "name": "user 리뷰 신고 이미 함",
   "method": "POST",
   "path": "/api/reviews/3/reports",
   "as": "user",
-  "before": "insert into review_reports (review_id,user_id,created_at,updated_at) values (3,1,now(),now());"
+  "before": "update reviews set is_private=0 where id=3; insert into review_reports (review_id,user_id,created_at,updated_at) values (3,1,now(),now());"
  },
  {
   "name": "user 리뷰 신고 없는 리뷰",
