@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
 
-/** 자동 완료된 수업은 7일 안에 받지 않았다고 이의를 낼 수 있다 (Spring 전용). PATCH /api/lessons/{id}/confirmation, GET /api/lesson-confirmations?auto=1 */
+/** 자동 완료된 수업은 언제든 받지 않았다고 이의를 낼 수 있다 (Spring 전용). PATCH /api/lessons/{id}/confirmation, GET /api/lesson-confirmations?auto=1 */
 @SpringBootTest
 @AutoConfigureMockMvc
 class DisputeAfterAutoConfirmTest {
@@ -114,14 +114,13 @@ class DisputeAfterAutoConfirmTest {
     }
 
     @Test
-    void sevenDayBoundary() throws Exception {
-        long inside = lesson("AUTO_CONFIRMED", seoulNow().minusDays(7).plusMinutes(1));
-        dispute(inside, "0", token).andExpect(status().isOk());
-        long outside = lesson("AUTO_CONFIRMED", seoulNow().minusDays(7).minusMinutes(1));
-        String body = dispute(outside, "0", token).andExpect(status().isForbidden()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertEquals(true, body.contains("7일이 지나 이의를 제기할 수 없습니다."));
-        assertEquals("AUTO_CONFIRMED", row(outside, "member_confirm_status"));
-        assertNull(row(outside, "auto_confirmed_at"));
+    void noTimeLimitHoweverOldTheAutoConfirmIs() throws Exception {
+        for (int days : new int[] {7, 8, 400}) {
+            long l = lesson("AUTO_CONFIRMED", seoulNow().minusDays(days));
+            dispute(l, "0", token).andExpect(status().isOk());
+            assertEquals("DISPUTED", row(l, "member_confirm_status"));
+            assertEquals(seoulNow().minusDays(days).toString().replace('T', ' ').substring(0, 16), row(l, "auto_confirmed_at").substring(0, 16));
+        }
     }
 
     @Test
@@ -157,17 +156,18 @@ class DisputeAfterAutoConfirmTest {
     }
 
     @Test
-    void autoListShowsOnlyMyLessonsAutoConfirmedWithin7DaysNewestFirst() throws Exception {
-        long old = lesson("AUTO_CONFIRMED", seoulNow().minusDays(8));
+    void autoListShowsAllMyAutoConfirmedLessonsNewestFirst() throws Exception {
+        long old = lesson("AUTO_CONFIRMED", seoulNow().minusDays(80));
         long a = lesson("AUTO_CONFIRMED", seoulNow().minusDays(3));
         long b = lesson("AUTO_CONFIRMED", seoulNow().minusDays(1));
         long pending = lesson("PENDING", null);
         long confirmed = lesson("CONFIRMED", seoulNow().minusDays(1));
         mvc.perform(get("/api/lesson-confirmations").queryParam("auto", "1").header("Authorization", "Bearer " + token).header("X-Real-IP", "10.9.6.2"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data.length()").value(3))
                 .andExpect(jsonPath("$.data[0].id").value(b))
                 .andExpect(jsonPath("$.data[1].id").value(a))
+                .andExpect(jsonPath("$.data[2].id").value(old))
                 .andExpect(jsonPath("$.data[0].member_confirm_status").value("AUTO_CONFIRMED"))
                 .andExpect(jsonPath("$.data[0].trainer").exists())
                 .andExpect(jsonPath("$.data[0].journal").doesNotExist());

@@ -315,10 +315,7 @@ public class LessonController {
         return "COMPLETED".equals(row.get("status")) ? null : "끝난 수업에만 만족도를 남길 수 있어요.";
     }
 
-    /** 자동 완료된 수업에 이의를 낼 수 있는 기간 (member_confirm_resolved_at 부터, 정확히 7일째까지) */
-    static final int DISPUTE_DAYS_AFTER_AUTO = 7;
-
-    /** PHP Api\\LessonConfirmationController::index — 내가 답할 확인 대기 수업. ?auto=1 이면 7일 안에 자동 완료된 내 수업 (Spring 전용, 이의를 낼 수 있는 목록) */
+    /** PHP Api\\LessonConfirmationController::index — 내가 답할 확인 대기 수업. ?auto=1 이면 자동 완료된 내 수업 전부 (Spring 전용, 이의를 낼 수 있는 목록, 기한 없음) */
     @GetMapping("/api/lesson-confirmations")
     Map<String, Object> confirmations(HttpServletRequest request) {
         Account user = CurrentAccount.get().orElseThrow();
@@ -338,10 +335,10 @@ public class LessonController {
 
     private Map<String, Object> autoConfirmed(Account user, HttpServletRequest request) {
         List<Map<String, Object>> rows = jdbc.sql("""
-                select l.* from lessons l where l.member_confirm_status = 'AUTO_CONFIRMED' and l.member_confirm_resolved_at >= :since
+                select l.* from lessons l where l.member_confirm_status = 'AUTO_CONFIRMED'
                 and exists (select 1 from center_users cu where cu.id = l.center_user_id and cu.user_id = :u and cu.deleted_at is null)
                 order by l.member_confirm_resolved_at desc, l.id desc""")
-                .param("since", LocalDateTime.now(Dates.SEOUL).minusDays(DISPUTE_DAYS_AFTER_AUTO)).param("u", user.id()).query().listOfRows();
+                .param("u", user.id()).query().listOfRows();
         List<Map<String, Object>> items = new ArrayList<>(resources(rows, user, request.getHeader("X-Center-Id"), false));
         items.forEach(m -> m.remove("journal"));   // LessonResource 모양 그대로
         Map<String, Object> body = new LinkedHashMap<>();
@@ -371,12 +368,9 @@ public class LessonController {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             boolean afterAuto = false;
             if (!"PENDING".equals(lesson.get("member_confirm_status"))) {
-                // 자동 완료된 수업은 7일 안에 받지 않았다는 이의를 낼 수 있다 (받았다는 확인은 더 필요 없다)
-                if (!"AUTO_CONFIRMED".equals(lesson.get("member_confirm_status")) || received || lesson.get("member_confirm_resolved_at") == null) {
+                // 자동 완료된 수업은 언제든 받지 않았다는 이의를 낼 수 있다 (받았다는 확인은 더 필요 없다)
+                if (!"AUTO_CONFIRMED".equals(lesson.get("member_confirm_status")) || received) {
                     return "이미 처리한 수업입니다.";
-                }
-                if (now.isAfter(((LocalDateTime) lesson.get("member_confirm_resolved_at")).plusDays(DISPUTE_DAYS_AFTER_AUTO))) {
-                    return "자동 완료 후 " + DISPUTE_DAYS_AFTER_AUTO + "일이 지나 이의를 제기할 수 없습니다.";
                 }
                 afterAuto = true;
             }
