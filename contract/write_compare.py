@@ -64,7 +64,9 @@ def normalize_times(text, now):
             if near < 120:
                 return "'<NOW%s>'" % ("" if h == 0 else "+3m" if h < 1 else "+%dh" % h)
         return m.group(0)
-    return re.sub(r"'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d'", sub, text)
+    text = re.sub(r"'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d'", sub, text)
+    # JSON 칸 안의 시각 (덤프에서는 \"2026-12-28 18:07:41\" 로 보인다)
+    return re.sub(r'\\"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\\"', lambda m: sub(re.match(r".*", "'" + m.group(0)[2:-2] + "'")).replace("'", '\\"') if sub(re.match(r".*", "'" + m.group(0)[2:-2] + "'")).startswith("'<") else m.group(0), text)
 
 
 CASE_NOW = datetime.datetime.now()

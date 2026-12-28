@@ -1,0 +1,34 @@
+[
+ {
+  "path": "/api/marketing-centers",
+  "as": "user"
+ },
+ {
+  "path": "/api/marketing-centers?x=1",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/marketing-centers",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/marketing-centers?x=1",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/cancel-rule-changes",
+  "as": "user"
+ },
+ {
+  "path": "/api/cancel-rule-changes",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/marketing-centers",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/marketing-centers",
+  "as": "user"
+ }
+]

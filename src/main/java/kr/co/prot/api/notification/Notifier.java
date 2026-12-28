@@ -34,7 +34,7 @@ public class Notifier {
     private static final int QUIET_STARTED_HOUR = 21;
     private static final int QUIET_ENDED_HOUR = 8;
     private static final String MARKETING_LABEL = "(광고)";
-    private static final String MARKETING_OPT_OUT_GUIDE = "무료 수신거부: 마이페이지 > 알림설정 > 프로모션";
+    private static final String MARKETING_OPT_OUT_GUIDE = "무료 수신거부: 마이페이지 > 알림설정 > 헬스장 광고";
     // 종류마다 [설정 항목]. 목록에 저장하지 않는 종류는 MESSAGE_RECEIVED 뿐이다
     private static final Set<String> TYPES = Set.of("LESSON_REMINDER", "LESSON_ENDED", "JOURNAL_WRITTEN", "JOURNAL_MISSING", "PT_BOOKING_REQUESTED", "PT_BOOKING_CANCELED",
             "PT_BOOKING_RESCHEDULED", "PT_BOOKING_ACCEPTED", "PT_BOOKING_REJECTED", "AVAILABILITY_CHANGED", "CONSULTATION_ACCEPTED", "CONSULTATION_REJECTED", "USER_ASSIGNED",
@@ -111,7 +111,7 @@ public class Notifier {
         String table = TABLE.get(accountType);
         String settingType = SETTING.get(type);
         // 탈퇴(soft delete)한 사람은 빠진다. 설정 항목을 끈 사람은 목록에도 남기지 않고 푸시도 보내지 않는다
-        List<Long> accounts = enabled(table, accountType, ids, settingType, false);
+        List<Long> accounts = enabled(table, accountType, ids, settingType, null);
         if (accounts.isEmpty()) {
             return;
         }
@@ -139,7 +139,9 @@ public class Notifier {
             return;
         }
         // 푸시 알림 허용을 끈 사람과 마케팅 수신에 동의하지 않은 사람(마케팅 알림일 때)은 목록에만 남는다
-        List<Long> pushAccounts = enabled(table, accountType, accounts, "PUSH", marketing);
+        // 지점 광고는 그 지점 광고에 동의한 사람에게만 보낸다 (지점을 적은 MARKETING 동의 기록)
+        Long marketingCenterId = marketing ? jdbc.sql("select center_id from notices where id = :id").param("id", notifiableId).query(Long.class).optional().orElseThrow() : null;
+        List<Long> pushAccounts = enabled(table, accountType, accounts, "PUSH", marketingCenterId);
         if (pushAccounts.isEmpty()) {
             return;
         }
@@ -162,19 +164,22 @@ public class Notifier {
         }
     }
 
-    // 지워지지 않았고 그 설정 항목을 끄지 않은 계정 (settingType 이 null 이면 설정은 보지 않는다). promotion 이면 마케팅 수신에 동의한 계정만
-    private List<Long> enabled(String table, String accountType, List<Long> ids, String settingType, boolean promotion) {
+    // 지워지지 않았고 그 설정 항목을 끄지 않은 계정 (settingType 이 null 이면 설정은 보지 않는다). marketingCenterId 가 있으면 그 지점 광고에 동의한 계정만
+    private List<Long> enabled(String table, String accountType, List<Long> ids, String settingType, Long marketingCenterId) {
         StringBuilder sql = new StringBuilder("select a.id from " + table + " a where a.id in (:ids) and a.deleted_at is null");
         if (settingType != null) {
             sql.append(" and not exists (select 1 from notification_settings s where s.account_type = :at and s.account_id = a.id and s.type = :st and s.is_enabled = 0)");
         }
-        if (promotion) {
-            sql.append(" and a.marketing_agreed_at is not null");
+        if (marketingCenterId != null) {
+            sql.append(" and exists (select 1 from consent_records cr where cr.account_type = :ct and cr.account_id = a.id and cr.document = 'MARKETING' and cr.center_id = :mc and cr.withdrawn_at is null)");
         }
         sql.append(" order by a.id");
         JdbcClient.StatementSpec spec = jdbc.sql(sql.toString()).param("ids", ids);
         if (settingType != null) {
             spec = spec.param("at", accountType).param("st", settingType);
+        }
+        if (marketingCenterId != null) {
+            spec = spec.param("ct", accountType).param("mc", marketingCenterId);
         }
         return new ArrayList<>(spec.query(Long.class).list());
     }

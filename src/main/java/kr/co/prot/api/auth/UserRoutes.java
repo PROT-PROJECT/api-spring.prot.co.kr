@@ -77,6 +77,7 @@ public final class UserRoutes {
             "/api/pt-bookings/orders", "/api/pt-bookings/orders/confirm", "/api/pt-bookings/*/cancel",
             "/api/users/me/contact", "/api/users/me/contact/merge", "/api/social/kakao/link", "/api/social/apple/link", "/api/social/links",
             "/api/consent-records",
+            "/api/marketing-centers", "/api/marketing-centers/*",
     };
 
     private UserRoutes() {
