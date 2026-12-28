@@ -238,7 +238,7 @@ public class TrainerCatalogController {
         }
         boolean agreed = in.get("agrees") instanceof Map<?, ?> m && m.get("third_party") != null && List.of("1", "true", "yes", "on").contains(m.get("third_party").toString());
         String header = request.getHeader("X-Client-Platform");
-        String platform = header != null && List.of("web", "ios", "android").contains(header) ? header : null;
+        String platform = header != null && List.of("IOS", "ANDROID", "WEB").contains(header) ? header : null;
         Object result = tx.execute(status -> {
             jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
             if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
