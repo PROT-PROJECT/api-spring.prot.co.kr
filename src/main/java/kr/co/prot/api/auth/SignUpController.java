@@ -1,5 +1,6 @@
 package kr.co.prot.api.auth;
 
+import kr.co.prot.api.common.ConsentVersions;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -23,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class SignUpController {
 
     private static final String CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static final String CONSENT_VERSION = "2027-01-01";   // ConsentRecord::CURRENT_VERSION
     private static final List<String> PLATFORMS = List.of("IOS", "ANDROID", "WEB");
     private static final java.util.Set<String> ACCEPTED = java.util.Set.of("yes", "on", "1", "true");
 
@@ -132,7 +132,7 @@ public class SignUpController {
 
     private void consent(String morph, long id, String document, String platform, LocalDateTime now) {
         jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values (:t, :id, :d, :v, null, :p, :now, :now, :now)")
-                .param("t", morph).param("id", id).param("d", document).param("v", CONSENT_VERSION)
+                .param("t", morph).param("id", id).param("d", document).param("v", ConsentVersions.of(document))
                 .param("p", platform, java.sql.Types.VARCHAR).param("now", now).update();
     }
 

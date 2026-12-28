@@ -1,5 +1,6 @@
 package kr.co.prot.api.user;
 
+import kr.co.prot.api.common.ConsentVersions;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -87,8 +88,8 @@ public class UserCenterSelectController {
                     }
                     cu = linkOrCreate(centerId, user, now);
                     boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
-                    jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, 'CENTER_THIRD_PARTY', '2027-01-01', :c, :p, :now, :now, :now)")
-                            .param("id", account.id()).param("c", centerId).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
+                    jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, 'CENTER_THIRD_PARTY', :v, :c, :p, :now, :now, :now)")
+                            .param("v", ConsentVersions.of("CENTER_THIRD_PARTY")).param("id", account.id()).param("c", centerId).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
                 } else {
                     cu = mine.get(0);
                 }

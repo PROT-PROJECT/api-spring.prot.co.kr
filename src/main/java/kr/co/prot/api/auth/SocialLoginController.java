@@ -1,5 +1,6 @@
 package kr.co.prot.api.auth;
 
+import kr.co.prot.api.common.ConsentVersions;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -28,7 +29,6 @@ public class SocialLoginController {
 
     private static final String SUSPENDED = "이용이 정지된 계정입니다.";
     private static final java.util.Set<String> ACCEPTED = java.util.Set.of("yes", "on", "1", "true");
-    private static final String CONSENT_VERSION = "2027-01-01";
     private static final DateTimeFormatter FULL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final JdbcClient jdbc;
@@ -269,7 +269,7 @@ public class SocialLoginController {
         boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
         for (String doc : marketing ? List.of("USER_TERMS", "MARKETING") : List.of("USER_TERMS")) {
             jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, :d, :v, null, :p, :now, :now, :now)")
-                    .param("id", id).param("d", doc).param("v", CONSENT_VERSION).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
+                    .param("id", id).param("d", doc).param("v", ConsentVersions.of(doc)).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
         }
         return id;
     }
