@@ -13,3 +13,7 @@ PATCH /api/admin/subscription-payments/{id}/refund
 POST /api/owner/subscription/cancel
 PATCH /api/admin/centers/{id}
 PUT /api/admin/centers/{id}
+GET /api/health-consents
+PATCH /api/pt-tickets/{id}/health-consent
+GET /api/trainer/center-users/{id}/health-records
+PUT /api/trainer/pt-tickets/{id}/health-record

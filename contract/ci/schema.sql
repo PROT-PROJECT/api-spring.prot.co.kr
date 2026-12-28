@@ -1226,6 +1226,40 @@ CREATE TABLE `pt_bookings` (
   CONSTRAINT `pt_bookings_trainer_id_foreign` FOREIGN KEY (`trainer_id`) REFERENCES `trainers` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `pt_health_access_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pt_health_access_logs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `pt_ticket_id` bigint unsigned NOT NULL,
+  `account_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_id` bigint unsigned NOT NULL,
+  `action` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `pt_health_access_logs_pt_ticket_id_index` (`pt_ticket_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `pt_health_records`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pt_health_records` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `pt_ticket_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `center_id` bigint unsigned NOT NULL,
+  `trainer_id` bigint unsigned NOT NULL,
+  `pain_parts` text COLLATE utf8mb4_unicode_ci,
+  `avoid_moves` text COLLATE utf8mb4_unicode_ci,
+  `intensity_notes` text COLLATE utf8mb4_unicode_ci,
+  `consented_at` datetime NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `pt_health_records_pt_ticket_id_unique` (`pt_ticket_id`),
+  KEY `pt_health_records_user_id_index` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `pt_products`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
