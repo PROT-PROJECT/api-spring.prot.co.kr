@@ -37,10 +37,12 @@ public class KakaoClient {
     private final String restKey;
     private final String clientSecret;
     private final List<String> redirects;
+    private final String adminKey;
 
     public KakaoClient(@Value("${prot.kakao.api-base}") String base, @Value("${prot.kakao.auth-base}") String authBase, @Value("${prot.kakao.app-id}") String appId,
                        @Value("${prot.kakao.rest-api-key}") String restKey, @Value("${prot.kakao.client-secret}") String clientSecret,
-                       @Value("${prot.kakao.redirect-uris}") String redirects) {
+                       @Value("${prot.kakao.redirect-uris}") String redirects, @Value("${prot.kakao.admin-key:}") String adminKey) {
+        this.adminKey = adminKey == null ? "" : adminKey.trim();
         this.base = base.replaceAll("/+$", "");
         this.authBase = authBase.replaceAll("/+$", "");
         this.appId = appId == null ? "" : appId.trim();
@@ -98,6 +100,27 @@ public class KakaoClient {
             name = n;
         }
         return new SocialIdentity("KAKAO", String.valueOf(meId.longValue()), phone, name);
+    }
+
+    /**
+     * 카카오 연결 끊기 (회원 탈퇴, 연결 해제 때). 최선 노력: 어드민 키가 없거나 실패해도 false 만 돌려주고 예외, 로그에 키와 id 를 남기지 않는다 (5초 제한)
+     */
+    public boolean unlink(String providerUserId) {
+        if (adminKey.isEmpty() || providerUserId == null || providerUserId.isEmpty()) {
+            return false;
+        }
+        try {
+            String body = "target_id_type=user_id&target_id=" + URLEncoder.encode(providerUserId, StandardCharsets.UTF_8);
+            HttpResponse<Void> r = http.send(HttpRequest.newBuilder(URI.create(base + "/v1/user/unlink")).timeout(Duration.ofSeconds(5))
+                    .header("Authorization", "KakaoAK " + adminKey).header("Content-Type", "application/x-www-form-urlencoded;charset=utf-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.discarding());
+            return r.statusCode() == 200;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     /** "+82 10-1234-5678" 같은 국제 표기를 01012345678 로. 한국 휴대폰 모양이 아니면 null (저장하지 않는다) */

@@ -8,6 +8,9 @@ for v in KAKAO_APP_ID KAKAO_REST_API_KEY KAKAO_CLIENT_SECRET KAKAO_REDIRECT_URIS
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "선택  $v 없음 (해당 소셜 로그인 꺼짐)"; else echo "있음  $v"; fi
 done
+# 카카오 연결 끊기(탈퇴, 연결 해제)용 어드민 키. 없으면 그 호출만 건너뛴다 (로그인은 그대로)
+eval "val=\${KAKAO_ADMIN_KEY-}"
+if [ -z "$val" ]; then echo "선택  KAKAO_ADMIN_KEY 없음 (카카오 연결 끊기 건너뜀)"; else echo "있음  KAKAO_ADMIN_KEY"; fi
 for v in $need; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi

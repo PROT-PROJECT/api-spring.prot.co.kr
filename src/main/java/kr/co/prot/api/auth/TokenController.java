@@ -76,6 +76,7 @@ public class TokenController {
         blacklist(request, 0);
         if (type == AccountType.USER) {
             revoker.revokeApple(account.id());   // 실패해도 탈퇴는 성공 (Apple 심사: 탈퇴 때 토큰 철회)
+            revoker.unlinkKakao(account.id());   // 카카오 연결 끊기, 같은 원칙
         }
         return success(null);
     }

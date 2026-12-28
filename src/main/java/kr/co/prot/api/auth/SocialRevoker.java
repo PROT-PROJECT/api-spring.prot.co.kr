@@ -19,11 +19,38 @@ public class SocialRevoker {
     private final JdbcClient jdbc;
     private final AppleVerifier apple;
     private final SocialTokenCrypto crypto;
+    private final KakaoClient kakao;
 
-    public SocialRevoker(JdbcClient jdbc, AppleVerifier apple, SocialTokenCrypto crypto) {
+    public SocialRevoker(JdbcClient jdbc, AppleVerifier apple, SocialTokenCrypto crypto, KakaoClient kakao) {
         this.jdbc = jdbc;
         this.apple = apple;
         this.crypto = crypto;
+        this.kakao = kakao;
+    }
+
+    /** 탈퇴 때 카카오 연결을 끊는다. 실패해도 탈퇴는 성공이고 연결 행은 7일 복구를 위해 그대로 둔다 */
+    public void unlinkKakao(long userId) {
+        try {
+            for (String puid : jdbc.sql("select provider_user_id from user_social_accounts where user_id = :u and provider = 'KAKAO'").param("u", userId).query(String.class).list()) {
+                if (!kakao.unlink(puid)) {
+                    log.warn("카카오 연결 끊기를 건너뛰었거나 실패함 (user_id={})", userId);
+                }
+            }
+        } catch (RuntimeException e) {
+            log.warn("카카오 연결 끊기 중 오류 ({})", e.getClass().getSimpleName());
+        }
+    }
+
+    /** 연결 해제 때: 이미 읽어 둔 암호화 토큰으로 Apple 철회 (실패해도 해제는 진행) */
+    public void revokeAppleToken(String encrypted) {
+        try {
+            String token = encrypted == null || !crypto.enabled() ? null : crypto.decrypt(encrypted);
+            if (token != null && !apple.revoke(token)) {
+                log.warn("Apple 토큰 철회에 실패함 (연결 해제)");
+            }
+        } catch (RuntimeException e) {
+            log.warn("Apple 토큰 철회 중 오류 ({})", e.getClass().getSimpleName());
+        }
     }
 
     public void revokeApple(long userId) {
