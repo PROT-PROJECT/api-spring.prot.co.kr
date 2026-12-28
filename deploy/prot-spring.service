@@ -1,0 +1,28 @@
+# systemd 예시. /etc/systemd/system/prot-spring.service 로 두고 `systemctl enable --now prot-spring`.
+# 비밀 값은 이 파일에 적지 않는다. EnvironmentFile(권한 600, 소유자 root)에 NAME=value 로 둔다 (필요한 변수는 deploy/README.md 와 deploy/preflight.sh).
+[Unit]
+Description=PROT Spring API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=prot
+Group=prot
+EnvironmentFile=/etc/prot/spring.env
+# JAVA_OPTS 도 환경 파일에서 받는다 (없으면 JVM 기본값). 권장값은 deploy/README.md
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/prot-spring/app.jar
+# SIGTERM 으로 정상 종료한다 (처리 중인 요청과 정기 작업을 끝낸 뒤, 최대 30초). 그보다 조금 길게 기다린 뒤에야 강제로 끈다
+TimeoutStopSec=45
+# java 는 SIGTERM 으로 끝나면 종료 코드 143 을 낸다
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+# 권한 최소화
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

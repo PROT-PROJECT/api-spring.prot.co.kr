@@ -1,0 +1,1160 @@
+[
+ {
+  "name": "정기 수업 알림 성공(회원, 트레이너)",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 수업 알림 29분 50초 뒤",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 1790 second, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 수업 알림 31분 뒤는 안 보냄",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 31 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 수업 알림 이미 지난 수업은 안 보냄",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() - interval 1 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 수업 알림 30분 안에 잡은 수업은 안 보냄",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 5 minute, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 수업 알림 옮긴 수업 처음 알림",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=now() - interval 2 hour, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',1,'LESSON_REMINDER','t','m','lesson',873,now() - interval 5 hour,now() - interval 5 hour); "
+ },
+ {
+  "name": "정기 수업 알림 옮긴 뒤 이미 보냄",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=now() - interval 2 hour, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',1,'LESSON_REMINDER','t','m','lesson',873,now() - interval 1 hour,now() - interval 1 hour); insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('trainer',6,'LESSON_REMINDER','t','m','lesson',873,now() - interval 1 hour,now() - interval 1 hour); "
+ },
+ {
+  "name": "정기 수업 알림 회원만 이미 보냄",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',1,'LESSON_REMINDER','t','m','lesson',873,now() - interval 1 minute,now() - interval 1 minute); "
+ },
+ {
+  "name": "정기 수업 알림 트레이너 id 가 회원과 겹침",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('trainer',1,'LESSON_REMINDER','t','m','lesson',873,now() - interval 1 minute,now() - interval 1 minute); insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',6,'LESSON_REMINDER','t','m','lesson',873,now() - interval 1 minute,now() - interval 1 minute); "
+ },
+ {
+  "name": "정기 수업 알림 이용 종료 센터",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update center_subscriptions set is_exempt=0, status='ENDED' where center_id=1; "
+ },
+ {
+  "name": "정기 수업 알림 해지 예정 기간 남음",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update center_subscriptions set is_exempt=0, status='CANCEL_RESERVED', period_ended_on=curdate() where center_id=1; "
+ },
+ {
+  "name": "정기 수업 알림 해지 예정 기간 지남",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update center_subscriptions set is_exempt=0, status='CANCEL_RESERVED', period_ended_on=curdate() - interval 1 day where center_id=1; "
+ },
+ {
+  "name": "정기 수업 알림 결제 실패 중",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update center_subscriptions set is_exempt=0, status='PAST_DUE' where center_id=1; "
+ },
+ {
+  "name": "정기 수업 알림 앱 미연동 회원",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update center_users set user_id=null where id=1; "
+ },
+ {
+  "name": "정기 수업 알림 탈퇴한 회원",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 수업 알림 탈퇴한 트레이너",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update trainers set deleted_at=now() where id=6; "
+ },
+ {
+  "name": "정기 수업 알림 지워진 센터",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update centers set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 수업 알림 취소된 수업",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='CANCELED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 수업 알림 진행 중 수업",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='IN_PROGRESS', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 수업 알림 수업 두 개",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 10 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=872; delete from lesson_journals where lesson_id=872; delete from notifications where notifiable_type='lesson' and notifiable_id=872; "
+ },
+ {
+  "name": "정기 수업 알림 회원 알림 끄기 무관(설정 없음 종류)",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='SCHEDULED', scheduled_started_at=now() + interval 20 minute, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=null, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into notification_settings (account_type,account_id,type,is_enabled,created_at,updated_at) values ('user',1,'PUSH',0,now(),now()); "
+ },
+ {
+  "name": "정기 일지 미작성 25시간 지남",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 일지 미작성 24시간 30초 지남",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 86430 second, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 일지 미작성 23시간 59분 30초는 아님",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 86370 second, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 일지 미작성 47시간 59분 30초",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 50 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 172770 second, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 일지 미작성 48시간 30초 지난 수업은 아님",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 50 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 172830 second, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 일지 미작성 일지 저장함",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into lesson_journals (lesson_id,saved_at,written_at,created_at,updated_at) values (873,now(),now(),now(),now()); "
+ },
+ {
+  "name": "정기 일지 미작성 일지 있으나 저장 안 함",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into lesson_journals (lesson_id,saved_at,written_at,created_at,updated_at) values (873,null,now(),now(),now()); "
+ },
+ {
+  "name": "정기 일지 미작성 이미 보냄",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('trainer',6,'JOURNAL_MISSING','t','m','lesson',873,now() - interval 1 hour,now() - interval 1 hour); "
+ },
+ {
+  "name": "정기 일지 미작성 회원 id 와 겹친 알림만 있음",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',6,'JOURNAL_MISSING','t','m','lesson',873,now() - interval 1 hour,now() - interval 1 hour); "
+ },
+ {
+  "name": "정기 일지 미작성 이용 종료 센터",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update center_subscriptions set is_exempt=0, status='ENDED' where center_id=1; "
+ },
+ {
+  "name": "정기 일지 미작성 탈퇴한 트레이너",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='COMPLETED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; update trainers set deleted_at=now() where id=6; "
+ },
+ {
+  "name": "정기 일지 미작성 수업 완료 아님",
+  "php": "notifications:lesson-reminders",
+  "spring": "lesson-reminders",
+  "before": "set names utf8mb4; update lessons set status='CANCELED', scheduled_started_at=now() - interval 26 hour, created_at=now() - interval 1 day, rescheduled_at=null, ended_at=now() - interval 25 hour, updated_at=now()  where id=873; delete from lesson_journals where lesson_id=873; delete from notifications where notifiable_type='lesson' and notifiable_id=873; "
+ },
+ {
+  "name": "정기 루틴 알림 성공",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 지금 시각",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 10 second,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 4분 전 시각(밀린 알림)",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 4 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 6분 전 시각은 안 보냄",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 6 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 아직 안 된 시각",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() + interval 3 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 다른 요일",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now() + interval 1 day),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 요일 여러 개",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array('MON','TUE','WED','THU','FRI','SAT','SUN'), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 반복 요일 없음",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=null, updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 시각 지난 뒤에 저장한 루틴",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 minute, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 시각 전에 저장한 루틴",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 3 minute, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 알림 꺼짐",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=0, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 임시 저장 루틴",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=1, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; "
+ },
+ {
+  "name": "정기 루틴 알림 지워진 루틴",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update routines set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 오늘 이미 보냄",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',1,'ROUTINE_REMINDER','t','m','routine',1,now() - interval 1 minute,now() - interval 1 minute); "
+ },
+ {
+  "name": "정기 루틴 알림 어제 보낸 알림만 있음",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',1,'ROUTINE_REMINDER','t','m','routine',1,curdate() - interval 1 second,curdate() - interval 1 second); "
+ },
+ {
+  "name": "정기 루틴 알림 오늘 0시 정각 알림은 이미 보냄",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',1,'ROUTINE_REMINDER','t','m','routine',1,curdate(),curdate()); "
+ },
+ {
+  "name": "정기 루틴 알림 다른 회원 알림만 있음",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; insert into notifications (account_type,account_id,type,title,message,notifiable_type,notifiable_id,created_at,updated_at) values ('user',2,'ROUTINE_REMINDER','t','m','routine',1,now() - interval 1 minute,now() - interval 1 minute); "
+ },
+ {
+  "name": "정기 루틴 알림 앱 미연동 회원",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update center_users set user_id=null where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 지워진 명부 행",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update center_users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 회원의 현재 센터가 다름",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update users set center_id=2 where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 회원 현재 센터 없음",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update users set center_id=null where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 탈퇴한 회원",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 정지된 트레이너",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update trainers set suspended_at=now() where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 탈퇴한 트레이너",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update trainers set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 담당 해제된 트레이너",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; delete from trainer_users where trainer_id=1 and center_user_id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 퇴사한 트레이너",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update center_trainers set status='RESIGNED' where trainer_id=1 and center_id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 휴직 트레이너는 보냄",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update center_trainers set status='ON_LEAVE' where trainer_id=1 and center_id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 이용 종료 센터",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update center_subscriptions set is_exempt=0, status='ENDED' where center_id=1; "
+ },
+ {
+  "name": "정기 루틴 알림 출석 알림 설정 끔",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; insert into notification_settings (account_type,account_id,type,is_enabled,created_at,updated_at) values ('user',1,'ATTENDANCE',0,now(),now()); "
+ },
+ {
+  "name": "정기 루틴 알림 루틴 둘",
+  "php": "notifications:routine-reminders",
+  "spring": "routine-reminders",
+  "before": "set names utf8mb4; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 2 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day, is_draft=0, deleted_at=null  where id=1; delete from notifications where notifiable_type='routine'; update routines set is_start_alarm_on=1, start_alarm_time=date_format(now() - interval 1 minute,'%H:%i'), repeat_weekdays=json_array(upper(left(dayname(now()),3))), updated_at=now() - interval 1 day where id=2; "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 한 건",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 천 단위 쉼표",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',20000,12345,curdate() + interval 10 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 내일 소멸",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 1 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 오늘 소멸은 안 보냄",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 0 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 30일 뒤",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 30 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 31일 뒤는 안 보냄",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 31 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 남은 포인트 0",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,0,curdate() + interval 10 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 사용 내역(음수)",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',-500,0,curdate() + interval 10 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 이미 알림",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,now() - interval 1 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 같은 날 둘",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 5 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,500,curdate() + interval 5 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 다른 날 둘",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 3 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,700,curdate() + interval 4 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 달 끝까지 섞임",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 3 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,700,curdate() + interval 40 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,100,curdate() + interval 45 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,9,curdate() + interval 70 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 알림 간 것과 안 간 것 섞임",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 3 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,700,curdate() + interval 4 day,now(),now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 달 넘기는 둘",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 2 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,300,curdate() + interval 29 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 교환 안내 있는 센터",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); update centers set is_point_enabled=1 where id=1; "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 두 회원",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (2,1,'CHECK_IN',1000,2000,curdate() + interval 10 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 두 센터",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); insert into center_users (center_id,user_id,name,contact,joined_on,created_at,updated_at) values (2,1,'x','01012345678',curdate(),now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,2,'CHECK_IN',1000,4000,curdate() + interval 10 day,null,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 명부에서 빠진 회원",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); update center_users set center_id=2 where id=1; "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 명부 행이 지워진 회원",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); update center_users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 탈퇴한 회원",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 지워진 센터",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); update centers set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 이용 종료 센터",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); update center_subscriptions set is_exempt=0, status='ENDED' where center_id=1; "
+ },
+ {
+  "name": "정기 포인트 소멸 알림 알림 설정 무관",
+  "php": "points:notify-expiring",
+  "spring": "notify-expiring-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,expire_notified_at,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 10 day,null,now(),now()); insert into notification_settings (account_type,account_id,type,is_enabled,created_at,updated_at) values ('user',1,'PUSH',0,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 한 장",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 오늘까지",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 0 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 3일 뒤",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 3 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 4일 뒤는 안 보냄",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 4 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 어제 만료는 안 보냄",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval -1 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 사용한 쿠폰",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),now(),null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 회수한 쿠폰",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,now(),null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 이미 알림",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,now() - interval 1 day,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 같은 날 세 장",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','가',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k2','나',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k3','다',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 같은 날 두 장",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','가',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k2','나',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 다른 날 두 장",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 1 day,now(),null,null,null,now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k2','나',0,1000,0,'ALL',curdate() + interval 3 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 알림 간 것 섞임",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k2','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,now(),now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 두 회원 두 센터",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (2,1,900,'k2','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); insert into center_users (center_id,user_id,name,contact,joined_on,created_at,updated_at) values (2,1,'x','01012345678',curdate(),now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,2,901,'k3','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 명부에서 빠진 회원",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); update center_users set center_id=2 where id=1; "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 명부 행이 지워진 회원",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); update center_users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 탈퇴한 회원",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 이용 종료 센터",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); update center_subscriptions set is_exempt=0, status='ENDED' where center_id=1; "
+ },
+ {
+  "name": "정기 쿠폰 만료 알림 지워진 센터",
+  "php": "coupons:notify-expiring",
+  "spring": "notify-expiring-coupons",
+  "before": "set names utf8mb4; insert into coupons (id,center_id,name,required_point,discount_amount,valid_days,target,created_at,updated_at) values (900,1,'x',0,1000,30,'ALL',now(),now()),(901,2,'y',0,1000,30,'ALL',now(),now()); insert into user_coupons (user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,min_payment_amount,target,valid_until,issued_at,used_at,revoked_at,expire_notified_at,created_at,updated_at) values (1,1,900,'k1','10% 할인',0,1000,0,'ALL',curdate() + interval 2 day,now(),null,null,null,now(),now()); update centers set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 수업 자동 확인 기한 지남",
+  "php": "lessons:auto-confirm",
+  "spring": "auto-confirm",
+  "before": "set names utf8mb4; update lessons set member_confirm_status='PENDING', member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() - interval 1 minute, member_confirm_resolved_at=null where id=873; "
+ },
+ {
+  "name": "정기 수업 자동 확인 기한 안 지남",
+  "php": "lessons:auto-confirm",
+  "spring": "auto-confirm",
+  "before": "set names utf8mb4; update lessons set member_confirm_status='PENDING', member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() + interval 1 minute, member_confirm_resolved_at=null where id=873; "
+ },
+ {
+  "name": "정기 수업 자동 확인 정확히 기한 아닌 대기 아님",
+  "php": "lessons:auto-confirm",
+  "spring": "auto-confirm",
+  "before": "set names utf8mb4; update lessons set member_confirm_status='CONFIRMED', member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() - interval 1 minute, member_confirm_resolved_at=null where id=873; "
+ },
+ {
+  "name": "정기 수업 자동 확인 이의 제기는 그대로",
+  "php": "lessons:auto-confirm",
+  "spring": "auto-confirm",
+  "before": "set names utf8mb4; update lessons set member_confirm_status='DISPUTED', member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() - interval 1 minute, member_confirm_resolved_at=null where id=873; "
+ },
+ {
+  "name": "정기 수업 자동 확인 상태 없음",
+  "php": "lessons:auto-confirm",
+  "spring": "auto-confirm",
+  "before": "set names utf8mb4; update lessons set member_confirm_status=null, member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() - interval 1 minute, member_confirm_resolved_at=null where id=873; "
+ },
+ {
+  "name": "정기 수업 자동 확인 여러 개",
+  "php": "lessons:auto-confirm",
+  "spring": "auto-confirm",
+  "before": "set names utf8mb4; update lessons set member_confirm_status='PENDING', member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() - interval 1 minute, member_confirm_resolved_at=null where id=873; update lessons set member_confirm_status='PENDING', member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() - interval 1 minute, member_confirm_resolved_at=null where id=872; update lessons set member_confirm_status='PENDING', member_confirm_requested_at=now() - interval 1 day, member_confirm_due_at=now() + interval 1 hour, member_confirm_resolved_at=null where id=871; "
+ },
+ {
+  "name": "정기 PT 신청 마감 30분 안",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 20 minute, scheduled_ended_at=now() + interval 20 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 29분 50초",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 1790 second, scheduled_ended_at=now() + interval 1790 second + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 31분 뒤는 아님",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 31 minute, scheduled_ended_at=now() + interval 31 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 이미 시작한 신청",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() - interval 10 minute, scheduled_ended_at=now() - interval 10 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 23시간 전 시작",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() - interval 23 hour, scheduled_ended_at=now() - interval 23 hour + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 25시간 전 시작은 아님",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() - interval 25 hour, scheduled_ended_at=now() - interval 25 hour + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 수락한 신청",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='ACCEPTED', scheduled_started_at=now() + interval 20 minute, scheduled_ended_at=now() + interval 20 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 취소한 신청",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='CANCELED', scheduled_started_at=now() + interval 20 minute, scheduled_ended_at=now() + interval 20 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 신청 둘",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 20 minute, scheduled_ended_at=now() + interval 20 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 5 minute, scheduled_ended_at=now() + interval 5 minute + interval 1 hour, responded_at=null, expired_at=null where id=8; delete from notifications where notifiable_type='pt_booking'; "
+ },
+ {
+  "name": "정기 PT 신청 마감 앱 미연동 회원",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 20 minute, scheduled_ended_at=now() + interval 20 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; update center_users set user_id=null where id=(select center_user_id from pt_bookings where id=6); "
+ },
+ {
+  "name": "정기 PT 신청 마감 탈퇴한 트레이너",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 20 minute, scheduled_ended_at=now() + interval 20 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; update trainers set deleted_at=now() where id=(select trainer_id from pt_bookings where id=6); "
+ },
+ {
+  "name": "정기 PT 신청 마감 신청 알림 설정 끔",
+  "php": "pt-bookings:close-unapproved",
+  "spring": "close-unapproved",
+  "before": "set names utf8mb4; update pt_bookings set status='PENDING', scheduled_started_at=now() + interval 20 minute, scheduled_ended_at=now() + interval 20 minute + interval 1 hour, responded_at=null, expired_at=null where id=6; delete from notifications where notifiable_type='pt_booking'; insert into notification_settings (account_type,account_id,type,is_enabled,created_at,updated_at) select 'user', cu.user_id, 'PT_REQUEST_RESULT', 0, now(), now() from pt_bookings b join center_users cu on cu.id=b.center_user_id where b.id=6; "
+ },
+ {
+  "name": "정기 본사 공지 오늘 시작",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate(),null,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 어제 시작 끝나는 날 없음",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate() - interval 3 day,null,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 내일 시작은 아직",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate() + interval 1 day,null,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 오늘 끝나는 공지",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate() - interval 3 day,curdate(),null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 어제 끝난 공지",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate() - interval 3 day,curdate() - interval 1 day,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 이미 알림",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate(),null,now() - interval 1 day,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 지운 공지",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate(),null,null,null,now(),now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 시작일 없음",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',null,null,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 대상 지점 지정",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate(),null,null,json_array(1,2),null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 대상 지점 하나",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate(),null,null,json_array(3),null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 긴 본문 잘림",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지',repeat('가',600),curdate(),null,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; "
+ },
+ {
+  "name": "정기 본사 공지 두 건",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate(),null,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; insert into hq_notices (id,title,body,starts_on,created_at,updated_at) values (101,'둘째','본문',curdate(),now(),now()); "
+ },
+ {
+  "name": "정기 본사 공지 탈퇴한 대표",
+  "php": "hq-notices:publish",
+  "spring": "hq-notices",
+  "before": "set names utf8mb4; delete from hq_notices where id >= 100; insert into hq_notices (id,title,body,starts_on,ends_on,notified_at,center_ids,deleted_at,created_at,updated_at) values (100,'공지','본문입니다',curdate(),null,null,null,null,now(),now()); delete from notifications where type='OWNER_HQ_NOTICE'; update owners set deleted_at=now() where id=2; "
+ },
+ {
+  "name": "정기 출석 퇴장 7시간 지남",
+  "php": "check-ins:close-open",
+  "spring": "close-check-ins",
+  "before": "set names utf8mb4; update check_ins set checked_in_at=now() - interval 7 hour, checked_in_on=date(now() - interval 7 hour), checked_out_at=null, is_auto_checked_out=0 where id=1; "
+ },
+ {
+  "name": "정기 출석 퇴장 6시간 30초 지남",
+  "php": "check-ins:close-open",
+  "spring": "close-check-ins",
+  "before": "set names utf8mb4; update check_ins set checked_in_at=now() - interval 21630 second, checked_in_on=date(now() - interval 21630 second), checked_out_at=null, is_auto_checked_out=0 where id=1; "
+ },
+ {
+  "name": "정기 출석 퇴장 5시간 59분 30초는 아님",
+  "php": "check-ins:close-open",
+  "spring": "close-check-ins",
+  "before": "set names utf8mb4; update check_ins set checked_in_at=now() - interval 21570 second, checked_in_on=date(now() - interval 21570 second), checked_out_at=null, is_auto_checked_out=0 where id=1; "
+ },
+ {
+  "name": "정기 출석 퇴장 이미 퇴장함",
+  "php": "check-ins:close-open",
+  "spring": "close-check-ins",
+  "before": "set names utf8mb4; update check_ins set checked_in_at=now() - interval 7 hour, checked_in_on=date(now() - interval 7 hour), checked_out_at=now() - interval 1 hour, is_auto_checked_out=0 where id=1; "
+ },
+ {
+  "name": "정기 출석 퇴장 이미 자동 퇴장",
+  "php": "check-ins:close-open",
+  "spring": "close-check-ins",
+  "before": "set names utf8mb4; update check_ins set checked_in_at=now() - interval 7 hour, checked_in_on=date(now() - interval 7 hour), checked_out_at=now() - interval 5 hour, is_auto_checked_out=1 where id=1; "
+ },
+ {
+  "name": "정기 출석 퇴장 지난 날 출석",
+  "php": "check-ins:close-open",
+  "spring": "close-check-ins",
+  "before": "set names utf8mb4; update check_ins set checked_in_at=now() - interval 3 day, checked_in_on=date(now() - interval 3 day), checked_out_at=null, is_auto_checked_out=0 where id=1; "
+ },
+ {
+  "name": "정기 출석 퇴장 여럿",
+  "php": "check-ins:close-open",
+  "spring": "close-check-ins",
+  "before": "set names utf8mb4; update check_ins set checked_in_at=now() - interval 7 hour, checked_in_on=date(now() - interval 7 hour), checked_out_at=null, is_auto_checked_out=0 where id=1; update check_ins set checked_in_at=now() - interval 2 day, checked_in_on=date(now() - interval 2 day), checked_out_at=null, is_auto_checked_out=0 where id=2; update check_ins set checked_in_at=now() - interval 3 day, checked_in_on=date(now() - interval 3 day), checked_out_at=null, is_auto_checked_out=0 where id=3; "
+ },
+ {
+  "name": "정기 포인트 소멸 오늘 소멸일",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 0 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 어제 소멸일",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval -1 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 내일은 아직",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 1 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 남은 포인트 0",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,0,curdate() + interval 0 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 일부 사용",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,300,curdate() + interval 0 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 사용 내역은 대상 아님",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',-500,500,curdate() + interval 0 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 같은 회원 여러 건",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 0 day,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,250,curdate() + interval -2 day,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,70,curdate() + interval 5 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 회원 둘 센터 둘",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 0 day,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (2,1,'CHECK_IN',1000,10,curdate() + interval 0 day,now(),now()); insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,2,'CHECK_IN',1000,33,curdate() + interval 0 day,now(),now()); "
+ },
+ {
+  "name": "정기 포인트 소멸 탈퇴한 회원",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 0 day,now(),now()); update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 포인트 소멸 이용 종료 센터도 소멸",
+  "php": "points:expire",
+  "spring": "expire-points",
+  "before": "set names utf8mb4; insert into point_histories (user_id,center_id,reason,point,remaining_point,expires_on,created_at,updated_at) values (1,1,'CHECK_IN',1000,1000,curdate() + interval 0 day,now(),now()); update center_subscriptions set is_exempt=0, status='ENDED' where center_id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 전체 회원 공지",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 전체 이벤트",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 PT 회원",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('PT'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 정기권 회원",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('MEMBERSHIP'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 PT 와 정기권",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('PT','MEMBERSHIP'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 트레이너",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('TRAINER'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 전체와 트레이너",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL','TRAINER'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 대상 없음",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array(), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 푸시 끔",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=0, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 이미 보냄",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=now() - interval 1 day, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 예약 시각 전",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() + interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 임시저장",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=null, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 기간 지난 글",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=curdate() - interval 1 day, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 오늘 끝나는 글",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=curdate(), deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 지운 글",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=now()  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; "
+ },
+ {
+  "name": "정기 공지 푸시 이용 종료 센터",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update center_subscriptions set is_exempt=0, status='ENDED' where center_id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 소식 알림 끈 회원",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; insert into notification_settings (account_type,account_id,type,is_enabled,created_at,updated_at) values ('user',1,'NEWS',0,now(),now()); "
+ },
+ {
+  "name": "정기 공지 푸시 탈퇴한 회원",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 지운 명부 행",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update center_users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 지금 센터가 다른 회원",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update users set center_id=2 where id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 퇴사한 트레이너",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('TRAINER'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update center_trainers set status='RESIGNED' where trainer_id=1 and center_id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 지금 센터가 다른 트레이너",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('TRAINER'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update trainers set center_id=2 where id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 탈퇴한 대표",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update owners set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 글 둘",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update notices set is_push=1, pushed_at=null, published_at=now() - interval 2 hour, ended_on=null, deleted_at=null, audiences=json_array('PT'), type='EVENT' where id=2; "
+ },
+ {
+  "name": "정기 공지 푸시 PT 이용권 환불함",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('PT'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update pt_tickets set refunded_at=now() where center_id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 PT 이용권 지움",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('PT'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update pt_tickets set deleted_at=now() where center_id=1; "
+ },
+ {
+  "name": "정기 공지 푸시 정기권 기간 지남",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('MEMBERSHIP'), type='NOTICE', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null  where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; update memberships set ended_on=curdate() - interval 1 day where center_id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 회원권과 PT",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 회원권만",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 조기 해제는 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',now(),now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 오늘 끝나는 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(curdate(),interval 7 day),curdate(),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 이틀 전 끝난 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 2 day),interval 7 day),date_sub(curdate(), interval 2 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 대기 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'PENDING',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 거절 휴회 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'REJECTED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 지워진 회원 제외",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update center_users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 앱 연결 없는 회원",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update center_users set user_id=null where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 회원 두 명",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"}]',null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (802,1,3,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":2,\"name\":\"헬스\",\"ended_on\":\"2027-01-01\",\"new_ended_on\":\"2027-01-09\"}]',null,now(),now()); "
+ },
+ {
+  "name": "정기 휴회 종료 알림 탈퇴한 트레이너",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update trainers set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 탈퇴한 회원 계정",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update users set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 지운 PT 이용권",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); update pt_tickets set deleted_at=now() where id=4; "
+ },
+ {
+  "name": "정기 휴회 종료 알림 알림 끈 회원 설정 없음",
+  "php": "membership-pauses:notify-ended",
+  "spring": "membership-pauses-notify-ended",
+  "before": "set names utf8mb4; delete from membership_pauses; delete from notifications where type in ('PAUSE_DECIDED','PAUSE_RELEASED','OWNER_PAUSE_REQUESTED'); update pt_tickets set trainer_id=1 where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,created_at,updated_at) values (801,1,1,'APPROVED',date_sub(date_sub(curdate(), interval 1 day),interval 7 day),date_sub(curdate(), interval 1 day),'[{\"kind\":\"membership\",\"id\":1,\"name\":\"헬스 이용권\",\"ended_on\":\"2027-04-13\",\"new_ended_on\":\"2027-04-21\"},{\"kind\":\"pt_ticket\",\"id\":4,\"name\":\"PT 이용권\",\"ended_on\":\"2027-02-22\",\"new_ended_on\":\"2027-03-02\"}]',null,now(),now()); "
+ }
+]

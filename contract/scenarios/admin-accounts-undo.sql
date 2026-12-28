@@ -1,0 +1,1 @@
+update users set suspended_at = null where id in (2, 27); update trainers set suspended_at = null where id = 3; delete from consent_records where account_id in (1) and created_at > now() - interval 1 hour;

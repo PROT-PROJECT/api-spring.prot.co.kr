@@ -1,0 +1,1295 @@
+[
+ {
+  "name": "대표가입 사업자 확인 계속 사업자",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "1111111111"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 휴업",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "2222222222"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 폐업",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "3333333333"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 미등록",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "4444444444"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 상태 모름 77",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "9999999999"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 국세청 500",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "5000000000"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 data 없음",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "6000000000"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 JSON 아님",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "7000000000"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 상태가 숫자",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "8000000000"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 상태 키 없음",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "8100000000"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 국세청 401",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "8200000000"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 빠짐",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {}
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 9자리",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "123456789"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 11자리",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "12345678901"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 글자",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "12345abcde"
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 숫자 JSON",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": 1111111111
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 숫자 JSON 짧음",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": 123
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 배열",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": [
+    "1111111111"
+   ]
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 공백",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": " 1111111111 "
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 빈 문자",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": ""
+  }
+ },
+ {
+  "name": "대표가입 사업자 확인 검증 하이픈",
+  "method": "POST",
+  "path": "/api/owner/business-numbers/verify",
+  "json": {
+   "business_number": "111-11-11111"
+  }
+ },
+ {
+  "name": "대표가입 가입 성공",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 좌표 포함",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   },
+   "latitude": 37.5665,
+   "longitude": 126.978
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 좌표 문자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   },
+   "latitude": "37.5",
+   "longitude": "127"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 위도만",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   },
+   "latitude": 37.5
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 위도 범위 밖",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   },
+   "latitude": 91,
+   "longitude": 127
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 경도 범위 밖",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   },
+   "latitude": 37,
+   "longitude": -181
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 위도 글자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   },
+   "latitude": "abc"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 하이픈 휴대폰",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "010-7777-0001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 인증 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "대표가입 가입 다른 계정 종류 인증",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 인증 만료",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T-60m}','{T-45m}','{T-60m}','{T-60m}');"
+ },
+ {
+  "name": "대표가입 가입 이미 가입한 번호",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01023456789",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 탈퇴 7일 안",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update owners set deleted_at='{D-2} 10:00:00', contact='01077770001' where id=2;"
+ },
+ {
+  "name": "대표가입 가입 탈퇴 7일 지남",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new2@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update owners set deleted_at='{D-20} 10:00:00', contact='01077770001', email='old@owner.kr' where id=2;"
+ },
+ {
+  "name": "대표가입 가입 이메일 사용 중",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "owner@naver.com",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 이메일 대문자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "OWNER@naver.com",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 탈퇴 계정 이메일",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "gone@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update owners set deleted_at='{D-30} 10:00:00', email='gone@owner.kr' where id=2;"
+ },
+ {
+  "name": "대표가입 가입 휴업 사업자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "2222222222",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 폐업 사업자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "3333333333",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 국세청 오류",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "5000000000",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 사업자 먼저 이메일 나중",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "2222222222",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "owner@naver.com",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 같은 사업자번호 기존 센터",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1234567890",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 모두 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {}
+ },
+ {
+  "name": "대표가입 가입 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-up"
+ },
+ {
+  "name": "대표가입 가입 center_name 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 business_number 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 contact 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 address 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 name 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 email 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 password 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 동의 빠짐",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 약관만 동의",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 동의 문자 yes",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": "yes",
+    "privacy": "on"
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 동의 false",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": false,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 비번 확인 다름",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234?",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 비번 확인 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 비번 짧음",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Ab1!",
+   "password_confirmation": "Ab1!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 비번 숫자만",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": 12345678,
+   "password_confirmation": 12345678,
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 비번 공백 포함",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": " Abcd1234! ",
+   "password_confirmation": " Abcd1234! ",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 헬스장 이름 51자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 헬스장 이름 50자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 주소 256자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 이메일 형식",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "not-email",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 이메일 255자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 이름 숫자",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": 123,
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 휴대폰 형식",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": "1111111111",
+   "contact": "12345",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 사업자 숫자 JSON",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "새 헬스장",
+   "business_number": 1111111111,
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "김대표",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 가입 이름 앞뒤 공백",
+  "method": "POST",
+  "path": "/api/owner/sign-up",
+  "json": {
+   "center_name": "  공백 센터  ",
+   "business_number": "1111111111",
+   "contact": "01077770001",
+   "address": "서울시 강남구 1",
+   "name": "  김대표  ",
+   "email": "new@owner.kr",
+   "password": "Abcd1234!",
+   "password_confirmation": "Abcd1234!",
+   "agrees": {
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "대표가입 지점 추가 성공",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 좌표",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2",
+   "latitude": 37.1,
+   "longitude": 127.1
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 위도만",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2",
+   "latitude": 37.1
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 경도만",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2",
+   "longitude": 127.1
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 위도 범위 밖",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2",
+   "latitude": -91,
+   "longitude": 127
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 휴업",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "2222222222",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 국세청 오류",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "5000000000",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 모두 빠짐",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "대표가입 지점 추가 사업자 9자리",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "12345",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 사업자 숫자 JSON",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": 1111111111,
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 이름 51자",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 같은 사업자번호",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1234567890",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 회원 토큰",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "user",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "trainer",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2"
+  }
+ },
+ {
+  "name": "대표가입 지점 추가 두 번째 대표",
+  "method": "POST",
+  "path": "/api/owner/centers",
+  "as": "owner",
+  "json": {
+   "center_name": "둘째 지점",
+   "business_number": "1111111111",
+   "address": "서울시 서초구 2"
+  },
+  "before": "update owners set center_id=null where id=1;"
+ }
+]

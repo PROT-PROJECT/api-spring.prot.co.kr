@@ -1,0 +1,1094 @@
+[
+ {
+  "name": "휴회 회원 목록 이용권 하나",
+  "method": "GET",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 목록 승인 대기 거절",
+  "method": "GET",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-31}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-23\"}, {\"kind\": \"pt_ticket\", \"id\": 4, \"name\": \"PT 이용권\", \"ended_on\": \"2027-02-22\", \"new_ended_on\": \"2027-03-04\"}]',null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,1,'REJECTED','{D-20}','{D-18}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (3,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (4,1,2,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 목록 한도 있음",
+  "method": "GET",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": 3, \"max_days\": 10, \"total_days\": 20}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-36}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 목록 센터 없음",
+  "method": "GET",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "휴회 회원 목록 이용권 없음",
+  "method": "GET",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set deleted_at=now() where center_user_id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 PT 수업 예약 취소 목록",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+10}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); insert into pt_bookings (center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (1,1,1,6,4,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','PENDING',now(),now()); "
+ },
+ {
+  "name": "휴회 회원 미리보기 휴회 불가 상품",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 0, \"count\": null, \"max_days\": null, \"total_days\": null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 규칙 없음",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule=null where id=1; update membership_products set pause_rule=null; "
+ },
+ {
+  "name": "휴회 회원 미리보기 횟수 다 씀",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": 1, \"max_days\": null, \"total_days\": null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-36}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 미리보기 횟수 남음",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": 2, \"max_days\": null, \"total_days\": null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-36}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 미리보기 1회 최대일 초과",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": null, \"max_days\": 3, \"total_days\": null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 1회 최대일 딱 맞음",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+3}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": null, \"max_days\": 3, \"total_days\": null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 총 일수 초과",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": null, \"max_days\": null, \"total_days\": 8}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-37}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-17\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 미리보기 총 일수 딱 맞음",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+4}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": null, \"max_days\": null, \"total_days\": 8}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-37}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-17\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 미리보기 기간 겹침 대기",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+5}','{D+8}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 미리보기 거절된 휴회는 겹침 아님",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'REJECTED','{D+3}','{D+8}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 미리보기 이용권 여러 장",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into memberships (center_id,center_user_id,membership_product_id,name,months,price,started_on,ended_on,pause_rule,created_at,updated_at) select center_id,center_user_id,membership_product_id,name,months,price,started_on,ended_on,pause_rule,now(),now() from memberships where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 이용권 없음",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set deleted_at=now() where center_user_id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 이용 시작 전",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set started_on='{D+10}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 PT 만 이용권 시작 전",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update pt_tickets set started_on='{D+10}' where id=4; "
+ },
+ {
+  "name": "휴회 회원 미리보기 시작일 필수",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 지난 날짜",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D-1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 오늘부터",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D}&ended_on={D}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 형식 틀림",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on=abc&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 없는 날짜",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on=2027-02-30&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 종료일이 앞",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+5}&ended_on={D+1}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 종료일 1년 넘음",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+400}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 종료일 1년 딱",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+365}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 종료일 필수",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 미리보기 이용 중 수업 있음",
+  "method": "GET",
+  "path": "/api/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 신청",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 PT 포함 수업 있음",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); insert into pt_bookings (center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (1,1,1,6,4,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','PENDING',now(),now()); ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+10}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 오늘",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "started_on": "{D}",
+   "ended_on": "{D}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 휴회 불가",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 0, \"count\": null, \"max_days\": null, \"total_days\": null}' where id=1; ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 겹침",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D+3}','{D+8}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 횟수 다 씀",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": 1, \"max_days\": null, \"total_days\": null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-36}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 값 없음",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {}
+ },
+ {
+  "name": "휴회 회원 신청 지난 날짜",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "started_on": "{D-1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 소급 사유 보내도 무시",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}",
+   "retro_reason": "사유"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 종료일이 앞",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "started_on": "{D+5}",
+   "ended_on": "{D+1}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 이용권 없음",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set deleted_at=now() where center_user_id=1; ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 회원 신청 센터 없음",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  },
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "휴회 회원 해제 진행 중",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set ended_on='2027-04-21' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-3}','{D+4}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 오늘 시작",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set ended_on='2027-04-21' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D}','{D+7}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 마지막 날",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set ended_on='2027-04-21' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-7}','{D}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 회원권과 PT",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set ended_on='2027-04-21' where id=1; update pt_tickets set expired_on='2027-03-02' where id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-3}','{D+4}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}, {\"kind\": \"pt_ticket\", \"id\": 4, \"name\": \"PT 이용권\", \"ended_on\": \"2027-02-22\", \"new_ended_on\": \"2027-03-02\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 지운 이용권 섞임",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set ended_on='2027-04-21' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-3}','{D+4}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}, {\"kind\": \"pt_ticket\", \"id\": 4, \"name\": \"PT 이용권\", \"ended_on\": \"2027-02-22\", \"new_ended_on\": \"2027-03-02\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 아직 시작 전",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D+3}','{D+6}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 이미 끝남",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-8}','{D-1}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 대기 중",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D-1}','{D+3}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 거절됨",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'REJECTED','{D-1}','{D+3}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 두 번",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set ended_on='2027-04-21' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-8}','{D-1}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-14\"}]','{D} 09:00:00',7,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 남의 휴회",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,2,'APPROVED','{D-3}','{D+4}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 회원 해제 없는 id",
+  "method": "POST",
+  "path": "/api/membership-pauses/9999/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 해제 글자 id",
+  "method": "POST",
+  "path": "/api/membership-pauses/abc/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 회원 해제 센터 없음",
+  "method": "POST",
+  "path": "/api/membership-pauses/1/release",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-3}','{D+4}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-21\"}]',null,null,null,now(),now()); ",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "휴회 회원 해제 뒤 목록",
+  "method": "GET",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; update memberships set ended_on='2027-04-21' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-8}','{D-1}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-14\"}]','{D} 09:00:00',7,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,1,'APPROVED','{D-60}','{D-50}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-24\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 목록",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-31}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-23\"}]',null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (3,1,3,'REJECTED','{D-20}','{D-18}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (4,1,5,'PENDING','{D+1}','{D+3}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (5,3,2,'PENDING','{D+1}','{D+3}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 목록 회원 거르기",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses?center_user_id=1",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-31}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-23\"}]',null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (3,1,3,'REJECTED','{D-20}','{D-18}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 목록 다른 센터 회원 거르기",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses?center_user_id=316",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 목록 글자 회원",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses?center_user_id=abc",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 목록 빈 값",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses?center_user_id=",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 목록 쪽",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses?page=2",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 목록 센터 없음",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+20}','{D+22}',null,null,null,null,now(),now()); ",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "휴회 대표 미리보기",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D+1}&ended_on={D+5}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 지난 날짜 이용 기록 없음",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D-5}&ended_on={D-2}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 지난 날짜 출석 있음",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D-5}&ended_on={D-2}",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from check_ins where center_user_id=1 and checked_in_on>='{D-9}'; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-3} 10:00:00','{D-3}','{D-3} 10:00:00','{D-3} 10:00:00'); insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-4} 10:00:00','{D-4}','{D-4} 10:00:00','{D-4} 10:00:00'); "
+ },
+ {
+  "name": "휴회 대표 미리보기 지난 날짜 수업 있음",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D-5}&ended_on={D-2}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,95,'{D-3} 19:00:00','{D-3} 20:00:00','COMPLETED',0,now(),now()),(1,1,1,4,96,'{D-4} 19:00:00','{D-4} 20:00:00','CANCELED',0,now(),now()),(1,1,1,4,97,'{D-2} 19:00:00','{D-2} 20:00:00','CANCELED',1,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 미리보기 다른 센터 회원",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=316&started_on={D+1}&ended_on={D+5}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 없는 회원",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=99999&started_on={D+1}&ended_on={D+5}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 회원 값 없음",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?started_on={D+1}&ended_on={D+5}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 1년 넘게 지난 날짜",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D-366}&ended_on={D+5}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 딱 1년 전",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D-365}&ended_on={D+5}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 364일 전",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1&started_on={D-364}&ended_on={D+5}",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 미리보기 값 없음",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/preview?center_user_id=1",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; "
+ },
+ {
+  "name": "휴회 대표 상세",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/1",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); insert into pt_bookings (center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (1,1,1,6,4,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','PENDING',now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+10}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 상세 승인된 휴회",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/1",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D+1}','{D+10}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-23\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 상세 다른 센터",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/1",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,3,2,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 상세 없는 id",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/9999",
+  "as": "owner",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "휴회 대표 상세 글자 id",
+  "method": "GET",
+  "path": "/api/owner/membership-pauses/abc",
+  "as": "owner",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "휴회 대표 등록",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 PT 수업 예약 취소",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); insert into pt_bookings (center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (1,1,1,6,4,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','PENDING',now(),now()); ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+10}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 오늘",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D}",
+   "ended_on": "{D+3}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 지난 날짜 사유 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D-5}",
+   "ended_on": "{D+2}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 지난 날짜 사유 있음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D-5}",
+   "ended_on": "{D+2}",
+   "retro_reason": "회원이 깜빡함"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 지난 날짜 사유 너무 김",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D-5}",
+   "ended_on": "{D+2}",
+   "retro_reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 지난 날짜 이용 기록",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from check_ins where center_user_id=1 and checked_in_on>='{D-9}'; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-3} 10:00:00','{D-3}','{D-3} 10:00:00','{D-3} 10:00:00'); ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D-5}",
+   "ended_on": "{D+2}",
+   "retro_reason": "사유"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 미래 날짜 사유 무시",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}",
+   "retro_reason": "사유"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 지난 날짜 PT 수업 지난 것",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,95,'{D-3} 19:00:00','{D-3} 20:00:00','COMPLETED',0,now(),now()); ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D-5}",
+   "ended_on": "{D+4}",
+   "retro_reason": "사유"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 휴회 불가",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 0, \"count\": null, \"max_days\": null, \"total_days\": null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 겹침",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+3}','{D+8}',null,null,null,null,now(),now()); ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 다른 센터 회원",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 316,
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 회원 값 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 값 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {}
+ },
+ {
+  "name": "휴회 대표 등록 1년 넘게 지난 날짜",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D-400}",
+   "ended_on": "{D+5}",
+   "retro_reason": "사유"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 종료일 1년 넘음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+400}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 종료일이 앞",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+5}",
+   "ended_on": "{D+1}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 형식 틀림",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "abc",
+   "ended_on": "{D+1}"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 센터 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+5}"
+  },
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "휴회 대표 등록 회원권 PT 만료일 늘어남",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); ",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "{D+1}",
+   "ended_on": "{D+3}"
+  }
+ },
+ {
+  "name": "휴회 대표 승인",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 PT 수업 예약 취소",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); insert into pt_bookings (center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (1,1,1,6,4,'PT',60,'{D+3} 15:00:00','{D+3} 16:00:00','PREVIOUS_DAY','PENDING',now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+10}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 수업 예약이 신청에서 만든 것",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,is_late_canceled,created_at,updated_at) values (1,1,1,4,90,'{D+2} 19:00:00','{D+2} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,91,'{D+4} 19:00:00','{D+4} 20:00:00','SCHEDULED',0,now(),now()),(1,1,1,4,92,'{D+30} 19:00:00','{D+30} 20:00:00','SCHEDULED',0,now(),now()); insert into pt_bookings (id,center_id,center_user_id,trainer_id,pt_product_id,pt_ticket_id,product_name,lesson_minutes,scheduled_started_at,scheduled_ended_at,cancel_policy,status,created_at,updated_at) values (50,1,1,1,6,4,'PT',60,'{D+2} 19:00:00','{D+2} 20:00:00','PREVIOUS_DAY','ACCEPTED',now(),now()); update lessons set pt_booking_id=50 where round=90 and pt_ticket_id=4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+10}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 이미 처리",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D+1}','{D+5}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 거절됨",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'REJECTED','{D+1}','{D+5}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 지금은 휴회 불가",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 0, \"count\": null, \"max_days\": null, \"total_days\": null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 며칠 지난 신청 이용 기록",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from check_ins where center_user_id=1 and checked_in_on>='{D-9}'; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into check_ins (center_id,center_user_id,method,checked_in_at,checked_in_on,created_at,updated_at) values (1,1,'BEACON','{D-1} 10:00:00','{D-1}','{D-1} 10:00:00','{D-1} 10:00:00'); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D-2}','{D+3}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 며칠 지난 신청",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D-2}','{D+3}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 다른 센터",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,3,2,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 승인 없는 id",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/9999/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "휴회 대표 승인 글자 id",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/abc/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "휴회 대표 승인 센터 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ },
+ {
+  "name": "휴회 대표 승인 규칙 횟수 다 씀",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/2/approve",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\": 1, \"count\": 1, \"max_days\": null, \"total_days\": null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D-40}','{D-36}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); "
+ },
+ {
+  "name": "휴회 대표 거절",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "json": {
+   "reason": "그 기간은 어려워요"
+  }
+ },
+ {
+  "name": "휴회 대표 거절 PT 담당 트레이너",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1 and id<>4; update pt_tickets set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}', started_on='2026-01-01' where id=4; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "json": {
+   "reason": "안 돼요"
+  }
+ },
+ {
+  "name": "휴회 대표 거절 사유 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "json": {}
+ },
+ {
+  "name": "휴회 대표 거절 사유 너무 김",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "json": {
+   "reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "휴회 대표 거절 사유 200자",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "json": {
+   "reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "휴회 대표 거절 이미 처리",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; update pt_tickets set deleted_at=now() where center_user_id=1; update memberships set pause_rule='{\"is_allowed\":1,\"count\":null,\"max_days\":null,\"total_days\":null}' where id=1; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'APPROVED','{D+1}','{D+5}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); ",
+  "json": {
+   "reason": "x"
+  }
+ },
+ {
+  "name": "휴회 대표 거절 다른 센터",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,3,2,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "json": {
+   "reason": "x"
+  }
+ },
+ {
+  "name": "휴회 대표 거절 없는 id",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/9999/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "reason": "x"
+  }
+ },
+ {
+  "name": "휴회 대표 거절 없는 id 사유도 없음",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/9999/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; ",
+  "json": {}
+ },
+ {
+  "name": "휴회 대표 거절 사유 없고 다른 센터",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses/1/reject",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,3,2,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); ",
+  "json": {}
+ },
+ {
+  "name": "휴회 대표 알림 목록 처리 상태",
+  "method": "GET",
+  "path": "/api/owner/notifications",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,3,'APPROVED','{D+1}','{D+5}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); insert into inquiries (id,center_id,center_user_id,type,title,description,created_at,updated_at) values (901,1,1,'ETC','문의','내용',now(),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9001,'owner',1,'OWNER_PAUSE_REQUESTED','제목1','내용1','center',1,'membership_pause',1,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9002,'owner',1,'OWNER_PAUSE_REQUESTED','제목2','내용2','center',1,'membership_pause',2,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9003,'owner',1,'OWNER_PAUSE_REQUESTED','제목3','내용3','center',1,'membership_pause',77,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9004,'owner',1,'OWNER_PAUSE_REQUESTED','제목4','내용4','center',1,null,null,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9005,'owner',1,'OWNER_INQUIRY_RECEIVED','제목5','내용5','center',1,'inquiry',901,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9007,'owner',1,'OWNER_PAUSE_REQUESTED','제목7','내용7','center',1,'membership_pause',1,now(),timestamp(date_sub(curdate(), interval 40 day), '08:00:00'),now()); "
+ },
+ {
+  "name": "휴회 대표 알림 목록 처리할 것만",
+  "method": "GET",
+  "path": "/api/owner/notifications?unhandled=1",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,3,'APPROVED','{D+1}','{D+5}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); insert into inquiries (id,center_id,center_user_id,type,title,description,created_at,updated_at) values (901,1,1,'ETC','문의','내용',now(),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9001,'owner',1,'OWNER_PAUSE_REQUESTED','제목1','내용1','center',1,'membership_pause',1,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9002,'owner',1,'OWNER_PAUSE_REQUESTED','제목2','내용2','center',1,'membership_pause',2,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9003,'owner',1,'OWNER_PAUSE_REQUESTED','제목3','내용3','center',1,'membership_pause',77,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9004,'owner',1,'OWNER_PAUSE_REQUESTED','제목4','내용4','center',1,null,null,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9005,'owner',1,'OWNER_INQUIRY_RECEIVED','제목5','내용5','center',1,'inquiry',901,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9007,'owner',1,'OWNER_PAUSE_REQUESTED','제목7','내용7','center',1,'membership_pause',1,now(),timestamp(date_sub(curdate(), interval 40 day), '08:00:00'),now()); "
+ },
+ {
+  "name": "휴회 대표 알림 목록 처리할 것 불리언 글자",
+  "method": "GET",
+  "path": "/api/owner/notifications?unhandled=true&unread=1",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,3,'APPROVED','{D+1}','{D+5}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); insert into inquiries (id,center_id,center_user_id,type,title,description,created_at,updated_at) values (901,1,1,'ETC','문의','내용',now(),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9001,'owner',1,'OWNER_PAUSE_REQUESTED','제목1','내용1','center',1,'membership_pause',1,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9002,'owner',1,'OWNER_PAUSE_REQUESTED','제목2','내용2','center',1,'membership_pause',2,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9003,'owner',1,'OWNER_PAUSE_REQUESTED','제목3','내용3','center',1,'membership_pause',77,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9004,'owner',1,'OWNER_PAUSE_REQUESTED','제목4','내용4','center',1,null,null,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9005,'owner',1,'OWNER_INQUIRY_RECEIVED','제목5','내용5','center',1,'inquiry',901,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9007,'owner',1,'OWNER_PAUSE_REQUESTED','제목7','내용7','center',1,'membership_pause',1,now(),timestamp(date_sub(curdate(), interval 40 day), '08:00:00'),now()); "
+ },
+ {
+  "name": "휴회 대표 알림 목록 처리할 것 0",
+  "method": "GET",
+  "path": "/api/owner/notifications?unhandled=0",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,3,'APPROVED','{D+1}','{D+5}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); insert into inquiries (id,center_id,center_user_id,type,title,description,created_at,updated_at) values (901,1,1,'ETC','문의','내용',now(),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9001,'owner',1,'OWNER_PAUSE_REQUESTED','제목1','내용1','center',1,'membership_pause',1,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9002,'owner',1,'OWNER_PAUSE_REQUESTED','제목2','내용2','center',1,'membership_pause',2,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9003,'owner',1,'OWNER_PAUSE_REQUESTED','제목3','내용3','center',1,'membership_pause',77,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9004,'owner',1,'OWNER_PAUSE_REQUESTED','제목4','내용4','center',1,null,null,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9005,'owner',1,'OWNER_INQUIRY_RECEIVED','제목5','내용5','center',1,'inquiry',901,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9007,'owner',1,'OWNER_PAUSE_REQUESTED','제목7','내용7','center',1,'membership_pause',1,now(),timestamp(date_sub(curdate(), interval 40 day), '08:00:00'),now()); "
+ },
+ {
+  "name": "휴회 대표 알림 요약",
+  "method": "GET",
+  "path": "/api/owner/notifications/summary",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (1,1,1,'PENDING','{D+1}','{D+5}',null,null,null,null,now(),now()); insert into membership_pauses (id,center_id,center_user_id,status,started_on,ended_on,items,released_at,returned_days,retro_reason,created_at,updated_at) values (2,1,3,'APPROVED','{D+1}','{D+5}','[{\"kind\": \"membership\", \"id\": 1, \"name\": \"헬스 이용권\", \"ended_on\": \"2027-04-13\", \"new_ended_on\": \"2027-04-18\"}]',null,null,null,now(),now()); insert into inquiries (id,center_id,center_user_id,type,title,description,created_at,updated_at) values (901,1,1,'ETC','문의','내용',now(),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9001,'owner',1,'OWNER_PAUSE_REQUESTED','제목1','내용1','center',1,'membership_pause',1,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9002,'owner',1,'OWNER_PAUSE_REQUESTED','제목2','내용2','center',1,'membership_pause',2,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9003,'owner',1,'OWNER_PAUSE_REQUESTED','제목3','내용3','center',1,'membership_pause',77,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9004,'owner',1,'OWNER_PAUSE_REQUESTED','제목4','내용4','center',1,null,null,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9005,'owner',1,'OWNER_INQUIRY_RECEIVED','제목5','내용5','center',1,'inquiry',901,null,timestamp(date_sub(curdate(), interval 0 day), '08:00:00'),now()); insert into notifications (id,account_type,account_id,type,title,message,notifiable_type,notifiable_id,subject_type,subject_id,read_at,created_at,updated_at) values (9007,'owner',1,'OWNER_PAUSE_REQUESTED','제목7','내용7','center',1,'membership_pause',1,now(),timestamp(date_sub(curdate(), interval 40 day), '08:00:00'),now()); "
+ }
+]

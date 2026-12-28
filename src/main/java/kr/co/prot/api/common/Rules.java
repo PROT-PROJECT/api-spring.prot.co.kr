@@ -1,0 +1,399 @@
+package kr.co.prot.api.common;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Laravel 검증 규칙의 필요한 부분만 옮긴 검증기. 필드마다 처음 실패한 규칙 하나만 메시지로 낸다 (Laravel 과 같음).
+ * 문구는 PHP resources/lang/ko/validation.php 와 같게 맞춘다.
+ */
+public final class Rules {
+
+    // PHP is_numeric
+    private static final Pattern NUMERIC = Pattern.compile("^\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?\\s*$");
+    private static final Pattern INTEGER = Pattern.compile("^[+-]?\\d+$");
+
+    // PHP TrimStrings 의 except 와 같다 (description 은 우리 앱이 추가한 것)
+    private static final java.util.Set<String> NO_TRIM = java.util.Set.of("current_password", "password", "password_confirmation", "description");
+
+    /** Laravel Str::trim — 앞뒤의 유니코드 공백(NBSP, 전각 공백 포함)과 보이지 않는 글자를 지운다 */
+    public static String phpTrim(String v) {
+        int a = 0, b = v.length();
+        while (a < b && invisible(v.codePointAt(a))) {
+            a += Character.charCount(v.codePointAt(a));
+        }
+        while (b > a && invisible(v.codePointBefore(b))) {
+            b -= Character.charCount(v.codePointBefore(b));
+        }
+        return v.substring(a, b);
+    }
+
+    // PCRE \s(유니코드 공백) + " \n\r\t\v\0" + Str::INVISIBLE_CHARACTERS (Laravel Str.php 의 목록 그대로)
+    private static final java.util.Set<Integer> INVISIBLE = java.util.Set.of(
+            0x0, 0x9, 0xA, 0xB, 0xC, 0xD, 0x20, 0x85, 0xA0, 0xAD, 0x34F, 0x61C, 0x115F, 0x1160, 0x1680, 0x17B4, 0x17B5, 0x180E, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2028, 0x2029, 0x202F, 0x205F, 0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2065, 0x206A, 0x206B, 0x206C, 0x206D, 0x206E, 0x206F, 0x2800, 0x3000, 0x3164, 0xFEFF, 0xFFA0, 0x1D159, 0x1D173, 0x1D174, 0x1D175, 0x1D176, 0x1D177, 0x1D178, 0x1D179, 0x1D17A, 0xE0020);
+
+    private static boolean invisible(int c) {
+        return INVISIBLE.contains(c);
+    }
+
+    private final Map<String, String> params;
+    private final Map<String, String> attributes;
+    private final Map<String, List<String>> errors = new LinkedHashMap<>();
+
+    /** params: 요청 값. 공백뿐인 값은 null 로 본다 (Laravel TrimStrings + ConvertEmptyStringsToNull) */
+    public Rules(Map<String, String> params, Map<String, String> attributes) {
+        this.params = new LinkedHashMap<>();
+        params.forEach((k, v) -> {
+            String t = v == null || NO_TRIM.contains(k) ? v : phpTrim(v);
+            this.params.put(k, t == null || t.isEmpty() ? null : t);
+        });
+        this.attributes = attributes;
+    }
+
+    /** JSON 본문의 값(글자, 숫자, 참거짓)을 폼 값처럼 글자로 바꿔 만든다. 참거짓은 "1"/"0" */
+    public static Rules ofBody(Map<String, Object> body, Map<String, String> attributes) {
+        Map<String, String> params = new java.util.HashMap<>();
+        if (body != null) {
+            body.forEach((k, v) -> {
+                if (v instanceof Boolean b) {
+                    params.put(k, b ? "1" : "0");
+                } else if (v != null) {
+                    params.put(k, v.toString());
+                }
+            });
+        }
+        return new Rules(params, attributes);
+    }
+
+    public String get(String field) {
+        return params.get(field);
+    }
+
+    public boolean filled(String field) {
+        return params.get(field) != null;
+    }
+
+    public String name(String field) {
+        return attributes.getOrDefault(field, field.replace('_', ' '));
+    }
+
+    private void fail(String field, String message) {
+        errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", name(field))));
+    }
+
+    /** 항목 이름을 따로 주는 오류 (배열 항목 specialties.0 처럼 필드가 params 에 없는 경우) */
+    public Rules addError(String field, String attributeName, String message) {
+        if (!failed(field)) {
+            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+        }
+        return this;
+    }
+
+    /** 같은 항목에 오류가 이미 있어도 덧붙인다 (규칙마다 따로 실패하는 경우) */
+    public Rules addErrorAlso(String field, String attributeName, String message) {
+        errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+        return this;
+    }
+
+    /** integer + between:min,max 규칙 (범위 밖이면 "min에서 max 사이" 문구) */
+    private static Long toLong(String v) {
+        try {
+            return Long.parseLong(v.replaceFirst("^\\+", ""));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    public Rules integerWithin(String field, int min, int max) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!INTEGER.matcher(v).matches()) {
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        Long parsed = toLong(v);
+        if (parsed == null) {   // PHP 의 정수 검사(FILTER_VALIDATE_INT)는 64비트를 넘으면 정수가 아니라고 본다
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        long n = parsed;
+        if (n < min || n > max) {
+            fail(field, ":attribute(은)는 " + min + "에서 " + max + " 사이여야 합니다.");
+        }
+        return this;
+    }
+
+    /** gt:other — 숫자 필드가 다른 필드보다 커야 한다 (둘 다 정수일 때만 본다) */
+    public Rules greaterThan(String field, String other) {
+        String v = params.get(field);
+        String o = params.get(other);
+        if (v == null || failed(field) || !INTEGER.matcher(v).matches()) {
+            return this;
+        }
+        if (o == null || !INTEGER.matcher(o).matches()) {
+            // 비교할 값이 없거나 숫자가 아니면 통과하지 못한다 (:value 는 다른 필드의 이름)
+            fail(field, ":attribute(은)는 " + name(other) + "보다 커야 합니다.");
+            return this;
+        }
+        Long vl = toLong(v), ol = toLong(o);
+        if (vl != null && ol != null && vl <= ol) {
+            fail(field, ":attribute(은)는 " + o.replaceFirst("^\\+", "") + "보다 커야 합니다.");
+        }
+        return this;
+    }
+
+    /** 다른 검사에서 난 오류를 이어 붙인다 (중첩 항목을 따로 검사할 때) */
+    public Rules merge(Rules other) {
+        other.errors.forEach((k, v) -> errors.computeIfAbsent(k, x -> new ArrayList<>()).addAll(v));
+        return this;
+    }
+
+    public Rules dropErrors(String field) {
+        errors.remove(field);
+        return this;
+    }
+
+    public boolean hasError(String field) {
+        return errors.containsKey(field);
+    }
+
+    private boolean failed(String field) {
+        return errors.containsKey(field);
+    }
+
+    public Rules string(String field, int max) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (v.codePointCount(0, v.length()) > max) {
+            fail(field, ":attribute(은)는 " + max + "자를 초과할 수 없습니다.");
+        }
+        return this;
+    }
+
+    public Rules numericBetween(String field, double min, double max, String minText, String maxText) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!NUMERIC.matcher(v).matches()) {
+            fail(field, ":attribute(은)는 숫자여야 합니다.");
+            return this;
+        }
+        double d = Double.parseDouble(v.trim());
+        if (d < min || d > max) {
+            fail(field, ":attribute(은)는 " + minText + "에서 " + maxText + " 사이여야 합니다.");
+        }
+        return this;
+    }
+
+    public Rules requiredWith(String field, String other) {
+        if (params.get(field) == null && params.get(other) != null && !failed(field)) {
+            fail(field, name(other) + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
+        }
+        return this;
+    }
+
+    public Rules integerBetween(String field, long min, long max) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!INTEGER.matcher(v).matches()) {
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        Long parsed = toLong(v);
+        if (parsed == null) {   // PHP 의 정수 검사(FILTER_VALIDATE_INT)는 64비트를 넘으면 정수가 아니라고 본다
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+            return this;
+        }
+        long n = parsed;
+        if (n < min) {
+            fail(field, ":attribute(은)는 최소 " + min + " 이상이어야 합니다.");
+        } else if (n > max) {
+            fail(field, ":attribute(은)는 " + max + " 이하여야 합니다.");
+        }
+        return this;
+    }
+
+    public Rules bool(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!List.of("1", "0").contains(v)) {
+            fail(field, ":attribute(은)는 참 또는 거짓이어야 합니다.");
+        }
+        return this;
+    }
+
+    /** date_format:Y-m-d — 실제 있는 날짜여야 한다 */
+    public Rules dateYmd(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        try {
+            java.time.LocalDate.parse(v, java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(java.time.format.ResolverStyle.STRICT));
+        } catch (java.time.format.DateTimeParseException e) {
+            fail(field, ":attribute(은)는 Y-m-d 형식과 일치하지 않습니다.");
+        }
+        return this;
+    }
+
+    /** date — strtotime 으로 읽히는 날짜 (여기서는 Y-m-d 와 시각이 붙은 형식만 받는다) */
+    public Rules date(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (parseDate(v) == null) {
+            fail(field, ":attribute(은)는 유효한 날짜가 아닙니다.");
+        }
+        return this;
+    }
+
+    /** after_or_equal:other — 다른 필드의 날짜와 같거나 뒤여야 한다 (다른 필드가 날짜가 아니면 통과하지 못한다) */
+    public Rules afterOrEqual(String field, String other) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (params.get(other) == null) {
+            return this; // 비교할 값이 없으면 보지 않는다
+        }
+        java.time.LocalDate a = parseDate(v);
+        java.time.LocalDate b = parseDate(params.get(other));
+        if (a == null || b == null || a.isBefore(b)) {
+            fail(field, ":attribute(은)는 " + name(other) + "보다 이후거나 같아야 합니다.");
+        }
+        return this;
+    }
+
+    /** after_or_equal:today — 형식이 틀려도 따로 검사한다 (Laravel 은 bail 이 없으면 모든 규칙을 본다) */
+    public Rules afterOrEqualToday(String field, java.time.LocalDate today) {
+        String v = params.get(field);
+        if (v == null) {
+            return this;
+        }
+        java.time.LocalDate a = parseDate(v.replaceFirst("^(\\d{4})/(\\d{1,2})/(\\d{1,2})$", "$1-$2-$3"));
+        if (a == null) {
+            // strtotime 은 2월 30일을 3월 2일로 넘겨 읽는다
+            java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$").matcher(v);
+            if (m.matches() && Integer.parseInt(m.group(2)) >= 1 && Integer.parseInt(m.group(2)) <= 12 && Integer.parseInt(m.group(3)) >= 1) {
+                a = java.time.LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), 1).plusDays(Integer.parseInt(m.group(3)) - 1L);
+            }
+        }
+        if (a == null || a.isBefore(today)) {
+            fail(field, ":attribute(은)는 today보다 이후거나 같아야 합니다.");
+        }
+        return this;
+    }
+
+    private static java.time.LocalDate parseDate(String v) {
+        java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})([ T]\\d{1,2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$").matcher(v);
+        if (!m.matches()) {
+            return null;
+        }
+        try {
+            return java.time.LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+        } catch (java.time.DateTimeException e) {
+            return null;
+        }
+    }
+
+    /** date_format:Y-m */
+    public Rules dateYm(String field) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        try {
+            java.time.YearMonth.parse(v, java.time.format.DateTimeFormatter.ofPattern("uuuu-MM").withResolverStyle(java.time.format.ResolverStyle.STRICT));
+        } catch (java.time.format.DateTimeParseException e) {
+            fail(field, ":attribute(은)는 Y-m 형식과 일치하지 않습니다.");
+        }
+        return this;
+    }
+
+    /** PtBookingRequest::productOrTicketRules — pt_product_id, pt_ticket_id 중 하나만, 정수로 */
+    public Rules productOrTicket() {
+        integerOnly("pt_product_id");
+        integerOnly("pt_ticket_id");
+        boolean hasProduct = params.get("pt_product_id") != null;
+        boolean hasTicket = params.get("pt_ticket_id") != null;
+        if (!hasProduct && !hasTicket) {
+            fail("pt_product_id", ":values(이)가 없을 때 :attribute(을)를 입력해주세요.".replace(":values", name("pt_ticket_id")));
+            fail("pt_ticket_id", ":values(이)가 없을 때 :attribute(을)를 입력해주세요.".replace(":values", name("pt_product_id")));
+        } else if (hasProduct && hasTicket && !failed("pt_product_id")) {
+            fail("pt_product_id", ":attribute(이)가 있으면 :other(을)를 입력할 수 없습니다.".replace(":other", name("pt_ticket_id")));
+        }
+        return this;
+    }
+
+    private void integerOnly(String field) {
+        String v = params.get(field);
+        if (v != null && (!INTEGER.matcher(v).matches() || toLong(v) == null)) {
+            fail(field, ":attribute(은)는 정수여야 합니다.");
+        }
+    }
+
+    public Rules required(String field) {
+        if (params.get(field) == null) {
+            fail(field, ":attribute(을)를 입력해주세요.");
+        }
+        return this;
+    }
+
+    /** uuid — 8-4-4-4-12 자리 16진수 (대소문자 모두) */
+    public Rules uuid(String field) {
+        String v = params.get(field);
+        if (v != null && !failed(field) && !v.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+            fail(field, ":attribute(은)는 유효한 UUID여야 합니다.");
+        }
+        return this;
+    }
+
+    public Rules in(String field, List<String> values) {
+        String v = params.get(field);
+        if (v == null || failed(field)) {
+            return this;
+        }
+        if (!values.contains(v)) {
+            fail(field, "선택한 :attribute(이)가 올바르지 않습니다.");
+        }
+        return this;
+    }
+
+    /** in 규칙이 앞 규칙(integer 등)에 실패했어도 따로 검사한다 (Laravel 은 bail 이 없으면 모든 규칙을 본다) */
+    public Rules inAlso(String field, List<String> values) {
+        String v = params.get(field);
+        if (v != null && !values.contains(v)) {
+            fail(field, "선택한 :attribute(이)가 올바르지 않습니다.");
+        }
+        return this;
+    }
+
+    public boolean isTrue(String field) {
+        String v = params.get(field);
+        return "true".equals(v) || "1".equals(v);
+    }
+
+    public Double decimal(String field) {
+        String v = params.get(field);
+        return v == null ? null : Double.parseDouble(v);
+    }
+
+    public void validate() {
+        if (!errors.isEmpty()) {
+            throw new ValidationFailedException(errors);
+        }
+    }
+}

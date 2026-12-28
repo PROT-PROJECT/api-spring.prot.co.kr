@@ -1,0 +1,3 @@
+-- 회원 1(명부 1): 오늘 진행 중인 루틴 운동 + 일시정지, 세트 기록 하나
+insert into workouts (id, center_id, center_user_id, routine_id, started_at, ended_at, paused_at, paused_seconds, types, created_at, updated_at) values (9001,1,1,(select id from routines where center_user_id=1 and is_draft=0 limit 1),date_sub(now(), interval 40 minute),null,date_sub(now(), interval 5 minute),120,null,now(),now());
+insert into workout_sets (workout_id, routine_set_id, exercise_id, weight, reps, created_at, updated_at) select 9001, rs.id, re.exercise_id, 50.5, 10, now(), now() from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where re.routine_id = (select routine_id from workouts where id=9001) order by re.`order`, rs.`order` limit 1;

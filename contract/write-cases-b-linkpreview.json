@@ -1,0 +1,885 @@
+[
+ {
+  "name": "링크 트레이너 example https",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://example.com/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 example http",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 example 경로 쿼리",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://example.com/a/../?x=1#frag",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 example 포트 443",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://example.com:443/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 naver",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://www.naver.com/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 github",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://github.com/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 wikipedia 한글",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://ko.wikipedia.org/wiki/%EB%8C%80%ED%95%9C%EB%AF%BC%EA%B5%AD",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 youtube watch",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 youtu.be",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://youtu.be/dQw4w9WgXcQ",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 youtube 없는 영상",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://www.youtube.com/watch?v=zzzzzzzzzzz",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 httpbin html",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/html",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 httpbin json",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/json",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 httpbin 404",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/status/404",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 httpbin 500",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/status/500",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 httpbin 느린 응답",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/delay/8",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 httpbin 조금 느림",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/delay/2",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 1번",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=https%3A%2F%2Fexample.com%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 3번",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect/3",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 4번",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect/4",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 상대",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/relative-redirect/2",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 내부 127",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=http%3A%2F%2F127.0.0.1%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 내부 메타데이터",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=http%3A%2F%2F169.254.169.254%2Flatest%2Fmeta-data%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 내부 localhost",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=http%3A%2F%2Flocalhost%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 사설 10",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=http%3A%2F%2F10.0.0.1%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 ipv6",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=http%3A%2F%2F%5B%3A%3A1%5D%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 포트 8081",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=http%3A%2F%2Fexample.com%3A8081%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 ftp",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=ftp%3A%2F%2Fexample.com%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 file",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=file%3A%2F%2F%2Fetc%2Fpasswd",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 공개 http",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=http%3A%2F%2Fexample.com%2F",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 상태 307",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=https%3A%2F%2Fexample.com%2F&status_code=307",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 리다이렉트 상태 300",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/redirect-to?url=https%3A%2F%2Fexample.com%2F&status_code=300",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 큰 본문",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/drip?numbytes=3000000&duration=0&code=200",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 본문 html 아님 bytes",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/bytes/1000",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 gzip",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/gzip",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 deflate",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/deflate",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 한글 EUC-KR 응답",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://httpbin.org/response-headers?Content-Type=text/html;charset=EUC-KR",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 루프백 127.0.0.1",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://127.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 루프백 포트",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://127.0.0.1:8099/x",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 루프백 127.1.2.3",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://127.1.2.3/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 localhost",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://localhost/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 localhost 대문자",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://LOCALHOST/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 localhost 점",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://localhost./",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 메타데이터 169.254.169.254",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://169.254.169.254/latest/meta-data/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 구글 메타데이터",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://metadata.google.internal/computeMetadata/v1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 사설 10",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://10.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 사설 172.16",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://172.16.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 사설 172.31",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://172.31.255.255/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 사설 192.168",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://192.168.1.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 CGNAT 100.64",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://100.64.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 링크로컬 169.254",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://169.254.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 0.0.0.0",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://0.0.0.0/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 브로드캐스트",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://255.255.255.255/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 문서용 192.0.2",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://192.0.2.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 벤치마크 198.18",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://198.18.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 루프백",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5B::1%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 미지정",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5B::%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 매핑 127",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5B::ffff:127.0.0.1%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 매핑 공개",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5B::ffff:8.8.8.8%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 호환",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5B::127.0.0.1%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 NAT64",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5B64:ff9b::7f00:1%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 링크로컬",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5Bfe80::1%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 ULA",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5Bfd00::1%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 IPv6 공개",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://%5B2606:4700:4700::1111%5D/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 옛 표기 정수",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://2130706433/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 옛 표기 16진",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://0x7f.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 옛 표기 8진",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://0177.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 옛 표기 짧게",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://127.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 DNS 가 루프백",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://localtest.me/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 DNS 가 루프백 nip",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://127.0.0.1.nip.io/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 DNS 가 메타데이터 nip",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://169.254.169.254.nip.io/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 DNS 가 사설 nip",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://10.0.0.1.nip.io/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 없는 도메인",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://this-domain-does-not-exist-12345.invalid/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 비밀번호 포함 루프백",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://user:pass@127.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 골뱅이 우회",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com@127.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 골뱅이 우회2",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://127.0.0.1@example.com/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 샵 우회",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://127.0.0.1#@example.com/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 포트 8080",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com:8080/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 포트 80 https",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://example.com:80/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 포트 443 http",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com:443/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 포트 0",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com:0/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 ftp",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=ftp://example.com/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 file",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=file:///etc/passwd",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 gopher",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=gopher://127.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 javascript",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=javascript:alert(1)",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 스킴 없음",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=example.com",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 공백",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://exa%20mple.com/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 대문자 스킴",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=HTTP://EXAMPLE.COM/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 점만",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://./",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 점점",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://../",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 빈 호스트",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http:///x",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 긴 주소 2049",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 긴 주소 2048",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 탭",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com/%09",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 개행 퍼센트",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com/%0d%0aX:1",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 백슬래시",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=http://example.com%5C@127.0.0.1/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 주소 없음",
+  "method": "GET",
+  "path": "/api/trainer/link-previews",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 주소 빈 값",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 주소 배열",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url%5B%5D=http://example.com",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 회원 로그인",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https%3A%2F%2Fexample.com%2F",
+  "as": "user",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 로그인 없음",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https%3A%2F%2Fexample.com%2F",
+  "as": "",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 회원 일지 링크 example",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 일지 링크 내부",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','http://127.0.0.1:8099/x',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 일지 링크 메타데이터",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','http://169.254.169.254/latest/meta-data/',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 일지 링크 유튜브",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://youtu.be/dQw4w9WgXcQ',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 일지 링크 빈 글자",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 일지 링크 없음",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r',null,now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 일지 미작성",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),null,now(),now()); "
+ },
+ {
+  "name": "링크 회원 일지 없음",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; "
+ },
+ {
+  "name": "링크 회원 다른 사람 수업",
+  "method": "GET",
+  "path": "/api/lessons/1/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=1; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (1,'r','https://example.com/',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 없는 수업",
+  "method": "GET",
+  "path": "/api/lessons/999999/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 회원 글자 id",
+  "method": "GET",
+  "path": "/api/lessons/abc/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 회원 트레이너 로그인",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "trainer",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 회원 로그인 없음",
+  "method": "GET",
+  "path": "/api/lessons/4/link-preview",
+  "as": "",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 대표 일지 링크 example",
+  "method": "GET",
+  "path": "/api/owner/lessons/4/link-preview",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),now(),now(),now()); update owners set center_id=1 where id=(select owner_id from centers where id=1); ",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "name": "링크 대표 다른 센터 수업",
+  "method": "GET",
+  "path": "/api/owner/lessons/1/link-preview",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=1; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (1,'r','https://example.com/',now(),now(),now(),now()); update lessons set center_id=3 where id=1; ",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "name": "링크 대표 센터 선택 없음",
+  "method": "GET",
+  "path": "/api/owner/lessons/4/link-preview",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),now(),now(),now()); update owners set center_id=null; "
+ },
+ {
+  "name": "링크 대표 일지 링크 내부",
+  "method": "GET",
+  "path": "/api/owner/lessons/4/link-preview",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','http://localhost/',now(),now(),now(),now()); ",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "name": "링크 대표 일지 미작성",
+  "method": "GET",
+  "path": "/api/owner/lessons/4/link-preview",
+  "as": "owner",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),null,now(),now()); ",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "name": "링크 대표 없는 수업",
+  "method": "GET",
+  "path": "/api/owner/lessons/999999/link-preview",
+  "as": "owner",
+  "before": "set names utf8mb4; ",
+  "headers": {
+   "X-Center-Id": "1"
+  }
+ },
+ {
+  "name": "링크 대표 회원 로그인",
+  "method": "GET",
+  "path": "/api/owner/lessons/4/link-preview",
+  "as": "user",
+  "before": "set names utf8mb4; delete from lesson_journals where lesson_id=4; insert into lesson_journals (lesson_id,review,link_url,saved_at,written_at,created_at,updated_at) values (4,'r','https://example.com/',now(),now(),now(),now()); "
+ },
+ {
+  "name": "링크 트레이너 큰 HTML whatwg",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://html.spec.whatwg.org/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 큰 HTML 위키 긴 문서",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://en.wikipedia.org/wiki/List_of_Latin_phrases_(full)",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 HTML rfc2616",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://www.rfc-editor.org/rfc/rfc2616.html",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ },
+ {
+  "name": "링크 트레이너 HTML w3 css2",
+  "method": "GET",
+  "path": "/api/trainer/link-previews?url=https://www.w3.org/TR/CSS2/",
+  "as": "trainer",
+  "before": "set names utf8mb4; "
+ }
+]

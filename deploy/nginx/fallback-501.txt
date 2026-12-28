@@ -1,0 +1,15 @@
+# Spring 이 특정 경우에만 HTTP 501 로 답하는 라우트 (토스 결제 환불, 영수증 등 Spring 에 토스 연동이 없는 경우). "METHOD 경로" 한 줄씩.
+# nginx 가 501 을 받으면 같은 요청을 PHP 로 다시 보낸다. 501 은 Spring 이 아무것도 바꾸기 전에 내는 응답이어야 한다 (바꾼 뒤에 내면 이중 실행).
+GET /api/owner/subscription
+PATCH /api/owner/payments/{id}/refund
+GET /api/owner/payments/{id}/receipt
+PATCH /api/trainer/pt-bookings/{id}/reject
+PATCH /api/pt-bookings/{id}/cancel
+POST /api/pt-bookings/orders
+POST /api/pt-bookings/orders/confirm
+PATCH /api/admin/centers/{id}/subscription/cancel
+DELETE /api/admin/centers
+PATCH /api/admin/subscription-payments/{id}/refund
+POST /api/owner/subscription/cancel
+PATCH /api/admin/centers/{id}
+PUT /api/admin/centers/{id}

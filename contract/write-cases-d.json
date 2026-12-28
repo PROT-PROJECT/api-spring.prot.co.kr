@@ -1,0 +1,2572 @@
+[
+ {
+  "name": "trainer 복구 시각 이전에 발급한 토큰은 거절",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": false
+  },
+  "before": "update trainers set restored_at='2099-01-01 00:00:00' where id=1;"
+ },
+ {
+  "name": "trainer 복구 시각 이후에 발급한 토큰은 통과",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PUSH",
+   "is_enabled": false
+  },
+  "before": "update trainers set restored_at='2000-01-01 00:00:00' where id=1;"
+ },
+ {
+  "name": "회원 로그인 성공",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "회원 로그인 하이픈 번호",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "010-1000-0022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "회원 로그인 인증 안 함",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  }
+ },
+ {
+  "name": "회원 로그인 인증 31분 전",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-31m}','{T}','{T}');"
+ },
+ {
+  "name": "회원 로그인 인증 29분 전",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-29m}','{T}','{T}');"
+ },
+ {
+  "name": "회원 로그인 다른 앱 인증만 함",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "회원 로그인 정지된 계정",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set suspended_at='{T}' where contact='01010000022';"
+ },
+ {
+  "name": "회원 로그인 가입 정보 없음",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01099999999"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999999','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "회원 로그인 탈퇴 2일 전 가입 정보 없음 카드",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000022'; update users set contact='01099999998' where contact='01010000022';"
+ },
+ {
+  "name": "회원 로그인 탈퇴 8일 전",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-8d}' where contact='01010000022'; update users set contact='01099999998' where contact='01010000022';"
+ },
+ {
+  "name": "회원 로그인 탈퇴 두 건이면 가장 최근",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-3d}' where contact='01010000022'; update users set contact='01099999998' where contact='01010000022';insert into users (name, contact, created_at, updated_at, deleted_at, center_id) values ('중복탈퇴', '01099999998', '{T}', '{T}', '{T-1d}', 1);"
+ },
+ {
+  "name": "회원 로그인 활성 계정과 탈퇴 계정이 같은 번호",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');insert into users (name, contact, created_at, updated_at, deleted_at, center_id) values ('중복탈퇴', '01010000022', '{T}', '{T}', '{T-1d}', 1);"
+ },
+ {
+  "name": "회원 로그인 정지된 탈퇴 계정",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}', suspended_at='{T}' where contact='01010000022';"
+ },
+ {
+  "name": "회원 로그인 센터 지운 탈퇴 계정 카드",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}' where contact='01010000022'; update users set contact='01099999998' where contact='01010000022'; update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "회원 로그인 다른 센터 헤더는 무시",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "회원 로그인 센터 지운 계정 로그인",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "회원 로그인 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {}
+ },
+ {
+  "name": "회원 로그인 검증 연락처 빈 문자열",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": ""
+  }
+ },
+ {
+  "name": "회원 로그인 검증 연락처 숫자 타입",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": 1010000022
+  }
+ },
+ {
+  "name": "회원 로그인 검증 연락처 너무 김",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "0101234567890123456789"
+  }
+ },
+ {
+  "name": "회원 로그인 검증 연락처 형식 틀림",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "abc"
+  }
+ },
+ {
+  "name": "회원 로그인 검증 연락처 9자리",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "010123456"
+  }
+ },
+ {
+  "name": "회원 로그인 검증 연락처 12자리",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "010123456789"
+  }
+ },
+ {
+  "name": "회원 로그인 검증 연락처 하이픈 연속",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": {
+   "contact": "010--1234-5678"
+  }
+ },
+ {
+  "name": "회원 로그인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/sign-in",
+  "json": null
+ },
+ {
+  "name": "회원 계정 복구 성공",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000022';"
+ },
+ {
+  "name": "회원 계정 복구 하이픈 번호",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "010-1000-0022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000022';"
+ },
+ {
+  "name": "회원 계정 복구 인증 안 함",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "update users set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000022';"
+ },
+ {
+  "name": "회원 계정 복구 정지된 계정",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000022';update users set suspended_at='{T}' where contact='01010000022';"
+ },
+ {
+  "name": "회원 계정 복구 탈퇴한 계정 없음",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "회원 계정 복구 탈퇴 8일 전",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-8d}' where contact='01010000022';"
+ },
+ {
+  "name": "회원 계정 복구 가장 최근 탈퇴 계정",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000022';update users set contact='01099999998' where contact='01010000022';insert into users (name, contact, created_at, updated_at, deleted_at, center_id) values ('중복탈퇴', '01099999998', '{T}', '{T}', '{T-1d}', 1);"
+ },
+ {
+  "name": "회원 계정 복구 센터 지운 계정",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "01010000022"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update users set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000022';update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "회원 계정 복구 연락처 없음",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {}
+ },
+ {
+  "name": "회원 계정 복구 연락처 형식 틀림",
+  "method": "POST",
+  "path": "/api/sign-in/restore",
+  "json": {
+   "contact": "12"
+  }
+ },
+ {
+  "name": "트레이너 로그인 성공",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 로그인 하이픈 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "010-1000-0005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 로그인 인증 안 함",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  }
+ },
+ {
+  "name": "트레이너 로그인 인증 31분 전",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-31m}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 로그인 인증 29분 전",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-29m}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 로그인 다른 앱 인증만 함",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','user','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 로그인 정지된 계정",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set suspended_at='{T}' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 로그인 가입 정보 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01099999999"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999999','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 로그인 탈퇴 2일 전 가입 정보 없음 카드",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000005'; update trainers set contact='01099999998' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 로그인 탈퇴 8일 전",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-8d}' where contact='01010000005'; update trainers set contact='01099999998' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 로그인 탈퇴 두 건이면 가장 최근",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-3d}' where contact='01010000005'; update trainers set contact='01099999998' where contact='01010000005';insert into trainers (name, gender, trainer_code, contact, created_at, updated_at, deleted_at) select 'dup', gender, 'ZZZZ9', '01099999998', created_at, updated_at, '{T-1d}' from trainers where id=1;"
+ },
+ {
+  "name": "트레이너 로그인 활성 계정과 탈퇴 계정이 같은 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');insert into trainers (name, gender, trainer_code, contact, created_at, updated_at, deleted_at) select 'dup', gender, 'ZZZZ9', '01010000005', created_at, updated_at, '{T-1d}' from trainers where id=1;"
+ },
+ {
+  "name": "트레이너 로그인 정지된 탈퇴 계정",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}', suspended_at='{T}' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 로그인 센터 지운 탈퇴 계정 카드",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}' where contact='01010000005'; update trainers set contact='01099999998' where contact='01010000005'; update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "트레이너 로그인 다른 센터 헤더는 무시",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');",
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "트레이너 로그인 센터 지운 계정 로그인",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {}
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 빈 문자열",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": ""
+  }
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 숫자 타입",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": 1010000022
+  }
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 너무 김",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "0101234567890123456789"
+  }
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 형식 틀림",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "abc"
+  }
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 9자리",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "010123456"
+  }
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 12자리",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "010123456789"
+  }
+ },
+ {
+  "name": "트레이너 로그인 검증 연락처 하이픈 연속",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": {
+   "contact": "010--1234-5678"
+  }
+ },
+ {
+  "name": "트레이너 로그인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-in",
+  "json": null
+ },
+ {
+  "name": "트레이너 계정 복구 성공",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 계정 복구 하이픈 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "010-1000-0005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 계정 복구 인증 안 함",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "update trainers set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 계정 복구 정지된 계정",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000005';update trainers set suspended_at='{T}' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 계정 복구 탈퇴한 계정 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 계정 복구 탈퇴 8일 전",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-8d}' where contact='01010000005';"
+ },
+ {
+  "name": "트레이너 계정 복구 가장 최근 탈퇴 계정",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "01099999998"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01099999998','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000005';update trainers set contact='01099999998' where contact='01010000005';insert into trainers (name, gender, trainer_code, contact, created_at, updated_at, deleted_at) select 'dup', gender, 'ZZZZ9', '01099999998', created_at, updated_at, '{T-1d}' from trainers where id=1;"
+ },
+ {
+  "name": "트레이너 계정 복구 센터 지운 계정",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "01010000005"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T-0m}','{T}','{T}');update trainers set deleted_at='{T-2d}', withdraw_reason='불편' where contact='01010000005';update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "트레이너 계정 복구 연락처 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {}
+ },
+ {
+  "name": "트레이너 계정 복구 연락처 형식 틀림",
+  "method": "POST",
+  "path": "/api/trainer/sign-in/restore",
+  "json": {
+   "contact": "12"
+  }
+ },
+ {
+  "name": "회원 로그아웃",
+  "method": "POST",
+  "path": "/api/logout",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "회원 로그아웃 토큰 없음",
+  "method": "POST",
+  "path": "/api/logout",
+  "json": {}
+ },
+ {
+  "name": "회원 로그아웃 다른 앱 토큰",
+  "method": "POST",
+  "path": "/api/logout",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "회원 토큰 재발급",
+  "method": "POST",
+  "path": "/api/renew-token",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "회원 토큰 재발급 토큰 없음",
+  "method": "POST",
+  "path": "/api/renew-token",
+  "json": {}
+ },
+ {
+  "name": "회원 토큰 재발급 다른 앱 토큰",
+  "method": "POST",
+  "path": "/api/renew-token",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "트레이너 로그아웃",
+  "method": "POST",
+  "path": "/api/trainer/logout",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "트레이너 로그아웃 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/logout",
+  "json": {}
+ },
+ {
+  "name": "트레이너 로그아웃 다른 앱 토큰",
+  "method": "POST",
+  "path": "/api/trainer/logout",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "트레이너 토큰 재발급",
+  "method": "POST",
+  "path": "/api/trainer/renew-token",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "트레이너 토큰 재발급 토큰 없음",
+  "method": "POST",
+  "path": "/api/trainer/renew-token",
+  "json": {}
+ },
+ {
+  "name": "트레이너 토큰 재발급 다른 앱 토큰",
+  "method": "POST",
+  "path": "/api/trainer/renew-token",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "회원 가입 성공",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 하이픈과 플랫폼 헤더",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "010-7777-0001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "회원 가입 알 수 없는 플랫폼",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "PC"
+  }
+ },
+ {
+  "name": "회원 가입 인증 안 함",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 이미 가입된 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01010000022",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000022','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 탈퇴 3일 전 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update users set contact='01077770001', deleted_at='{T-3d}' where id=1;"
+ },
+ {
+  "name": "회원 가입 탈퇴 9일 전 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update users set contact='01077770001', deleted_at='{T-9d}' where id=1;"
+ },
+ {
+  "name": "회원 가입 정지된 번호",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update users set contact='01077770001', deleted_at='{T-20d}', suspended_at='{T-10d}' where id=1;"
+ },
+ {
+  "name": "회원 가입 검증 이름 없음",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 이름 51자",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 이름 숫자",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": 123,
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 동의 전부 없음",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김",
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "회원 가입 검증 동의 false",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": false,
+    "terms": false,
+    "privacy": false
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 동의 문자열 on",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": "on",
+    "terms": "on",
+    "privacy": "on"
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 검증 동의 일부",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 연락처 형식",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "12345",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true
+   }
+  }
+ },
+ {
+  "name": "회원 가입 검증 본문 비어 있음",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {}
+ },
+ {
+  "name": "회원 가입 마케팅 동의",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 마케팅 거부",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": false
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 마케팅 숫자 1",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": 1
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 검증 마케팅 문자열",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": "true"
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "회원 가입 검증 마케팅 2",
+  "method": "POST",
+  "path": "/api/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "age": true,
+    "terms": true,
+    "privacy": true,
+    "marketing": 2
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 성공",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 하이픈과 플랫폼 헤더",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "010-7777-0001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "트레이너 가입 알 수 없는 플랫폼",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');",
+  "headers": {
+   "X-Client-Platform": "PC"
+  }
+ },
+ {
+  "name": "트레이너 가입 인증 안 함",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 이미 가입된 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01010000005",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01010000005','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 탈퇴 3일 전 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update trainers set contact='01077770001', deleted_at='{T-3d}' where id=1;"
+ },
+ {
+  "name": "트레이너 가입 탈퇴 9일 전 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update trainers set contact='01077770001', deleted_at='{T-9d}' where id=1;"
+ },
+ {
+  "name": "트레이너 가입 정지된 번호",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update trainers set contact='01077770001', deleted_at='{T-20d}', suspended_at='{T-10d}' where id=1;"
+ },
+ {
+  "name": "트레이너 가입 검증 이름 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 이름 51자",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 이름 숫자",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": 123,
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 동의 전부 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김",
+   "contact": "01077770001",
+   "gender": "MALE"
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 동의 false",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": false,
+    "privacy": false,
+    "profile": false
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 동의 문자열 on",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": "on",
+    "privacy": "on",
+    "profile": "on"
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 검증 동의 일부",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 연락처 형식",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "12345",
+   "gender": "MALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 본문 비어 있음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {}
+ },
+ {
+  "name": "트레이너 가입 여성",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "FEMALE",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 가입 검증 성별 틀림",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "gender": "X",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "트레이너 가입 검증 성별 없음",
+  "method": "POST",
+  "path": "/api/trainer/sign-up",
+  "json": {
+   "name": "김가입",
+   "contact": "01077770001",
+   "agrees": {
+    "terms": true,
+    "privacy": true,
+    "profile": true
+   }
+  }
+ },
+ {
+  "name": "관리자 로그인 성공",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 이메일 대문자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "ADMIN@NAVER.COM",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 비밀번호 틀림",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "wrong"
+  }
+ },
+ {
+  "name": "관리자 로그인 없는 이메일",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "none@naver.com",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 탈퇴한 관리자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "admin@naver.com"
+  },
+  "before": "update admins set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "관리자 로그인 이메일 없음",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 비밀번호 없음",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 이메일 형식 틀림",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "abc",
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 이메일 숫자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": 123,
+   "password": "admin@naver.com"
+  }
+ },
+ {
+  "name": "관리자 로그인 비밀번호 501자",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ },
+ {
+  "name": "관리자 로그인 본문 없음",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {}
+ },
+ {
+  "name": "관리자 로그인 5회 실패 뒤 잠김 안내 없음 (한 번만)",
+  "method": "POST",
+  "path": "/api/admin/login",
+  "json": {
+   "email": "admin@naver.com",
+   "password": ""
+  }
+ },
+ {
+  "name": "대표 로그인 성공",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 상태 유지",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": true
+  }
+ },
+ {
+  "name": "대표 로그인 상태 유지 끔",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": false
+  }
+ },
+ {
+  "name": "대표 로그인 상태 유지 문자열 true",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": "true"
+  }
+ },
+ {
+  "name": "대표 로그인 다른 지점 코드",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "WUPHN",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 코드 소문자와 하이픈",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "ks-482",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 비밀번호 틀림",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "wrong"
+  }
+ },
+ {
+  "name": "대표 로그인 없는 코드",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "ZZZZZ",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 지운 센터",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com"
+  },
+  "before": "update centers set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 로그인 탈퇴한 대표",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com"
+  },
+  "before": "update owners set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 로그인 코드 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 비밀번호 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482"
+  }
+ },
+ {
+  "name": "대표 로그인 코드 숫자",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": 0,
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 코드 21자",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "AAAAAAAAAAAAAAAAAAAAA",
+   "password": "owner@naver.com"
+  }
+ },
+ {
+  "name": "대표 로그인 keep_login 잘못",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {
+   "code": "KS482",
+   "password": "owner@naver.com",
+   "keep_login": "x"
+  }
+ },
+ {
+  "name": "대표 로그인 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/sign-in",
+  "json": {}
+ },
+ {
+  "name": "대표 로그아웃",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {},
+  "as": "owner"
+ },
+ {
+  "name": "대표 로그아웃 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {}
+ },
+ {
+  "name": "대표 로그아웃 회원 토큰",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {},
+  "as": "user"
+ },
+ {
+  "name": "대표 로그아웃 센터 이용 불가",
+  "method": "POST",
+  "path": "/api/owner/logout",
+  "json": {},
+  "as": "owner",
+  "before": "update centers set deleted_at='{T}' where owner_id=1;"
+ },
+ {
+  "name": "회원 탈퇴 사유 있음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {
+   "withdraw_reason": "PRICE"
+  },
+  "as": "user",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('user',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "회원 탈퇴 사유 없음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {},
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 본문 없음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": null,
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 사유 기타",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {
+   "withdraw_reason": "ETC"
+  },
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 사유 틀림",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {
+   "withdraw_reason": "BAD"
+  },
+  "as": "user"
+ },
+ {
+  "name": "회원 탈퇴 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {}
+ },
+ {
+  "name": "회원 탈퇴 다른 앱 토큰",
+  "method": "DELETE",
+  "path": "/api/users",
+  "json": {},
+  "as": "owner"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 있음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {
+   "withdraw_reason": "RARELY_USED"
+  },
+  "as": "trainer",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('trainer',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {},
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 본문 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": null,
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 기타",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {
+   "withdraw_reason": "ETC"
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 사유 틀림",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {
+   "withdraw_reason": "PRICE"
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "트레이너 탈퇴 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {}
+ },
+ {
+  "name": "트레이너 탈퇴 다른 앱 토큰",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers",
+  "json": {},
+  "as": "owner"
+ },
+ {
+  "name": "회원 인증번호 발송",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "회원 인증번호 발송 하이픈",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "010-7777-0001"
+  }
+ },
+ {
+  "name": "회원 인증번호 재발송 기존 행 갱신",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','654321','9.9.9.9',3,'{T-5m}','{T-4m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 발송 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {}
+ },
+ {
+  "name": "회원 인증번호 발송 검증 형식",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": "123"
+  }
+ },
+ {
+  "name": "회원 인증번호 발송 검증 숫자",
+  "method": "POST",
+  "path": "/api/contact-verifications",
+  "json": {
+   "contact": 1077770001
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 성공",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 하이픈과 공백 코드",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "010-7777-0001",
+   "code": " 123456 "
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 코드 틀림",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "000000"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 행 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 만료",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T-1m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 시도 초과",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',5,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 다른 앱 행만 있음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 이미 인증됨 다시 확인",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}','{T-2m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "회원 인증번호 확인 검증 코드 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 검증 코드 숫자",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": 123456
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 검증 코드 11자",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "12345678901"
+  }
+ },
+ {
+  "name": "회원 인증번호 확인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/contact-verifications/verify",
+  "json": {}
+ },
+ {
+  "name": "트레이너 인증번호 발송",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 발송 하이픈",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "010-7777-0001"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 재발송 기존 행 갱신",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','654321','9.9.9.9',3,'{T-5m}','{T-4m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 발송 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {}
+ },
+ {
+  "name": "트레이너 인증번호 발송 검증 형식",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": "123"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 발송 검증 숫자",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications",
+  "json": {
+   "contact": 1077770001
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 성공",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 하이픈과 공백 코드",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "010-7777-0001",
+   "code": " 123456 "
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 코드 틀림",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "000000"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 행 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 만료",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T-1m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 시도 초과",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',5,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 다른 앱 행만 있음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 이미 인증됨 다시 확인",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','trainer','123456','9.9.9.9',0,'{T+3m}','{T-2m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 코드 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 코드 숫자",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": 123456
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 코드 11자",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "12345678901"
+  }
+ },
+ {
+  "name": "트레이너 인증번호 확인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/trainer/contact-verifications/verify",
+  "json": {}
+ },
+ {
+  "name": "대표 인증번호 발송",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "대표 인증번호 발송 하이픈",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "010-7777-0001"
+  }
+ },
+ {
+  "name": "대표 인증번호 재발송 기존 행 갱신",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "01077770001"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','654321','9.9.9.9',3,'{T-5m}','{T-4m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 발송 검증 연락처 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {}
+ },
+ {
+  "name": "대표 인증번호 발송 검증 형식",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": "123"
+  }
+ },
+ {
+  "name": "대표 인증번호 발송 검증 숫자",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications",
+  "json": {
+   "contact": 1077770001
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 성공",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 하이픈과 공백 코드",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "010-7777-0001",
+   "code": " 123456 "
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 코드 틀림",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "000000"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 행 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 만료",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T-1m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 시도 초과",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',5,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 다른 앱 행만 있음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','user','123456','9.9.9.9',0,'{T+3m}',NULL,'{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 이미 인증됨 다시 확인",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "123456"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01077770001','owner','123456','9.9.9.9',0,'{T+3m}','{T-2m}','{T-1d}','{T-1d}');"
+ },
+ {
+  "name": "대표 인증번호 확인 검증 코드 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001"
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 검증 코드 숫자",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": 123456
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 검증 코드 11자",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {
+   "contact": "01077770001",
+   "code": "12345678901"
+  }
+ },
+ {
+  "name": "대표 인증번호 확인 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/contact-verifications/verify",
+  "json": {}
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 성공",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 코드 소문자 하이픈 번호",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "ks-482",
+   "contact": "010-2345-6789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 인증 안 함",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 번호가 다름",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01011112222",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01011112222','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 없는 코드",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "ZZZZZ",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 지운 대표",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  },
+  "before": "insert into contact_verifications (contact,account_type,code,ip,attempts,expires_at,verified_at,created_at,updated_at) values ('01023456789','owner','123456','127.0.0.1',0,'{T+3m}','{T}','{T}','{T}');update owners set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 확인 불일치",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123",
+   "password_confirmation": "Other123x"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 확인 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 규칙 미달",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "abcdefgh",
+   "password_confirmation": "abcdefgh"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 규칙 미달 확인 다름",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "abc",
+   "password_confirmation": "x"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 17자",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": "Newpass123Newpass1",
+   "password_confirmation": "Newpass123Newpass1"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 비밀번호 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 숫자 비밀번호",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "code": "KS482",
+   "contact": "01023456789",
+   "password": 12345678,
+   "password_confirmation": 12345678
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 코드 연락처 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {
+   "password": "Newpass123",
+   "password_confirmation": "Newpass123"
+  }
+ },
+ {
+  "name": "대표 비밀번호 바꾸기 검증 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/password-reset",
+  "json": {}
+ },
+ {
+  "name": "대표 연동 요청 성공",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11901,
+    11902
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11901,1,null,'연동1','0109001190','2026-01-01','{T}','{T}');insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11902,1,null,'연동2','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 이미 연동된 회원 섞임",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11903,
+    11904
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11903,1,null,'연동3','0109001190','2026-01-01','{T}','{T}');insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11904,1,1,'연동4','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 연동된 회원만",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 이미 보낸 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11905
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11905,1,null,'연동5','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 중복 id",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11906,
+    11906
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11906,1,null,'연동6','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 문자열 숫자 id",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    "11907"
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11907,1,null,'연동7','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 다른 센터 회원",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11908
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11908,2,null,'연동8','0109001190','2026-01-01','{T}','{T}');"
+ },
+ {
+  "name": "대표 연동 요청 없는 id",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    999999
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 지운 명부",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    11909
+   ]
+  },
+  "as": "owner",
+  "before": "insert into center_users (id,center_id,user_id,name,contact,joined_on,created_at,updated_at) values (11909,1,null,'연동9','0109001190','2026-01-01','{T}','{T}');update center_users set deleted_at='{T}' where id=11909;"
+ },
+ {
+  "name": "대표 연동 요청 검증 ids 없음",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {},
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 빈 배열",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": []
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 배열 아님",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": 5
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 문자",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    "a"
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 소수",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    1.5
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 null",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    null
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 검증 항목 여러 개 틀림",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    "a",
+    null,
+    "b"
+   ]
+  },
+  "as": "owner"
+ },
+ {
+  "name": "대표 연동 요청 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/owner/center-users/link-requests",
+  "json": {
+   "ids": [
+    1
+   ]
+  },
+  "as": "trainer"
+ },
+ {
+  "name": "대표 공지 삭제 성공",
+  "method": "DELETE",
+  "path": "/api/owner/notices/1",
+  "json": null,
+  "as": "owner"
+ },
+ {
+  "name": "대표 공지 삭제 이미 지운 글",
+  "method": "DELETE",
+  "path": "/api/owner/notices/1",
+  "json": null,
+  "as": "owner",
+  "before": "update notices set deleted_at='{T}' where id=1;"
+ },
+ {
+  "name": "대표 공지 삭제 없는 글",
+  "method": "DELETE",
+  "path": "/api/owner/notices/9999",
+  "json": null,
+  "as": "owner"
+ },
+ {
+  "name": "대표 공지 삭제 문자 id",
+  "method": "DELETE",
+  "path": "/api/owner/notices/abc",
+  "json": null,
+  "as": "owner"
+ },
+ {
+  "name": "대표 공지 삭제 다른 센터 글",
+  "method": "DELETE",
+  "path": "/api/owner/notices/1",
+  "json": null,
+  "as": "owner",
+  "before": "update notices set center_id=2 where id=1;"
+ },
+ {
+  "name": "대표 공지 삭제 아주 큰 id",
+  "method": "DELETE",
+  "path": "/api/owner/notices/99999999999999999999",
+  "json": null,
+  "as": "owner"
+ }
+]

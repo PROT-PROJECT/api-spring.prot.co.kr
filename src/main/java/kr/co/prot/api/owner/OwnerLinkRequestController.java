@@ -1,0 +1,155 @@
+package kr.co.prot.api.owner;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.auth.SmsSender;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.Josa;
+import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.common.Rules;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * PHP Owner\CenterUserController::requestLink (회원 연동 요청 문자), Owner\NoticeController::destroy (공지 삭제).
+ * 연동 요청은 같은 명부 행에 24시간에 한 번만 보낸다 (PHP 는 캐시 Cache::add, 여기는 서버 메모리).
+ * ponytail: 재시작하면 비워진다 (그 사이 같은 회원에게 문자가 한 번 더 갈 수 있다). 여러 대로 늘리면 DB 로 옮긴다
+ */
+@RestController
+public class OwnerLinkRequestController {
+
+    private static final String MESSAGE = "[PROT] %s에서 PROT 앱 연동을 요청했어요. 앱을 설치하고 이 휴대폰 번호로 가입하신 뒤 %s(을)를 선택하시면 회원 정보가 연동됩니다.\n앱 설치: %s";
+    private static final long DECAY_MS = 24L * 60 * 60 * 1000;
+
+    private final JdbcClient jdbc;
+    private final OwnerCenter ownerCenter;
+    private final SmsSender sms;
+    private final boolean prod;
+    private final String clientUrl;
+    private final ConcurrentHashMap<Long, Long> requested = new ConcurrentHashMap<>();
+
+    public OwnerLinkRequestController(JdbcClient jdbc, OwnerCenter ownerCenter, SmsSender sms,
+                                      @Value("${prot.environment:local}") String environment, @Value("${prot.client-url:}") String clientUrl) {
+        this.jdbc = jdbc;
+        this.ownerCenter = ownerCenter;
+        this.sms = sms;
+        this.prod = "prod".equals(environment);
+        this.clientUrl = clientUrl;
+    }
+
+    @PostMapping("/api/owner/center-users/link-requests")
+    Map<String, Object> requestLink(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Long> ids = validatedIds(body);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        Set<Long> unique = new LinkedHashSet<>(ids);
+        List<Map<String, Object>> centerUsers = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.sql("select id, user_id, contact from center_users where center_id = :c and deleted_at is null order by id").param("c", centerId).query().listOfRows()) {
+            if (unique.contains(((Number) r.get("id")).longValue())) {
+                centerUsers.add(r);
+            }
+        }
+        if (centerUsers.size() != unique.size()) {
+            throw new FailedException("자기 센터 회원만 고를 수 있습니다.");
+        }
+        long now = System.currentTimeMillis();
+        List<Map<String, Object>> targets = new ArrayList<>();
+        for (Map<String, Object> r : centerUsers) {
+            if (r.get("user_id") != null) {
+                continue;
+            }
+            long id = ((Number) r.get("id")).longValue();
+            // Cache::add — 없거나 만료됐을 때만 넣고 true
+            boolean added = requested.compute(id, (k, until) -> until == null || until <= now ? now + DECAY_MS : until) == now + DECAY_MS;
+            if (added) {
+                targets.add(r);
+            }
+        }
+        if (targets.isEmpty()) {
+            throw new FailedException("연동 요청을 보낼 회원이 없습니다.");
+        }
+        String centerName = (String) jdbc.sql("select name from centers where id = :id").param("id", centerId).query().listOfRows().get(0).get("name");
+        String message = Josa.resolve(String.format(MESSAGE, centerName, centerName, clientUrl + String.format("/install?center=%d", centerId)));
+        try {
+            if (prod) {   // 운영이 아니면 PHP Sms 도 보내지 않는다
+                sms.send(targets.stream().map(r -> (String) r.get("contact")).toList(), message);
+            }
+        } catch (SmsSender.SmsException e) {
+            targets.forEach(r -> requested.remove(((Number) r.get("id")).longValue()));
+            throw new FailedException(e.getMessage());
+        } catch (RuntimeException e) {
+            targets.forEach(r -> requested.remove(((Number) r.get("id")).longValue()));
+            throw e;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("sent_count", targets.size());
+        return success(data);
+    }
+
+    // ids: required, array / ids.*: required, integer (항목 이름은 둘 다 '선택 항목')
+    private static List<Long> validatedIds(Map<String, Object> body) {
+        Object raw = body == null ? null : body.get("ids");
+        Rules rules = new Rules(Map.of(), Map.of());
+        List<Long> out = new ArrayList<>();
+        if (raw == null || raw instanceof List<?> l && l.isEmpty()) {
+            rules.addError("ids", "선택 항목", ":attribute(을)를 입력해주세요.");
+        } else if (!(raw instanceof List<?>)) {
+            rules.addError("ids", "선택 항목", ":attribute(은)는 배열이어야 합니다.");
+        } else {
+            List<?> list = (List<?>) raw;
+            for (int i = 0; i < list.size(); i++) {
+                Object v = list.get(i);
+                String field = "ids." + i;
+                if (v == null || v instanceof String s && s.isBlank()) {
+                    rules.addError(field, "선택 항목", ":attribute(을)를 입력해주세요.");
+                } else if (v instanceof Integer || v instanceof Long) {
+                    out.add(((Number) v).longValue());
+                } else if (v instanceof String s && s.trim().matches("[+-]?\\d{1,18}")) {
+                    out.add(Long.parseLong(s.trim()));
+                } else {
+                    rules.addError(field, "선택 항목", ":attribute(은)는 정수여야 합니다.");
+                }
+            }
+        }
+        rules.validate();
+        return out;
+    }
+
+    /** PHP Owner\NoticeController::destroy — soft delete. 조회 기록은 남긴다 */
+    @DeleteMapping("/api/owner/notices/{id}")
+    Map<String, Object> destroyNotice(@PathVariable("id") String idText, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select id, center_id from notices where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Notice", idText);
+        }
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) found.get(0).get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 센터 게시글만 삭제할 수 있습니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        jdbc.sql("update notices set deleted_at = :now, updated_at = :now where id = :id").param("now", now).param("id", found.get(0).get("id")).update();
+        return success(null);
+    }
+
+    private static Map<String, Object> success(Object data) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", data);
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+}

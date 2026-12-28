@@ -1,0 +1,491 @@
+[
+ {
+  "name": "원문 대화 1 열람",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 5 열람",
+  "method": "POST",
+  "path": "/api/admin/conversations/5/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=5; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,5,16,null,'a',null,now(),now()),(102,5,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 7 열람",
+  "method": "POST",
+  "path": "/api/admin/conversations/7/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=7; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,7,8,null,'a',null,now(),now()),(102,7,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 6 열람",
+  "method": "POST",
+  "path": "/api/admin/conversations/6/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=6; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,6,1,null,'a',null,now(),now()),(102,6,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 2 열람",
+  "method": "POST",
+  "path": "/api/admin/conversations/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=2; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,2,1,null,'a',null,now(),now()),(102,2,null,11,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 마스킹 이름 긴",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); update center_users set name='김가나다라마', contact='010-1234-5678' where id=1; update users set name='박철수', contact='01099998888' where id=1;",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 탈퇴 회원 메시지",
+  "method": "POST",
+  "path": "/api/admin/conversations/5/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=5; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,5,16,null,'a',null,now(),now()),(102,5,null,1,'b',null,now(),now()); update users set deleted_at=now() where id=16;",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 탈퇴 트레이너 메시지",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); update trainers set deleted_at=now() where id=1;",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 신고 한 건만 처리",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); update conversation_reports set handled_at=now() where id=101;",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 신고 모두 처리 끝",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); update conversation_reports set handled_at=now();",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 신고 없음",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 배정 안 됨",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 다른 관리자 배정",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'o2@x.kr','x','다른','GENERAL',now(),now()); update conversations set assigned_admin_id=2 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 배정 안 됨 사유 없음",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {}
+ },
+ {
+  "name": "원문 대화 사유 없음",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {}
+ },
+ {
+  "name": "원문 대화 사유 빈 글자",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": ""
+  }
+ },
+ {
+  "name": "원문 대화 사유 공백",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "   "
+  }
+ },
+ {
+  "name": "원문 대화 사유 숫자",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": 123
+  }
+ },
+ {
+  "name": "원문 대화 사유 배열",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": [
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "원문 대화 사유 참거짓",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": true
+  }
+ },
+ {
+  "name": "원문 대화 사유 null",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": null
+  }
+ },
+ {
+  "name": "원문 대화 사유 200자",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "원문 대화 사유 201자",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ },
+ {
+  "name": "원문 대화 사유 앞뒤 공백",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "  점검  "
+  }
+ },
+ {
+  "name": "원문 대화 본문 없음",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); "
+ },
+ {
+  "name": "원문 대화 없는 대화",
+  "method": "POST",
+  "path": "/api/admin/conversations/999/original",
+  "as": "admin",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 없는 대화 사유 없음",
+  "method": "POST",
+  "path": "/api/admin/conversations/999/original",
+  "as": "admin",
+  "before": "set names utf8mb4; ",
+  "json": {}
+ },
+ {
+  "name": "원문 대화 글자 id",
+  "method": "POST",
+  "path": "/api/admin/conversations/abc/original",
+  "as": "admin",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 회원 로그인",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "user",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 로그인 없음",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 두 번 열람",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); insert into admin_access_logs (admin_id,target_type,target_id,reason,created_at,updated_at) values (1,'CONVERSATION',1,'전',now(),now()); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 대화 메시지 사진 첨부",
+  "method": "POST",
+  "path": "/api/admin/conversations/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update conversations set assigned_admin_id=1 where id=1; insert into conversation_reports (id,conversation_id,user_id,trainer_id,reason,handled_at,created_at,updated_at) values (101,1,1,null,'a',null,now(),now()),(102,1,null,1,'b',null,now(),now()); insert into media (model_type,model_id,collection_name,name,file_name,disk,conversions_disk,size,manipulations,custom_properties,generated_conversions,responsive_images,uuid,order_column,created_at,updated_at,mime_type) select 'message',1,'photo_img',name,file_name,disk,conversions_disk,size,manipulations,custom_properties,generated_conversions,responsive_images,'00000000-0000-0000-0000-000000000099',order_column+100,created_at,updated_at,mime_type from media where id=(select min(id) from media where model_type='message'); ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 2 열람",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 4 열람",
+  "method": "POST",
+  "path": "/api/admin/inquiries/4/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=4; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 5 열람",
+  "method": "POST",
+  "path": "/api/admin/inquiries/5/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=5; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 마스킹 이름",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; update center_users set name='김가나다라마', contact='010-1234-5678' where id=1;",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 답변 끝",
+  "method": "POST",
+  "path": "/api/admin/inquiries/1/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=1; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 배정 안 됨",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 다른 관리자 배정",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into admins (id,email,password,name,role,created_at,updated_at) values (2,'o2@x.kr','x','다른','GENERAL',now(),now()); update inquiries set assigned_admin_id=2 where id=2; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 배정 안 됨 사유 없음",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; ",
+  "json": {}
+ },
+ {
+  "name": "원문 문의 사유 없음",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {}
+ },
+ {
+  "name": "원문 문의 사유 빈 글자",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {
+   "reason": ""
+  }
+ },
+ {
+  "name": "원문 문의 사유 숫자",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {
+   "reason": 5
+  }
+ },
+ {
+  "name": "원문 문의 사유 201자",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {
+   "reason": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ },
+ {
+  "name": "원문 문의 사유 200자",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {
+   "reason": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ },
+ {
+  "name": "원문 문의 없는 문의",
+  "method": "POST",
+  "path": "/api/admin/inquiries/999/original",
+  "as": "admin",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 글자 id",
+  "method": "POST",
+  "path": "/api/admin/inquiries/abc/original",
+  "as": "admin",
+  "before": "set names utf8mb4; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 회원 로그인",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "user",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 로그인 없음",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; ",
+  "json": {
+   "reason": "점검"
+  }
+ },
+ {
+  "name": "원문 문의 사진 첨부",
+  "method": "POST",
+  "path": "/api/admin/inquiries/2/original",
+  "as": "admin",
+  "before": "set names utf8mb4; update inquiries set assigned_admin_id=1 where id=2; insert into media (model_type,model_id,collection_name,name,file_name,disk,conversions_disk,size,manipulations,custom_properties,generated_conversions,responsive_images,uuid,order_column,created_at,updated_at,mime_type) select 'inquiry',2,'photo_imgs',name,file_name,disk,conversions_disk,size,manipulations,custom_properties,generated_conversions,responsive_images,'00000000-0000-0000-0000-000000000099',order_column+100,created_at,updated_at,mime_type from media where id=(select min(id) from media where model_type='message'); ",
+  "json": {
+   "reason": "점검"
+  }
+ }
+]

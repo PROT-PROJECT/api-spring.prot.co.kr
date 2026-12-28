@@ -1,0 +1,157 @@
+package kr.co.prot.api.admin;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.common.Rules;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RestController;
+
+/** PHP Admin\PtBookingController::update — 예약 신청의 이용 목적과 설명만 고친다. 상태, 시각, 상품은 보내도 바뀌지 않는다 */
+@RestController
+public class AdminWriteActivityController {
+
+    private static final List<String> PURPOSES = List.of("BASIC_FITNESS", "DIET", "BULK_UP", "EXERCISE_LEARNING", "BODY_PROFILE", "REHAB");
+
+    private final JdbcClient jdbc;
+    private final AdminActivityController activity;
+
+    public AdminWriteActivityController(JdbcClient jdbc, AdminActivityController activity) {
+        this.jdbc = jdbc;
+        this.activity = activity;
+    }
+
+    /** 목적 칸 규칙 (PtBookingRequest::purposeRules): purposes nullable array max:6, purposes.* required in distinct, description nullable string max:200 */
+    public static Rules purposeRules(Map<String, Object> in) {
+        Rules r = new Rules(Map.of(), Map.of());
+        Object purposes = in.get("purposes");
+        if (purposes != null && !(purposes instanceof List<?>) && !"".equals(purposes)) {
+            r.addErrorAlso("purposes", "purposes", ":attribute(은)는 배열이어야 합니다.");
+        } else if (purposes instanceof List<?> list) {
+            if (list.size() > PURPOSES.size()) {
+                r.addErrorAlso("purposes", "purposes", ":attribute(은)는 " + PURPOSES.size() + "개를 초과할 수 없습니다.");
+            }
+            Set<String> seen = new HashSet<>();
+            Set<String> dup = new HashSet<>();
+            for (Object v : list) {
+                if (v != null && !v.toString().isEmpty() && !seen.add(v.toString())) {
+                    dup.add(v.toString());
+                }
+            }
+            for (int i = 0; i < list.size(); i++) {
+                Object v = list.get(i);
+                String key = "purposes." + i;
+                if (v == null || v.toString().isEmpty()) {
+                    r.addErrorAlso(key, key, ":attribute(을)를 입력해주세요.");
+                    continue;
+                }
+                if (!PURPOSES.contains(v.toString()) || v instanceof Boolean) {
+                    r.addErrorAlso(key, key, "선택한 :attribute(이)가 올바르지 않습니다.");
+                }
+                if (dup.contains(v.toString())) {
+                    r.addErrorAlso(key, key, ":attribute에 중복된 값이 있습니다.");
+                }
+            }
+        }
+        Object description = in.get("description");
+        if (description != null && !(description instanceof String)) {
+            r.addErrorAlso("description", "설명", ":attribute(은)는 문자열이어야 합니다.");
+        } else if (description instanceof String s && s.codePointCount(0, s.length()) > 200) {
+            r.addErrorAlso("description", "설명", ":attribute(은)는 200자를 초과할 수 없습니다.");
+        }
+        return r;
+    }
+
+    @RequestMapping(value = "/api/admin/pt-bookings/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> ptBookingUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
+        if (jdbc.sql("select count(*) from pt_bookings where id = :id").param("id", id).query(Long.class).single() == 0) {
+            throw new ModelNotFoundException("App\\Models\\PtBooking", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        purposeRules(in).validate();
+        List<String> sets = new ArrayList<>();
+        org.springframework.jdbc.core.simple.JdbcClient.StatementSpec spec = null;
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        StringBuilder same = new StringBuilder("1 = 1");
+        StringBuilder set = new StringBuilder();
+        Map<String, Object> bind = new java.util.HashMap<>();
+        if (in.containsKey("purposes")) {
+            Object p = in.get("purposes");
+            String json = p instanceof List<?> l ? toJson(l) : null;
+            bind.put("p", json);
+            set.append(", purposes = cast(:p as json)");
+            same.append(" and purposes <=> cast(:p as json)");
+        }
+        if (in.containsKey("description")) {
+            Object d = in.get("description");
+            String text = d instanceof String s ? (s.isEmpty() ? null : s) : null;
+            bind.put("d", text);
+            set.append(", description = :d");
+            same.append(" and description <=> :d");
+        }
+        if (set.length() > 0) {
+            jdbc.sql("update pt_bookings set updated_at = if(" + same + ", updated_at, :now)" + set + " where id = :id").params(bind).param("now", now).param("id", id).update();
+        }
+        return activity.ptBookingShow(String.valueOf(id));
+    }
+
+    /** PHP Admin\ConversationController::handleReports — 배정된 담당자가 last_report_id 까지의 처리 전 신고를 처리한다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/admin/conversations/{id}/reports/handle")
+    Map<String, Object> handleReports(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
+        long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
+        List<Map<String, Object>> found = jdbc.sql("select id, assigned_admin_id from conversations where id = :id").param("id", id).query().listOfRows();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Conversation", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of());
+        r.required("last_report_id").integerBetween("last_report_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        r.validate();
+        Object assigned = found.get(0).get("assigned_admin_id");
+        if (assigned == null || ((Number) assigned).longValue() != kr.co.prot.api.auth.CurrentAccount.get().orElseThrow().id()) {
+            throw new kr.co.prot.api.common.FailedException("배정된 담당자만 처리할 수 있습니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        int handled = jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
+                .param("now", now).param("c", id).param("last", Long.parseLong(r.get("last_report_id").replaceFirst("^\\+", ""))).update();
+        if (handled == 0) {
+            throw new kr.co.prot.api.common.FailedException("처리할 신고가 없습니다.");
+        }
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    /** PHP Admin\NoticeController::destroy — soft delete. 조회 기록과 게시 알림은 남는다 */
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/admin/notices")
+    Map<String, Object> noticeDestroy(@RequestBody(required = false) Map<String, Object> body) {
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        jdbc.sql("update notices set deleted_at = :now, updated_at = :now where id in (:ids) and deleted_at is null").param("now", now).param("ids", ids).update();
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
+    private static String toJson(List<?> list) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < list.size(); i++) {
+            sb.append(i == 0 ? "" : ",").append('"').append(list.get(i).toString().replace("\\", "\\\\").replace("\"", "\\\"")).append('"');
+        }
+        return sb.append("]").toString();
+    }
+}
