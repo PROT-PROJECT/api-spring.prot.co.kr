@@ -1,0 +1,44 @@
+[
+ {
+  "name": "정기 정리 알림 30일",
+  "php": "model:prune --model=App\\Models\\Notification",
+  "spring": "prune-notifications",
+  "before": "delete from notifications; insert into notifications (account_type, account_id, type, title, message, created_at, updated_at) values ('user', 1, 'T', '제목', '내용', now() - interval 30 day - interval 1 minute, now() - interval 30 day - interval 1 minute), ('user', 1, 'T', '제목', '내용', now() - interval 30 day + interval 1 minute, now() - interval 30 day + interval 1 minute), ('user', 1, 'T', '제목', '내용', now() - interval 29 day, now() - interval 29 day), ('user', 1, 'T', '제목', '내용', now() - interval 40 day, now() - interval 40 day), ('user', 1, 'T', '제목', '내용', now(), now()), ('user', 1, 'T', '제목', '내용', now() - interval 31 day, now() - interval 31 day);"
+ },
+ {
+  "name": "정기 정리 알림 2500건(1000개씩 지움)",
+  "php": "model:prune --model=App\\Models\\Notification",
+  "spring": "prune-notifications",
+  "before": "delete from notifications; set @@cte_max_recursion_depth=5000; insert into notifications (account_type, account_id, type, title, message, created_at, updated_at) with recursive n(i) as (select 1 union all select i+1 from n where i<2500) select 'user', 1, 'T', '제목', '내용', now() - interval 45 day, now() - interval 45 day from n; insert into notifications (account_type, account_id, type, title, message, created_at, updated_at) values ('user', 1, 'T', '제목', '내용', now(), now());"
+ },
+ {
+  "name": "정기 정리 기록 묶음 경계",
+  "php": "model:prune --model=App\\Models\\LocationUsage --model=App\\Models\\ContactVerification --model=App\\Models\\ClientError --model=App\\Models\\CenterAppUsage --model=App\\Models\\AppInstallClick --model=App\\Models\\AppInstall",
+  "spring": "prune-logs",
+  "before": "delete from location_usages; delete from contact_verifications; delete from client_errors; delete from center_app_usages; delete from app_install_clicks; delete from app_installs; insert into location_usages (account_type, account_id, type, created_at, updated_at) values ('user', 1, 'A', now() - interval 6 month - interval 1 minute, now() - interval 6 month - interval 1 minute), ('user', 1, 'A', now() - interval 6 month + interval 1 minute, now() - interval 6 month + interval 1 minute), ('user', 1, 'A', now() - interval 5 month, now() - interval 5 month), ('user', 1, 'A', now() - interval 7 month, now() - interval 7 month); insert into client_errors (created_at, updated_at) values (now() - interval 3 month - interval 1 minute, now() - interval 3 month - interval 1 minute), (now() - interval 3 month + interval 1 minute, now() - interval 3 month + interval 1 minute), (now() - interval 2 month, now() - interval 2 month), (now() - interval 4 month, now() - interval 4 month); insert into contact_verifications (account_type, contact, code, created_at, updated_at) values ('user', '01000000000', '123456', now() - interval 3 day, now() - interval 1 day - interval 1 minute), ('user', '01000000001', '123456', now() - interval 3 day, now() - interval 1 day + interval 1 minute), ('user', '01000000002', '123456', now() - interval 3 day, now()), ('user', '01000000003', '123456', now(), now() - interval 2 day), ('user', '01000000004', '123456', now() - interval 1 hour, now() - interval 1 hour); insert into center_app_usages (center_id, center_user_id, platform, used_on, created_at, updated_at) values (1, 1, 'IOS', curdate() - interval 31 day, now(), now()), (1, 2, 'IOS', curdate() - interval 30 day, now(), now()), (1, 3, 'IOS', curdate() - interval 29 day, now(), now()), (1, 4, 'IOS', curdate(), now(), now()); insert into app_install_clicks (device_os, created_at, updated_at) values ('IOS', date(now()) - interval 30 day - interval 1 second, date(now()) - interval 30 day - interval 1 second), ('IOS', date(now()) - interval 30 day, date(now()) - interval 30 day), ('IOS', date(now()) - interval 30 day + interval 1 second, date(now()) - interval 30 day + interval 1 second), ('IOS', now() - interval 31 day, now() - interval 31 day), ('IOS', now(), now()); insert into app_installs (platform, created_at, updated_at) values ('IOS', date(now()) - interval 30 day - interval 1 second, date(now()) - interval 30 day - interval 1 second), ('IOS', date(now()) - interval 30 day, date(now()) - interval 30 day), ('IOS', date(now()) - interval 30 day + interval 1 second, date(now()) - interval 30 day + interval 1 second), ('IOS', now() - interval 31 day, now() - interval 31 day), ('IOS', now(), now());"
+ },
+ {
+  "name": "정기 정리 기록 묶음 빈 표",
+  "php": "model:prune --model=App\\Models\\LocationUsage --model=App\\Models\\ContactVerification --model=App\\Models\\ClientError --model=App\\Models\\CenterAppUsage --model=App\\Models\\AppInstallClick --model=App\\Models\\AppInstall",
+  "spring": "prune-logs",
+  "before": "delete from location_usages; delete from contact_verifications; delete from client_errors; delete from center_app_usages; delete from app_install_clicks; delete from app_installs;"
+ },
+ {
+  "name": "정기 정리 기록 묶음 시드 그대로",
+  "php": "model:prune --model=App\\Models\\LocationUsage --model=App\\Models\\ContactVerification --model=App\\Models\\ClientError --model=App\\Models\\CenterAppUsage --model=App\\Models\\AppInstallClick --model=App\\Models\\AppInstall",
+  "spring": "prune-logs",
+  "before": "select 1;"
+ },
+ {
+  "name": "정기 정리 만료된 로그아웃 토큰",
+  "php": "tinker:App\\Services\\JwtBlacklistStorage::prune();",
+  "spring": "jwt-blacklist-prune",
+  "before": "delete from jwt_blacklists; insert into jwt_blacklists (jti, valid_until, expires_at) values ('old-1', 1, now() - interval 1 minute), ('old-2', 1, now() - interval 40 day), ('keep-1', 1, now() + interval 1 minute), ('keep-2', null, null), ('keep-3', 1, now() + interval 30 day);"
+ },
+ {
+  "name": "정기 정리 실패한 작업 30일",
+  "php": "queue:prune-failed --hours=720",
+  "spring": "queue-prune-failed",
+  "before": "delete from failed_jobs; insert into failed_jobs (uuid, connection, queue, payload, exception, failed_at) values ('u0', 'database', 'default', '{}', 'x', now() - interval 30 day - interval 1 minute), ('u1', 'database', 'default', '{}', 'x', now() - interval 30 day + interval 1 minute), ('u2', 'database', 'default', '{}', 'x', now() - interval 29 day), ('u3', 'database', 'default', '{}', 'x', now() - interval 90 day), ('u4', 'database', 'default', '{}', 'x', now());"
+ }
+]

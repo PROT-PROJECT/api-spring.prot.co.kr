@@ -16,6 +16,7 @@ ENV = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT"
 
 # 정기 명령이 읽거나 바꾸는 작은 표만 되돌리고 비교한다 (전체 복원은 30초가 걸린다)
 TABLES = ["lessons", "lesson_journals", "notifications", "notification_settings", "routines", "point_histories", "user_coupons", "coupons", "pt_bookings", "hq_notices",
+          "location_usages", "contact_verifications", "client_errors", "center_app_usages", "app_install_clicks", "app_installs", "jwt_blacklists", "failed_jobs",
           "users", "center_users", "trainers", "trainer_users", "center_trainers", "center_subscriptions", "centers", "owners", "payments", "push_tokens", "check_ins", "notices", "pt_tickets", "memberships", "membership_pauses"]
 PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
 
@@ -39,6 +40,11 @@ def pinned(sql, t0):
 
 
 def run_php(command):
+    if command.startswith("tinker:"):   # artisan 명령이 아닌 PHP 코드 한 줄 (예: JwtBlacklistStorage::prune)
+        r = subprocess.run([PHP_BIN, "artisan", "tinker", "--execute", command[7:]], cwd=PHP_DIR, env=ENV, capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.exit(f"tinker 실패: {command[:60]}\n{r.stdout[-300:]}{r.stderr[-300:]}")
+        return
     r = subprocess.run([PHP_BIN, "artisan", *command.split()], cwd=PHP_DIR, env=ENV, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"artisan 실패: {command}\n{r.stdout[-300:]}{r.stderr[-300:]}")

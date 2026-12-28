@@ -69,6 +69,10 @@ Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽�
 
 Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
 
+## 정기 작업: 오래된 기록 정리 (옮김, 꺼짐)
+
+`prot.scheduler.enabled=true` 일 때만 돈다. PHP 크론이 계속 도는 동안은 켜지 않는다 (같은 일을 두 번 해도 데이터는 같지만 불필요하다). 시각은 PHP Kernel 그대로(서울): 알림 정리 04:00, 기록 6모델 정리 04:10, jwt 블랙리스트 04:20, 실패한 작업 정리 00:00. 한 번에 1000개씩 지운다. 시험은 `contract/scheduler_compare.py` 와 `contract/scheduler-cases-d.json`(경계 앞뒤, 빈 표, 2500건).
+
 ## 알아 둘 것
 
 - nginx 는 설정 값 하나가 4096 자를 넘으면 읽지 못해 정규식을 여러 줄로 나눴다.
