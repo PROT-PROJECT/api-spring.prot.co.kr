@@ -3,6 +3,7 @@
 케이스 파일에 역할 토큰이나 본문이 잘못 적혔거나(예: as=trainer 인데 회원 라우트), 케이스가 기대하는 시드(트레이너 코드, 알림 번호)가 이 DB 에 없으면 모든 케이스가 4xx 로 끝나 두 서버가 같게 틀려 비교는 '같음' 으로 통과한다. 그런 곳을 찾는다.
 사용: php artisan route:list --json --path=api > routes.json; PHP_URL=.. DB_CONTAINER=.. DB_PORT=.. python3 contract/success_check.py routes.json [경로 조각]
 Spring 핸들러가 있는 라우트만 본다. PHP 에만 요청을 보낸다 (케이스마다 기준 DB 되돌리기가 있어 느리다, 라우트당 성공을 찾으면 멈춘다). pre/post 단계가 있는 케이스는 본 요청 앞뒤 요청 없이 본 요청만 보낸다.
+출력: 성공 없음(본 케이스가 모두 2xx 가 아님), 케이스 없음, 미확인(케이스가 12건보다 많아 앞 12건만 보고 성공이 없음), 준비 SQL 오류(그 케이스의 before 가 틀림, 건너뜀).
 성공이 외부 서비스(토스, 국세청, 문자)에 달린 라우트는 success_check_allow.txt 에 METHOD 경로 # 이유 로 적는다."""
 import sys, json, re, glob, pathlib, datetime
 HERE = pathlib.Path(__file__).resolve().parent
@@ -35,37 +36,49 @@ rank = lambda c: 0 if KEY.search(c["name"]) and not BAD.search(c["name"]) else 1
 
 handlers = gen.handlers()
 base_sql = f.baseline()
+LIMIT = 12   # 라우트마다 앞에서 이만큼의 케이스만 본다 (케이스마다 DB 되돌리기가 있어 느리다)
 none, ok = [], 0
-for r in sorted(routes, key=lambda r: r["uri"]):
-    label = r["method"].replace("|HEAD", "") + " /" + r["uri"]
-    if only not in label:
-        continue
-    first = r["method"].replace("|HEAD", "").split("|")[0]
-    if not any((m, gen.norm("/" + r["uri"])) in handlers for m in r["methods"]):
-        continue
-    if any(a in (first + " /" + r["uri"], label) for a in allow):
-        continue
-    if not r["cs"]:
-        none.append((label, "케이스 없음"))
-        continue
-    sts = []
-    for c in sorted(r["cs"], key=rank)[:12]:
-        w.CASE_NOW = datetime.datetime.now().replace(microsecond=0)
-        w.restore(base_sql)
-        if c.get("before"):
-            w.sh(w.MYSQL, w.dated(c["before"]))
-        try:
-            st, _ = w.call(w.PHP, c)
-        except Exception as e:
-            st = type(e).__name__
-        sts.append(st)
-        if isinstance(st, int) and 200 <= st < 300:
-            break
-    if any(isinstance(s, int) and 200 <= s < 300 for s in sts):
-        ok += 1
-    else:
-        none.append((label, sts))
-        print("성공 없음", label, sts, flush=True)
-w.restore(base_sql)
-print(f"성공 경로 있음 {ok}개, 없음 {len(none)}개")
+try:
+    for r in sorted(routes, key=lambda r: r["uri"]):
+        label = r["method"].replace("|HEAD", "") + " /" + r["uri"]
+        if only not in label:
+            continue
+        first = r["method"].replace("|HEAD", "").split("|")[0]
+        if not any((m, gen.norm("/" + r["uri"])) in handlers for m in r["methods"]):
+            continue
+        if any(a in (first + " /" + r["uri"], label) for a in allow):
+            continue
+        if not r["cs"]:
+            none.append((label, "케이스 없음"))
+            print("케이스 없음", label, flush=True)
+            continue
+        sts = []
+        for c in sorted(r["cs"], key=rank)[:LIMIT]:
+            w.CASE_NOW = datetime.datetime.now().replace(microsecond=0)
+            w.restore(base_sql)
+            try:
+                if c.get("before"):
+                    w.sh(w.MYSQL, w.dated(c["before"]))
+            except SystemExit as e:   # w.sh 는 실패하면 종료한다. 이 케이스만 건너뛰고 다음 케이스를 본다
+                sts.append("준비 SQL 오류: " + c["name"])
+                print("준비 SQL 오류", label, "|", c["name"], "|", str(e).splitlines()[-1][:120], flush=True)
+                continue
+            try:
+                st, _ = w.call(w.PHP, c)
+            except Exception as e:
+                st = type(e).__name__
+            sts.append(st)
+            if isinstance(st, int) and 200 <= st < 300:
+                break
+        if any(isinstance(s, int) and 200 <= s < 300 for s in sts):
+            ok += 1
+        elif len(r["cs"]) > LIMIT:
+            none.append((label, "미확인"))
+            print(f"미확인 {label} (앞 {LIMIT}건만 봄, 전체 {len(r['cs'])}건) {sts}", flush=True)
+        else:
+            none.append((label, sts))
+            print("성공 없음", label, sts, flush=True)
+finally:
+    w.restore(base_sql)   # 중간에 멈춰도 DB 를 처음 상태로
+print(f"성공 경로 있음 {ok}개, 없음·미확인 {len(none)}개")
 sys.exit(1 if none else 0)
