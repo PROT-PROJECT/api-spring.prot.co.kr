@@ -42,6 +42,8 @@ public final class Rules {
     private final Map<String, String> params;
     private final Map<String, String> attributes;
     private final Map<String, List<String>> errors = new LinkedHashMap<>();
+    // JSON 숫자로 온 값. PHP 는 정수 20261230 을 문자열 "20261230" 과 다르게 읽으므로 숫자 해석(phpDate)을 쓰지 않는다
+    private final java.util.Set<String> numberRaw = new java.util.HashSet<>();
 
     /** params: 요청 값. 공백뿐인 값은 null 로 본다 (Laravel TrimStrings + ConvertEmptyStringsToNull) */
     public Rules(Map<String, String> params, Map<String, String> attributes) {
@@ -65,7 +67,15 @@ public final class Rules {
                 }
             });
         }
-        return new Rules(params, attributes);
+        Rules rules = new Rules(params, attributes);
+        if (body != null) {
+            body.forEach((k, v) -> {
+                if (v instanceof Number) {
+                    rules.numberRaw.add(k);
+                }
+            });
+        }
+        return rules;
     }
 
     public String get(String field) {
@@ -269,8 +279,8 @@ public final class Rules {
         if (params.get(other) == null) {
             return this; // 비교할 값이 없으면 보지 않는다
         }
-        java.time.LocalDate a = parseDate(v);
-        java.time.LocalDate b = parseDate(params.get(other));
+        java.time.LocalDate a = phpDateOf(field);
+        java.time.LocalDate b = phpDateOf(other);
         if (a == null || b == null || a.isBefore(b)) {
             fail(field, ":attribute(은)는 " + name(other) + "보다 이후거나 같아야 합니다.");
         }
@@ -283,7 +293,8 @@ public final class Rules {
         if (v == null) {
             return this;
         }
-        java.time.LocalDate a = parseDate(v.replaceFirst("^(\\d{4})/(\\d{1,2})/(\\d{1,2})$", "$1-$2-$3"));
+        String slashFixed = v.replaceFirst("^(\\d{4})/(\\d{1,2})/(\\d{1,2})$", "$1-$2-$3");
+        java.time.LocalDate a = numberRaw.contains(field) ? parseDate(slashFixed) : phpDate(slashFixed);
         if (a == null) {
             // strtotime 은 2월 30일을 3월 2일로 넘겨 읽는다
             java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$").matcher(v);
@@ -295,6 +306,57 @@ public final class Rules {
             fail(field, ":attribute(은)는 today보다 이후거나 같아야 합니다.");
         }
         return this;
+    }
+
+    /** strtotime 이 읽는 날짜 (Y-m-d 와 숫자만 있는 20261230, 1500 같은 문자열). 읽지 못하면 null */
+    public static java.time.LocalDate phpDate(String v) {
+        if (v == null) {
+            return null;
+        }
+        return v.matches("\\d+") ? parseDigits(v) : parseDate(v);
+    }
+
+    /** 필드 값을 strtotime 처럼 읽는다. 숫자만 있는 문자열(20261230)은 문자열로 왔을 때만 날짜로 읽는다 (JSON 숫자는 읽지 못한 것으로 본다) */
+    public java.time.LocalDate phpDateOf(String field) {
+        String v = params.get(field);
+        if (v == null) {
+            return null;
+        }
+        return numberRaw.contains(field) ? parseDate(v) : phpDate(v);
+    }
+
+    /**
+     * PHP strtotime 은 숫자만 있는 문자열도 읽는다 (JSON 숫자도 문자열로 바뀌어 같다): 8자리 YYYYMMDD 와 14자리 YYYYMMDDHHmmss 는 날짜(없는 날은 다음 달로 넘김),
+     * 4자리 HHmm·6자리 HHmmss 는 오늘의 시각(24시는 내일), 시가 24보다 큰 4자리는 연도. 그 밖 자릿수(1~3, 5, 7)는 읽지 못한다.
+     */
+    private static java.time.LocalDate parseDigits(String v) {
+        java.time.LocalDate today = java.time.LocalDate.now(Dates.SEOUL);
+        int n = v.length();
+        if (n == 4 || n == 6) {
+            int h = Integer.parseInt(v.substring(0, 2));
+            if (n == 4 && h > 24) {
+                return today.withYear(Integer.parseInt(v));
+            }
+            int mi = Integer.parseInt(v.substring(2, 4));
+            int sec = n == 6 ? Integer.parseInt(v.substring(4, 6)) : 0;
+            return h > 24 || mi > 59 || sec > 59 ? null : (h == 24 ? today.plusDays(1) : today);
+        }
+        if (n == 8 || n == 14) {
+            int y = Integer.parseInt(v.substring(0, 4)), mo = Integer.parseInt(v.substring(4, 6)), d = Integer.parseInt(v.substring(6, 8));
+            if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1) {
+                return null;
+            }
+            java.time.LocalDate date = java.time.LocalDate.of(y, mo, 1).plusDays(d - 1L);
+            if (n == 14) {
+                int h = Integer.parseInt(v.substring(8, 10)), mi = Integer.parseInt(v.substring(10, 12)), sec = Integer.parseInt(v.substring(12, 14));
+                if (h > 24 || mi > 59 || sec > 59) {
+                    return null;
+                }
+                return h == 24 ? date.plusDays(1) : date;
+            }
+            return date;
+        }
+        return null;
     }
 
     private static java.time.LocalDate parseDate(String v) {

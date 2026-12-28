@@ -444,7 +444,11 @@ public class TrainerLessonController {
                 r.addError(f, label, ":attribute 형식이 올바르지 않습니다.");
             }
         }
-        if (in.get("started_at") instanceof String sa && in.get("ended_at") instanceof String ea && !r.hasError("started_at") && !r.hasError("ended_at")
+        if (in.get("started_at") instanceof String && in.get("ended_at") instanceof String ea
+                && r.filled("ended_at") && ea.matches("\\d+") && kr.co.prot.api.common.Rules.phpDate(ea) == null) {
+            // after:started_at — 종료 값을 strtotime 이 읽지 못하면 실패한다 ('16' 같은 숫자 문자열). 시작 값만 못 읽으면 통과한다 (PHP 가 false 와 비교)
+            r.addErrorAlso("ended_at", "종료일", ":attribute(은)는 시작일 이후여야 합니다.");
+        } else if (in.get("started_at") instanceof String sa && in.get("ended_at") instanceof String ea && !r.hasError("started_at") && !r.hasError("ended_at")
                 && toMinutes(ea) <= toMinutes(sa)) {
             r.addErrorAlso("ended_at", "종료일", ":attribute(은)는 시작일 이후여야 합니다.");
         } else if ("00:00".equals(in.get("ended_at")) && in.get("started_at") instanceof String sa0 && sa0.matches("([01]\\d|2[0-3]):[0-5]\\d") && !sa0.equals("00:00")) {

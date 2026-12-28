@@ -1,8 +1,10 @@
 package kr.co.prot.api.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -45,5 +47,17 @@ class RulesTest {
     @Test
     void 공백뿐인_값은_없는_값으로_본다() {
         new Rules(Map.of("word", "   ", "latitude", ""), ATTR).string("word", 50).numericBetween("latitude", -90, 90, "-90", "90").validate();
+    }
+
+    @Test
+    void 숫자만_있는_문자열은_date_규칙에서는_422_이고_순서_규칙에서만_날짜로_읽는다() {
+        // date() 가 통과시키면 뒤 코드(split("-"), substring)가 500 이 난다
+        assertThrows(ValidationFailedException.class, () -> new Rules(Map.of("d", "20301230"), Map.of()).date("d").validate());
+        assertThrows(ValidationFailedException.class, () -> new Rules(Map.of("d", "1500"), Map.of()).date("d").validate());
+        assertEquals(LocalDate.of(2030, 12, 30), Rules.phpDate("20301230"));
+        assertNull(Rules.phpDate("20301340"));
+        // 문자열로 온 값만 숫자로 읽고, JSON 숫자로 온 값은 읽지 못한 것으로 본다
+        assertEquals(LocalDate.of(2030, 12, 30), Rules.ofBody(Map.of("d", "20301230"), Map.of()).phpDateOf("d"));
+        assertNull(Rules.ofBody(Map.of("d", 20301230), Map.of()).phpDateOf("d"));
     }
 }
