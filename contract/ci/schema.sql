@@ -737,6 +737,7 @@ CREATE TABLE `lessons` (
   `member_confirm_requested_at` datetime DEFAULT NULL,
   `member_confirm_due_at` datetime DEFAULT NULL,
   `member_confirm_resolved_at` datetime DEFAULT NULL,
+  `auto_confirmed_at` datetime DEFAULT NULL,
   `is_no_show` tinyint(1) NOT NULL DEFAULT '0',
   `restored_at` datetime DEFAULT NULL,
   `restore_reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
