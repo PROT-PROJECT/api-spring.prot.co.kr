@@ -175,3 +175,9 @@ Spring 은 DB 스키마를 바꾸지 않고(마이그레이션은 PHP 저장소)
   2. `bash contract/ci/regen-schema.sh <PHP 저장소 경로>` — 새 `mysql:8.4` 컨테이너에 마이그레이션 전체를 적용하고 `--no-data` 로 덤프해 `contract/ci/schema.sql` 을 다시 쓴다. 끝나면 컨테이너를 지운다.
   3. `git diff contract/ci/schema.sql` 로 바뀐 열을 보고, `schema_check.py` 가 새로 알리는 곳이 있으면 Spring 쿼리를 고친 뒤 같이 커밋한다.
   (2026-12-28 PHP `dev` 1cf6e22, 마이그레이션 116개로 다시 만들었다. 열은 기존 파일과 같았고 덤프 형식만 달랐다.)
+
+## 트랜잭션의 잠금 순서 검사
+
+`python3 contract/lock_order_check.py` — 트랜잭션(`tx.execute`, `@Transactional`) 안에서 `for update`, `lock in share mode`, `for share` 보다 먼저 일반 SELECT 가 있는 곳을 찾는다 (같은 파일의 메서드 호출은 펼쳐서 본다).
+REPEATABLE READ 에서는 트랜잭션의 첫 일반 SELECT 가 스냅샷을 잡는다. 그 뒤에 잠금을 기다렸다가 얻어도 일반 SELECT 는 스냅샷의 오래된 값을 주므로, 그 값으로 하는 검사(남은 횟수, 중복, 상태)가 통과해 버린다. 고치는 법: 잠글 행을 알아내는 조회는 트랜잭션 밖에서 하고, 잠금을 모두 잡은 뒤에 읽는다 (거절 문구의 우선순위는 그대로 둔다). 읽는 값이 그 앞의 잠금이 지키는 것이라 괜찮다고 확인한 곳은 트랜잭션 시작 줄 위에 `// lock-order-ok: 이유` 를 적는다.
+한계: 다른 클래스의 메서드 안에서 하는 읽기와 잠금은 보지 못한다. 동시 시험은 `contract/race.py`.

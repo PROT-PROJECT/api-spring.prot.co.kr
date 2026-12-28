@@ -291,12 +291,13 @@ public class PtBookingController {
         }
         rules.validate();
         Account user = CurrentAccount.get().orElseThrow();
+        // 잠글 트레이너를 알아내는 조회는 트랜잭션 밖에서 한다 (트랜잭션의 첫 일반 SELECT 가 잠금 기다리기 전에 스냅샷을 잡지 않게)
+        long firstTrainerId = jdbc.sql("select trainer_id from pt_bookings where id = :id").param("id", id).query(Long.class).single();
         String rejected = tx.execute(st -> {
             // 트레이너, 신청, 명부 행, 이용권, 수업 순서로 잡는다
-            Map<String, Object> first = jdbc.sql("select * from pt_bookings where id = :id").param("id", id).query().listOfRows().get(0);
-            long trainerId = ((Number) first.get("trainer_id")).longValue();
-            jdbc.sql("select id from trainers where id = :id and deleted_at is null for update").param("id", trainerId).query().listOfRows();
+            jdbc.sql("select id from trainers where id = :id and deleted_at is null for update").param("id", firstTrainerId).query().listOfRows();
             Map<String, Object> b = jdbc.sql("select * from pt_bookings where id = :id for update").param("id", id).query().listOfRows().get(0);
+            long trainerId = ((Number) b.get("trainer_id")).longValue();
             long centerUserId = ((Number) b.get("center_user_id")).longValue();
             jdbc.sql("select id from center_users where id = :id for update").param("id", centerUserId).query().listOfRows();
             Map<String, Object> ticket = null;

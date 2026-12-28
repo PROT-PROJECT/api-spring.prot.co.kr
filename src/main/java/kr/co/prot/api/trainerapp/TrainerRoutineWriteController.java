@@ -365,6 +365,7 @@ public class TrainerRoutineWriteController {
         }
         long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
         requireManaged(trainer.id(), centerId, ((Number) found.get(0).get("center_user_id")).longValue());
+        // lock-order-ok: 첫 문장이 루틴 행 잠금이고 그 루틴의 운동, 세트는 그 잠금 아래에서만 바뀐다. 뒤따르는 운동 기록, 수업 잠금은 잠금 읽기다
         String rejected = tx.execute(st -> {
             Map<String, Object> routine = jdbc.sql("select * from routines where id = :id for update").param("id", routineId).query().listOfRows().get(0);
             boolean wasDraft = routine.get("is_draft") instanceof Boolean b ? b : ((Number) routine.get("is_draft")).intValue() == 1;

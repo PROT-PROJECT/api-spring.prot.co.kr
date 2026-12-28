@@ -65,6 +65,8 @@ jobs:
           DB_USER: root
           DB_PASS: root
           DB_NAME: prot
+      # 트랜잭션 안에서 잠금 읽기(for update)보다 먼저 일반 SELECT 가 있으면 REPEATABLE READ 스냅샷이 잠금 대기 전에 잡혀 오래된 값을 읽는다. 확인한 곳은 `lock-order-ok` 주석으로 표시
+      - run: python3 contract/lock_order_check.py
       # compileJava 는 test 안에 들어 있다. 실행 가능한 jar 가 만들어지는지는 아래 bootJar 로 확인
       - run: ./gradlew test bootJar --no-daemon
       - uses: actions/upload-artifact@v4
