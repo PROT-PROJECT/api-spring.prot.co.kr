@@ -358,13 +358,16 @@ public class AdminAccountController {
         r.validate();
         boolean suspended = "1".equals(r.get("is_suspended"));
         String contact = (String) row.get("contact");
-        if (contact == null && suspended) {
+        // 번호 없는 계정(소셜 가입)과 개인정보를 지운 계정을 구별한다: 지운 계정은 personal_info_erased_at 이 있다
+        if (contact == null && suspended && row.get("personal_info_erased_at") != null) {
             throw new FailedException("개인정보를 지운 계정은 정지할 수 없습니다.");
         }
-        if (contact != null) {
+        if (contact != null || row.get("personal_info_erased_at") == null) {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             tx.executeWithoutResult(st -> {
-                List<Map<String, Object>> same = jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where contact = :c").param("c", contact).query().listOfRows();
+                List<Map<String, Object>> same = contact != null
+                        ? jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where contact = :c").param("c", contact).query().listOfRows()
+                        : jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where id = :id").param("id", row.get("id")).query().listOfRows();
                 for (Map<String, Object> a : same) {
                     long id = ((Number) a.get("id")).longValue();
                     if (suspended) {

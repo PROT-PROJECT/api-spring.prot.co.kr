@@ -77,6 +77,13 @@ prot:
     secret-key: ${NCP_SECRET_KEY:}
     service-id: ${NCP_SENS_SERVICE_ID:}
     from: ${NCP_SENS_FROM:}
+  # 소셜 로그인 (Spring 전용). 앱 ID 가 비어 있으면 해당 로그인은 모두 거절한다 (닫힘)
+  kakao:
+    api-base: ${KAKAO_API_BASE:https://kapi.kakao.com}
+    app-id: ${KAKAO_APP_ID:}
+  apple:
+    keys-url: ${APPLE_KEYS_URL:https://appleid.apple.com/auth/keys}
+    client-id: ${APPLE_CLIENT_ID:}
   # 앱 설치 안내 주소의 앞부분 (PHP APP_CLIENT_URL)
   client-url: ${APP_CLIENT_URL:}
   review:

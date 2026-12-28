@@ -64,6 +64,8 @@ no_case = []
 for meth, path in gen.routes():
     if meth == "GET":
         continue
+    if (meth, path) not in php_routes:
+        continue   # PHP 에 없는 Spring 전용 라우트는 PHP 와 비교할 수 없어 JUnit 으로 시험한다 (예: SocialLoginTest)
     if not any(cm == meth and cp == path for cm, cp in cases):
         no_case.append(f"{meth} {path}")
 

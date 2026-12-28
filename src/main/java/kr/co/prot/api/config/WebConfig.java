@@ -24,6 +24,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(userRouteAccess).addPathPatterns(UserRoutes.PATTERNS);
         registry.addInterceptor(authThrottle).addPathPatterns(kr.co.prot.api.auth.AuthRoutes.PATTERNS);
+        registry.addInterceptor(authThrottle).addPathPatterns("/api/social/kakao/link");   // 카카오를 부르는 회원 경로도 같은 통
         // PHP RouteServiceProvider 의 client-error 30, install-click 300, app-install 10 (분당, IP 마다)
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(30)).addPathPatterns("/api/client-errors");
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(300)).addPathPatterns("/api/app-install-clicks");

@@ -113,3 +113,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 - GC 뒤 살아 있는 힙은 약 40MB 뿐이고 힙은 90MB 안팎에서 움직인다. 메모리의 대부분(약 200MiB)은 힙 밖(메타스페이스, 스레드, 코드 캐시)이다. 그래서 컨테이너 메모리의 75% 를 힙 상한으로 두면(기본) 512MiB 에서는 힙 상한(384MB)과 힙 밖을 합쳐 한계를 넘길 수 있다.
 - 권장: 컨테이너(또는 서버 할당) 메모리 **512MiB 이상**, `JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"` (Dockerfile 기본값). 1GiB 이상이면 `MaxRAMPercentage=60` 까지 올려도 된다. 256MiB 는 부하 중 한계에 닿아 권장하지 않는다. `ExitOnOutOfMemoryError` 는 메모리가 모자라면 반쯤 죽은 채 남지 않고 바로 내려가 재시작되게 한다 (`restart: on-failure` 나 systemd `Restart=on-failure`).
 - `-Duser.timezone=Asia/Seoul` 은 컨테이너(UTC)에서도 서울 시각으로 계산하게 한다.
+
+## 소셜 로그인 (Spring 전용 라우트, PHP 에 없다)
+`POST /api/social/kakao`, `/api/social/apple`, `/api/social/kakao/link`, `/api/users/me/contact`. 표 `user_social_accounts` 가 필요하다 (PHP 마이그레이션이 들어오면 `contract/ci/regen-schema.sh` 로 `schema.sql` 을 다시 만든다).
+환경 변수 `KAKAO_APP_ID`(카카오 앱 ID), `APPLE_CLIENT_ID`(앱 번들 ID). 비어 있으면 그 로그인은 모두 거절한다. 시험용으로 `KAKAO_API_BASE`, `APPLE_KEYS_URL` 로 주소를 바꿀 수 있다. 시험은 `SocialLoginTest` (가짜 카카오·Apple 키 서버).

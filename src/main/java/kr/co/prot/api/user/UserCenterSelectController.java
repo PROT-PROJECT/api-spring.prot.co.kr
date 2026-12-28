@@ -59,6 +59,10 @@ public class UserCenterSelectController {
         r.required("center_id").integerBetween("center_id", Long.MIN_VALUE, Long.MAX_VALUE).bool("agrees.third_party");
         r.validate();
         Account account = CurrentAccount.get().orElseThrow();
+        // 번호 없는 회원(소셜 가입)은 명부를 번호로 잇지 못하므로 휴대폰 인증을 먼저 하게 한다
+        if (jdbc.sql("select count(*) from users where id = :id and contact is null").param("id", account.id()).query(Long.class).single() > 0) {
+            r.addError("contact", "연락처", "휴대폰 인증이 필요합니다").validate();
+        }
         long centerId = Long.parseLong(r.get("center_id").replaceFirst("^\\+", ""));
         boolean agrees = r.isTrue("agrees.third_party");
 

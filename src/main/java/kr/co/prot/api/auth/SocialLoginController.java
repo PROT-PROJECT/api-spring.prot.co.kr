@@ -1,0 +1,199 @@
+package kr.co.prot.api.auth;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.Rules;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 회원 소셜 로그인 (Spring 전용, PHP 에 없다). 카카오(access_token), Apple(identity_token).
+ * 계정은 공급자가 준 id 로만 찾는다 (user_social_accounts). 이메일 일치로 자동 연결하지 않는다.
+ * 공급자가 인증한 번호(카카오)가 있을 때만 기존 회원 번호와 같으면 연결하고, 번호를 못 받으면 contact=null 계정을 만든다 (번호는 /api/users/me/contact 로 인증해 채운다).
+ * 정지·탈퇴 계정은 번호 로그인과 같은 문구로 거절하거나 같은 모양으로 알려 준다.
+ */
+@RestController
+public class SocialLoginController {
+
+    private static final String SUSPENDED = "이용이 정지된 계정입니다.";
+    private static final String CONSENT_VERSION = "2027-01-01";
+    private static final DateTimeFormatter FULL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
+    private final SignInController auth;
+    private final KakaoClient kakao;
+    private final AppleVerifier apple;
+
+    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple) {
+        this.jdbc = jdbc;
+        this.tx = tx;
+        this.auth = auth;
+        this.kakao = kakao;
+        this.apple = apple;
+    }
+
+    @PostMapping("/api/social/kakao")
+    Map<String, Object> kakaoLogin(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        return login(kakao.identify(token(body, "access_token")), body, request);
+    }
+
+    @PostMapping("/api/social/apple")
+    Map<String, Object> appleLogin(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Object nonce = body == null ? null : body.get("nonce");
+        return login(apple.identify(token(body, "identity_token"), nonce instanceof String s ? s : null), body, request);
+    }
+
+    /** 로그인한 회원 계정에 카카오 계정을 잇는다 */
+    @PostMapping("/api/social/kakao/link")
+    Map<String, Object> kakaoLink(@RequestBody(required = false) Map<String, Object> body) {
+        long userId = CurrentAccount.get().orElseThrow().id();
+        SocialIdentity who = kakao.identify(token(body, "access_token"));
+        try {
+            tx.executeWithoutResult(st -> {
+                jdbc.sql("select id from users where id = :id for update").param("id", userId).query().listOfRows();
+                List<Map<String, Object>> owner = jdbc.sql("select user_id from user_social_accounts where provider = :p and provider_user_id = :i")
+                        .param("p", who.provider()).param("i", who.id()).query().listOfRows();
+                if (!owner.isEmpty()) {
+                    if (((Number) owner.get(0).get("user_id")).longValue() != userId) {
+                        throw new FailedException("이미 다른 계정에 연결된 카카오 계정입니다.");
+                    }
+                    return;
+                }
+                if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", userId).param("p", who.provider()).query(Long.class).single() > 0) {
+                    throw new FailedException("이미 다른 카카오 계정이 연결된 계정입니다.");
+                }
+                insertLink(userId, who);
+            });
+        } catch (DuplicateKeyException e) {
+            throw new FailedException("이미 다른 계정에 연결된 카카오 계정입니다.");
+        }
+        return SignInController.success(SignInController.map("linked", true));
+    }
+
+    private static String token(Map<String, Object> body, String field) {
+        Rules r = SignInController.newRules(body, Map.of(field, "토큰"), field);
+        r.required(field);
+        if (body != null && body.get(field) != null && !(body.get(field) instanceof String)) {
+            r.addError(field, "토큰", ":attribute(은)는 문자열이어야 합니다.");
+        }
+        r.string(field, 4096);
+        r.validate();
+        return r.get(field);
+    }
+
+    private Map<String, Object> login(SocialIdentity who, Map<String, Object> body, HttpServletRequest request) {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                Map<String, Object> out = tx.execute(st -> attemptLogin(who, body, request));
+                return out;
+            } catch (DuplicateKeyException e) {
+                if (attempt >= 1) {
+                    throw e;
+                }
+                // 같은 사람이 동시에 두 번 가입을 시작했다: 먼저 끝난 쪽의 계정으로 다시 로그인한다
+            }
+        }
+    }
+
+    private Map<String, Object> attemptLogin(SocialIdentity who, Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> linked = jdbc.sql("select u.* from user_social_accounts s join users u on u.id = s.user_id where s.provider = :p and s.provider_user_id = :i for update")
+                .param("p", who.provider()).param("i", who.id()).query().listOfRows();
+        if (!linked.isEmpty()) {
+            Map<String, Object> u = linked.get(0);
+            if (u.get("deleted_at") == null) {
+                return signedIn(u, false, request);
+            }
+            Map<String, Object> w = withdrawn(u);
+            if (w != null) {
+                return w;
+            }
+            // 탈퇴 7일이 지난 계정의 연결은 끊고 새로 가입시킨다
+            jdbc.sql("delete from user_social_accounts where provider = :p and provider_user_id = :i").param("p", who.provider()).param("i", who.id()).update();
+        }
+        String phone = who.phone();
+        if (phone != null) {
+            if (jdbc.sql("select count(*) from users where contact = :c and suspended_at is not null").param("c", phone).query(Long.class).single() > 0) {
+                throw new FailedException(SUSPENDED);
+            }
+            List<Map<String, Object>> same = jdbc.sql("select * from users where contact = :c and deleted_at is null order by id limit 1 for update").param("c", phone).query().listOfRows();
+            if (!same.isEmpty()) {
+                Map<String, Object> u = same.get(0);
+                long uid = ((Number) u.get("id")).longValue();
+                if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", uid).param("p", who.provider()).query(Long.class).single() > 0) {
+                    throw new FailedException("이미 다른 카카오 계정이 연결된 계정입니다.");
+                }
+                insertLink(uid, who);
+                return signedIn(u, false, request);
+            }
+            List<Map<String, Object>> gone = jdbc.sql("select * from users where contact = :c and deleted_at > :since order by deleted_at desc limit 1")
+                    .param("c", phone).param("since", LocalDateTime.now(Dates.SEOUL).minusDays(7)).query().listOfRows();
+            if (!gone.isEmpty()) {
+                return withdrawn(gone.get(0));
+            }
+        }
+        long id = createUser(who, body, request);
+        insertLink(id, who);
+        return signedIn(jdbc.sql("select * from users where id = :id").param("id", id).query().listOfRows().get(0), true, request);
+    }
+
+    private Map<String, Object> signedIn(Map<String, Object> u, boolean isNew, HttpServletRequest request) {
+        if (u.get("suspended_at") != null) {
+            throw new FailedException(SUSPENDED);
+        }
+        return auth.withToken(AccountType.USER, ((Number) u.get("id")).longValue(), request,
+                "result", "signed_in", "is_new", isNew, "needs_contact", u.get("contact") == null);
+    }
+
+    /** 탈퇴 7일 안이면 번호 로그인과 같은 모양(토큰 없음)으로 알려 준다. 지났으면 null */
+    private Map<String, Object> withdrawn(Map<String, Object> u) {
+        if (u.get("suspended_at") != null) {
+            throw new FailedException(SUSPENDED);
+        }
+        LocalDateTime deleted = LocalDateTime.parse(SignInController.ts(u.get("deleted_at")).replace(' ', 'T'));
+        if (deleted.plusDays(7).isBefore(LocalDateTime.now(Dates.SEOUL))) {
+            return null;
+        }
+        List<Map<String, Object>> center = u.get("center_id") == null ? List.of()
+                : jdbc.sql("select name from centers where id = :id").param("id", u.get("center_id")).query().listOfRows();
+        Map<String, Object> card = SignInController.map("name", u.get("name"), "nickname", u.get("nickname"), "created_at", SignInController.ts(u.get("created_at")),
+                "center_name", center.isEmpty() ? null : center.get(0).get("name"));
+        return SignInController.success(SignInController.map("result", "withdrawn", "deleted_at", FULL.format(deleted), "restorable_until", FULL.format(deleted.plusDays(7)), "withdrawn_user", card));
+    }
+
+    private long createUser(SocialIdentity who, Map<String, Object> body, HttpServletRequest request) {
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        String name = who.name() == null ? "" : Rules.phpTrim(who.name().replaceAll("\\p{Cntrl}", ""));
+        name = name.isEmpty() ? "회원" : name.codePoints().limit(50).collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+        boolean agreed = body != null && body.get("agrees") instanceof Map<?, ?> a
+                && List.of("age", "terms", "privacy").stream().allMatch(k -> Boolean.TRUE.equals(a.get(k)) || "1".equals(String.valueOf(a.get(k))));
+        GeneratedKeyHolder keys = new GeneratedKeyHolder();
+        jdbc.sql("insert into users (name, contact, terms_agreed_at, created_at, updated_at) values (:n, :c, :t, :now, :now)")
+                .param("n", name).param("c", who.phone(), java.sql.Types.VARCHAR).param("t", agreed ? now : null).param("now", now).update(keys);
+        long id = keys.getKey().longValue();
+        if (agreed) {
+            String platform = request.getHeader("X-Client-Platform");
+            boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
+            jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, 'USER_TERMS', :v, null, :p, :now, :now, :now)")
+                    .param("id", id).param("v", CONSENT_VERSION).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
+        }
+        return id;
+    }
+
+    private void insertLink(long userId, SocialIdentity who) {
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, created_at, updated_at) values (:u, :p, :i, :now, :now)")
+                .param("u", userId).param("p", who.provider()).param("i", who.id()).param("now", now).update();
+    }
+}
