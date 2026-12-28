@@ -31,4 +31,19 @@ class RequestNormalizeFormTest {
         assertEquals(Map.of("n", "2"), nest("n", "1", "n", "2"));
         assertEquals(Map.of("a[b", "x"), nest("a[b", "x"));
     }
+
+    private static String clean(String json) {
+        return new String(RequestNormalizeFilter.trimAndNullEmpty(json.getBytes(java.nio.charset.StandardCharsets.UTF_8)), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void emptyStringsBecomeNullLikeLaravel() {
+        assertEquals("{\"keywords\":null,\"a\":\"x\"}", clean("{\"keywords\":\"\",\"a\":\" x \"}"));
+        assertEquals("{\"b\":{\"c\":null,\"d\":\"1\"},\"l\":[null,\"2\"]}", clean("{\"b\":{\"c\":\"  \",\"d\":\"1\"},\"l\":[\"\",\" 2\"]}"));
+        // 비밀번호, description 은 trim 하지 않는다 (빈 값만 null)
+        assertEquals("{\"password\":\" p \",\"description\":\" d \"}", clean("{\"password\":\" p \",\"description\":\" d \"}"));
+        assertEquals("{\"password\":null}", clean("{\"password\":\"\"}"));
+        // 바꿀 것이 없으면 받은 본문 그대로 (숫자 모양도 그대로)
+        assertEquals("{\"n\":1.50,\"t\":\"x\"}", clean("{\"n\":1.50,\"t\":\"x\"}"));
+    }
 }
