@@ -69,20 +69,27 @@ public class SignUpController {
     Map<String, Object> trainerSignUp(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Rules rules = SignInController.newRules(body, "name", "gender", "contact");
         addName(rules, body);
-        rules.required("gender").in("gender", List.of("MALE", "FEMALE"));
+        rules.in("gender", List.of("MALE", "FEMALE"));
         SignInController.addContactRules(rules, body);
         accepted(rules, body, "terms", "서비스 이용약관");
         accepted(rules, body, "privacy", "개인정보 처리방침");
         accepted(rules, body, "profile", "프로필 공개 및 개인정보 제공");
         rules.validate();
         String contact = rules.get("contact").replaceAll("[^0-9]", "");
+        // 성별은 수집·이용과 공개에 모두 동의해야 저장한다
+        String gender = isAccepted(body, "gender_collect") && isAccepted(body, "gender_public") ? rules.get("gender") : null;
         String platform = platform(request);
         return signUp(AccountType.TRAINER, contact, request, now -> {
             long id = insert("insert into trainers (name, gender, contact, terms_agreed_at, trainer_code, created_at, updated_at) values (:n, :g, :c, :now, :code, :now, :now)",
-                    Map.of("n", rules.get("name"), "g", rules.get("gender"), "c", contact, "now", now, "code", newTrainerCode()), null);
+                    new java.util.HashMap<String, Object>() {{
+                        put("n", rules.get("name")); put("g", gender); put("c", contact); put("now", now); put("code", newTrainerCode());
+                    }}, null);
             jdbc.sql("insert into trainer_profiles (trainer_id, created_at, updated_at) values (:id, :now, :now)").param("id", id).param("now", now).update();
             consent("trainer", id, "TRAINER_TERMS", platform, now);
             consent("trainer", id, "TRAINER_PROFILE", platform, now);
+            if (gender != null) {
+                consent("trainer", id, "TRAINER_GENDER", platform, now);
+            }
             return id;
         });
     }
@@ -169,10 +176,14 @@ public class SignUpController {
 
     // accepted — "yes", "on", 1, "1", true, "true" 만 동의로 본다. 빠졌어도 실패한다
     private static void accepted(Rules rules, Map<String, Object> body, String key, String label) {
-        Object v = agree(body, key);
-        String text = v == null ? null : v instanceof Boolean b ? (b ? "1" : "0") : v.toString();
-        if (text == null || !ACCEPTED.contains(text)) {
+        if (!isAccepted(body, key)) {
             rules.addError("agrees." + key, label, ":attribute에 동의해야 합니다.");
         }
+    }
+
+    private static boolean isAccepted(Map<String, Object> body, String key) {
+        Object v = agree(body, key);
+        String text = v == null ? null : v instanceof Boolean b ? (b ? "1" : "0") : v.toString();
+        return text != null && ACCEPTED.contains(text);
     }
 }

@@ -1498,7 +1498,7 @@ CREATE TABLE `trainers` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `contact` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `gender` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `gender` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `trainer_code` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
   `center_id` bigint unsigned DEFAULT NULL,
   `terms_agreed_at` datetime DEFAULT NULL,
