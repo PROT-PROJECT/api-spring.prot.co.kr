@@ -16,6 +16,7 @@ nginx 가 (메서드, 경로) 로 Spring 과 PHP 를 고른다. 지도는 `auth/
 | `nginx/prot-switch.conf` | 되돌리기 스위치. 한 줄 더하고 `nginx -s reload` 하면 바로 PHP 로 돌아간다 |
 | `nginx/site-example.conf` | 기존 server 블록에 더할 부분 (예시, 운영 nginx 에서는 시험하지 않았다) |
 | `nginx/check.py` | PHP 라우트 전체와 지도를 메서드별로 맞춰 본다 |
+| `nginx/groups.py` | 전환용 스위치(`prot-switch-cutover.conf`)의 그룹 줄(R1~W5)별 라우트 수와 Spring 전용 경로를 세고, 라우트가 줄 하나에만 걸리는지 검사한다 (CI 의 fresh.py 가 같이 돌린다) |
 | `nginx/test-local.conf` | 로컬 docker 시험용 |
 
 ## 라우트를 옮길 때
