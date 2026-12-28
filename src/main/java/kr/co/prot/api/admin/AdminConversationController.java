@@ -51,13 +51,7 @@ public class AdminConversationController {
                 || jdbc.sql("select count(*) from holidays where date = :d").param("d", t.toLocalDate()).query(Long.class).single() > 0;
     }
 
-    /** 긴급 신고 사유 (성적인 내용, 사기·개인정보 요구). 긴급은 운영시간 기준 1시간 안에 처음 확인한다 (Spring 전용 규칙) */
-    static final List<String> URGENT_REASONS = List.of("SEXUAL", "FRAUD");
-
-    static boolean isUrgent(Object reason) {
-        return URGENT_REASONS.contains(reason);
-    }
-
+    // 긴급 신고(ReportUrgency)는 운영시간 기준 1시간 안에 처음 확인한다 (Spring 전용 규칙)
     private static final java.time.LocalTime OPEN = java.time.LocalTime.of(9, 0);
     private static final java.time.LocalTime CLOSE = java.time.LocalTime.of(22, 0);
 
@@ -168,7 +162,7 @@ public class AdminConversationController {
             m.put("reporter_name", masked && byUser && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
             m.put("handled_at", Dates.plain(ts(r.get("handled_at"))));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
-            boolean urgent = isUrgent(r.get("reason"));
+            boolean urgent = kr.co.prot.api.common.ReportUrgency.is(r.get("reason"));
             java.time.LocalDateTime reportedAt = (java.time.LocalDateTime) ts(r.get("created_at"));
             m.put("first_check_due_at", (urgent ? urgentDueAt(reportedAt) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             m.put("is_urgent", urgent);
@@ -177,11 +171,10 @@ public class AdminConversationController {
         return out;
     }
 
-    private static final String SELECT = """
-            t.*, (select count(*) from conversation_reports r where r.conversation_id = t.id) as report_count,
-            (select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null) as pending_report_count,
-            (select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null and r.reason in ('SEXUAL', 'FRAUD')) as urgent_pending_count,
-            (select count(*) from messages m where m.conversation_id = t.id) as message_count""";
+    private static final String SELECT = "t.*, (select count(*) from conversation_reports r where r.conversation_id = t.id) as report_count, "
+            + "(select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null) as pending_report_count, "
+            + "(select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null and r.reason in " + kr.co.prot.api.common.ReportUrgency.SQL_IN + ") as urgent_pending_count, "
+            + "(select count(*) from messages m where m.conversation_id = t.id) as message_count";
 
     @GetMapping("/api/admin/conversations")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
