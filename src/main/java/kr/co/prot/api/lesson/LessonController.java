@@ -315,16 +315,32 @@ public class LessonController {
         return "COMPLETED".equals(row.get("status")) ? null : "끝난 수업에만 만족도를 남길 수 있어요.";
     }
 
-    /** PHP Api\\LessonConfirmationController::index — 내가 답할 확인 대기 수업 */
+    /** PHP Api\\LessonConfirmationController::index — 내가 답할 확인 대기 수업. ?auto=1 이면 자동 완료된 내 수업 전부 (Spring 전용, 이의를 낼 수 있는 목록, 기한 없음) */
     @GetMapping("/api/lesson-confirmations")
     Map<String, Object> confirmations(HttpServletRequest request) {
         Account user = CurrentAccount.get().orElseThrow();
+        if ("1".equals(request.getParameter("auto"))) {
+            return autoConfirmed(user, request);
+        }
         List<Map<String, Object>> rows = jdbc.sql("""
                 select l.* from lessons l where l.member_confirm_status = 'PENDING'
                 and exists (select 1 from center_users cu where cu.id = l.center_user_id and cu.user_id = :u and cu.deleted_at is null)
                 order by l.member_confirm_requested_at, l.id""").param("u", user.id()).query().listOfRows();
         List<Map<String, Object>> items = new ArrayList<>(resources(rows, user, request.getHeader("X-Center-Id"), false));
         items.forEach(m -> m.remove("journal"));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("data", items);
+        return body;
+    }
+
+    private Map<String, Object> autoConfirmed(Account user, HttpServletRequest request) {
+        List<Map<String, Object>> rows = jdbc.sql("""
+                select l.* from lessons l where l.member_confirm_status = 'AUTO_CONFIRMED'
+                and exists (select 1 from center_users cu where cu.id = l.center_user_id and cu.user_id = :u and cu.deleted_at is null)
+                order by l.member_confirm_resolved_at desc, l.id desc""")
+                .param("u", user.id()).query().listOfRows();
+        List<Map<String, Object>> items = new ArrayList<>(resources(rows, user, request.getHeader("X-Center-Id"), false));
+        items.forEach(m -> m.remove("journal"));   // LessonResource 모양 그대로
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("data", items);
         return body;
@@ -349,12 +365,18 @@ public class LessonController {
         boolean received = "1".equals(r.get("is_received"));
         String rejected = tx.execute(st -> {
             Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
-            if (!"PENDING".equals(lesson.get("member_confirm_status"))) {
-                return "이미 처리한 수업입니다.";
-            }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-            jdbc.sql("update lessons set member_confirm_status = :s, member_confirm_resolved_at = :now, updated_at = :now where id = :id")
-                    .param("s", received ? "CONFIRMED" : "DISPUTED").param("now", now).param("id", lessonId).update();
+            boolean afterAuto = false;
+            if (!"PENDING".equals(lesson.get("member_confirm_status"))) {
+                // 자동 완료된 수업은 언제든 받지 않았다는 이의를 낼 수 있다 (받았다는 확인은 더 필요 없다)
+                if (!"AUTO_CONFIRMED".equals(lesson.get("member_confirm_status")) || received) {
+                    return "이미 처리한 수업입니다.";
+                }
+                afterAuto = true;
+            }
+            // 자동 완료였다면 그 시점을 auto_confirmed_at 에 남긴다 (member_confirm_resolved_at 은 이의 시각으로 바뀐다)
+            jdbc.sql("update lessons set member_confirm_status = :s, auto_confirmed_at = if(:auto, member_confirm_resolved_at, auto_confirmed_at), member_confirm_resolved_at = :now, updated_at = :now where id = :id")
+                    .param("s", received ? "CONFIRMED" : "DISPUTED").param("auto", afterAuto).param("now", now).param("id", lessonId).update();
             if (!received) {
                 String name = jdbc.sql("select name from center_users where id = :id").param("id", ((Number) lesson.get("center_user_id")).longValue()).query(String.class).single();
                 long trainerId = ((Number) lesson.get("trainer_id")).longValue();
