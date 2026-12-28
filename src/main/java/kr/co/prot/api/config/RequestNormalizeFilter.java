@@ -1,5 +1,6 @@
 package kr.co.prot.api.config;
 
+import kr.co.prot.api.common.Rules;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -58,7 +59,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 raw = raw.length == 0 ? raw : normalize(raw, type);
             }
             raw = normalizeLineEndings(raw);
-            body = raw;
+            body = trimAndNullEmpty(raw);
             if (method.equals("POST")) {
                 override = methodOverride(req, raw, query);
                 if (override != null && !ALLOWED_OVERRIDE.contains(override)) {
@@ -115,6 +116,51 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         } catch (RuntimeException e) {
             return raw;
         }
+    }
+
+    // TrimStrings, ConvertEmptyStringsToNull 미들웨어: 모든 글자 값(중첩 배열 안까지)의 앞뒤 공백을 지우고 빈 문자열은 null 로. 최상위 비밀번호, description 칸은 trim 하지 않는다 (빈 값은 null)
+    private static final java.util.Set<String> KEEP_TRIM = java.util.Set.of("current_password", "password", "password_confirmation", "description");
+
+    @SuppressWarnings("unchecked")
+    static byte[] trimAndNullEmpty(byte[] raw) {
+        if (raw.length == 0) {
+            return raw;
+        }
+        try {
+            Object tree = JSON.readValue(raw, Object.class);
+            if (!(tree instanceof Map)) {
+                return raw;
+            }
+            Map<String, Object> m = (Map<String, Object>) tree;
+            boolean[] changed = {false};
+            m.replaceAll((k, v) -> v instanceof String str && KEEP_TRIM.contains(k) ? (str.isEmpty() ? mark(changed) : str) : clean(v, changed));
+            return changed[0] ? JSON.writeValueAsBytes(m) : raw;
+        } catch (RuntimeException e) {
+            return raw;
+        }
+    }
+
+    private static Object mark(boolean[] changed) {
+        changed[0] = true;
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object clean(Object v, boolean[] changed) {
+        if (v instanceof String str) {
+            String t = Rules.phpTrim(str);
+            if (t.isEmpty()) {
+                return mark(changed);
+            }
+            changed[0] |= !t.equals(str);
+            return t;
+        }
+        if (v instanceof Map) {
+            ((Map<String, Object>) v).replaceAll((k, x) -> clean(x, changed));
+        } else if (v instanceof List) {
+            ((List<Object>) v).replaceAll(x -> clean(x, changed));
+        }
+        return v;
     }
 
     @SuppressWarnings("unchecked")

@@ -26,4 +26,16 @@ class RequestNormalizeFilterTest {
         assertEquals("한", m.get("w4")[0]);
         assertEquals("", m.get("flag")[0]);
     }
+
+    @Test
+    void filterPassesEmptyStringsOnAsNull() throws Exception {
+        // trimAndNullEmpty 를 직접 부르는 시험은 필터에 연결이 끊겨도 통과하므로, 필터를 태워 넘어가는 본문을 본다
+        var req = new org.springframework.mock.web.MockHttpServletRequest("PATCH", "/api/x");
+        req.setContentType("application/json");
+        req.setContent("{\"a\":\"\",\"b\":\" x \"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String[] seen = new String[1];
+        new RequestNormalizeFilter().doFilter(req, new org.springframework.mock.web.MockHttpServletResponse(),
+                (rq, rs) -> seen[0] = new String(rq.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals("{\"a\":null,\"b\":\"x\"}", seen[0]);
+    }
 }
