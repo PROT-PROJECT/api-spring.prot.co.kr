@@ -65,6 +65,8 @@ class SocialLoginTest {
 
     static final List<Map<String, String>> revoked = new CopyOnWriteArrayList<>();
     static volatile boolean revokeFails;
+    static final List<Map<String, String>> unlinked = new CopyOnWriteArrayList<>();   // 카카오 연결 끊기 요청 (Authorization, 본문)
+    static volatile boolean unlinkFails;
 
     /** client_secret 이 약속한 ES256 JWT 인지 (서명, kid, iss=팀, sub=클라이언트, aud, 5분 안에 만료) */
     static boolean secretOk(String secret) {
@@ -122,6 +124,18 @@ class SocialLoginTest {
                     reply(ex, 500, "{}");
                 } else {
                     reply(ex, 200, "{\"access_token\":\"" + code.substring(2).split("~")[0] + "\"}");
+                }
+            });
+            kakao.createContext("/v1/user/unlink", ex -> {
+                Map<String, String> f = form(new String(readAll(ex), StandardCharsets.UTF_8));
+                Map<String, String> rec = new java.util.HashMap<>(f);
+                rec.put("authorization", String.valueOf(ex.getRequestHeaders().getFirst("Authorization")));
+                rec.put("method", ex.getRequestMethod());
+                unlinked.add(rec);
+                if (unlinkFails) {
+                    reply(ex, 500, "{}");
+                } else {
+                    reply(ex, 200, "{\"id\":" + f.get("target_id") + "}");
                 }
             });
             kakao.createContext("/v1", ex -> {
@@ -182,6 +196,7 @@ class SocialLoginTest {
         r.add("prot.kakao.rest-api-key", () -> "restkey");
         r.add("prot.kakao.client-secret", () -> "ksecret");
         r.add("prot.kakao.redirect-uris", () -> CB + ",https://app.test/cb2");
+        r.add("prot.kakao.admin-key", () -> "adminkey");
         String ak = "http://127.0.0.1:" + keys.getAddress().getPort();
         r.add("prot.apple.keys-url", () -> ak + "/keys");
         r.add("prot.apple.auth-base", () -> ak);
@@ -208,6 +223,8 @@ class SocialLoginTest {
     void clean() {
         revoked.clear();
         revokeFails = false;
+        unlinked.clear();
+        unlinkFails = false;
         jdbc.sql("delete from user_social_accounts where provider_user_id like '9000%' or provider_user_id like 'apple-%'").update();
         jdbc.sql("delete from contact_verifications where contact like '0107777%'").update();
         jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (select id from users where name in ('카카오닉','번호없음','테스트소셜'))").update();
@@ -684,5 +701,147 @@ class SocialLoginTest {
         assertEquals("secret-token", on.decrypt(c));
         assertNull(on.decrypt(c.substring(0, c.length() - 4) + "AAAA"));
         assertNull(new SocialTokenCrypto(java.util.Base64.getEncoder().encodeToString(new byte[32]) .replace('A', 'B')).decrypt(c));
+    }
+
+    // ---- 소셜 연결 관리 ----
+
+    String bearer(long id) {
+        return jwt.issue(AccountType.USER, id, "http://x/api/social");
+    }
+
+    org.springframework.test.web.servlet.ResultActions getLinks(long id) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/social/links").header("Authorization", "Bearer " + bearer(id)).header("X-Real-IP", "10.9.9." + ip.getAndIncrement()));
+    }
+
+    org.springframework.test.web.servlet.ResultActions deleteLink(long id, String provider) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/social/" + provider + "/link").header("Authorization", "Bearer " + bearer(id)).header("X-Real-IP", "10.9.9." + ip.getAndIncrement()));
+    }
+
+    long linkCount(long userId) {
+        return jdbc.sql("select count(*) from user_social_accounts where user_id = :u").param("u", userId).query(Long.class).single();
+    }
+
+    void addApple(long userId, String sub, String enc) {
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, provider_refresh_token, created_at, updated_at) values (:u, 'APPLE', :s, :t, :n, :n)")
+                .param("u", userId).param("s", sub).param("t", enc, java.sql.Types.VARCHAR).param("n", seoul()).update();
+    }
+
+    @Test
+    void linksListsMyProvidersInFixedOrderOnly() throws Exception {
+        long id = ((Number) data(call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200)).get("user_id") instanceof Number n ? n : jdbc.sql("select user_id from user_social_accounts where provider = 'KAKAO' and user_id in (select id from users where name = '번호없음')").query(Long.class).single()).longValue();
+        long other = newUser("테스트소셜", "01077770001", false);
+        addApple(other, "apple-other", null);
+        getLinks(id).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.providers.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.providers[0]").value("KAKAO"));
+        addApple(id, "apple-mine", null);
+        getLinks(id).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.providers[0]").value("KAKAO"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.providers[1]").value("APPLE"));
+        getLinks(other).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.providers.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.providers[0]").value("APPLE"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/social/links").header("X-Real-IP", "10.9.9.200")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void lastLinkOfNumberlessAccountCannotBeUnlinked() throws Exception {
+        call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200);
+        long id = jdbc.sql("select user_id from user_social_accounts where provider = 'KAKAO'").query(Long.class).single();
+        String body = deleteLink(id, "kakao").andExpect(status().isForbidden()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(true, body.contains("휴대폰 번호를 인증한 뒤 해제할 수 있습니다."));
+        assertEquals(1, linkCount(id));
+        assertEquals(0, unlinked.size());
+        addApple(id, "apple-second", null);   // 연결이 둘이면 하나는 해제된다
+        deleteLink(id, "apple").andExpect(status().isOk());
+        assertEquals(1, linkCount(id));
+    }
+
+    @Test
+    void missingProviderLinkIs404() throws Exception {
+        long id = newUser("테스트소셜", "01077770001", false);
+        deleteLink(id, "kakao").andExpect(status().isNotFound());
+        deleteLink(id, "apple").andExpect(status().isNotFound());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/social/google/link").header("Authorization", "Bearer " + bearer(id)).header("X-Real-IP", "10.9.9.201")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void unlinkingKakaoDeletesRowCallsKakaoAndNextLoginIsNewSignup() throws Exception {
+        long id = newUser("테스트소셜", "01077770001", false);
+        call("/api/social/kakao", kakaoBody("t-phone-existing", ""), null, 200);   // 같은 번호 회원에게 연결됨
+        String puid = jdbc.sql("select provider_user_id from user_social_accounts where user_id = :u").param("u", id).query(String.class).single();
+        deleteLink(id, "kakao").andExpect(status().isOk());
+        assertEquals(0, linkCount(id));
+        assertEquals(1, unlinked.size());
+        assertEquals("KakaoAK adminkey", unlinked.get(0).get("authorization"));
+        assertEquals(puid, unlinked.get(0).get("target_id"));
+        assertEquals("user_id", unlinked.get(0).get("target_id_type"));
+        // 해제된 카카오 id 로 다시 로그인하면 (번호도 같은 번호면 연결, 번호 없는 토큰이면) 새 계정 가입 흐름
+        Map<String, Object> again = data(call("/api/social/kakao", kakaoBody("t-nophone-re", ""), null, 200));
+        assertEquals("agree_required", again.get("result"));
+    }
+
+    @Test
+    void unlinkSucceedsEvenWhenKakaoFails() throws Exception {
+        long id = newUser("테스트소셜", "01077770001", false);
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, created_at, updated_at) values (:u, 'KAKAO', '9000000000777', :n, :n)").param("u", id).param("n", seoul()).update();
+        unlinkFails = true;
+        deleteLink(id, "kakao").andExpect(status().isOk());
+        assertEquals(0, linkCount(id));
+        assertEquals(1, unlinked.size());
+    }
+
+    @Test
+    void unlinkingAppleRevokesStoredTokenAndSucceedsEvenIfRevokeFails() throws Exception {
+        String body = appleLogin("apple-060", null, AG);
+        call("/api/social/apple", body, null, 200);
+        long id = jdbc.sql("select user_id from user_social_accounts where provider_user_id = 'apple-060'").query(Long.class).single();
+        jdbc.sql("update users set contact = '01077770009' where id = :u").param("u", id).update();
+        deleteLink(id, "apple").andExpect(status().isOk());
+        assertEquals(0, linkCount(id));
+        assertEquals(1, revoked.size());
+        assertEquals("rt-" + codeOf(body), revoked.get(0).get("token"));
+
+        String body2 = appleLogin("apple-061", null, AG);
+        call("/api/social/apple", body2, null, 200);
+        long id2 = jdbc.sql("select user_id from user_social_accounts where provider_user_id = 'apple-061'").query(Long.class).single();
+        jdbc.sql("update users set contact = '01077770008' where id = :u").param("u", id2).update();
+        revokeFails = true;
+        deleteLink(id2, "apple").andExpect(status().isOk());
+        assertEquals(0, linkCount(id2));
+    }
+
+    @Test
+    void withdrawalUnlinksKakaoButKeepsRowForRestore() throws Exception {
+        call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200);
+        long id = jdbc.sql("select user_id from user_social_accounts where provider = 'KAKAO'").query(Long.class).single();
+        String puid = jdbc.sql("select provider_user_id from user_social_accounts where user_id = :u").param("u", id).query(String.class).single();
+        withdraw(id, 200);
+        assertEquals(1, unlinked.size());
+        assertEquals("KakaoAK adminkey", unlinked.get(0).get("authorization"));
+        assertEquals(puid, unlinked.get(0).get("target_id"));
+        assertEquals("user_id", unlinked.get(0).get("target_id_type"));
+        assertEquals("POST", unlinked.get(0).get("method"));
+        assertEquals(1, linkCount(id));
+    }
+
+    @Test
+    void withdrawalSucceedsWhenKakaoUnlinkFails() throws Exception {
+        call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200);
+        long id = jdbc.sql("select user_id from user_social_accounts where provider = 'KAKAO'").query(Long.class).single();
+        unlinkFails = true;
+        withdraw(id, 200);
+        assertEquals(1, unlinked.size());
+        assertEquals(1, userCount("id = " + id + " and deleted_at is not null"));
+    }
+
+    @Test
+    void withoutAdminKeyKakaoUnlinkIsSkipped() throws Exception {
+        String base = "http://127.0.0.1:" + kakao.getAddress().getPort();
+        KakaoClient noKey = new KakaoClient(base, base, APP_ID, "restkey", "ksecret", CB, "");
+        assertEquals(false, noKey.unlink("9000000000123"));
+        assertEquals(0, unlinked.size());
+        KakaoClient blank = new KakaoClient(base, base, APP_ID, "restkey", "ksecret", CB, "  ");
+        assertEquals(false, blank.unlink("9000000000123"));
+        assertEquals(0, unlinked.size());
+        assertEquals(true, new KakaoClient(base, base, APP_ID, "restkey", "ksecret", CB, "adminkey").unlink("9000000000123"));
+        assertEquals(false, new KakaoClient("http://127.0.0.1:1", base, APP_ID, "restkey", "ksecret", CB, "adminkey").unlink("9000000000123"));   // 서버가 없어도 예외 없이 false
     }
 }
