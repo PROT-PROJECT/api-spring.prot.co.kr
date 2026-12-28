@@ -30,7 +30,9 @@ public class UsableCenterFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return !path.startsWith("/api/owner/") || EXEMPT.contains(path);
+        // 센터 정보 조회(GET)는 이용요금 화면이 쓰지만 저장(PATCH)은 이용할 수 있는 센터만 한다
+        boolean exempt = EXEMPT.contains(path) && !("/api/owner/center".equals(path) && !"GET".equals(request.getMethod()));
+        return !path.startsWith("/api/owner/") || exempt;
     }
 
     @Override

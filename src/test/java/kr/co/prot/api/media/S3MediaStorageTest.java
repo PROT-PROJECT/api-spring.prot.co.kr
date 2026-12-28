@@ -120,6 +120,20 @@ class S3MediaStorageTest {
     }
 
     @Test
+    void deleteRemovesOnlyTheGivenKeysWithoutListing() {
+        byte[] data = "X".getBytes(StandardCharsets.UTF_8);
+        s3.put("8/a.png", data, "image/png");
+        s3.put("8/conversions/a-optimized.webp", data, "image/webp");
+        s3.put("8/other.png", data, "image/png");
+        s3.delete(List.of("8/a.png", "8/conversions/a-optimized.webp", "8/없는 파일.png"));
+        assertFalse(s3.exists("8/a.png"));
+        assertFalse(s3.exists("8/conversions/a-optimized.webp"));
+        assertTrue(s3.exists("8/other.png"), "같은 폴더의 다른 파일은 그대로 (Spatie 처럼 그 사진 파일만 지운다)");
+        // 지울 것이 없어도 오류가 아니고, 목록을 부르지 않아 목록 권한이 없어도 된다
+        s3.delete(List.of());
+    }
+
+    @Test
     void blankBucketFailsOnlyWhenUsed() {
         var none = new S3MediaStorage("", "ap-northeast-2", null, false, null, null, null);
         try {

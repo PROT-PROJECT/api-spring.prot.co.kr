@@ -1,0 +1,1681 @@
+[
+ {
+  "name": "트레이너 프로필 저장 글만",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 아무것도 안 보냄",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "트레이너 프로필 저장 경력 비움",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": null,
+   "introduction": null
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 비움",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": null
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 없음(그대로)",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 3
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 빈 배열",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": []
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 변경 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개",
+   "one_line_introduction": "한줄",
+   "specialties": [
+    "DIET"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2; update trainer_profiles set career_started_year=year(curdate())-4, introduction='소개', one_line_introduction='한줄', specialties='[\"DIET\"]', updated_at='2020-01-01 00:00:00' where trainer_id=1; update trainer_certificates set updated_at='2020-01-01 00:00:00';"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 그대로",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 인증된 자격증 이름 변경",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A2",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 인증된 자격증 발행처 변경",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A2",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 인증된 자격증 연도 변경",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2019
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 하나 지움",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 새로 추가",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    },
+    {
+     "name": "새 자격",
+     "issuer": "새 발행",
+     "acquired_year": 2025
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 전부 지움",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": null
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 빈 배열",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": []
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 없음(그대로)",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 순서 바꿈과 새 행",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "name": "새1",
+     "issuer": "x",
+     "acquired_year": 2024
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    },
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 없는 자격증 id",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 999,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 지운 자격증 id",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2; delete from trainer_certificates where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 id 중복",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 id 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": "abc",
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 id 소수",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": "1.5",
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 id 문자열 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": "1",
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 칸 비어 있음",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 행이 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    "abc"
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증이 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": "abc"
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 이름 51자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 발행처 51자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+     "acquired_year": 2018
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 연도 3자리",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 999
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 연도 5자리",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 10000
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 연도 내년",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2027
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 연도 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": "abcd"
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 연도 소수",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": "20.5"
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 자격증 이름이 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": 123,
+     "issuer": "발행A",
+     "acquired_year": 2018
+    }
+   ]
+  },
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 경력 0",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 0,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 경력 50",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 50,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 경력 51",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 51,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 경력 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": "abc",
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 경력 소수",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": "2.5",
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 잘못",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "NOPE"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 중복",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB",
+    "DIET"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": "DIET"
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 비어 있는 항목",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    null
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 전문분야 5개 전부",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "CROSSFIT",
+    "BODY_PROFILE",
+    "DIET",
+    "REHAB",
+    "STRETCHING_YOGA"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 소개 200자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 소개 201자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 한 줄 80자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 한 줄 81자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 소개 공백 다듬기",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "  앞뒤 공백  ",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 여러 오류",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 0,
+   "specialties": [
+    "X"
+   ],
+   "introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "certificates": [
+    {
+     "id": "a"
+    }
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 새 파일",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  },
+  "files": [
+   {
+    "field": "img",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 png",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  },
+  "files": [
+   {
+    "field": "img",
+    "path": "img/big.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 유지",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "img": {
+    "id": 3,
+    "name": "x",
+    "url": "y"
+   }
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 비움",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "img": null
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 없음(그대로)",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 잘못",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  },
+  "files": [
+   {
+    "field": "img",
+    "path": "img/fake.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 php 이름",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  },
+  "files": [
+   {
+    "field": "img",
+    "path": "img/big.png",
+    "type": "image/png",
+    "name": "shell.php"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "img": "abc"
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 사진 다른 모델 id",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "img": {
+    "id": 7
+   }
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 하나 유지 하나 추가",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": [
+    {
+     "id": 7,
+     "name": "a",
+     "url": "b"
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 유지만",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": [
+    {
+     "id": 8
+    },
+    {
+     "id": 7
+    }
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 전부 새 파일",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/big.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 비움",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": null
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 빈 배열",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": []
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 없음(그대로)",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 10장",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": []
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[2]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[3]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[4]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[5]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[6]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[7]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[8]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[9]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 11장",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": []
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[2]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[3]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[4]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[5]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[6]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[7]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[8]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[9]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[10]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 불량 포함",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": [
+    {
+     "id": 7
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/page.html",
+    "type": "text/html"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 글자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": "abc"
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 칸 id 없는 항목",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "photo_imgs": [
+    {
+     "id": 999
+    }
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 전부",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ],
+   "certificates": [
+    {
+     "id": 1,
+     "name": "자격A",
+     "issuer": "발행A",
+     "acquired_year": 2018
+    },
+    {
+     "id": 2,
+     "name": "자격B",
+     "issuer": "발행B",
+     "acquired_year": 2019
+    }
+   ],
+   "img": null,
+   "photo_imgs": [
+    {
+     "id": 7
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/pic.gif",
+    "type": "image/gif"
+   }
+  ],
+  "before": "set names utf8mb4; update trainer_certificates set name='자격A', issuer='발행A', acquired_year=2018, verified_at='2026-11-22 13:23:32' where id=1; update trainer_certificates set name='자격B', issuer='발행B', acquired_year=2019, verified_at=null where id=2;"
+ },
+ {
+  "name": "트레이너 프로필 저장 사진 EXIF 6",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  },
+  "files": [
+   {
+    "field": "img",
+    "path": "img/quad_o6.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "트레이너 프로필 저장 회원 계정",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "user",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 대표 계정",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "owner",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 로그인 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 소개 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": 123,
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 한 줄 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": "소개 글",
+   "one_line_introduction": 123,
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ },
+ {
+  "name": "트레이너 프로필 저장 소개 배열",
+  "method": "PATCH",
+  "path": "/api/trainer/profile",
+  "as": "trainer",
+  "json": {
+   "career_years": 5,
+   "introduction": [
+    "a"
+   ],
+   "one_line_introduction": "한 줄",
+   "specialties": [
+    "DIET",
+    "REHAB"
+   ]
+  }
+ }
+]

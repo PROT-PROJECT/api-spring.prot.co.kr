@@ -101,8 +101,7 @@ public class MediaService {
         cleanupOnRollback(id + "/");
         storage.put(id + "/" + fileName, bytes, mime);
         if (optimized != null) {
-            int dot = fileName.lastIndexOf('.');
-            storage.put(id + "/conversions/" + (dot > 0 ? fileName.substring(0, dot) : fileName) + "-optimized.webp", optimized, "image/webp");
+            storage.put(conversionKey(id, fileName, "optimized"), optimized, "image/webp");
         }
         if (spec.singleFile()) {
             List<Long> others = jdbc.sql("select id from media where model_type = :t and model_id = :i and collection_name = :c and id <> :id").param("t", spec.modelType()).param("i", modelId).param("c", spec.collection()).param("id", id).query(Long.class).list();
@@ -161,22 +160,46 @@ public class MediaService {
         return m.find() ? Long.parseLong(m.group().trim().replace("+", "")) : 0;
     }
 
-    /** media 행을 지우고 파일은 커밋 뒤에 지운다 (원본, 경량본, 폴더 통째로) */
+    /**
+     * media 행을 지우고 파일은 커밋 뒤에 지운다. 지우는 파일은 Spatie 처럼 그 사진의 원본과 만든 경량본뿐이다 (폴더 통째로 지우지 않는다).
+     * 경량본 이름은 올릴 때 짓는 {@link #conversionKey} 와 같고, 만든 경량본 목록은 generated_conversions 의 키다
+     */
     public void delete(List<Long> mediaIds) {
         if (mediaIds.isEmpty()) {
             return;
         }
+        Map<Long, List<String>> keys = new LinkedHashMap<>();
+        for (Map<String, Object> r : jdbc.sql("select id, file_name, generated_conversions from media where id in (:ids) order by id").param("ids", mediaIds).query().listOfRows()) {
+            long id = ((Number) r.get("id")).longValue();
+            String fileName = (String) r.get("file_name");
+            List<String> list = new ArrayList<>();
+            list.add(id + "/" + fileName);
+            String conversions = r.get("generated_conversions") == null ? "" : r.get("generated_conversions").toString();
+            for (String name : CONVERSION_NAMES.matcher(conversions).results().map(m -> m.group(1)).toList()) {
+                list.add(conversionKey(id, fileName, name));
+            }
+            keys.put(id, list);
+        }
         jdbc.sql("delete from media where id in (:ids)").param("ids", mediaIds).update();
         afterCommit(() -> {
-            for (Long id : mediaIds) {
+            keys.forEach((id, list) -> {
                 try {
-                    storage.deleteAll(id + "/");
+                    storage.delete(list);
                 } catch (RuntimeException e) {
                     // 행은 이미 지워졌다. 남은 파일은 고아가 되지만 응답은 실패로 만들지 않는다 (값은 남기지 않는다)
                     log.error("사진 파일 삭제 실패 (고아 파일 가능)", e.getClass().getName());
                 }
-            }
+            });
         });
+    }
+
+    // generated_conversions 는 {"optimized":true} 꼴이다. 이름은 우리가 정한 영문자라 키만 읽는다
+    private static final java.util.regex.Pattern CONVERSION_NAMES = java.util.regex.Pattern.compile("\"([A-Za-z0-9_-]+)\"\\s*:");
+
+    /** {id}/conversions/{확장자를 뺀 저장 이름}-{변환 이름}.webp */
+    static String conversionKey(long id, String fileName, String conversion) {
+        int dot = fileName.lastIndexOf('.');
+        return id + "/conversions/" + (dot > 0 ? fileName.substring(0, dot) : fileName) + "-" + conversion + ".webp";
     }
 
     /** 모델이 지워질 때 그 모델의 사진 모두 (탈퇴 계정 정리 등) */

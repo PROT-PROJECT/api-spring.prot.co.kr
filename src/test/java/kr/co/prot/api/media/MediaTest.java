@@ -180,6 +180,23 @@ class MediaTest {
     }
 
     @Test
+    void deleteRemovesOnlyThatMediasOwnFilesLikeSpatie() throws Exception {
+        long id = tx.execute(st -> mediaId(media.add(MediaService.NOTICE_IMGS, MODEL, upload("own.png", image("png", 20, 20)))));
+        String name = fileName(id);
+        String base = name.substring(0, name.lastIndexOf('.'));
+        String original = id + "/" + name;
+        String optimized = id + "/conversions/" + base + "-optimized.webp";
+        assertTrue(storage.exists(original));
+        // 같은 폴더에 남의 파일이 있으면 그대로 두고, 폴더도 지우지 않는다 (PHP Spatie 는 이 사진의 파일만 지운다)
+        storage.put(id + "/stranger.png", new byte[]{1}, "image/png");
+        tx.executeWithoutResult(st -> media.delete(List.of(id)));
+        assertFalse(storage.exists(original));
+        assertFalse(storage.exists(optimized), "경량본도 지운다 (만들어진 경우)");
+        assertTrue(storage.exists(id + "/stranger.png"));
+        storage.deleteAll(id + "/");
+    }
+
+    @Test
     void rollbackKeepsOldFilesAndRemovesNewOnes() throws Exception {
         long keep = tx.execute(st -> mediaId(media.add(MediaService.NOTICE_IMGS, MODEL, upload("keep.png", image("png", 20, 20)))));
         String keepKey = keep + "/" + fileName(keep);
