@@ -22,7 +22,7 @@ TABLES.append("holidays")  # 공휴일 정기 작업
 PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
 # 탈퇴 계정 개인정보 삭제(accounts:erase-withdrawn)가 읽거나 바꾸는 표
 TABLES += ["media", "user_social_accounts", "inquiries", "reviews", "workouts", "workout_sets", "pt_booking_orders", "consultations", "blocks", "trainer_blocks", "trainer_profiles", "trainer_certificates",
-           "messages", "conversations", "conversation_reports", "client_errors", "contact_verifications", "withdraw_stats"]
+           "messages", "conversations", "conversation_reports", "withdraw_stats"]
 
 
 def baseline():
