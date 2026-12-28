@@ -69,6 +69,7 @@ public final class TrainerRoutes {
             "/api/trainer/logout", "/api/trainer/renew-token", "/api/trainer/trainers",
             "/api/trainer/link-previews",
             "/api/trainer/pt-bookings/*/reject",
+            "/api/trainer/consent-records",
     };
 
     private TrainerRoutes() {

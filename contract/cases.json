@@ -11652,5 +11652,43 @@
  },
  {
   "path": "/api/notifications/summary"
+ },
+ {
+  "path": "/api/consent-records",
+  "as": "user"
+ },
+ {
+  "path": "/api/consent-records",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/consent-records",
+  "as": "owner"
+ },
+ {
+  "path": "/api/consent-records",
+  "as": "admin"
+ },
+ {
+  "path": "/api/consent-records"
+ },
+ {
+  "path": "/api/trainer/consent-records",
+  "as": "user"
+ },
+ {
+  "path": "/api/trainer/consent-records",
+  "as": "trainer"
+ },
+ {
+  "path": "/api/trainer/consent-records",
+  "as": "owner"
+ },
+ {
+  "path": "/api/trainer/consent-records",
+  "as": "admin"
+ },
+ {
+  "path": "/api/trainer/consent-records"
  }
 ]
