@@ -96,6 +96,15 @@ public class S3MediaStorage implements MediaStorage {
     }
 
     @Override
+    public void delete(java.util.Collection<String> keys) {
+        List<ObjectIdentifier> ids = keys.stream().map(k -> ObjectIdentifier.builder().key(k).build()).toList();
+        for (int from = 0; from < ids.size(); from += 1000) {
+            List<ObjectIdentifier> chunk = ids.subList(from, Math.min(from + 1000, ids.size()));
+            client().deleteObjects(DeleteObjectsRequest.builder().bucket(bucket).delete(d -> d.objects(chunk).quiet(true)).build());
+        }
+    }
+
+    @Override
     public boolean exists(String key) {
         try {
             client().headObject(HeadObjectRequest.builder().bucket(bucket).key(key).build());

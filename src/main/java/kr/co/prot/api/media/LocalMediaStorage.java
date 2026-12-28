@@ -50,6 +50,29 @@ public class LocalMediaStorage implements MediaStorage {
     }
 
     @Override
+    public void delete(java.util.Collection<String> keys) {
+        for (String key : keys) {
+            Path p = resolve(key);
+            try {
+                Files.deleteIfExists(p);
+                // 비게 된 폴더(conversions, 사진 폴더)는 지운다. 비어 있지 않으면 지워지지 않는다
+                for (Path dir = p.getParent(); dir != null && !dir.equals(root); dir = dir.getParent()) {
+                    if (!Files.exists(dir)) {
+                        continue;
+                    }
+                    try {
+                        Files.delete(dir);
+                    } catch (java.nio.file.DirectoryNotEmptyException e) {
+                        break;
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
+    @Override
     public boolean exists(String key) {
         return Files.exists(resolve(key));
     }
