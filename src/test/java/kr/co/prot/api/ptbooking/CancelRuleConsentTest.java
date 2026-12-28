@@ -146,4 +146,19 @@ class CancelRuleConsentTest {
         t.put("cancel_change", base + ",\"is_agreed\":1}");
         assertFalse(CancelChange.restorableNow(t));
     }
+
+    /** 복구 가능 표시는 복구 실행과 같이 동의해 적용된 변경을 반영한다 */
+    @Test
+    void restorableDisplayFollowsAppliedChange() {
+        String today = java.time.LocalDate.now(kr.co.prot.api.common.Dates.SEOUL).toString();
+        Map<String, Object> lesson = new java.util.HashMap<>();
+        lesson.put("pt_ticket_id", ticket);
+        lesson.put("is_late_canceled", 1);
+        lesson.put("restored_at", null);
+        jdbc.sql("update pt_tickets set is_restorable = 1, cancel_change = null where id = :id").param("id", ticket).update();
+        assertTrue(kr.co.prot.api.trainerapp.TrainerLessonView.restorable(jdbc, lesson));
+        String change = "{\"cancel_policy\":\"HOURS_BEFORE\",\"cancel_hours\":6,\"is_restorable\":0,\"effective_on\":\"" + today + "\",\"is_agreed\":1}";
+        jdbc.sql("update pt_tickets set cancel_change = :c where id = :id").param("c", change).param("id", ticket).update();
+        assertFalse(kr.co.prot.api.trainerapp.TrainerLessonView.restorable(jdbc, lesson));
+    }
 }
