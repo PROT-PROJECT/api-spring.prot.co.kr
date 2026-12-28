@@ -12,6 +12,7 @@ class ConsentVersionsTest {
         for (String d : new String[] {"USER_TERMS", "TRAINER_TERMS", "TRAINER_PROFILE", "MARKETING", "LOCATION_TERMS"}) {
             assertEquals("2027-01-06", ConsentVersions.of(d));
         }
+        assertEquals("2027-01-06", ConsentVersions.of("TRAINER_GENDER"));
         assertEquals("2027-01-01", ConsentVersions.of("CENTER_THIRD_PARTY"));
         assertThrows(IllegalArgumentException.class, () -> ConsentVersions.of("TYPO"));
     }

@@ -14,6 +14,7 @@ public final class ConsentVersions {
             "TRAINER_PROFILE", "2027-01-06",
             "MARKETING", "2027-01-06",
             "LOCATION_TERMS", "2027-01-06",
+            "TRAINER_GENDER", "2027-01-06",
             "CENTER_THIRD_PARTY", "2027-01-01");
 
     private ConsentVersions() {
