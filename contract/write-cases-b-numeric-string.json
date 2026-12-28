@@ -7,7 +7,7 @@
   "json": {
    "title": "공지",
    "body": "내용",
-   "starts_on": "20261230"
+   "starts_on": "20301230"
   },
   "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
  },
@@ -31,7 +31,7 @@
   "json": {
    "title": "공지",
    "body": "내용",
-   "starts_on": "20261340"
+   "starts_on": "20301340"
   },
   "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
  },
@@ -79,7 +79,7 @@
   "json": {
    "title": "공지",
    "body": "내용",
-   "starts_on": "20261230123000"
+   "starts_on": "20301230123000"
   },
   "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
  },

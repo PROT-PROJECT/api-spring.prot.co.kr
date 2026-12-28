@@ -162,15 +162,15 @@ public class HqNoticeController {
         }
         if (r.filled("starts_on") && !r.get("starts_on").matches("\\d{4}-\\d{2}-\\d{2}")) {
             // Y-m-d 가 아니어도 strtotime 이 읽는 값(20261230)이면 today 비교는 따로 한다
-            java.time.LocalDate read = kr.co.prot.api.common.Rules.phpDate(r.get("starts_on"));
+            java.time.LocalDate read = r.phpDateOf("starts_on");
             if (read == null || read.isBefore(today)) {
                 r.addErrorAlso("starts_on", "starts on", ":attribute(은)는 today보다 이후거나 같아야 합니다.");
             }
         }
         if (r.filled("ends_on") && !r.get("ends_on").matches("\\d{4}-\\d{2}-\\d{2}")) {
             String baseText = r.filled("starts_on") && !r.get("starts_on").isEmpty() ? r.get("starts_on") : "today";
-            java.time.LocalDate baseRead = baseText.equals("today") ? today : kr.co.prot.api.common.Rules.phpDate(baseText);
-            java.time.LocalDate read = kr.co.prot.api.common.Rules.phpDate(r.get("ends_on"));
+            java.time.LocalDate baseRead = baseText.equals("today") ? today : r.phpDateOf("starts_on");
+            java.time.LocalDate read = r.phpDateOf("ends_on");
             if (read == null || baseRead == null || read.isBefore(baseRead)) {
                 r.addErrorAlso("ends_on", "ends on", ":attribute(은)는 " + baseText + "보다 이후거나 같아야 합니다.");
             }

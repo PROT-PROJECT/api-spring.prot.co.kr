@@ -428,10 +428,6 @@ public class TrainerLessonController {
     }
 
     /** PHP Trainer\\LessonRecordController::confirm — 지난 수업 진행 확인 (실제 시간을 남기고 끝낸 수업으로, 빈 일지를 만든다) */
-    private static boolean readsAsTime(String v) {
-        return v.matches("([01]?\\d|2[0-4]):[0-5]\\d(:[0-5]\\d)?") || kr.co.prot.api.common.Rules.phpDate(v) != null;
-    }
-
     @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lesson-records/{id}/confirm")
     Map<String, Object> recordConfirm(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Map<String, Object> r0 = lessonOrFail(id);
@@ -448,8 +444,8 @@ public class TrainerLessonController {
                 r.addError(f, label, ":attribute 형식이 올바르지 않습니다.");
             }
         }
-        if (in.get("started_at") instanceof String sa && in.get("ended_at") instanceof String ea
-                && !readsAsTime(ea)) {
+        if (in.get("started_at") instanceof String && in.get("ended_at") instanceof String ea
+                && r.filled("ended_at") && ea.matches("\\d+") && kr.co.prot.api.common.Rules.phpDate(ea) == null) {
             // after:started_at — 종료 값을 strtotime 이 읽지 못하면 실패한다 ('16' 같은 숫자 문자열). 시작 값만 못 읽으면 통과한다 (PHP 가 false 와 비교)
             r.addErrorAlso("ended_at", "종료일", ":attribute(은)는 시작일 이후여야 합니다.");
         } else if (in.get("started_at") instanceof String sa && in.get("ended_at") instanceof String ea && !r.hasError("started_at") && !r.hasError("ended_at")

@@ -42,6 +42,8 @@ public final class Rules {
     private final Map<String, String> params;
     private final Map<String, String> attributes;
     private final Map<String, List<String>> errors = new LinkedHashMap<>();
+    // JSON 숫자로 온 값. PHP 는 정수 20261230 을 문자열 "20261230" 과 다르게 읽으므로 숫자 해석(phpDate)을 쓰지 않는다
+    private final java.util.Set<String> numberRaw = new java.util.HashSet<>();
 
     /** params: 요청 값. 공백뿐인 값은 null 로 본다 (Laravel TrimStrings + ConvertEmptyStringsToNull) */
     public Rules(Map<String, String> params, Map<String, String> attributes) {
@@ -65,7 +67,15 @@ public final class Rules {
                 }
             });
         }
-        return new Rules(params, attributes);
+        Rules rules = new Rules(params, attributes);
+        if (body != null) {
+            body.forEach((k, v) -> {
+                if (v instanceof Number) {
+                    rules.numberRaw.add(k);
+                }
+            });
+        }
+        return rules;
     }
 
     public String get(String field) {
@@ -269,8 +279,8 @@ public final class Rules {
         if (params.get(other) == null) {
             return this; // 비교할 값이 없으면 보지 않는다
         }
-        java.time.LocalDate a = parseDate(v);
-        java.time.LocalDate b = parseDate(params.get(other));
+        java.time.LocalDate a = phpDateOf(field);
+        java.time.LocalDate b = phpDateOf(other);
         if (a == null || b == null || a.isBefore(b)) {
             fail(field, ":attribute(은)는 " + name(other) + "보다 이후거나 같아야 합니다.");
         }
@@ -283,7 +293,8 @@ public final class Rules {
         if (v == null) {
             return this;
         }
-        java.time.LocalDate a = parseDate(v.replaceFirst("^(\\d{4})/(\\d{1,2})/(\\d{1,2})$", "$1-$2-$3"));
+        String slashFixed = v.replaceFirst("^(\\d{4})/(\\d{1,2})/(\\d{1,2})$", "$1-$2-$3");
+        java.time.LocalDate a = numberRaw.contains(field) ? parseDate(slashFixed) : phpDate(slashFixed);
         if (a == null) {
             // strtotime 은 2월 30일을 3월 2일로 넘겨 읽는다
             java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$").matcher(v);
@@ -299,7 +310,19 @@ public final class Rules {
 
     /** strtotime 이 읽는 날짜 (Y-m-d 와 숫자만 있는 20261230, 1500 같은 문자열). 읽지 못하면 null */
     public static java.time.LocalDate phpDate(String v) {
-        return v == null ? null : parseDate(v);
+        if (v == null) {
+            return null;
+        }
+        return v.matches("\\d+") ? parseDigits(v) : parseDate(v);
+    }
+
+    /** 필드 값을 strtotime 처럼 읽는다. 숫자만 있는 문자열(20261230)은 문자열로 왔을 때만 날짜로 읽는다 (JSON 숫자는 읽지 못한 것으로 본다) */
+    public java.time.LocalDate phpDateOf(String field) {
+        String v = params.get(field);
+        if (v == null) {
+            return null;
+        }
+        return numberRaw.contains(field) ? parseDate(v) : phpDate(v);
     }
 
     /**
@@ -337,9 +360,6 @@ public final class Rules {
     }
 
     private static java.time.LocalDate parseDate(String v) {
-        if (v.matches("\\d+")) {
-            return parseDigits(v);
-        }
         java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})([ T]\\d{1,2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$").matcher(v);
         if (!m.matches()) {
             return null;
