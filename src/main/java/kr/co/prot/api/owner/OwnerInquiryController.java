@@ -130,7 +130,7 @@ public class OwnerInquiryController {
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows) {
         List<Long> ids = rows.stream().map(r -> ((Number) r.get("id")).longValue()).toList();
-        Map<Long, List<Map<String, Object>>> photos = media.forModels("INQUIRY", "photo_imgs", ids);
+        Map<Long, List<Map<String, Object>>> photos = media.forModels("inquiry", "photo_imgs", ids);
         Map<Long, Map<String, Object>> cu = members.byIds(rows.stream().filter(r -> !hidden(r)).map(r -> ((Number) r.get("center_user_id")).longValue()).distinct().toList());
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
