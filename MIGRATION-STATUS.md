@@ -1,6 +1,6 @@
 # PHP → Spring 전환 상태 (2026-12-27)
 
-PHP 라우트 445개(메서드별, 로그 뷰어 제외) 중 389개를 Spring 이 처리하고 PHP 와 응답·DB 변화를 비교해 같음을 확인했다. 나머지 56개는 PHP 에 남긴다. 출시는 nginx 가 경로별로 Spring 과 PHP 로 나눠 보내는 형태이고(`deploy/nginx`, 롤백은 `deploy/README.md`), 남은 것은 출시 뒤 하나씩 옮긴다.
+PHP 라우트 459개(메서드별) 중 PHP 가 전부 처리하는 것은 32개(사진 10, 채팅 13, 비밀번호 재설정 2, 구독 카드·결제 2, 토스 키 2, 그 밖 3)이고 13개는 Spring 이 일부만 처리해 토스가 필요할 때만 PHP 로 넘깁니다. 나머지는 Spring 이 처리하고 PHP 와 응답·DB 변화를 비교해 같음을 확인했다. 나머지 56개는 PHP 에 남긴다. 출시는 nginx 가 경로별로 Spring 과 PHP 로 나눠 보내는 형태이고(`deploy/nginx`, 롤백은 `deploy/README.md`), 남은 것은 출시 뒤 하나씩 옮긴다.
 
 ## PHP 에 남는 것 (이유)
 
@@ -39,3 +39,5 @@ PHP 라우트 445개(메서드별, 로그 뷰어 제외) 중 389개를 Spring �
 | nginx | `recursive_error_pages on;` 필요 | `deploy/nginx/site-example.conf` 참고 |
 | 정기 작업(scheduler) | 꺼짐 | PHP 와 동시에 켜면 알림이 두 번 나감. 한쪽만 |
 | 실제 FCM·Reverb 확인 | 못 함 | 운영과 같은 키로 실제 발송 확인 |
+
+| PHP 저장소 작은 변경 | 없음 | 토스 이전 시 가짜 서버 시험을 위해 `TossPayments::BASE_URL` 을 설정에서 읽게 하는 PR (deploy/POST-RELEASE.md) |

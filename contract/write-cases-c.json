@@ -8225,5 +8225,63 @@
   "headers": {
    "X-Center-Id": "2"
   }
+ },
+ {
+  "name": "대표 알림 한 건 읽음",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/10/read",
+  "as": "owner"
+ },
+ {
+  "name": "대표 알림 이미 읽은 건",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/11/read",
+  "as": "owner"
+ },
+ {
+  "name": "대표 알림 남의 알림",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/15/read",
+  "as": "owner"
+ },
+ {
+  "name": "대표 알림 없는 번호",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/999999/read",
+  "as": "owner"
+ },
+ {
+  "name": "대표 알림 글자 번호",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/abc/read",
+  "as": "owner"
+ },
+ {
+  "name": "대표 알림 전체 읽음",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/read-all",
+  "as": "owner"
+ },
+ {
+  "name": "대표 알림 전체 읽음 안 읽은 것 없음",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/read-all",
+  "as": "owner",
+  "before": "update notifications set read_at=now() where account_type='owner';"
+ },
+ {
+  "name": "대표 알림 전체 읽음 본문 있음",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/read-all",
+  "as": "owner",
+  "json": {
+   "x": "1"
+  }
+ },
+ {
+  "name": "회원 토큰으로 대표 알림 읽음",
+  "method": "PATCH",
+  "path": "/api/owner/notifications/10/read",
+  "as": "user"
  }
 ]

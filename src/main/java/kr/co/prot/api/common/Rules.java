@@ -20,7 +20,7 @@ public final class Rules {
     private static final java.util.Set<String> NO_TRIM = java.util.Set.of("current_password", "password", "password_confirmation", "description");
 
     /** Laravel Str::trim — 앞뒤의 유니코드 공백(NBSP, 전각 공백 포함)과 보이지 않는 글자를 지운다 */
-    static String phpTrim(String v) {
+    public static String phpTrim(String v) {
         int a = 0, b = v.length();
         while (a < b && invisible(v.codePointAt(a))) {
             a += Character.charCount(v.codePointAt(a));
