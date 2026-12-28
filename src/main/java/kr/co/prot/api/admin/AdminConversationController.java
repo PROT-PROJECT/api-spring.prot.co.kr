@@ -231,7 +231,7 @@ public class AdminConversationController {
         Map<String, Object> row = found.get(0);
         long conversationId = id(row.get("id"));
         // 담당자 확인, 승인 확인, 열람 기록, 원문 읽기를 한 트랜잭션에서 (기록을 못 남기면 원문은 열리지 않는다)
-        Map<String, Object> data = originalAccess.open("conversation", conversationId, true, reason, approved -> {
+        Map<String, Object> data = originalAccess.open("CONVERSATION", conversationId, true, reason, approved -> {
             List<Map<String, Object>> fresh = jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", conversationId).query().listOfRows();
             Map<String, Object> d = render(fresh, true, false).get(0);
             d.put("messages", messages(conversationId));

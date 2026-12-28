@@ -158,23 +158,24 @@ class AdminAccessRequestTest {
     void createValidationAndRules() throws Exception {
         call(as(post("/api/admin/access-requests"), applicant, "{}"), 422);
         call(as(post("/api/admin/access-requests"), applicant, requestBody("etc", conversation, until(1))), 422);
-        call(as(post("/api/admin/access-requests"), applicant, requestBody("conversation", conversation, F.format(now().minusHours(1)))), 422);   // 과거
-        call(as(post("/api/admin/access-requests"), applicant, requestBody("conversation", conversation, F.format(now().plusDays(8)))), 422);   // 7일 초과
-        call(as(post("/api/admin/access-requests"), applicant, requestBody("conversation", conversation, "내일")), 422);
+        call(as(post("/api/admin/access-requests"), applicant, requestBody("conversation", conversation, until(1))), 422);   // 소문자는 안 받는다
+        call(as(post("/api/admin/access-requests"), applicant, requestBody("CONVERSATION", conversation, F.format(now().minusHours(1)))), 422);   // 과거
+        call(as(post("/api/admin/access-requests"), applicant, requestBody("CONVERSATION", conversation, F.format(now().plusDays(8)))), 422);   // 7일 초과
+        call(as(post("/api/admin/access-requests"), applicant, requestBody("CONVERSATION", conversation, "내일")), 422);
         call(as(post("/api/admin/access-requests"), applicant, "{\"target_type\":\"conversation\",\"target_id\":" + conversation + ",\"scope\":\"" + "가".repeat(201) + "\",\"reason\":\"사유\",\"requested_until\":\"" + until(1) + "\"}"), 422);
-        call(as(post("/api/admin/access-requests"), applicant, requestBody("conversation", 999999999L, until(1))), 404);
-        call(as(post("/api/admin/access-requests"), approver, requestBody("conversation", conversation, until(1))), 403);   // 담당자가 아님
-        long first = create(applicant, "conversation", conversation, 2);
+        call(as(post("/api/admin/access-requests"), applicant, requestBody("CONVERSATION", 999999999L, until(1))), 404);
+        call(as(post("/api/admin/access-requests"), approver, requestBody("CONVERSATION", conversation, until(1))), 403);   // 담당자가 아님
+        long first = create(applicant, "CONVERSATION", conversation, 2);
         assertEquals("PENDING", status(first));
-        call(as(post("/api/admin/access-requests"), applicant, requestBody("conversation", conversation, until(2))), 403);   // 대기 중 중복
+        call(as(post("/api/admin/access-requests"), applicant, requestBody("CONVERSATION", conversation, until(2))), 403);   // 대기 중 중복
         // 닫힌 건(문의 답변 뒤)은 신청 못 한다
         jdbc.sql("update inquiries set answered_at = :n, answer = '답' where id = :id").param("n", now()).param("id", inquiry).update();
-        call(as(post("/api/admin/access-requests"), applicant, requestBody("inquiry", inquiry, until(1))), 403);
+        call(as(post("/api/admin/access-requests"), applicant, requestBody("INQUIRY", inquiry, until(1))), 403);
     }
 
     @Test
     void decisionRulesAndExpiry() throws Exception {
-        long id = create(applicant, "conversation", conversation, 48);
+        long id = create(applicant, "CONVERSATION", conversation, 48);
         decide(applicant, id, true, 403);                    // 본인 신청은 승인 불가
         call(as(patch("/api/admin/access-requests/" + id), approver, "{\"is_approved\":true}"), 422);   // 사유 필수
         call(as(patch("/api/admin/access-requests/" + id), settlement, "{\"is_approved\":true,\"decision_reason\":\"x\"}"), 403);   // 정산 담당은 이 화면 밖
@@ -185,11 +186,11 @@ class AdminAccessRequestTest {
         assertTrue(exp.isBefore(now().plusHours(24).plusSeconds(5)) && exp.isAfter(now().plusHours(23)), "승인은 최대 24시간: " + exp);
         decide(approver2, id, false, 403);                   // 이미 처리됨
         // 신청한 종료 시각이 24시간보다 빠르면 그 시각
-        long shorter = create(applicant, "inquiry", inquiry, 2);
+        long shorter = create(applicant, "INQUIRY", inquiry, 2);
         decide(approver, shorter, true, 200);
         assertTrue(expires(shorter).isBefore(now().plusHours(2).plusSeconds(5)));
         // 거절: expires_at 없음
-        long rejected = create(applicant, "conversation", conversation, 2);
+        long rejected = create(applicant, "CONVERSATION", conversation, 2);
         decide(approver, rejected, false, 200);
         assertEquals("REJECTED", status(rejected));
         assertNull(expires(rejected));
@@ -199,7 +200,7 @@ class AdminAccessRequestTest {
     void conversationOriginalNeedsApprovalAndLogs() throws Exception {
         call(as(post("/api/admin/conversations/" + conversation + "/original"), applicant, "{\"reason\":\"점검\"}"), 403);
         assertEquals(0, logs("CONVERSATION", conversation));
-        long id = create(applicant, "conversation", conversation, 2);
+        long id = create(applicant, "CONVERSATION", conversation, 2);
         call(as(post("/api/admin/conversations/" + conversation + "/original"), applicant, "{\"reason\":\"점검\"}"), 403);   // 대기 중에는 못 연다
         decide(approver, id, true, 200);
         String s = mvc.perform(as(post("/api/admin/conversations/" + conversation + "/original"), applicant, "{\"reason\":\"점검\"}")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -211,13 +212,13 @@ class AdminAccessRequestTest {
         call(as(patch("/api/admin/conversations/" + conversation + "/assignee"), approver2, "{\"admin_id\":" + approver + "}"), 200);
         assertFalse(expires(id).isAfter(now()), "회수: " + expires(id));
         // 새 담당자는 다시 신청해야 한다 (앞 사람의 대기 신청은 자동 거절돼 중복이 아니다)
-        create(approver, "conversation", conversation, 2);
+        create(approver, "CONVERSATION", conversation, 2);
     }
 
     @Test
     void closingRevokesApproval() throws Exception {
-        long id = create(applicant, "conversation", conversation, 2);
-        long pending = create(applicant, "inquiry", inquiry, 2);
+        long id = create(applicant, "CONVERSATION", conversation, 2);
+        long pending = create(applicant, "INQUIRY", inquiry, 2);
         decide(approver, id, true, 200);
         call(as(patch("/api/admin/conversations/" + conversation + "/reports/handle"), applicant, "{\"last_report_id\":" + report + "}"), 200);
         assertFalse(expires(id).isAfter(now()));
@@ -236,7 +237,7 @@ class AdminAccessRequestTest {
         assertEquals(List.of(), d.get("photo_imgs"));
         assertEquals("문의 본문", d.get("description"));
         assertFalse(JSON.writeValueAsString(plain).contains(PHONE), "승인 전에는 연락처를 가린다");
-        long id = create(applicant, "inquiry", inquiry, 2);
+        long id = create(applicant, "INQUIRY", inquiry, 2);
         decide(approver, id, true, 200);
         Map<String, Object> full = call(as(post("/api/admin/inquiries/" + inquiry + "/original"), applicant, "{\"reason\":\"점검\"}"), 200);
         assertEquals(true, ((Map<String, Object>) full.get("data")).get("is_full_access"));
@@ -246,7 +247,7 @@ class AdminAccessRequestTest {
 
     @Test
     void logFailureKeepsOriginalClosed() throws Exception {
-        long id = create(applicant, "conversation", conversation, 2);
+        long id = create(applicant, "CONVERSATION", conversation, 2);
         decide(approver, id, true, 200);
         jdbc.sql("create trigger aar_test_block_log before insert on admin_access_logs for each row signal sqlstate '45000' set message_text = 'blocked'").update();
         var res = mvc.perform(as(post("/api/admin/conversations/" + conversation + "/original"), applicant, "{\"reason\":\"점검\"}")).andReturn().getResponse();
@@ -261,8 +262,8 @@ class AdminAccessRequestTest {
     @Test
     @SuppressWarnings("unchecked")
     void listScopeByRole() throws Exception {
-        long mine = create(applicant, "conversation", conversation, 2);
-        long done = create(applicant, "inquiry", inquiry, 2);
+        long mine = create(applicant, "CONVERSATION", conversation, 2);
+        long done = create(applicant, "INQUIRY", inquiry, 2);
         decide(approver, done, true, 200);
         // 신청자: 자기 것 둘
         assertEquals(2, ids(call(as(get("/api/admin/access-requests?per_page=100"), applicant, null), 200)).stream().filter(i -> i == mine || i == done).count());
@@ -276,6 +277,15 @@ class AdminAccessRequestTest {
         // 정산 담당은 이 화면 밖
         call(as(get("/api/admin/access-requests"), settlement, null), 403);
         call(as(get("/api/admin/access-requests?status=NOPE"), applicant, null), 422);
+        // 삭제된 관리자도 이름과 deleted_at 으로 내려간다
+        jdbc.sql("update admins set deleted_at = :n where id = :id").param("n", now()).param("id", approver).update();
+        for (Object o : (List<Object>) call(as(get("/api/admin/access-requests?per_page=100"), approver2, null), 200).get("data")) {
+            Map<String, Object> row = (Map<String, Object>) o;
+            if (((Number) row.get("id")).longValue() == done) {
+                assertNotNull(((Map<String, Object>) row.get("approver")).get("deleted_at"));
+                assertNull(((Map<String, Object>) row.get("admin")).get("deleted_at"));
+            }
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -290,7 +300,7 @@ class AdminAccessRequestTest {
     /** 원문(메시지 본문)은 original 밖의 어떤 /api/admin GET 응답에도 나오지 않는다 */
     @Test
     void messageBodyOnlyInOriginal() throws Exception {
-        long id = create(applicant, "conversation", conversation, 2);
+        long id = create(applicant, "CONVERSATION", conversation, 2);
         decide(approver, id, true, 200);
         int checked = 0;
         for (Map.Entry<RequestMappingInfo, HandlerMethod> e : mappings.getHandlerMethods().entrySet()) {

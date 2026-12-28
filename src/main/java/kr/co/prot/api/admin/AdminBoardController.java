@@ -208,7 +208,7 @@ public class AdminBoardController {
     private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter, boolean masked) {
         Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList(), masked);
         Map<Long, Map<String, Object>> admins = admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
-        Map<Long, List<Map<String, Object>>> photos = media.forModels("inquiry", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
+        Map<Long, List<Map<String, Object>>> photos = media.forModels("INQUIRY", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         long me = CurrentAccount.get().orElseThrow().id();
         List<Map<String, Object>> out = new ArrayList<>();
@@ -309,7 +309,7 @@ public class AdminBoardController {
                 .param("t", r.get("type")).param("ti", r.get("title")).param("d", r.get("description")).param("a", answer, java.sql.Types.VARCHAR)
                 .param("aa", answeredAt, java.sql.Types.TIMESTAMP).param("now", now).param("id", id).update();
         if (answeredAt != null) {
-            AdminAccessRequestController.revoke(jdbc, "inquiry", List.of(id), "답변이 끝나 자동으로 거절되었습니다.");
+            AdminAccessRequestController.revoke(jdbc, "INQUIRY", List.of(id), "답변이 끝나 자동으로 거절되었습니다.");
         }
         return show("t.*", "inquiries", String.valueOf(id), "Inquiry", false, rows -> inquiryList(rows, true));
     }
@@ -318,7 +318,7 @@ public class AdminBoardController {
     Map<String, Object> inquiryDestroy(@RequestBody(required = false) Map<String, Object> body) {
         List<Long> ids = AdminCatalogController.validateIds(body);
         jdbc.sql("delete from inquiries where id in (:ids)").param("ids", ids).update();
-        AdminAccessRequestController.revoke(jdbc, "inquiry", ids, "문의가 삭제되어 자동으로 거절되었습니다.");
+        AdminAccessRequestController.revoke(jdbc, "INQUIRY", ids, "문의가 삭제되어 자동으로 거절되었습니다.");
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("data", null);
@@ -351,7 +351,7 @@ public class AdminBoardController {
                     .param("a", adminId).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", caseId).update();
             // 담당이 바뀌면 앞 담당자의 승인과 대기 신청을 거둔다 (대상 행을 이미 잠갔다)
             if (!locked.isEmpty() && (locked.get(0).get("assigned_admin_id") == null || ((Number) locked.get(0).get("assigned_admin_id")).longValue() != adminId)) {
-                AdminAccessRequestController.revoke(jdbc, "inquiries".equals(table) ? "inquiry" : "conversation", List.of(caseId), "담당자가 바뀌어 자동으로 거절되었습니다.");
+                AdminAccessRequestController.revoke(jdbc, "inquiries".equals(table) ? "INQUIRY" : "CONVERSATION", List.of(caseId), "담당자가 바뀌어 자동으로 거절되었습니다.");
             }
             return null;
         });
@@ -381,7 +381,7 @@ public class AdminBoardController {
         String reason = originalReason(body);
         Map<String, Object> row = found.get(0);
         // 승인이 없으면 본문은 주되 회원 연락처를 가리고 사진을 빼고, 있으면 전체
-        Map<String, Object> data = originalAccess.open("inquiry", id(row.get("id")), false, reason, approved -> {
+        Map<String, Object> data = originalAccess.open("INQUIRY", id(row.get("id")), false, reason, approved -> {
             List<Map<String, Object>> fresh = jdbc.sql("select * from inquiries where id = :id").param("id", id(row.get("id"))).query().listOfRows();
             Map<String, Object> item = inquiryList(fresh, true, !approved).get(0);
             if (!approved) {

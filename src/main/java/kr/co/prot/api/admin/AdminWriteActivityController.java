@@ -131,7 +131,7 @@ public class AdminWriteActivityController {
             int n = jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
                     .param("now", now).param("c", id).param("last", last).update();
             if (n > 0 && jdbc.sql("select count(*) from conversation_reports where conversation_id = :c and handled_at is null").param("c", id).query(Long.class).single() == 0) {
-                AdminAccessRequestController.revoke(jdbc, "conversation", List.of(id), "처리가 끝나 자동으로 거절되었습니다.");
+                AdminAccessRequestController.revoke(jdbc, "CONVERSATION", List.of(id), "처리가 끝나 자동으로 거절되었습니다.");
             }
             return n;
         });

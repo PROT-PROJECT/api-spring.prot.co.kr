@@ -59,11 +59,11 @@ public class AdminAccessRequestController {
 
     /** 대상 종류 → 표 이름, 열린 건 조건 (문의: 답변 전, 대화: 처리 전 신고가 있음) */
     public static String table(String type) {
-        return "inquiry".equals(type) ? "inquiries" : "conversations";
+        return "INQUIRY".equals(type) ? "inquiries" : "conversations";
     }
 
     public static String openCondition(String type) {
-        return "inquiry".equals(type) ? "t.answered_at is null"
+        return "INQUIRY".equals(type) ? "t.answered_at is null"
                 : "exists (select 1 from conversation_reports r where r.conversation_id = t.id and r.handled_at is null)";
     }
 
@@ -112,7 +112,7 @@ public class AdminAccessRequestController {
         if (in.get("target_type") != null && !(in.get("target_type") instanceof String)) {
             r.addError("target_type", "대상 유형", ":attribute(은)는 문자열이어야 합니다.");
         } else {
-            r.required("target_type").in("target_type", List.of("inquiry", "conversation"));
+            r.required("target_type").in("target_type", List.of("INQUIRY", "CONVERSATION"));
         }
         r.required("target_id").integerBetween("target_id", 1, Long.MAX_VALUE);
         stringField(r, in, "scope", "열람 범위", 200);
@@ -146,7 +146,7 @@ public class AdminAccessRequestController {
             List<Map<String, Object>> target = jdbc.sql("select t.id, t.assigned_admin_id, (" + openCondition(type) + ") as is_open from " + table(type) + " t where t.id = :id for update")
                     .param("id", targetId).query().listOfRows();
             if (target.isEmpty()) {
-                throw new ModelNotFoundException("App\\Models\\" + ("inquiry".equals(type) ? "Inquiry" : "Conversation"), String.valueOf(targetId));
+                throw new ModelNotFoundException("App\\Models\\" + ("INQUIRY".equals(type) ? "Inquiry" : "Conversation"), String.valueOf(targetId));
             }
             Object assigned = target.get(0).get("assigned_admin_id");
             if (assigned == null || id(assigned) != me) {
@@ -168,7 +168,7 @@ public class AdminAccessRequestController {
 
     @GetMapping("/api/admin/access-requests")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules r = new Rules(params, ATTRS).in("status", List.of("PENDING", "APPROVED", "REJECTED")).in("target_type", List.of("inquiry", "conversation"))
+        Rules r = new Rules(params, ATTRS).in("status", List.of("PENDING", "APPROVED", "REJECTED")).in("target_type", List.of("INQUIRY", "CONVERSATION"))
                 .bool("mine").integerBetween("per_page", 1, 100);
         r.validate();
         long me = CurrentAccount.get().orElseThrow().id();
@@ -272,10 +272,11 @@ public class AdminAccessRequestController {
         List<Long> adminIds = rows.stream().flatMap(r -> java.util.stream.Stream.of(r.get("admin_id"), r.get("approver_admin_id"))).filter(java.util.Objects::nonNull).map(AdminAccessRequestController::id).distinct().toList();
         Map<Long, Map<String, Object>> names = new HashMap<>();
         if (!adminIds.isEmpty()) {
-            for (Map<String, Object> a : jdbc.sql("select id, name from admins where id in (:ids)").param("ids", adminIds).query().listOfRows()) {
+            for (Map<String, Object> a : jdbc.sql("select id, name, deleted_at from admins where id in (:ids)").param("ids", adminIds).query().listOfRows()) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("id", id(a.get("id")));
                 m.put("name", a.get("name"));
+                m.put("deleted_at", a.get("deleted_at") == null ? null : Dates.isoUtc(Dates.plain(ts(a.get("deleted_at")))));
                 names.put(id(a.get("id")), m);
             }
         }

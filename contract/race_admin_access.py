@@ -106,7 +106,7 @@ def new_case(ids, kind, assignee):
 
 
 def request_body(kind, cid):
-    return {"target_type": kind, "target_id": cid, "scope": "범위", "reason": "사유", "requested_until": fmt(now() + datetime.timedelta(hours=2))}
+    return {"target_type": kind.upper(), "target_id": cid, "scope": "범위", "reason": "사유", "requested_until": fmt(now() + datetime.timedelta(hours=2))}
 
 
 def run_parallel(fns):
@@ -117,7 +117,7 @@ def run_parallel(fns):
 def scenario_duplicate(ids, tokens):
     cid = new_case(ids, "conversation", ids["applicant"])
     res = run_parallel([lambda: http("POST", "/api/admin/access-requests", tokens["applicant"], request_body("conversation", cid))[0] for _ in range(8)])
-    pending = sql("select count(*) from admin_access_requests where target_type='conversation' and target_id=%d and status='PENDING'" % cid)
+    pending = sql("select count(*) from admin_access_requests where target_type='CONVERSATION' and target_id=%d and status='PENDING'" % cid)
     ok = res.count(200) == 1 and res.count(403) == 7 and pending == "1"
     return ok, "신청 8건: 200×%d 403×%d 기타%s, 대기 %s개" % (res.count(200), res.count(403), [r for r in res if r not in (200, 403)], pending)
 

@@ -45,7 +45,7 @@ public class AdminOriginalAccess {
             List<Map<String, Object>> target = jdbc.sql("select t.assigned_admin_id, (" + AdminAccessRequestController.openCondition(type) + ") as is_open from "
                     + AdminAccessRequestController.table(type) + " t where t.id = :id for share").param("id", caseId).query().listOfRows();
             if (target.isEmpty()) {
-                throw new ModelNotFoundException("App\\Models\\" + ("inquiry".equals(type) ? "Inquiry" : "Conversation"), String.valueOf(caseId));
+                throw new ModelNotFoundException("App\\Models\\" + ("INQUIRY".equals(type) ? "Inquiry" : "Conversation"), String.valueOf(caseId));
             }
             Object assigned = target.get(0).get("assigned_admin_id");
             if (assigned == null || ((Number) assigned).longValue() != me) {
@@ -61,7 +61,7 @@ public class AdminOriginalAccess {
             }
             try {
                 jdbc.sql("insert into admin_access_logs (admin_id, target_type, target_id, reason, created_at, updated_at) values (:a, :t, :i, :r, :n, :n)")
-                        .param("a", me).param("t", type.toUpperCase()).param("i", caseId).param("r", reason).param("n", now).update();
+                        .param("a", me).param("t", type).param("i", caseId).param("r", reason).param("n", now).update();
             } catch (DataAccessException e) {
                 // 값(사유, 대상)은 남기지 않는다
                 LOG.error("원문 열람 기록 실패 type={}", type);
