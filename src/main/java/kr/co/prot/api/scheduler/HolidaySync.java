@@ -12,6 +12,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Rules;
 import org.slf4j.Logger;
@@ -36,7 +40,7 @@ public class HolidaySync {
     static final String URL = "https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo";
     static final String FAILED = "공휴일을 받지 못했습니다.";
     private static final Logger LOG = LoggerFactory.getLogger(HolidaySync.class);
-    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    private static final long TIMEOUT_MILLIS = 10_000;
     private static final int MAX_ATTEMPTS = 3;
     private static final int ROWS = 100;
     private static final int NAME_MAX_LENGTH = 20;
@@ -46,19 +50,27 @@ public class HolidaySync {
     private final String url;
     private final String serviceKey;
     private final long retryDelayMillis;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    private final Duration timeout;
+    private final HttpClient http;
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Autowired
     public HolidaySync(JdbcClient jdbc, @Value("${HOLIDAY_BASE_URL:" + URL + "}") String url, @Value("${NTS_SERVICE_KEY:}") String serviceKey) {
-        this(jdbc, url, serviceKey, 1000);
+        this(jdbc, url, serviceKey, 1000, TIMEOUT_MILLIS);
     }
 
     HolidaySync(JdbcClient jdbc, String url, String serviceKey, long retryDelayMillis) {
+        this(jdbc, url, serviceKey, retryDelayMillis, TIMEOUT_MILLIS);
+    }
+
+    /** timeoutMillis: 요청 한 번(연결, 헤더, 본문 모두)의 제한 시간 */
+    HolidaySync(JdbcClient jdbc, String url, String serviceKey, long retryDelayMillis, long timeoutMillis) {
         this.jdbc = jdbc;
         this.url = url;
         this.serviceKey = serviceKey;
         this.retryDelayMillis = retryDelayMillis;
+        this.timeout = Duration.ofMillis(timeoutMillis);
+        this.http = HttpClient.newBuilder().connectTimeout(timeout).build();
     }
 
     /** holidays:sync (매일 04:30). 실패해도 다음 날 다시 돈다. 로그에는 키를 가린 문구만 남긴다 */
@@ -125,23 +137,36 @@ public class HolidaySync {
         return item instanceof List<?> list ? list : List.of();
     }
 
-    // 연결이 끊기면(타임아웃 포함) 3번까지 보낸다. 키 오류 같은 응답은 다시 보내도 같아 그대로 돌려준다
+    // 연결이 끊기거나 시간이 지나면 3번까지 보낸다. 키 오류 같은 응답은 다시 보내도 같아 그대로 돌려준다.
+    // HttpRequest.timeout 은 JDK 21 에서 응답 헤더를 받을 때까지만 듣는다. 헤더만 보내고 본문에서 멈추는 서버면 send 가 돌아오지 않아
+    // (정기 작업 스레드가 하나라 뒤 작업과 리더 잠금이 같이 묶인다) 한 번 전체를 future.get 으로 제한한다 (PHP cURL 의 제한과 같게 본문까지)
     private HttpResponse<String> get(int year) {
         String query = "serviceKey=" + URLEncoder.encode(serviceKey, StandardCharsets.UTF_8) + "&solYear=" + year + "&numOfRows=" + ROWS + "&_type=json";
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url + (url.contains("?") ? "&" : "?") + query)).timeout(TIMEOUT).GET().build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url + (url.contains("?") ? "&" : "?") + query)).timeout(timeout).GET().build();
         for (int attempt = 1; ; attempt++) {
+            CompletableFuture<HttpResponse<String>> future = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+            String failure;
             try {
-                return http.send(request, HttpResponse.BodyHandlers.ofString());
-            } catch (IOException e) {
-                if (attempt >= MAX_ATTEMPTS) {
-                    // 원래 예외를 이어 붙이지 않는다. 문구에 서비스 키가 든 요청 주소가 실릴 수 있다
-                    throw new IllegalStateException(FAILED + " " + hide(e.getClass().getSimpleName() + ": " + e.getMessage()));
+                return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException e) {
+                future.cancel(true);
+                failure = "시간 초과";
+            } catch (ExecutionException e) {
+                Throwable cause = e.getCause() == null ? e : e.getCause();
+                if (!(cause instanceof IOException)) {
+                    throw new IllegalStateException(FAILED + " " + hide(cause.getClass().getSimpleName()));
                 }
-                sleep();
+                failure = cause.getClass().getSimpleName() + ": " + cause.getMessage();
             } catch (InterruptedException e) {
+                future.cancel(true);
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException(FAILED);
             }
+            if (attempt >= MAX_ATTEMPTS) {
+                // 원래 예외를 이어 붙이지 않는다. 문구에 서비스 키가 든 요청 주소가 실릴 수 있다
+                throw new IllegalStateException(FAILED + " " + hide(failure));
+            }
+            sleep();
         }
     }
 

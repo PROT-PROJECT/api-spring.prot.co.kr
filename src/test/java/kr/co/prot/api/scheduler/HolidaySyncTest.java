@@ -15,6 +15,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import kr.co.prot.api.common.Dates;
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +43,11 @@ class HolidaySyncTest {
     final List<Map<String, String>> requests = Collections.synchronizedList(new ArrayList<>());
     /** 요청 쿼리 → 응답 본문. null 이면 응답 없이 연결을 끊는다. 상태 코드는 body 앞의 "403|" 식으로 준다 */
     volatile Function<Map<String, String>, String> handler;
+    /** 앞의 이만큼의 요청은 응답 헤더와 본문 일부만 보내고 멈춘다 (release 를 풀 때까지) */
+    volatile int hangFirst;
+    final CountDownLatch release = new CountDownLatch(1);
+    // 멈춘 요청이 서버의 처리 스레드를 쥐고 있어도 다음 요청을 받게 요청마다 스레드를 쓴다
+    final ExecutorService pool = Executors.newCachedThreadPool();
 
     String item(String date, String name, String isHoliday) {
         return "{\"dateKind\":\"01\",\"dateName\":\"" + name + "\",\"isHoliday\":\"" + isHoliday + "\",\"locdate\":" + date + ",\"seq\":1}";
@@ -74,6 +83,18 @@ class HolidaySyncTest {
                 q.put(kv[0], URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
             }
             requests.add(q);
+            if (requests.size() <= hangFirst) {
+                ex.sendResponseHeaders(200, 1000);
+                ex.getResponseBody().write("{\"response\"".getBytes(StandardCharsets.UTF_8));
+                ex.getResponseBody().flush();
+                try {
+                    release.await(30, TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                    // 시험 서버 스레드가 끝나면 그만
+                }
+                ex.close();
+                return;
+            }
             String body = handler.apply(q);
             if (body == null) {
                 ex.close();
@@ -86,12 +107,15 @@ class HolidaySyncTest {
             ex.getResponseBody().write(bytes);
             ex.close();
         });
+        server.setExecutor(pool);
         server.start();
     }
 
     @AfterEach
     void stop() {
+        release.countDown();
         server.stop(0);
+        pool.shutdownNow();
         clean();
     }
 
@@ -201,5 +225,35 @@ class HolidaySyncTest {
         String hidden = sync.hide("fail http://a.b/c?serviceKey=zzz&x=1 raw k+e/y=1 2 enc k%2Be%2Fy%3D1+2 enc20 k%2Be%2Fy%3D1%202");
 
         assertEquals("fail http://a.b/c raw *** enc *** enc20 ***", hidden);
+    }
+
+    HolidaySync syncWithTimeout(long timeoutMillis) {
+        return new HolidaySync(jdbc, "http://127.0.0.1:" + server.getAddress().getPort() + "/holidays", KEY, 0, timeoutMillis);
+    }
+
+    @Test
+    void 헤더만_보내고_본문에서_멈추는_서버는_제한_시간에_끊고_3번_보낸_뒤_실패한다() {
+        hangFirst = 100;
+        long start = System.nanoTime();
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> syncWithTimeout(500).syncThisAndNextYear());
+
+        long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start);
+        assertTrue(seconds < 10, "제한 시간이 본문까지 듣지 않습니다: " + seconds + "초");
+        assertEquals(3, requests.size());
+        assertTrue(e.getMessage().startsWith(HolidaySync.FAILED) && e.getMessage().contains("시간 초과"), e.getMessage());
+        assertFalse(e.getMessage().contains(KEY));
+    }
+
+    @Test
+    void 첫_요청이_본문에서_멈춰도_다시_보내면_등록한다() {
+        int year = LocalDate.now(Dates.SEOUL).getYear();
+        hangFirst = 1;
+        handler = q -> NORMAL.formatted("{\"item\":[" + item(q.get("solYear") + "1231", "연말" + q.get("solYear"), "Y") + "]}");
+
+        syncWithTimeout(500).syncThisAndNextYear();
+
+        assertEquals(3, requests.size());   // 올해 2번(첫 번째는 멈춤), 내년 1번
+        assertEquals(Map.of(year + "-12-31", "연말" + year, (year + 1) + "-12-31", "연말" + (year + 1)), saved("%-12-3_"));
     }
 }
