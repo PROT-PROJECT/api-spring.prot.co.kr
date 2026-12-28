@@ -37,14 +37,16 @@ public class SocialLoginController {
     private final KakaoClient kakao;
     private final AppleVerifier apple;
     private final SignupTicket tickets;
+    private final SocialTokenCrypto crypto;
 
-    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets) {
+    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.auth = auth;
         this.kakao = kakao;
         this.apple = apple;
         this.tickets = tickets;
+        this.crypto = crypto;
     }
 
     @PostMapping("/api/social/kakao")
@@ -80,6 +82,7 @@ public class SocialLoginController {
                     if (((Number) owner.get(0).get("user_id")).longValue() != userId) {
                         throw new FailedException("이미 다른 계정에 연결된 " + label + " 계정입니다.");
                     }
+                    storeToken(who);
                     return;
                 }
                 if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", userId).param("p", who.provider()).query(Long.class).single() > 0) {
@@ -153,7 +156,7 @@ public class SocialLoginController {
     private Map<String, Object> login(Map<String, Object> body, String provider, java.util.function.Supplier<SocialIdentity> identify, HttpServletRequest request) {
         // 약관 동의를 거쳐 다시 온 요청은 코드 없이 티켓으로 (코드는 한 번만 쓸 수 있다). 티켓이 있으면 코드는 보지 않는다
         Object t = body == null ? null : body.get("signup_ticket");
-        SocialIdentity who = t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider);
+        SocialIdentity who = t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider, crypto);
         for (int attempt = 0; ; attempt++) {
             try {
                 return tx.execute(st -> attemptLogin(who, body, request));
@@ -171,6 +174,7 @@ public class SocialLoginController {
                 .param("p", who.provider()).param("i", who.id()).query().listOfRows();
         if (!linked.isEmpty()) {
             Map<String, Object> u = linked.get(0);
+            storeToken(who);
             if (u.get("deleted_at") == null) {
                 return signedIn(u, false, request);
             }
@@ -205,7 +209,7 @@ public class SocialLoginController {
         // 새 계정은 약관 동의가 필수: agrees 가 없으면 만들지 않고 동의 화면을 거쳐 다시 보내게 한다. 있는데 하나라도 아니면 422
         Object agrees = body == null ? null : body.get("agrees");
         if (!(agrees instanceof Map<?, ?> a) || a.isEmpty()) {
-            return SignInController.success(SignInController.map("result", "agree_required", "signup_ticket", tickets.issue(who)));
+            return SignInController.success(SignInController.map("result", "agree_required", "signup_ticket", tickets.issue(who, crypto.encrypt(who.refreshToken()))));
         }
         Rules r = SignInController.newRules(null, Map.of());
         for (Map.Entry<String, String> e : Map.of("age", "만 14세 이상", "terms", "서비스 이용약관", "privacy", "개인정보 처리방침").entrySet()) {
@@ -270,9 +274,17 @@ public class SocialLoginController {
         return id;
     }
 
+    /** 로그인할 때마다 Apple 이 준 새 refresh_token 으로 바꿔 둔다 (키가 없거나 토큰이 없으면 그대로) */
+    private void storeToken(SocialIdentity who) {
+        String enc = crypto.encrypt(who.refreshToken());
+        if (enc != null) {
+            jdbc.sql("update user_social_accounts set provider_refresh_token = :t where provider = :p and provider_user_id = :i").param("t", enc).param("p", who.provider()).param("i", who.id()).update();
+        }
+    }
+
     private void insertLink(long userId, SocialIdentity who) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, created_at, updated_at) values (:u, :p, :i, :now, :now)")
-                .param("u", userId).param("p", who.provider()).param("i", who.id()).param("now", now).update();
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, provider_refresh_token, created_at, updated_at) values (:u, :p, :i, :t, :now, :now)")
+                .param("u", userId).param("p", who.provider()).param("i", who.id()).param("t", crypto.encrypt(who.refreshToken()), java.sql.Types.LONGVARCHAR).param("now", now).update();
     }
 }

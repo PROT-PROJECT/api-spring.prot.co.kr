@@ -70,8 +70,9 @@ public class AppleVerifier {
         if (!redirects.contains(redirectUri)) {
             throw new FailedException(INVALID);
         }
-        SocialIdentity who = verify(exchange(code, redirectUri), nonce);
-        return new SocialIdentity(who.provider(), who.id(), null, name);
+        String[] t = exchange(code, redirectUri);
+        SocialIdentity who = verify(t[0], nonce);
+        return new SocialIdentity(who.provider(), who.id(), null, name, t[1]);
     }
 
     private String clientSecret() throws Exception {
@@ -84,7 +85,7 @@ public class AppleVerifier {
         return j.serialize();
     }
 
-    private String exchange(String code, String redirectUri) {
+    private String[] exchange(String code, String redirectUri) {
         try {
             String form = "grant_type=authorization_code&code=" + enc(code) + "&redirect_uri=" + enc(redirectUri) + "&client_id=" + enc(clientId) + "&client_secret=" + enc(clientSecret());
             HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(authBase + "/auth/token")).timeout(Duration.ofSeconds(5))
@@ -96,7 +97,7 @@ public class AppleVerifier {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
             }
             if (json.readValue(r.body(), Object.class) instanceof Map<?, ?> m && m.get("id_token") instanceof String t && !t.isEmpty()) {
-                return t;
+                return new String[] {t, m.get("refresh_token") instanceof String rt && !rt.isEmpty() ? rt : null};
             }
             throw new FailedException(INVALID);
         } catch (FailedException | ResponseStatusException e) {
@@ -108,6 +109,27 @@ public class AppleVerifier {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    /**
+     * 탈퇴한 사람의 Apple 토큰을 철회한다 (POST {auth-base}/auth/revoke). 성공하면 true. 설정이 없거나 실패·시간 초과(5초)면 false 이고 예외를 던지지 않는다
+     * (탈퇴 응답을 막지 않는다). 토큰과 client_secret 은 로그에 남기지 않는다
+     */
+    public boolean revoke(String refreshToken) {
+        if (clientId.isEmpty() || teamId.isEmpty() || keyId.isEmpty() || privateKey.isEmpty() || refreshToken == null || refreshToken.isEmpty()) {
+            return false;
+        }
+        try {
+            String form = "client_id=" + enc(clientId) + "&client_secret=" + enc(clientSecret()) + "&token=" + enc(refreshToken) + "&token_type_hint=refresh_token";
+            HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(authBase + "/auth/revoke")).timeout(Duration.ofSeconds(5))
+                    .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form)).build(), HttpResponse.BodyHandlers.ofString());
+            return r.statusCode() == 200;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Exception e) {
+            return false;
         }
     }
 

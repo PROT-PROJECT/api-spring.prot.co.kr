@@ -27,8 +27,10 @@ public class TokenController {
     private final JdbcClient jdbc;
     private final NimbusJwtDecoder decoder;
     private final JwtIssuer issuer;
+    private final SocialRevoker revoker;
 
-    public TokenController(JdbcClient jdbc, NimbusJwtDecoder decoder, JwtIssuer issuer) {
+    public TokenController(JdbcClient jdbc, NimbusJwtDecoder decoder, JwtIssuer issuer, SocialRevoker revoker) {
+        this.revoker = revoker;
         this.jdbc = jdbc;
         this.decoder = decoder;
         this.issuer = issuer;
@@ -72,6 +74,9 @@ public class TokenController {
                 .param("r", rules.get("withdraw_reason"), java.sql.Types.VARCHAR).param("now", now).param("id", account.id()).update();
         jdbc.sql("delete from push_tokens where account_type = :t and account_id = :id").param("t", type.morph()).param("id", account.id()).update();
         blacklist(request, 0);
+        if (type == AccountType.USER) {
+            revoker.revokeApple(account.id());   // 실패해도 탈퇴는 성공 (Apple 심사: 탈퇴 때 토큰 철회)
+        }
         return success(null);
     }
 
