@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Map;
@@ -85,8 +84,10 @@ class ConfirmDueAfterJournalTest {
         jdbc.sql("insert into lesson_journals (lesson_id, review, saved_at, written_at, created_at, updated_at) values (:l, '일지', :n, :w, :n, :n)").param("l", lessonId).param("n", now).param("w", writtenAt).update();
     }
 
-    Timestamp due(long lessonId) {
-        return jdbc.sql("select member_confirm_due_at from lessons where id = :l").param("l", lessonId).query(Timestamp.class).optional().orElse(null);
+    // 문자열로 읽는다 (JVM, DB, 연결 시간대가 달라도 저장된 값 그대로)
+    LocalDateTime due(long lessonId) {
+        String v = jdbc.sql("select cast(member_confirm_due_at as char) from lessons where id = :l").param("l", lessonId).query(String.class).optional().orElse(null);
+        return v == null ? null : LocalDateTime.parse(v.replace(' ', 'T'));
     }
 
     void end(long lessonId) throws Exception {
@@ -118,9 +119,9 @@ class ConfirmDueAfterJournalTest {
         long l = lesson("IN_PROGRESS", null);
         journal(l, now);
         end(l);
-        Timestamp d = due(l);
+        LocalDateTime d = due(l);
         assertNotNull(d);
-        long hours = java.time.Duration.between(LocalDateTime.now(ZoneId.of("Asia/Seoul")), d.toLocalDateTime()).toHours();
+        long hours = java.time.Duration.between(LocalDateTime.now(ZoneId.of("Asia/Seoul")), d).toHours();
         assertEquals(47, hours);   // 센터 기한 48시간, 몇 초 지났으니 내림
     }
 
@@ -138,7 +139,7 @@ class ConfirmDueAfterJournalTest {
         jdbc.sql("update lessons set member_confirm_due_at = '2030-01-01 00:00:00' where id = :l").param("l", l).update();
         journal(l, null);
         send(l);
-        assertEquals(Timestamp.valueOf("2030-01-01 00:00:00"), due(l));
+        assertEquals(LocalDateTime.of(2030, 1, 1, 0, 0), due(l));
     }
 
     @Test
