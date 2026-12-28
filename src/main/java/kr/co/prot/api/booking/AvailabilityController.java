@@ -155,7 +155,7 @@ public class AvailabilityController {
                     .param("id", Long.parseLong(rules.get("pt_product_id").replaceFirst("^\\+", ""))).param("c", target.centerId()).param("t", target.trainerId())
                     .query().listOfRows().stream().findFirst().orElse(null);
         } else {
-            choice = jdbc.sql("select lesson_minutes, started_on, expired_on from pt_tickets where id = :id and deleted_at is null and center_user_id = :cu and trainer_id = :t and refunded_at is null")
+            choice = jdbc.sql("select lesson_minutes, started_on, expired_on, cancel_policy, cancel_hours, cancel_change from pt_tickets where id = :id and deleted_at is null and center_user_id = :cu and trainer_id = :t and refunded_at is null")
                     .param("id", Long.parseLong(rules.get("pt_ticket_id").replaceFirst("^\\+", ""))).param("cu", target.centerUserId()).param("t", target.trainerId())
                     .query().listOfRows().stream().findFirst().orElse(null);
         }
@@ -180,7 +180,12 @@ public class AvailabilityController {
         kr.co.prot.api.center.CenterService.putCancelRule(rule, jdbc.sql("select * from centers where id = :c").param("c", target.centerId()).query().listOfRows().get(0), today);
         Object policy = rule.get("booking_cancel_policy");
         Object hours = rule.get("booking_cancel_hours");
-        if (isTicket && choice.get("cancel_policy") != null) {
+        Map<String, Object> appliedChange = isTicket ? kr.co.prot.api.ptbooking.CancelChange.applied(choice.get("cancel_change")) : null;
+        if (appliedChange != null) {
+            // 회원이 동의해 적용일이 된 규정 변경이 먼저다 (PtTicket::getCancelPolicy)
+            policy = appliedChange.get("cancel_policy");
+            hours = appliedChange.get("cancel_hours");
+        } else if (isTicket && choice.get("cancel_policy") != null) {
             policy = choice.get("cancel_policy");
             hours = choice.get("cancel_hours");
         }

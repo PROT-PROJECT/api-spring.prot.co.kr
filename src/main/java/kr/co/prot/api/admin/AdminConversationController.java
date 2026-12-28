@@ -53,6 +53,34 @@ public class AdminConversationController {
                 || jdbc.sql("select count(*) from holidays where date = :d").param("d", t.toLocalDate()).query(Long.class).single() > 0;
     }
 
+    // 긴급 신고(ReportUrgency)는 운영시간 기준 1시간 안에 처음 확인한다 (Spring 전용 규칙)
+    private static final java.time.LocalTime OPEN = java.time.LocalTime.of(9, 0);
+    private static final java.time.LocalTime CLOSE = java.time.LocalTime.of(22, 0);
+
+    /**
+     * 긴급 신고의 최초 확인 기한: 운영시간(평일 09:00~22:00, 주말·공휴일 제외) 기준으로 접수부터 1시간.
+     * 운영시간 밖에 접수되면 다음 운영 시작부터 센다. 그날 남은 운영시간이 모자라면 다음 운영일 09:00 부터 이어서 센다
+     */
+    java.time.LocalDateTime urgentDueAt(java.time.LocalDateTime reportedAt) {
+        java.time.LocalDateTime t = reportedAt;
+        long remaining = 3600;   // 초
+        while (true) {
+            if (isHoliday(t) || !t.toLocalTime().isBefore(CLOSE)) {
+                t = t.toLocalDate().plusDays(1).atTime(OPEN);
+                continue;
+            }
+            if (t.toLocalTime().isBefore(OPEN)) {
+                t = t.toLocalDate().atTime(OPEN);
+            }
+            long left = java.time.Duration.between(t, t.toLocalDate().atTime(CLOSE)).getSeconds();
+            if (remaining <= left) {
+                return t.plusSeconds(remaining);
+            }
+            remaining -= left;
+            t = t.toLocalDate().plusDays(1).atTime(OPEN);
+        }
+    }
+
     /** PHP ConversationReport::getFirstCheckDueAt — 영업일 24시간, 쉬는 날 접수는 다음 영업일 0시부터 센다 */
     private java.time.LocalDateTime firstCheckDueAt(java.time.LocalDateTime reportedAt) {
         java.time.LocalDateTime started = reportedAt;
@@ -66,8 +94,9 @@ public class AdminConversationController {
         return due;
     }
 
+    // timestamp 열은 JDBC 가 Timestamp 로 준다. JVM 시간대가 서울이 아니어도(CI 는 UTC) 서울 시각이 되게 서울로 바꾼다
     private static Object ts(Object v) {
-        return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
+        return v instanceof java.sql.Timestamp t ? t.toInstant().atZone(Dates.SEOUL).toLocalDateTime() : v;
     }
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean detail) {
@@ -114,6 +143,7 @@ public class AdminConversationController {
             }
             Long assigned = r.get("assigned_admin_id") == null ? null : id(r.get("assigned_admin_id"));
             m.put("assigned_admin", assigned == null ? null : admins.get(assigned));
+            m.put("is_urgent", id(r.get("urgent_pending_count")) > 0);   // 아직 처리하지 않은 긴급 신고가 있다
             m.put("can_view_original", assigned != null && assigned == me && id(r.get("pending_report_count")) > 0 ? 1 : 0);
             out.add(m);
         }
@@ -135,16 +165,19 @@ public class AdminConversationController {
             m.put("reporter_name", masked && byUser && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
             m.put("handled_at", Dates.plain(ts(r.get("handled_at"))));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
-            m.put("first_check_due_at", firstCheckDueAt((java.time.LocalDateTime) ts(r.get("created_at"))).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            boolean urgent = kr.co.prot.api.common.ReportUrgency.is(r.get("reason"));
+            java.time.LocalDateTime reportedAt = (java.time.LocalDateTime) ts(r.get("created_at"));
+            m.put("first_check_due_at", (urgent ? urgentDueAt(reportedAt) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            m.put("is_urgent", urgent);
             out.add(m);
         }
         return out;
     }
 
-    private static final String SELECT = """
-            t.*, (select count(*) from conversation_reports r where r.conversation_id = t.id) as report_count,
-            (select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null) as pending_report_count,
-            (select count(*) from messages m where m.conversation_id = t.id) as message_count""";
+    private static final String SELECT = "t.*, (select count(*) from conversation_reports r where r.conversation_id = t.id) as report_count, "
+            + "(select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null) as pending_report_count, "
+            + "(select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null and r.reason in " + kr.co.prot.api.common.ReportUrgency.SQL_IN + ") as urgent_pending_count, "
+            + "(select count(*) from messages m where m.conversation_id = t.id) as message_count";
 
     @GetMapping("/api/admin/conversations")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
@@ -190,11 +223,11 @@ public class AdminConversationController {
             w.append(" and t.created_at <= :to");
             bind.put("to", AdminMemberController.day(rules.get("ended_at")).atTime(23, 59, 59));
         }
-        String order = " order by t.created_at desc, t.id desc";
+        String order = " order by urgent_pending_count > 0 desc, t.created_at desc, t.id desc";   // 긴급 우선, 그 안은 기존 정렬
         if (rules.filled("order_by")) {
             String dir = "asc".equals(rules.get("order_direction")) ? "asc" : "desc";
             String col = rules.get("order_by");
-            order = " order by t.`" + col + "` " + dir + ("id".equals(col) ? "" : ", t.id " + dir);
+            order = " order by urgent_pending_count > 0 desc, t.`" + col + "` " + dir + ("id".equals(col) ? "" : ", t.id " + dir);
         }
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));

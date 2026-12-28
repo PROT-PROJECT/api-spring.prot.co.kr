@@ -175,3 +175,4 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 - **환경 변수 추가**(이름만): `APP_KEY`(토스 키, 빌링 키 복호화), `TOSS_SECRET_KEY`, `TOSS_BILLING_SECRET_KEY`, `AWS_*`, `MEDIA_DISK`, `MAIL_*`, 공공데이터포털 서비스 키. `deploy/preflight.sh` 에 이름을 더한다.
 - **큐 작업자**: PHP 가 아직 큐에 넣는 곳(알림, 푸시, 빌링 키 삭제, 끝난 센터 정리)이 남아 있는 동안 PHP 큐 프로세스(pm2)는 계속 돈다. 모두 옮긴 뒤에 끈다.
 - **요청 한도, 로그인 실패 횟수 저장소**: 비밀번호 재설정 횟수 제한과 같이 정해야 한다(`MIGRATION-STATUS.md` 결정 대기).
+- **건강 기록 삭제**: Spring 이 개인정보 삭제(`erase-withdrawn`)나 탈퇴 처리를 하게 되면 `pt_health_records` 삭제와 `pt-health:purge`(매일 04:20)를 같이 옮겨야 한다 (지금은 PHP 크론이 한다).

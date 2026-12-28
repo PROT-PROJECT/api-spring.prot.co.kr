@@ -9691,7 +9691,7 @@
    "checked_in_at": "2026-12-21 09:00:00",
    "checked_out_at": "2026-12-21 10:30:00"
   },
-  "before": "update check_ins set checked_in_at='2026-12-21 09:00:00', checked_out_at='2026-12-21 10:30:40', is_auto_checked_out=1, checked_in_on='2026-12-21' where id=1;"
+  "before": "delete from check_ins where center_user_id=1 and checked_in_on>='2026-12-15' and id<>1; update check_ins set checked_in_at='2026-12-21 09:00:00', checked_out_at='2026-12-21 10:30:40', is_auto_checked_out=1, checked_in_on='2026-12-21' where id=1;"
  },
  {
   "name": "admin 체크인 나감 바뀜",
