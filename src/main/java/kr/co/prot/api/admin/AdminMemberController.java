@@ -60,8 +60,12 @@ public class AdminMemberController {
     }
 
     static LocalDate day(String v) {
-        String[] p = v.substring(0, Math.min(10, v.length())).split("-");
-        return LocalDate.of(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+        // 월, 일은 한 자리일 수 있다 (2027-1-1 10:00). 앞의 날짜 부분만 읽는다
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})").matcher(v);
+        if (!m.find()) {
+            throw new IllegalArgumentException("날짜를 읽지 못했습니다");
+        }
+        return LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
     }
 
     private static String order(Rules rules) {

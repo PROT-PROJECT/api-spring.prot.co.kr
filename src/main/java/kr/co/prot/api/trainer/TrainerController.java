@@ -307,6 +307,7 @@ public class TrainerController {
 
     private void specialtyRules(Rules rules, List<String> specialties) {
         // specialties.*: required, 정해진 분야, distinct — 항목마다 키는 specialties.N
+        var counts = Rules.counts(specialties, v -> v);
         for (int i = 0; i < specialties.size(); i++) {
             String v = specialties.get(i);
             String key = "specialties." + i;
@@ -314,7 +315,7 @@ public class TrainerController {
                 rules.addError(key, "specialties." + i, ":attribute(을)를 입력해주세요.");
             } else if (!SPECIALTIES.contains(v)) {
                 rules.addError(key, "specialties." + i, "선택한 :attribute(이)가 올바르지 않습니다.");
-            } else if (java.util.Collections.frequency(specialties, v) > 1) {
+            } else if (counts.get(v) > 1) {
                 rules.addError(key, "specialties." + i, ":attribute에 중복된 값이 있습니다.");
             }
         }

@@ -1,0 +1,1675 @@
+[
+ {
+  "name": "대표 센터 정보 저장 기본",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 아무것도 안 보냄",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "대표 센터 정보 저장 필수만",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "이름만",
+   "address": "주소만"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 연락처 비움",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": null,
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 연락처 없음(그대로)",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "이름",
+   "address": "주소"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 연락처 하이픈",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "010-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 연락처 형식 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "12",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 연락처 글자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "abc",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 연락처 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": 212345678,
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 이름 51자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 이름 50자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 이름 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": 123,
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 이름 공백만",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "   ",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 이름 비움",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": null,
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 주소 256자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 주소 비움",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": null,
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도만",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": null,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 경도만",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": null,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 경도 비움",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": null,
+   "longitude": null,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 경도 없음(그대로)",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "이름",
+   "address": "주소"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 범위 밖",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 91,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 경도 범위 밖",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 181,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 글자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": "abc",
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 문자열 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": "37.5",
+   "longitude": "127.1",
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 DB 와 같은 글자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": "37.4979520",
+   "longitude": "127.0321480",
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 정수",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37,
+   "longitude": 127,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 긴 소수",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.123456789,
+   "longitude": 127.123456789,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 지수",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": "1e1",
+   "longitude": "1e2",
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 위도 음수",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": -37.5,
+   "longitude": -127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 소개 1001자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 소개 1000자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 소개 비움",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": null,
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 소개 줄바꿈",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "가\r\n나\r\n\r\n다  ",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 소개 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": 5,
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 빈 배열",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": []
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 비움",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": null
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 없음(전부 지움)",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "이름",
+   "address": "주소"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 순서 바꿈",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "GX",
+    "샤워실",
+    "PT존"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 대소문자 바꿈",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "gx"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 대소문자만 다름 중복",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "gx",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 중복",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "a",
+    "a"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 21자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "가가가가가가가가가가가가가가가가가가가가가"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 20자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "가가가가가가가가가가가가가가가가가가가가"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 빈 항목",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "a",
+    null
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 공백 항목",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "a",
+    "  "
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 숫자 항목",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 숫자 중복 항목",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 항목이 배열",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    [
+     "a"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 글자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": "PT"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 공백 다듬기",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "  a  ",
+    "b"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 편의시설 많이",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "f0",
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "f7",
+    "f8",
+    "f9",
+    "f10",
+    "f11",
+    "f12",
+    "f13",
+    "f14",
+    "f15",
+    "f16",
+    "f17",
+    "f18",
+    "f19",
+    "f20",
+    "f21",
+    "f22",
+    "f23",
+    "f24",
+    "f25",
+    "f26",
+    "f27",
+    "f28",
+    "f29"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 새 파일",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "logo_img",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 png",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "logo_img",
+    "path": "img/big.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 유지",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "logo_img": {
+    "id": 1001,
+    "name": "logo",
+    "url": "x"
+   }
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1001,'center',1,'uuid-c1001','logo_img','logo','AAAA10010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 대체",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "logo_img",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ],
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1001,'center',1,'uuid-c1001','logo_img','logo','AAAA10010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 칸 없음(비운다)",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1001,'center',1,'uuid-c1001','logo_img','logo','AAAA10010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 null(비운다)",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "logo_img": null
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1001,'center',1,'uuid-c1001','logo_img','logo','AAAA10010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 잘못",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "logo_img",
+    "path": "img/fake.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 html",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "logo_img",
+    "path": "img/page.html",
+    "type": "text/html"
+   }
+  ]
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 php 이름",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "logo_img",
+    "path": "img/big.png",
+    "type": "image/png",
+    "name": "shell.php"
+   }
+  ]
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 글자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "logo_img": "abc"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 로고 남의 id",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "logo_img": {
+    "id": 3
+   }
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1001,'center',1,'uuid-c1001','logo_img','logo','AAAA10010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 하나 유지 하나 추가",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "photo_imgs": [
+    {
+     "id": 1002,
+     "name": "a",
+     "url": "b"
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ],
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1002,'center',1,'uuid-c1002','photo_imgs','p1','AAAA10020000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1003,'center',1,'uuid-c1003','photo_imgs','p2','AAAA10030000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',2,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 전부 새 파일",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/big.png",
+    "type": "image/png"
+   }
+  ],
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1002,'center',1,'uuid-c1002','photo_imgs','p1','AAAA10020000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 없음(비운다)",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1002,'center',1,'uuid-c1002','photo_imgs','p1','AAAA10020000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1003,'center',1,'uuid-c1003','photo_imgs','p2','AAAA10030000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',2,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 빈 배열",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "photo_imgs": []
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1002,'center',1,'uuid-c1002','photo_imgs','p1','AAAA10020000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 null",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "photo_imgs": null
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1002,'center',1,'uuid-c1002','photo_imgs','p1','AAAA10020000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 많이",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "photo_imgs": []
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[2]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[3]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[4]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[5]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[6]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[7]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[8]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[9]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[10]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[11]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 불량 포함",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "photo_imgs": [
+    {
+     "id": 1002
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/page.html",
+    "type": "text/html"
+   }
+  ],
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1002,'center',1,'uuid-c1002','photo_imgs','p1','AAAA10020000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 글자",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "photo_imgs": "abc"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 칸 EXIF 6",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o6.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "대표 센터 정보 저장 사진 전부",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ],
+   "logo_img": {
+    "id": 1001
+   },
+   "photo_imgs": [
+    {
+     "id": 1002
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/pic.gif",
+    "type": "image/gif"
+   }
+  ],
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1001,'center',1,'uuid-c1001','logo_img','logo','AAAA10010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (1002,'center',1,'uuid-c1002','photo_imgs','p1','AAAA10020000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 센터 정보 저장 다른 센터 헤더",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 내 센터 아닌 헤더",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 이용 못 하는 센터",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  },
+  "before": "update center_subscriptions set is_exempt=0, status='PENDING' where center_id=1;"
+ },
+ {
+  "name": "대표 센터 정보 저장 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "user",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 트레이너 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "trainer",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 관리자 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "admin",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "logged_out",
+  "json": {
+   "name": "새 센터 이름",
+   "contact": "02-1234-5678",
+   "address": "서울시 어딘가 1",
+   "latitude": 37.5,
+   "longitude": 127.1,
+   "introduction": "소개",
+   "facilities": [
+    "PT존",
+    "샤워실",
+    "GX"
+   ]
+  }
+ },
+ {
+  "name": "대표 센터 정보 저장 여러 오류",
+  "method": "PATCH",
+  "path": "/api/owner/center",
+  "as": "owner",
+  "json": {
+   "name": null,
+   "contact": "1",
+   "address": null,
+   "latitude": 99,
+   "facilities": [
+    "a",
+    "a",
+    null
+   ],
+   "introduction": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  }
+ }
+]

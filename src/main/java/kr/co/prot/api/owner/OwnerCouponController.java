@@ -179,6 +179,7 @@ public class OwnerCouponController {
             r.addError("pt_product_ids", "상품", ":attribute(은)는 배열이어야 합니다.");
         } else {
             List<?> list = (List<?>) ids;
+            var counts = Rules.counts(list, x -> String.valueOf(x).trim());
             for (int i = 0; i < list.size(); i++) {
                 String key = "pt_product_ids." + i;
                 Object v = list.get(i);
@@ -190,7 +191,7 @@ public class OwnerCouponController {
                     r.addErrorAlso(key, key, ":attribute(은)는 정수여야 합니다.");
                 }
                 final String text = String.valueOf(v).trim();
-                if (list.stream().filter(x -> x != null && String.valueOf(x).trim().equals(text)).count() > 1) {
+                if (counts.get(text) > 1) {
                     r.addErrorAlso(key, key, ":attribute에 중복된 값이 있습니다.");
                 }
             }

@@ -68,6 +68,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/centers", "/api/centers/*").permitAll()
                         .requestMatchers(HttpMethod.POST, kr.co.prot.api.auth.AuthRoutes.PATTERNS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/client-errors", "/api/app-install-clicks", "/api/app-installs").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/images").permitAll()   // 대표, 관리자 확인은 컨트롤러가 한다 (PHP ImageRequest::authorize, 로그인 가드 없는 경로)
                         .requestMatchers(HttpMethod.POST, kr.co.prot.api.auth.AuthRoutes.CONTACT_SEND).permitAll()
                         .requestMatchers(HttpMethod.POST, kr.co.prot.api.auth.AuthRoutes.CONTACT_VERIFY).permitAll()
                         .requestMatchers(UserRoutes.PATTERNS).access(userAccess)

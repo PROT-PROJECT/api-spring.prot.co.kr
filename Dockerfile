@@ -11,6 +11,8 @@ COPY src src
 RUN ./gradlew --no-daemon bootJar -x test && cp build/libs/*-SNAPSHOT.jar /app.jar
 
 FROM eclipse-temurin:21-jre-alpine
+# 사진 경량본(WebP)을 만드는 cwebp (libwebp-tools). 없으면 경량본 없이 원본만 둔다
+RUN apk add --no-cache libwebp-tools
 RUN addgroup -S prot && adduser -S -G prot -H -s /sbin/nologin prot
 WORKDIR /app
 COPY --from=build /app.jar /app/app.jar
