@@ -80,7 +80,7 @@ public class NotificationSettingController {
                 boolean agreed = jdbc.sql("select marketing_agreed_at from " + table + " where id = :id for update").param("id", user.id()).query().listOfRows().get(0).get("marketing_agreed_at") != null;
                 if (enabled && !agreed) {
                     jdbc.sql("update " + table + " set marketing_agreed_at = :now, updated_at = :now where id = :id").param("now", now).param("id", user.id()).update();
-                    jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values (:t, :id, 'MARKETING', '2027-01-01', null, :p, :now, :now, :now)")
+                    jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values (:t, :id, 'MARKETING', '2027-01-06', null, :p, :now, :now, :now)")
                             .param("t", morph).param("id", user.id()).param("p", platform != null && PLATFORMS.contains(platform) ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
                 }
                 if (!enabled && agreed) {

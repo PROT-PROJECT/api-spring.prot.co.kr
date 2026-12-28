@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SignUpController {
 
     private static final String CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static final String CONSENT_VERSION = "2027-01-01";   // ConsentRecord::CURRENT_VERSION
+    private static final String CONSENT_VERSION = "2027-01-06";   // ConsentRecord::CURRENT_VERSION
     private static final List<String> PLATFORMS = List.of("IOS", "ANDROID", "WEB");
     private static final java.util.Set<String> ACCEPTED = java.util.Set.of("yes", "on", "1", "true");
 

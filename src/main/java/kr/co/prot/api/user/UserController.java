@@ -89,7 +89,7 @@ public class UserController {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
             jdbc.sql("update " + table + " set location_agreed_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
             boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
-            jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values (:t, :id, 'LOCATION_TERMS', '2027-01-01', null, :p, :now, :now, :now)")
+            jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values (:t, :id, 'LOCATION_TERMS', '2027-01-06', null, :p, :now, :now, :now)")
                     .param("t", morph).param("id", id).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
         });
     }
