@@ -73,6 +73,8 @@ public class PtHealthRecords {
         long id = ((Number) record.get("id")).longValue();
         long userId = ((Number) record.get("user_id")).longValue();
         long centerId = ((Number) record.get("center_id")).longValue();
+        // 같은 회원, 지점의 기록을 먼저 id 순으로 잠근다. 마지막 두 기록이 동시에 지워져도 서로 상대 행을 보고 철회를 빠뜨리지 않는다 (호출하는 쪽이 이용권을 먼저 잠그므로 이용권 → 기록 순서)
+        jdbc.sql("select id from pt_health_records where user_id = :u and center_id = :c order by id for update").param("u", userId).param("c", centerId).query().listOfRows();
         jdbc.sql("delete from pt_health_records where id = :id").param("id", id).update();
         long left = jdbc.sql("select count(*) from pt_health_records where user_id = :u and center_id = :c").param("u", userId).param("c", centerId).query(Long.class).single();
         if (left == 0) {
@@ -85,17 +87,21 @@ public class PtHealthRecords {
 
     /** pt-health:purge — 계약이 끝난(또는 지워진) 이용권의 건강정보를 지운다. 지운 개수를 돌려준다 */
     public int purge() {
-        List<Map<String, Object>> expired = jdbc.sql("select r.* from pt_health_records r where not exists (select 1 from pt_tickets t where t.id = r.pt_ticket_id and t.deleted_at is null and" + inContract("t") + ")")
+        String expiredWhere = " not exists (select 1 from pt_tickets t where t.id = r.pt_ticket_id and t.deleted_at is null and" + inContract("t") + ")";
+        List<Map<String, Object>> expired = jdbc.sql("select r.id, r.pt_ticket_id from pt_health_records r where" + expiredWhere)
                 .param("today", now().toLocalDate()).query().listOfRows();
         int n = 0;
         for (Map<String, Object> r : expired) {
+            // lock-order-ok: 이용권 행을 먼저 잠근 뒤에 읽는 재확인이다. 기록 행은 이용권을 잠근 쪽만 지우므로 그 사이에 바뀌지 않고, 이어서 deleteAndWithdraw 가 기록 행을 id 순으로 잠근다
             Integer done = tx.execute(status -> {
-                // 첫 문장이 행 잠금이다. 그 사이 다른 쪽이 지웠으면 건너뛴다
-                List<Map<String, Object>> locked = jdbc.sql("select * from pt_health_records where id = :id for update").param("id", r.get("id")).query().listOfRows();
-                if (locked.isEmpty()) {
+                // 첫 문장이 이용권 행 잠금이다 (동의 API 와 같은 이용권 → 기록 순서). 잠근 뒤 계약이 되살아났거나 다른 쪽이 먼저 지웠는지 다시 본다
+                jdbc.sql("select id from pt_tickets where id = :t for update").param("t", r.get("pt_ticket_id")).query().listOfRows();
+                List<Map<String, Object>> still = jdbc.sql("select r.* from pt_health_records r where r.id = :id and" + expiredWhere)
+                        .param("id", r.get("id")).param("today", now().toLocalDate()).query().listOfRows();
+                if (still.isEmpty()) {
                     return 0;
                 }
-                deleteAndWithdraw(locked.get(0));
+                deleteAndWithdraw(still.get(0));
                 return 1;
             });
             n += done == null ? 0 : done;

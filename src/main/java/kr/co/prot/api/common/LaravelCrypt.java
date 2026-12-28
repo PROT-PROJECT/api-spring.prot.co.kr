@@ -38,8 +38,14 @@ public class LaravelCrypt {
         if (appKey == null || appKey.isBlank()) {
             return null;
         }
-        byte[] k = appKey.startsWith("base64:") ? Base64.getDecoder().decode(appKey.substring(7)) : appKey.getBytes(StandardCharsets.UTF_8);
-        return k.length == 32 ? k : null;
+        // 앞뒤 공백, 줄바꿈이 섞이거나 base64 가 깨졌어도 서버가 뜨지 않으면 안 된다: 키 없음으로 본다 (이 경로만 501 로 PHP 에 되돌린다)
+        String key = appKey.trim();
+        try {
+            byte[] k = key.startsWith("base64:") ? Base64.getDecoder().decode(key.substring(7).trim()) : key.getBytes(StandardCharsets.UTF_8);
+            return k.length == 32 ? k : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public boolean available() {

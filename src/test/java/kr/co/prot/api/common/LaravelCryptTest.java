@@ -47,4 +47,15 @@ class LaravelCryptTest {
         assertFalse(none.available());
         assertThrows(NotInSpringException.class, () -> none.encryptString("x"));
     }
+
+    @Test
+    void sloppyKeysDoNotBreakStartup() {
+        // 앞뒤 공백, 줄바꿈이 섞여도 같은 키로 읽는다
+        String enc = crypt.encryptString("값");
+        assertEquals("값", LaravelCrypt.of(" " + TEST_KEY + "\n").decryptString(enc));
+        // 깨진 base64, 길이가 틀린 키는 예외 없이 키 없음으로 본다 (서버는 뜨고 이 경로만 PHP 로 되돌아간다)
+        assertFalse(LaravelCrypt.of("base64:!!!not-base64!!!").available());
+        assertFalse(LaravelCrypt.of("base64:AAEC").available());
+        assertFalse(LaravelCrypt.of("   ").available());
+    }
 }
