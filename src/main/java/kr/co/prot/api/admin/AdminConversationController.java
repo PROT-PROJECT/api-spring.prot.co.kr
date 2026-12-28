@@ -92,8 +92,9 @@ public class AdminConversationController {
         return due;
     }
 
+    // timestamp 열은 JDBC 가 Timestamp 로 준다. JVM 시간대가 서울이 아니어도(CI 는 UTC) 서울 시각이 되게 서울로 바꾼다
     private static Object ts(Object v) {
-        return v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v;
+        return v instanceof java.sql.Timestamp t ? t.toInstant().atZone(Dates.SEOUL).toLocalDateTime() : v;
     }
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean detail) {

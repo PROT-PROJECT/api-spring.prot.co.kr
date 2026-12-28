@@ -58,12 +58,19 @@ class UrgentReportTest {
         jdbc.sql("delete from admins where id = :a").param("a", admin).update();
     }
 
-    /** created: 대화 만든 시각, reports: {사유, 접수 시각, 처리 시각(없으면 null)} */
+    static LocalDateTime at(String text) {
+        return LocalDateTime.parse(text.replace(' ', 'T'));
+    }
+
+    /**
+     * created: 대화 만든 시각, reports: {사유, 접수 시각, 처리 시각(없으면 null)}.
+     * 시각은 LocalDateTime 으로 바인드한다 (timestamp 열은 문자열로 넣으면 JVM, DB 시간대에 따라 어긋나 CI(UTC)에서 값이 달라진다)
+     */
     long conversation(String created, String[]... reports) {
-        long c = insert("insert into conversations (center_id, type, created_at, updated_at) values (:c, 'USER_TRAINER', :t, :t)", Map.of("c", center, "t", created));
+        long c = insert("insert into conversations (center_id, type, created_at, updated_at) values (:c, 'USER_TRAINER', :t, :t)", Map.of("c", center, "t", at(created)));
         for (String[] r : reports) {
             jdbc.sql("insert into conversation_reports (conversation_id, reason, created_at, updated_at, handled_at) values (:c, :r, :t, :t, :h)")
-                    .param("c", c).param("r", r[0]).param("t", r[1]).param("h", r[2], java.sql.Types.VARCHAR).update();
+                    .param("c", c).param("r", r[0]).param("t", at(r[1])).param("h", r[2] == null ? null : at(r[2]), java.sql.Types.TIMESTAMP).update();
         }
         return c;
     }
