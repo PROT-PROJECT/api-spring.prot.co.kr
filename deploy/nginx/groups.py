@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """전환용 스위치(prot-switch-cutover.conf)의 그룹 줄(R1~R4, W1~W5)이 PHP 라우트와 Spring 핸들러를 어떻게 나누는지 센다.
- - 모든 라우트(PHP 라우트 + Spring 핸들러)는 정확히 한 줄에 걸려야 한다. 두 줄에 걸리면 한쪽만 지워도 PHP 로 가 그룹이 안 열리고,
+ - 모든 라우트(PHP 라우트 + Spring 핸들러)는 정확히 한 줄에 걸려야 한다. 끝에 /를 붙인 요청도 같은 줄에 걸려야 한다(prot-routes.conf 는 `/?$` 로 받는다). 두 줄에 걸리면 한쪽만 지워도 PHP 로 가 그룹이 안 열리고,
    한 줄에도 안 걸리면 전환 첫날부터 Spring 으로 간다.
  - prot-switch.conf 와 prot-switch-cutover.conf 의 끝 map($prot_backend)은 같아야 한다 (전환 때 파일을 통째로 바꾸므로).
  - 표는 그룹마다 PHP 라우트 수, 그중 Spring 이 처리하는 수, PHP 에 없는 Spring 전용 경로 수를 보여 준다. 라우트 수는 (메서드, 경로) 쌍이고 HEAD 는 세지 않는다.
@@ -68,6 +68,8 @@ def problems(rows=None):
         g = groups_of(m, p, ls)
         if len(g) != 1:
             out.append(f"{m} {p} ({kind}): " + (f"{'+'.join(g)} 줄에 모두 걸립니다 (한 줄에만 걸려야 합니다)" if g else "어느 그룹 줄에도 걸리지 않습니다 (첫날부터 Spring 으로 갑니다)"))
+        elif (g2 := groups_of(m, p + "/", ls)) != g:   # prot-routes.conf 는 끝 슬래시도 Spring 으로 보낸다 (`/?$`). 같은 그룹이어야 한다
+            out.append(f"{m} {p} ({kind}): 끝에 / 를 붙이면 {'+'.join(g2) or '어느 줄에도 안 걸림'} 으로 갑니다 ({g[0]} 과 같아야 합니다)")
     a, b = switch_tail("prot-switch.conf"), switch_tail("prot-switch-cutover.conf")
     if a is None or a != b:
         out.append("prot-switch.conf 와 prot-switch-cutover.conf 의 끝 map($prot_backend)이 다릅니다")
