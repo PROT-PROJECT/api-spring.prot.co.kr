@@ -215,7 +215,7 @@ def run(case, base_sql):
         restore(base_sql)
         if case.get("before"):
             sh(MYSQL, dated(case["before"]))
-        now = CASE_NOW   # PHP 와 Spring 이 같은 기준 시각으로 가린다 (각자의 시작 시각을 쓰면 ±9시간 창 경계의 행이 한쪽만 가려진다)
+        now = datetime.datetime.now()   # 서버가 느려도(복원에 몇 분) 각자 요청 직전 시각으로 가린다
         status, body = call(base, case)
         time.sleep(0.5)  # PHP 는 응답을 보낸 뒤에 앱 사용 기록을 남긴다
         results.append((status, norm_json(body, now, base), snapshot(now)))
