@@ -92,6 +92,8 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 - 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (`PROT_ENVIRONMENT=prod` 가 아니면 인증번호가 123456 으로 고정되어 기동이 거부된다).
 - `prot.scheduler.trigger`(시험용 `/internal/scheduler/**`)는 운영 환경 변수에 넣지 않는다.
 - nginx 서버 설정에 `server_tokens off;` 와 `recursive_error_pages on;` 이 있어야 한다. `/actuator`, `/internal` 은 Spring 으로 넘기지 않는다.
+- **Spring 포트는 nginx 가 있는 같은 서버 안에서만 열린다.** 로그인, 인증번호, 업로드의 횟수 제한은 요청의 `X-Real-IP` 를 믿는데, nginx 가 이 값을 `$remote_addr` 로 덮어쓰기 때문에 안전하다. Spring 포트가 보안 그룹이나 방화벽으로 밖에 열려 있으면 요청자가 이 값을 바꿔 제한을 피할 수 있다. 같은 서버에서 jar 를 띄우면 `SERVER_ADDRESS=127.0.0.1` 로 묶는다 (컨테이너는 포트를 `127.0.0.1:8080:8080` 으로만 내보낸다).
+- **nginx 서버 블록에 `client_max_body_size 64m;`** (Spring 의 multipart 한도와 같게)가 있어야 사진 올리기가 된다. 없으면 nginx 기본 1MB 에서 413 이 난다.
 
 ## 컨테이너와 systemd 로 띄우기
 
