@@ -89,6 +89,8 @@ public class InquiryController {
         }
         long centerUserId = ((Number) centerUser.get("id")).longValue();
         boolean anonymous = r.isTrue("is_anonymous");
+        // 사진 경량본 변환은 오래 걸릴 수 있어 명부 행을 잠그기 전에 끝낸다
+        mediaService.prepare(MediaService.INQUIRY_PHOTOS, in.get("photo_imgs"), uploads);
         Long inquiryId = tx.execute(st -> {
             // 대표의 명부 삭제와 줄을 서게 명부 행을 잡고 지워지지 않았는지 다시 본다 (지운 행이면 접수하지 않는다)
             if (jdbc.sql("select id from center_users where id = :id and deleted_at is null for update").param("id", centerUserId).query().listOfRows().isEmpty()) {

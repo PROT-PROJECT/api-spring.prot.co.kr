@@ -198,6 +198,8 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             }
             return JSON.writeValueAsBytes(nest(pairs));
         } catch (IOException | ServletException | RuntimeException e) {
+            // 한도(칸 수, 글 합계, 요청 크기)를 넘으면 여기로 온다. 값은 남기지 않고 종류만 기록해 "입력해주세요" 의 원인을 찾을 수 있게 한다
+            org.slf4j.LoggerFactory.getLogger(RequestNormalizeFilter.class).warn("multipart 본문을 읽지 못해 빈 본문으로 처리함: {}", e.getClass().getSimpleName());
             return EMPTY_OBJECT;
         }
     }

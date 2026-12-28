@@ -53,8 +53,14 @@ def media_key(rel):
 def media_restore():
     if MEDIA_ROOT is None:
         return
-    if not MEDIA_BASELINE.exists():
+    root_note = MEDIA_BASELINE.with_name(MEDIA_BASELINE.name + ".root")
+    if MEDIA_BASELINE.exists():
+        # 기준 사본은 처음 쓴 MEDIA_ROOT 의 것이다. 다른 폴더로 돌리면 그 폴더의 사진이 사본으로 덮이므로 멈춘다
+        if not root_note.exists() or root_note.read_text().strip() != str(MEDIA_ROOT):
+            sys.exit(f"MEDIA_ROOT 가 기준 사본({MEDIA_BASELINE.name})을 만들 때와 다릅니다. 사본을 지우고(rm -r) 다시 시작하세요.")
+    else:
         sh(["rsync", "-a", str(MEDIA_ROOT) + "/", str(MEDIA_BASELINE) + "/"])
+        root_note.write_text(str(MEDIA_ROOT))
     sh(["rsync", "-a", "--delete", str(MEDIA_BASELINE) + "/", str(MEDIA_ROOT) + "/"])
 
 

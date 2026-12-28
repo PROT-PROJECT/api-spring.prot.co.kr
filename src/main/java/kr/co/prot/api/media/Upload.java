@@ -18,6 +18,8 @@ public final class Upload {
     private final String originalName;
     private byte[] bytes;
     private String mime;
+    private byte[] optimized;
+    private boolean optimizedDone;
 
     public Upload(Part part) {
         this.part = part;
@@ -43,13 +45,33 @@ public final class Upload {
 
     public byte[] bytes() {
         if (bytes == null) {
+            long n = part.getSize();
             try (var in = part.getInputStream()) {
-                bytes = in.readAllBytes();
+                if (n >= 0 && n < Integer.MAX_VALUE - 8) {
+                    // 크기를 알면 한 번만 잡아 읽는다 (readAllBytes 는 조각을 모았다가 한 번 더 복사한다)
+                    byte[] b = new byte[(int) n];
+                    int got = in.readNBytes(b, 0, b.length);
+                    bytes = got == b.length ? b : java.util.Arrays.copyOf(b, got);
+                } else {
+                    bytes = in.readAllBytes();
+                }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
         }
         return bytes;
+    }
+
+    /**
+     * 경량본(WebP) 바이트, 만들지 않으면 null. 한 번만 만든다. 변환은 오래 걸릴 수 있어(파일마다 최대 30초)
+     * 부모 행을 잠그기 전에 {@link MediaService#prepare} 로 미리 만들어 두고, 잠금 안의 add 는 만들어 둔 것을 쓴다
+     */
+    synchronized byte[] optimized(MediaConverter converter) {
+        if (!optimizedDone) {
+            optimized = converter.optimized(bytes(), mime());
+            optimizedDone = true;
+        }
+        return optimized;
     }
 
     /** 내용으로 본 형식. 이미지 네 종류(jpeg, png, gif, webp) 말고는 application/octet-stream */

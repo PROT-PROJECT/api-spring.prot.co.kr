@@ -77,7 +77,8 @@ public class S3MediaStorage implements MediaStorage {
         if (acl != null && !acl.isBlank()) {
             req.acl(acl);
         }
-        client().putObject(req.build(), RequestBody.fromBytes(data));
+        // fromBytes 는 배열을 한 번 더 복사한다. 이미 메모리에 있는 배열을 그대로 읽어 보내게 한다 (재시도해도 같은 배열을 다시 읽는다)
+        client().putObject(req.build(), RequestBody.fromContentProvider(() -> new java.io.ByteArrayInputStream(data), data.length, contentType));
     }
 
     @Override

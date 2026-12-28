@@ -40,3 +40,4 @@ __pycache__/
 contract/.baseline.sql
 storage-media/
 .baseline-media/
+.baseline-media.root

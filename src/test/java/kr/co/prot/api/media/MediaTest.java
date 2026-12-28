@@ -49,6 +49,7 @@ class MediaTest {
     @Autowired JwtIssuer jwt;
     @Autowired MediaService media;
     @Autowired MediaStorage storage;
+    @Autowired MediaConverter converter;
     @Autowired TransactionTemplate tx;
 
     long owner;
@@ -199,6 +200,37 @@ class MediaTest {
         assertTrue(storage.exists(keepKey), "되돌려지면 지운 사진의 파일은 그대로다");
         assertEquals(1, jdbc.sql("select count(*) from media where id = :i").param("i", keep).query(Long.class).single());
         assertFalse(storage.exists(added.get() + "/"), "되돌려지면 올린 파일은 지운다");
+    }
+
+    @Test
+    void unknownCommitResultKeepsFilesAndRollbackRemovesThem() throws Exception {
+        // 커밋 결과를 모를 때(UNKNOWN)는 행이 남았을 수 있으므로 파일을 지우지 않는다. 확실히 되돌려졌을 때만 지운다
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            long id = mediaId(media.add(MediaService.INQUIRY_PHOTOS, MODEL, upload("u.png", image("png", 20, 20))));
+            String key = id + "/" + fileName(id);
+            var syncs = org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
+            syncs.forEach(sy -> sy.afterCompletion(org.springframework.transaction.support.TransactionSynchronization.STATUS_UNKNOWN));
+            assertTrue(storage.exists(key), "결과를 모르면 지우지 않는다");
+            syncs.forEach(sy -> sy.afterCompletion(org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK));
+            assertFalse(storage.exists(key), "되돌려졌으면 지운다");
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void prepareConvertsBeforeAnyTransactionAndAddReusesIt() throws Exception {
+        Assumptions.assumeTrue(cwebpInstalled(), "cwebp(libwebp-tools)가 있어야 경량본을 만든다");
+        Upload u = upload("p.png", image("png", 900, 300));
+        Uploads uploads = new Uploads(List.of(u));
+        media.prepare(MediaService.NOTICE_IMGS, List.of(Uploads.marker(0)), uploads);
+        assertEquals(0, jdbc.sql("select count(*) from media where model_id = :m").param("m", MODEL).query(Long.class).single(), "prepare 는 아무것도 쓰지 않는다");
+        byte[] first = u.optimized(converter);
+        assertNotNull(first);
+        assertTrue(first == u.optimized(converter), "한 번만 만든다");
+        long id = tx.execute(st -> mediaId(media.add(MediaService.NOTICE_IMGS, MODEL, u)));
+        assertEquals(List.of(600, 200), webpSize(id));
     }
 
     @Test

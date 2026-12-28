@@ -23,7 +23,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * 사진 올리기, 맞추기, 지우기 (PHP UseMedia::addMediaFile, syncMedia + Spatie medialibrary). media 행과 파일 경로는 PHP 가 만든 것과 같은 모양이라 서로의 사진을 읽는다.
  * 모두 부르는 쪽의 트랜잭션 안에서 쓴다: 행은 트랜잭션과 같이 되돌려지고, 올린 파일은 롤백되면 지우고, 지운 사진의 파일은 커밋된 뒤에 지운다 (먼저 지우면 롤백된 뒤 파일만 사라진다).
- * 경량본은 큐 없이 올리는 요청 안에서 만든다 (PHP 는 큐 작업). 올리는 부모 행(센터, 공지 등)은 부르는 쪽이 먼저 잠근다
+ * 경량본은 큐 없이 올리는 요청 안에서 만든다 (PHP 는 큐 작업). 올리는 부모 행(센터, 공지 등)은 부르는 쪽이 먼저 잠그는데, 변환은 파일마다 최대 30초 걸릴 수 있어
+ * 부르는 쪽은 트랜잭션을 열기 전에 {@link #prepare} 로 변환을 끝내 둔다 (잠금 안의 add 는 만들어 둔 경량본을 쓴다)
  */
 @Component
 public class MediaService {
@@ -64,6 +65,19 @@ public class MediaService {
         this.disk = disk;
     }
 
+    /**
+     * 트랜잭션과 잠금 밖에서 미리 하는 일: 이 입력에 든 새 파일을 읽고 경량본까지 만들어 둔다 (오래 걸리는 변환이 부모 행 잠금을 쥔 채 돌지 않게).
+     * 아무것도 쓰지 않는다. 검증과 접근 확인을 마친 뒤에 부른다
+     */
+    public void prepare(Spec spec, Object input, Uploads uploads) {
+        for (Object item : items(input)) {
+            Upload u = uploads.resolve(item);
+            if (u != null && spec.optimized()) {
+                u.optimized(converter);
+            }
+        }
+    }
+
     /** 새 파일 하나를 컬렉션에 더한다 (addMediaFile). 한 개 파일 컬렉션이면 나머지는 지운다. 만든 media 의 {id, name, url} */
     public Map<String, Object> add(Spec spec, long modelId, Upload upload) {
         String originalName = upload.originalName();
@@ -74,7 +88,7 @@ public class MediaService {
         String fileName = random(40) + (ext.isEmpty() ? "" : "." + ext);
         byte[] bytes = upload.bytes();
         String mime = upload.mime();
-        byte[] optimized = spec.optimized() ? converter.optimized(bytes, mime) : null;
+        byte[] optimized = spec.optimized() ? upload.optimized(converter) : null;
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         long order = jdbc.sql("select coalesce(max(order_column), 0) + 1 from media where model_type = :t and model_id = :i").param("t", spec.modelType()).param("i", modelId).query(Long.class).single();
         var keys = new GeneratedKeyHolder();
@@ -187,7 +201,8 @@ public class MediaService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status != STATUS_COMMITTED) {
+                // 커밋 결과를 모를 때(STATUS_UNKNOWN)는 행이 남았을 수 있어 파일을 지우지 않는다. 확실히 되돌려졌을 때만 지운다
+                if (status == STATUS_ROLLED_BACK) {
                     try {
                         storage.deleteAll(prefix);
                     } catch (RuntimeException e) {
