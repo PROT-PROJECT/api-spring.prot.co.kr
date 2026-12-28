@@ -77,7 +77,7 @@ public class SignUpController {
         rules.validate();
         String contact = rules.get("contact").replaceAll("[^0-9]", "");
         // 성별은 수집·이용과 공개에 모두 동의해야 저장한다
-        String gender = isAccepted(body, "gender_collect") && isAccepted(body, "gender_public") ? rules.get("gender") : null;
+        String gender = laravelBoolean(agree(body, "gender_collect")) && laravelBoolean(agree(body, "gender_public")) ? rules.get("gender") : null;
         String platform = platform(request);
         return signUp(AccountType.TRAINER, contact, request, now -> {
             long id = insert("insert into trainers (name, gender, contact, terms_agreed_at, trainer_code, created_at, updated_at) values (:n, :g, :c, :now, :code, :now, :now)",
@@ -179,6 +179,17 @@ public class SignUpController {
         if (!isAccepted(body, key)) {
             rules.addError("agrees." + key, label, ":attribute에 동의해야 합니다.");
         }
+    }
+
+    /** Laravel $request->boolean (PHP FILTER_VALIDATE_BOOLEAN): 1, true, on, yes 를 대소문자 구분 없이 참으로 본다. 숫자 1.0 도 "1" 이 되어 참, 배열 등은 거짓 */
+    private static boolean laravelBoolean(Object v) {
+        if (v instanceof Boolean b) {
+            return b;
+        }
+        if (v instanceof Number n) {
+            return n.doubleValue() == 1.0;
+        }
+        return v instanceof String s && List.of("1", "true", "on", "yes").contains(s.trim().toLowerCase());
     }
 
     private static boolean isAccepted(Map<String, Object> body, String key) {
