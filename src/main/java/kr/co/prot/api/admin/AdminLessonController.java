@@ -360,7 +360,8 @@ public class AdminLessonController {
                         notifyConfirm = !"PENDING".equals(confirmStatus);
                         confirmStatus = "PENDING";
                         confirmRequestedAt = now;
-                        confirmDueAt = now.plusHours(confirmHours == null ? 24 : ((Number) confirmHours).longValue());
+                        boolean journalSent = jdbc.sql("select count(*) from lesson_journals where lesson_id = :l and written_at is not null").param("l", lessonId).query(Long.class).single() > 0;
+                        confirmDueAt = journalSent ? now.plusHours(confirmHours == null ? 24 : ((Number) confirmHours).longValue()) : null;
                     }
                 }
             }
