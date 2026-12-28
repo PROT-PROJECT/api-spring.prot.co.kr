@@ -79,6 +79,7 @@ public final class UserRoutes {
             "/api/consent-records",
             "/api/marketing-centers", "/api/marketing-centers/*",
             "/api/cancel-rule-changes", "/api/pt-tickets/*/cancel-rule-change",
+            "/api/health-consents", "/api/pt-tickets/*/health-consent",
     };
 
     private UserRoutes() {

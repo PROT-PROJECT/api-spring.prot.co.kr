@@ -12,6 +12,9 @@ done
 # 카카오 연결 끊기(탈퇴, 연결 해제)용 어드민 키. 없으면 그 호출만 건너뛴다 (로그인은 그대로)
 eval "val=\${KAKAO_ADMIN_KEY-}"
 if [ -z "$val" ]; then echo "선택  KAKAO_ADMIN_KEY 없음 (카카오 연결 끊기 건너뜀)"; else echo "있음  KAKAO_ADMIN_KEY"; fi
+# PT 건강정보(암호화 칸)를 읽고 쓰는 키. PHP 서버의 APP_KEY 와 같은 값이어야 한다. 없으면 그 4개 라우트는 501 로 PHP 에 넘긴다
+eval "val=\${APP_KEY-}"
+if [ -z "$val" ]; then echo "선택  APP_KEY 없음 (PT 건강정보 라우트는 PHP 로 넘김)"; else echo "있음  APP_KEY"; fi
 for v in $need; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi

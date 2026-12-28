@@ -71,6 +71,7 @@ public final class TrainerRoutes {
             "/api/trainer/pt-bookings/*/reject",
             "/api/trainer/consent-records",
             "/api/trainer/marketing-centers", "/api/trainer/marketing-centers/*",
+            "/api/trainer/center-users/*/health-records", "/api/trainer/pt-tickets/*/health-record",
     };
 
     private TrainerRoutes() {
