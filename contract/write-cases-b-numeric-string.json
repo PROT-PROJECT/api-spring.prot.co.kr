@@ -1,0 +1,180 @@
+[
+ {
+  "name": "숫자 문자열 본사 공지 시작일 8자리 미래",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "20261230"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 시작일 8자리 과거",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "20200101"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 시작일 8자리 없는 날",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "20261340"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 시작일 4자리 시각",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "1500"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 시작일 4자리 연도",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "2500"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 시작일 3자리",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "123"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 시작일 14자리",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "20261230123000"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 종료일 종료일만 숫자",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "2027-01-05",
+   "ends_on": "20270110"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 종료일 종료일 과거 숫자",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "2027-01-05",
+   "ends_on": "20270101"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 본사 공지 종료일 종료일 3자리",
+  "method": "POST",
+  "path": "/api/admin/hq-notices",
+  "as": "admin",
+  "json": {
+   "title": "공지",
+   "body": "내용",
+   "starts_on": "2027-01-05",
+   "ends_on": "123"
+  },
+  "before": "delete from hq_notices; delete from notifications where type='OWNER_HQ_NOTICE';"
+ },
+ {
+  "name": "숫자 문자열 트레이너 지난수업 확인 둘 다 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15",
+   "ended_at": "16"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "숫자 문자열 트레이너 지난수업 확인 시작만 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15",
+   "ended_at": "16:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "숫자 문자열 트레이너 지난수업 확인 종료만 숫자",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "15:00",
+   "ended_at": "16"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "숫자 문자열 트레이너 지난수업 확인 역순",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "16:00",
+   "ended_at": "15:00"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "숫자 문자열 트레이너 지난수업 확인 4자리",
+  "method": "PATCH",
+  "path": "/api/trainer/lesson-records/3/confirm",
+  "as": "trainer",
+  "json": {
+   "started_at": "1500",
+   "ended_at": "1600"
+  },
+  "before": "update lessons set status='SCHEDULED', scheduled_started_at='2026-12-25 15:00:00', scheduled_ended_at='2026-12-25 16:00:00', started_at=null, ended_at=null, confirmed_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=3; delete from lesson_journals where lesson_id=3; update center_users set user_id=24 where id=24; update centers set lesson_confirm_hours=48 where id=1;"
+ }
+]
