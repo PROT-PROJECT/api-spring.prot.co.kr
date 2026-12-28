@@ -27,13 +27,14 @@ PHP 저장소의 `deploy/server-deploy.sh` 와 같은 방식이다. 서버의 cr
 4. cron 등록 (`crontab -e`): 
    `*/2 * * * * PORT=8090 $HOME/prot-spring-deploy/run.sh dev`
    운영 서버는 `... run.sh prod` (main 은 CI 통과 뒤).
-5. 이미 떠 있는 커밋을 다시 배포하지 않게 하려면 설치 직후 `~/prot-spring-deploy/run.sh dev mark`.
+5. (개발 서버) 손으로 실행해도 cron 과 같은 포트를 쓰게 한다: `echo PORT=8090 > ~/prot-spring-deploy/config`. 위의 `PORT=8090` 은 이 파일이 있으면 생략해도 된다.
+6. 이미 떠 있는 커밋을 다시 배포하지 않게 하려면 설치 직후 `~/prot-spring-deploy/run.sh dev mark`.
 
 ## 3. 평소
 
 - 로그: `~/prot-spring-deploy/log` (빌드 실패, 되돌림, 배포 완료가 한 줄씩. 환경 값은 찍히지 않는다). 알림은 이 파일에만 남는다.
-- 되돌리기: `~/prot-spring-deploy/run.sh dev rollback` (직전 릴리스) 또는 `rollback <릴리스 폴더 이름>`. 릴리스는 최근 4개를 보관한다 (`KEEP`).
-- 실패한 커밋을 다시 시도: `~/prot-spring-deploy/state` 의 `api.prot.co.kr-spring.dev.sha` 파일 삭제 (실패한 커밋을 2분마다 다시 배포하지 않으려고 먼저 기록해 둔다).
+- 되돌리기: `~/prot-spring-deploy/run.sh dev rollback` (직전 릴리스) 또는 `rollback <릴리스 폴더 이름>`. 개발 서버는 `~/prot-spring-deploy/config` 에 `PORT=8090` 을 적어 두어야 한다 (없으면 손으로 친 명령이 8080 의 Reverb 를 health 로 보고 "UP 이 아니다" 로 되돌린 릴리스를 다시 띄운다. 아래 2장 5번). 릴리스는 최근 4개를 보관한다 (`KEEP`).
+- 실패한 커밋을 다시 시도: `~/prot-spring-deploy/api.prot.co.kr-spring.dev.sha` 파일 삭제 (실패한 커밋을 2분마다 다시 배포하지 않으려고 먼저 기록해 둔다).
 - 한 번에 한 배포만: 이미 도는 중이면 조용히 끝난다 (`~/prot-spring-deploy/lock.dev`, 죽은 프로세스의 잠금은 자동으로 지운다).
 - 바꿀 수 있는 값(환경 변수로 서버의 cron 줄이나 셸에 지정): `REPO`(저장소 주소), `ROOT`(기본 /opt/prot-spring), `STATE`, `PORT`(기본 8080, 환경 파일의 `SERVER_PORT` 와 같게), `HEALTH_URL`(기본 http://127.0.0.1:$PORT/actuator/health), `HEALTH_WAIT`(UP 대기 초, 기본 90), `RESTART_CMD`, `BUILD`, `KEEP`.
 

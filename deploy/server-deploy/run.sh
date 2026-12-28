@@ -15,6 +15,8 @@ REPO=${REPO:-https://github.com/PROT-PROJECT/api-spring.prot.co.kr.git}   # 저�
 REQUIRED=${REQUIRED:-"Gate API"}                # prod 에서 성공해야 하는 CI 검사 이름
 CI_API=${CI_API:-https://api.github.com/repos/PROT-PROJECT/api-spring.prot.co.kr}
 RESTART_CMD=${RESTART_CMD:-sudo systemctl restart prot-spring}
+# 서버별 설정($STATE/config, 예: PORT=8090 한 줄)이 있으면 읽는다. 손으로 실행해도 cron 과 같은 값을 쓰게 하려는 것 (값은 쓰지 않는다)
+if [ -f "$STATE/config" ]; then . "$STATE/config"; fi
 PORT=${PORT:-8080}                              # 환경 파일의 SERVER_PORT 와 같게. 개발 서버는 8080 을 Reverb 가 써서 8090
 HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:$PORT/actuator/health}
 HEALTH_WAIT=${HEALTH_WAIT:-90}                  # 기동을 기다리는 최대 초
