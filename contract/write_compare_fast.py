@@ -21,7 +21,11 @@ def baseline():
 
 if __name__ == "__main__":
     import json
-    cases = [c for f in [HERE / "write-cases.json", *sorted(HERE.glob("write-cases-*.json"))] for c in json.loads(f.read_text())]
+    files = [HERE / "write-cases.json", *sorted(HERE.glob("write-cases-*.json"))]
+    import os
+    if os.environ.get("CASE_FILES"):  # 예: CASE_FILES="write-cases-b" 이면 그 이름으로 시작하는 파일만 (B 영역만 돌릴 때)
+        files = [f for f in files if f.name.startswith(os.environ["CASE_FILES"])]
+    cases = [c for f in files for c in json.loads(f.read_text())]
     only = sys.argv[1] if len(sys.argv) > 1 else ""
     base_sql = baseline()
     bad = ran = 0
