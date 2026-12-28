@@ -23,17 +23,15 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 
 `PUT` 과 `PATCH` 가 함께 보이는 것은 같은 컨트롤러 메서드다.
 
-## 0-A. 바로 열 수 있는 것 (작음)
+## 0-A. 열었다 (2026-12-28)
 
-`php-only.txt` 의 3줄. Spring 핸들러가 이미 있다.
-- `PATCH /api/owner/center/booking-cancel-policy`: 쓰기 케이스(`대표 취소규칙` 27개)가 있다. 비교가 같으면 줄을 지운다.
-- `PATCH /api/owner/notifications/read-all`, `PATCH /api/owner/notifications/{id}/read`: 케이스가 없다. 케이스 몇 개만 더하면 된다.
+`php-only.txt` 의 3줄(`PATCH /api/owner/center/booking-cancel-policy`, `PATCH /api/owner/notifications/read-all`, `PATCH /api/owner/notifications/{id}/read`)은 쓰기 케이스를 JSON, multipart 두 모드로 비교해 PHP 와 같음을 확인하고(`대표 취소규칙` 27개, 새 `대표 알림` 14개) 줄을 지웠다. `gen.py` 를 다시 돌렸고 `check.py --strict-cases` 가 통과한다. 그래서 위 표의 "Spring 핸들러는 있으나 PHP 로 보냄" 3개는 이제 0개다(PHP 가 전부 처리하는 32개 가운데 29개가 남는다).
 
 ## 옮기는 순서 (제안)
 
 | 순서 | 묶음 | 크기 | 이유 |
 |---|---|---|---|
-| 1 | 0-A 세 줄 열기 | 작음 | 이미 구현됨 |
+| 1 | 0-A 세 줄 열기 | 작음 | 끝남 (2026-12-28) |
 | 2 | 정기 작업 중 DB 만 쓰는 것: model:prune 2개, jwt-blacklist-prune, queue:prune-failed, accounts:erase-withdrawn | 작음 | 외부 연동 없음, 시험이 쉬움 |
 | 3 | 관리자 비밀번호 재설정(메일) | 작음~중간 | 쓰는 사람이 적고 SMTP 만 새로 필요 |
 | 4 | holidays:sync(공공데이터포털) | 작음 | 외부 API 하나, 가짜 서버로 시험 |
