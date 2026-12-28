@@ -62,7 +62,7 @@ def normalize_times(text, now):
             if h == 3 / 60 and "contact_verifications" not in text:
                 continue
             base = now + datetime.timedelta(hours=h)
-            near = min(abs((t - base).total_seconds()), abs((t - base + datetime.timedelta(hours=9)).total_seconds()), abs((t - base - datetime.timedelta(hours=9)).total_seconds()))
+            near = min(abs((t - base).total_seconds()), abs((t - base + datetime.timedelta(hours=9)).total_seconds()))   # 서울 시각 칸, 또는 UTC 로 내보낸 timestamp 칸 (+9시간 쪽은 우연히 맞는 시드 행만 가려서 뺌)
             if near < 120:
                 return "'<NOW%s>'" % ("" if h == 0 else "+3m" if h < 1 else "+%dh" % h)
         return m.group(0)
