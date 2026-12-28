@@ -113,3 +113,9 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 - GC 뒤 살아 있는 힙은 약 40MB 뿐이고 힙은 90MB 안팎에서 움직인다. 메모리의 대부분(약 200MiB)은 힙 밖(메타스페이스, 스레드, 코드 캐시)이다. 그래서 컨테이너 메모리의 75% 를 힙 상한으로 두면(기본) 512MiB 에서는 힙 상한(384MB)과 힙 밖을 합쳐 한계를 넘길 수 있다.
 - 권장: 컨테이너(또는 서버 할당) 메모리 **512MiB 이상**, `JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"` (Dockerfile 기본값). 1GiB 이상이면 `MaxRAMPercentage=60` 까지 올려도 된다. 256MiB 는 부하 중 한계에 닿아 권장하지 않는다. `ExitOnOutOfMemoryError` 는 메모리가 모자라면 반쯤 죽은 채 남지 않고 바로 내려가 재시작되게 한다 (`restart: on-failure` 나 systemd `Restart=on-failure`).
 - `-Duser.timezone=Asia/Seoul` 은 컨테이너(UTC)에서도 서울 시각으로 계산하게 한다.
+
+## 소셜 로그인 (Spring 전용 라우트, PHP 에 없다)
+`POST /api/social/kakao`, `/api/social/apple`, `/api/social/kakao/link`, `/api/users/me/contact`. 표 `user_social_accounts` 가 필요하다 (PHP 마이그레이션이 들어오면 `contract/ci/regen-schema.sh` 로 `schema.sql` 을 다시 만든다).
+입력은 인가 코드 {code, redirect_uri} (Apple 은 nonce, name 도). 서버가 공급자와 코드를 교환한다. 새 계정은 약관 동의가 필요해 첫 응답이 `{result:'agree_required', signup_ticket}` 이고, 앱이 `{signup_ticket, agrees:{age,terms,privacy}}` 를 다시 보낸다 (티켓은 10분, 서명됨).
+환경 변수(값은 서버에만): `KAKAO_APP_ID`(있으면 토큰의 앱 ID 도 확인), `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`(있으면), `KAKAO_REDIRECT_URIS`(쉼표, 정확히 일치), `APPLE_CLIENT_ID`(Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`(p8 PEM, 개행은 `\n` 표기도 가능), `APPLE_REDIRECT_URIS`. 필수 값이 비면 그 로그인은 모두 거절한다. 시험용으로 `KAKAO_API_BASE`, `KAKAO_AUTH_BASE`, `APPLE_AUTH_BASE`, `APPLE_KEYS_URL` 로 주소를 바꿀 수 있다. 시험은 `SocialLoginTest`.
+이어서: `POST /api/social/apple/link`(Apple 연결), `POST /api/social/restore {restore_ticket}`(탈퇴 7일 안 계정 복구, 소셜 로그인의 `result:'withdrawn'` 응답이 티켓을 준다), `POST /api/users/me/contact/merge {link_ticket}`(`/users/me/contact` 가 `link_required` 를 줄 때: 번호 인증을 마친 같은 번호의 정상 계정으로 소셜 연결을 옮기고, 지금 계정이 빈 새 계정일 때만 지운다). 가입 때 `agrees.marketing`(선택)은 번호 가입과 같이 `marketing_agreed_at` 과 `consent_records(MARKETING)` 로 남는다.

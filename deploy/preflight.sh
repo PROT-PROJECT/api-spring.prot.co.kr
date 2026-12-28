@@ -3,6 +3,11 @@
 # 사용: 서버에서 Spring 과 같은 환경으로 `sh deploy/preflight.sh` (환경 변수를 불러온 셸에서)
 need="PROT_ENVIRONMENT JWT_SECRET SPRING_DATASOURCE_URL SPRING_DATASOURCE_USERNAME SPRING_DATASOURCE_PASSWORD NCP_ACCESS_KEY NCP_SECRET_KEY NCP_SENS_SERVICE_ID NCP_SENS_FROM FIREBASE_CREDENTIALS REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET REVERB_HOST REVERB_PORT REVERB_SCHEME APP_CLIENT_URL TOSS_BILLING_SECRET_KEY NTS_SERVICE_KEY"
 bad=0
+# 선택 항목: 비어 있으면 해당 소셜 로그인은 모두 거절한다 (닫힘). KAKAO_API_BASE, KAKAO_AUTH_BASE, APPLE_AUTH_BASE, APPLE_KEYS_URL 은 시험용이라 보지 않는다
+for v in KAKAO_APP_ID KAKAO_REST_API_KEY KAKAO_CLIENT_SECRET KAKAO_REDIRECT_URIS APPLE_CLIENT_ID APPLE_TEAM_ID APPLE_KEY_ID APPLE_PRIVATE_KEY APPLE_REDIRECT_URIS; do
+  eval "val=\${$v-}"
+  if [ -z "$val" ]; then echo "선택  $v 없음 (해당 소셜 로그인 꺼짐)"; else echo "있음  $v"; fi
+done
 for v in $need; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi

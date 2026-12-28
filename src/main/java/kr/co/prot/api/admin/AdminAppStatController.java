@@ -50,6 +50,7 @@ public class AdminAppStatController {
         Map<String, Object> bind = new HashMap<>();
         bind.put("fromDate", from);
         bind.put("fromAt", from.atStartOfDay());
+        bind.put("nowAt", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL));   // DB 서버 시간대와 상관없이 서울 시각 (서버 now() 를 쓰지 않는다)
         String where = " where centers.deleted_at is null";
         if (rules.filled("word")) {
             where += " and (centers.name like :word or centers.code like :word)";
@@ -59,8 +60,8 @@ public class AdminAppStatController {
         String web = member("'WEB'");
         String columns = """
                 centers.id, centers.name, centers.code,
-                (select count(*) from center_users cu where cu.center_id = centers.id and cu.user_id is not null and cu.linked_at <= now() and (cu.deleted_at is null or cu.deleted_at > now())
-                   and exists (select 1 from users x where x.id = cu.user_id and (x.deleted_at is null or x.deleted_at > now()))) as linked_member_count,
+                (select count(*) from center_users cu where cu.center_id = centers.id and cu.user_id is not null and cu.linked_at <= :nowAt and (cu.deleted_at is null or cu.deleted_at > :nowAt)
+                   and exists (select 1 from users x where x.id = cu.user_id and (x.deleted_at is null or x.deleted_at > :nowAt))) as linked_member_count,
                 %s as app_member_count, %s as web_member_count,
                 (select count(*) from check_ins c where c.center_id = centers.id and c.checked_in_on >= :fromDate) as check_in_count,
                 (select count(*) from pt_bookings b where b.center_id = centers.id and b.created_at >= :fromAt) as pt_booking_count,

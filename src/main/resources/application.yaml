@@ -77,6 +77,22 @@ prot:
     secret-key: ${NCP_SECRET_KEY:}
     service-id: ${NCP_SENS_SERVICE_ID:}
     from: ${NCP_SENS_FROM:}
+  # 소셜 로그인 (Spring 전용). 인가 코드 방식이라 서버가 공급자와 코드를 교환한다. 필수 값이 비어 있으면 그 로그인은 모두 거절한다 (닫힘)
+  kakao:
+    api-base: ${KAKAO_API_BASE:https://kapi.kakao.com}
+    auth-base: ${KAKAO_AUTH_BASE:https://kauth.kakao.com}
+    app-id: ${KAKAO_APP_ID:}   # 있으면 토큰의 앱 ID 도 확인한다
+    rest-api-key: ${KAKAO_REST_API_KEY:}
+    client-secret: ${KAKAO_CLIENT_SECRET:}
+    redirect-uris: ${KAKAO_REDIRECT_URIS:}   # 쉼표로 구분, 정확히 일치만 허용
+  apple:
+    auth-base: ${APPLE_AUTH_BASE:https://appleid.apple.com}
+    keys-url: ${APPLE_KEYS_URL:https://appleid.apple.com/auth/keys}
+    client-id: ${APPLE_CLIENT_ID:}   # Services ID
+    team-id: ${APPLE_TEAM_ID:}
+    key-id: ${APPLE_KEY_ID:}
+    private-key: ${APPLE_PRIVATE_KEY:}   # p8 PEM 내용 (개행은 \n 표기도 가능). 로그에 찍지 않는다
+    redirect-uris: ${APPLE_REDIRECT_URIS:}
   # 앱 설치 안내 주소의 앞부분 (PHP APP_CLIENT_URL)
   client-url: ${APP_CLIENT_URL:}
   review:
