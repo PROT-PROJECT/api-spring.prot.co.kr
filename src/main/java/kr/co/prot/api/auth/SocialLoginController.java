@@ -159,6 +159,7 @@ public class SocialLoginController {
         SocialIdentity who = t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider, crypto);
         for (int attempt = 0; ; attempt++) {
             try {
+                // lock-order-ok: 첫 문장이 소셜 연결 행 잠금이고, 번호 주인 행은 읽기 전에 잠근다. 그 앞의 일반 SELECT(탈퇴 계정 안내)는 이미 잠근 연결 행의 계정만 읽는다
                 return tx.execute(st -> attemptLogin(who, body, request));
             } catch (DuplicateKeyException e) {
                 if (attempt >= 1) {
@@ -187,10 +188,11 @@ public class SocialLoginController {
         }
         String phone = who.phone();
         if (phone != null) {
+            // 번호 주인 행을 먼저 잠근 뒤 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡힌다). 정지 번호 거절이 먼저인 우선순위는 그대로
+            List<Map<String, Object>> same = jdbc.sql("select * from users where contact = :c and deleted_at is null order by id limit 1 for update").param("c", phone).query().listOfRows();
             if (jdbc.sql("select count(*) from users where contact = :c and suspended_at is not null").param("c", phone).query(Long.class).single() > 0) {
                 throw new FailedException(SUSPENDED);
             }
-            List<Map<String, Object>> same = jdbc.sql("select * from users where contact = :c and deleted_at is null order by id limit 1 for update").param("c", phone).query().listOfRows();
             if (!same.isEmpty()) {
                 Map<String, Object> u = same.get(0);
                 long uid = ((Number) u.get("id")).longValue();
