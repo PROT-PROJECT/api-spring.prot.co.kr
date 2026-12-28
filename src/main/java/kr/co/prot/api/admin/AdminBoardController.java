@@ -41,8 +41,10 @@ public class AdminBoardController {
     private final AdminCenterController centers;
     private final AdminMemberController members;
     private final NoticeController notices;
+    private final AdminOriginalAccess originalAccess;
 
-    public AdminBoardController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices) {
+    public AdminBoardController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices, AdminOriginalAccess originalAccess) {
+        this.originalAccess = originalAccess;
         this.tx = tx;
         this.jdbc = jdbc;
         this.media = media;
@@ -306,6 +308,9 @@ public class AdminBoardController {
         jdbc.sql("update inquiries set updated_at = if(type <=> :t and title <=> :ti and description <=> :d and answer <=> :a and answered_at <=> :aa, updated_at, :now), type = :t, title = :ti, description = :d, answer = :a, answered_at = :aa where id = :id")
                 .param("t", r.get("type")).param("ti", r.get("title")).param("d", r.get("description")).param("a", answer, java.sql.Types.VARCHAR)
                 .param("aa", answeredAt, java.sql.Types.TIMESTAMP).param("now", now).param("id", id).update();
+        if (answeredAt != null) {
+            AdminAccessRequestController.revoke(jdbc, "inquiry", List.of(id), "답변이 끝나 자동으로 거절되었습니다.");
+        }
         return show("t.*", "inquiries", String.valueOf(id), "Inquiry", false, rows -> inquiryList(rows, true));
     }
 
@@ -313,6 +318,7 @@ public class AdminBoardController {
     Map<String, Object> inquiryDestroy(@RequestBody(required = false) Map<String, Object> body) {
         List<Long> ids = AdminCatalogController.validateIds(body);
         jdbc.sql("delete from inquiries where id in (:ids)").param("ids", ids).update();
+        AdminAccessRequestController.revoke(jdbc, "inquiry", ids, "문의가 삭제되어 자동으로 거절되었습니다.");
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("data", null);
@@ -336,13 +342,17 @@ public class AdminBoardController {
             if (!List.of("SUPER", "GENERAL").contains(admin.get(0).get("role"))) {
                 return "정산 담당자에게는 배정할 수 없습니다.";
             }
-            jdbc.sql("select id from " + table + " where id = :id for update").param("id", caseId).query().listOfRows();
+            List<Map<String, Object>> locked = jdbc.sql("select id, assigned_admin_id from " + table + " where id = :id for update").param("id", caseId).query().listOfRows();
             boolean open = jdbc.sql("select count(*) from " + table + " t where t.id = :id and " + openSql).param("id", caseId).query(Long.class).single() > 0;
             if (!open) {
                 return closedMessage;
             }
             jdbc.sql("update " + table + " set updated_at = if(assigned_admin_id <=> :a, updated_at, :now), assigned_admin_id = :a where id = :id")
                     .param("a", adminId).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", caseId).update();
+            // 담당이 바뀌면 앞 담당자의 승인과 대기 신청을 거둔다 (대상 행을 이미 잠갔다)
+            if (!locked.isEmpty() && (locked.get(0).get("assigned_admin_id") == null || ((Number) locked.get(0).get("assigned_admin_id")).longValue() != adminId)) {
+                AdminAccessRequestController.revoke(jdbc, "inquiries".equals(table) ? "inquiry" : "conversation", List.of(caseId), "담당자가 바뀌어 자동으로 거절되었습니다.");
+            }
             return null;
         });
     }
@@ -362,20 +372,6 @@ public class AdminBoardController {
         return r.get("reason");
     }
 
-    /** PHP HasAdminAssignee::recordOriginalAccess — 배정된 담당자만, 열린 건만. 통과하면 열람 기록을 남긴다 */
-    static void recordOriginal(JdbcClient jdbc, String targetType, long caseId, Object assignedAdminId, boolean open, String reason) {
-        long me = CurrentAccount.get().orElseThrow().id();
-        if (assignedAdminId == null || ((Number) assignedAdminId).longValue() != me) {
-            throw new kr.co.prot.api.common.FailedException("배정된 담당자만 원문을 열람할 수 있습니다.");
-        }
-        if (!open) {
-            throw new kr.co.prot.api.common.FailedException("처리가 끝난 건은 원문을 열람할 수 없습니다.");
-        }
-        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-        jdbc.sql("insert into admin_access_logs (admin_id, target_type, target_id, reason, created_at, updated_at) values (:a, :t, :i, :r, :n, :n)")
-                .param("a", me).param("t", targetType).param("i", caseId).param("r", reason).param("n", now).update();
-    }
-
     @org.springframework.web.bind.annotation.PostMapping("/api/admin/inquiries/{id}/original")
     Map<String, Object> inquiryOriginal(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
@@ -384,10 +380,19 @@ public class AdminBoardController {
         }
         String reason = originalReason(body);
         Map<String, Object> row = found.get(0);
-        recordOriginal(jdbc, "INQUIRY", id(row.get("id")), row.get("assigned_admin_id"), row.get("answered_at") == null, reason);
+        // 승인이 없으면 본문은 주되 회원 연락처를 가리고 사진을 빼고, 있으면 전체
+        Map<String, Object> data = originalAccess.open("inquiry", id(row.get("id")), false, reason, approved -> {
+            List<Map<String, Object>> fresh = jdbc.sql("select * from inquiries where id = :id").param("id", id(row.get("id"))).query().listOfRows();
+            Map<String, Object> item = inquiryList(fresh, true, !approved).get(0);
+            if (!approved) {
+                item.put("photo_imgs", List.of());
+            }
+            item.put("is_full_access", approved);
+            return item;
+        });
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
-        out.put("data", inquiryList(found, true, false).get(0));
+        out.put("data", data);
         out.put("message", "성공적으로 처리되었습니다.");
         return out;
     }

@@ -152,6 +152,7 @@ public class AdminAdminController {
             throw new FailedException("내 계정의 역할은 바꿀 수 없습니다.");
         }
         String password = r.filled("password") && !r.get("password").isEmpty() ? r.get("password") : null;
+        // lock-order-ok: 잠근 관리자 행의 비밀번호를 읽을 뿐이고, 그 뒤 담당 사건의 잠금 읽기는 최신 값을 읽으며 이 트랜잭션은 일반 읽기를 더 하지 않는다
         String rejected = tx.execute(st -> {
             List<Map<String, Object>> locked = jdbc.sql("select id, role from admins where id in (:ids) and deleted_at is null order by id for update").param("ids", List.of(actorId, id)).query().listOfRows();
             Map<String, Object> actor = locked.stream().filter(a -> id(a.get("id")) == actorId).findFirst().orElse(null);
@@ -185,9 +186,15 @@ public class AdminAdminController {
         if (adminIds.isEmpty()) {
             return;
         }
+        List<Long> inquiryIds = jdbc.sql("select id from inquiries where assigned_admin_id in (:ids) and answered_at is null for update").param("ids", adminIds).query(Long.class).list();
+        List<Long> conversationIds = jdbc.sql("select id from conversations where assigned_admin_id in (:ids) and exists (select 1 from conversation_reports cr where cr.conversation_id = conversations.id and cr.handled_at is null) for update")
+                .param("ids", adminIds).query(Long.class).list();
         jdbc.sql("update inquiries set assigned_admin_id = null, updated_at = :now where assigned_admin_id in (:ids) and answered_at is null").param("now", now).param("ids", adminIds).update();
         jdbc.sql("update conversations set assigned_admin_id = null, updated_at = :now where assigned_admin_id in (:ids) and exists (select 1 from conversation_reports cr where cr.conversation_id = conversations.id and cr.handled_at is null)")
                 .param("now", now).param("ids", adminIds).update();
+        AdminAccessRequestController.revoke(jdbc, "inquiry", inquiryIds, "담당자가 바뀌어 자동으로 거절되었습니다.");
+        AdminAccessRequestController.revoke(jdbc, "conversation", conversationIds, "담당자가 바뀌어 자동으로 거절되었습니다.");
+        AdminAccessRequestController.revokeByApplicants(jdbc, adminIds, "신청한 관리자가 더는 열람할 수 없어 자동으로 거절되었습니다.");
     }
 
     @DeleteMapping("/api/admin/admins")

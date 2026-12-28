@@ -67,4 +67,9 @@ public class GlobalExceptionHandler {
     ResponseEntity<Map<String, Object>> failed(FailedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage(), "status_code", 403));
     }
+
+    @ExceptionHandler(UnavailableException.class)
+    ResponseEntity<Map<String, Object>> unavailable(UnavailableException e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("message", e.getMessage(), "status_code", 503));
+    }
 }

@@ -23,9 +23,11 @@ public class AdminWriteActivityController {
     private static final List<String> PURPOSES = List.of("BASIC_FITNESS", "DIET", "BULK_UP", "EXERCISE_LEARNING", "BODY_PROFILE", "REHAB");
 
     private final JdbcClient jdbc;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
     private final AdminActivityController activity;
 
-    public AdminWriteActivityController(JdbcClient jdbc, AdminActivityController activity) {
+    public AdminWriteActivityController(JdbcClient jdbc, AdminActivityController activity, org.springframework.transaction.support.TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.activity = activity;
     }
@@ -122,8 +124,17 @@ public class AdminWriteActivityController {
             throw new kr.co.prot.api.common.FailedException("배정된 담당자만 처리할 수 있습니다.");
         }
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-        int handled = jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
-                .param("now", now).param("c", id).param("last", Long.parseLong(r.get("last_report_id").replaceFirst("^\\+", ""))).update();
+        long last = Long.parseLong(r.get("last_report_id").replaceFirst("^\\+", ""));
+        // 대화 행을 먼저 잠그고 신고를 처리한다. 신고가 모두 처리돼 종결되면 그 대화의 원문 열람 승인을 거둔다
+        int handled = tx.execute(st -> {
+            jdbc.sql("select id from conversations where id = :id for update").param("id", id).query().listOfRows();
+            int n = jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
+                    .param("now", now).param("c", id).param("last", last).update();
+            if (n > 0 && jdbc.sql("select count(*) from conversation_reports where conversation_id = :c and handled_at is null").param("c", id).query(Long.class).single() == 0) {
+                AdminAccessRequestController.revoke(jdbc, "conversation", List.of(id), "처리가 끝나 자동으로 거절되었습니다.");
+            }
+            return n;
+        });
         if (handled == 0) {
             throw new kr.co.prot.api.common.FailedException("처리할 신고가 없습니다.");
         }
