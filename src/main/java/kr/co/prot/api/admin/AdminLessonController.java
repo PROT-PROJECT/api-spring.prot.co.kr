@@ -355,12 +355,12 @@ public class AdminLessonController {
                 } else {
                     Long memberUserId = jdbc.sql("select user_id from center_users where id = :id").param("id", id(lesson.get("center_user_id"))).query(Long.class).optional().orElse(null);
                     if (memberUserId != null) {
-                        centerLoaded.set(true);
                         Object confirmHours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", id(lesson.get("center_id"))).query().singleValue();
                         notifyConfirm = !"PENDING".equals(confirmStatus);
                         confirmStatus = "PENDING";
                         confirmRequestedAt = now;
                         boolean journalSent = jdbc.sql("select count(*) from lesson_journals where lesson_id = :l and written_at is not null").param("l", lessonId).query(Long.class).single() > 0;
+                        centerLoaded.set(journalSent);   // PHP 는 일지가 도착했을 때만 center 관계를 불러온다 (newConfirmDueAt)
                         confirmDueAt = journalSent ? now.plusHours(confirmHours == null ? 24 : ((Number) confirmHours).longValue()) : null;
                     }
                 }
