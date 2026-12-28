@@ -256,10 +256,12 @@ public class PtBookingWriteController {
     /** createPendingBooking — 대기 신청을 만든다. 만들 수 없으면 거절 문구 */
     private Object createPending(Target t, Rules r, Long productId, Long ticketId, String purposesJson, Integer cancelHours) {
         jdbc.sql("select id from trainers where id = :id and deleted_at is null for update").param("id", t.trainerId()).query().listOfRows();
+        // 잠금을 모두 잡은 뒤에 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡혀 오래된 값을 본다)
+        jdbc.sql("select id from center_users where id = :id for update").param("id", t.centerUserId()).query().listOfRows();
+        Map<String, Object> lockedTicket = r.filled("pt_product_id") ? null : usableTicket(t.centerUserId(), t.trainerId(), ticketId, true);
         if (!trainerBookable(t.centerId(), t.trainerId())) {
             return NOT_BOOKABLE_TRAINER;
         }
-        jdbc.sql("select id from center_users where id = :id for update").param("id", t.centerUserId()).query().listOfRows();
         Map<String, Object> product = null;
         Map<String, Object> ticket = null;
         String name;
@@ -280,7 +282,7 @@ public class PtBookingWriteController {
             name = (String) product.get("name");
             minutes = ((Number) product.get("lesson_minutes")).intValue();
         } else {
-            ticket = usableTicket(t.centerUserId(), t.trainerId(), ticketId, true);
+            ticket = lockedTicket;
             if (ticket == null) {
                 return NOT_BOOKABLE_PRODUCT;
             }

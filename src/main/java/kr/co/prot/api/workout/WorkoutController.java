@@ -257,6 +257,7 @@ public class WorkoutController {
 
     /** CenterUser::checkOutAfterWorkout — 운동을 끝낸 시각을 그날 출석의 퇴장으로 남긴다 */
     private void checkOutAfterWorkout(long centerUserId, long wid) {
+        // lock-order-ok: 첫 문장이 명부 행 잠금이고 출석 행은 같은 명부 행 잠금 아래에서만 바뀐다. 뒤따르는 출석 행 잠금은 잠금 읽기로 최신값을 읽는다
         tx.executeWithoutResult(status -> {
             jdbc.sql("select id from center_users where id = :id for update").param("id", centerUserId).query().listOfRows();
             Map<String, Object> w = jdbc.sql("select * from workouts where id = :id").param("id", wid).query().listOfRows().get(0);
@@ -312,6 +313,7 @@ public class WorkoutController {
             }
         }
         LocalDate today = LocalDate.now(Dates.SEOUL);
+        // lock-order-ok: 첫 문장이 명부 행 잠금이고 출석 행, 운동 행은 같은 명부 행 잠금 아래에서만 바뀐다. 뒤따르는 운동 행 잠금은 잠금 읽기로 최신값을 읽는다
         long wid = tx.execute(status -> {
             jdbc.sql("select id from center_users where id = :id for update").param("id", cuId).query().listOfRows();
             resumeTodayCheckIn(cuId);

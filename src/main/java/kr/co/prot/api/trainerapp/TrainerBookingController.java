@@ -102,15 +102,18 @@ public class TrainerBookingController {
         String rejected = tx.execute(st -> {
             // 신청과 같은 순서(트레이너, 신청, 명부 행, 이용권)로 잡는다
             jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
+            // 잠금을 모두 잡은 뒤에 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡혀 오래된 값을 본다). 거절 문구의 우선순위는 그대로
+            Map<String, Object> b = jdbc.sql("select * from pt_bookings where id = :id for update").param("id", bookingId).query().listOfRows().get(0);
+            List<Map<String, Object>> lockedCu = jdbc.sql("select * from center_users where id = :id for update").param("id", ((Number) b.get("center_user_id")).longValue()).query().listOfRows();
+            List<Map<String, Object>> lockedTicket = b.get("pt_ticket_id") == null ? List.of()
+                    : jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ((Number) b.get("pt_ticket_id")).longValue()).query().listOfRows();
             Long centerId = trainerCenter.current(trainer, request.getHeader("X-Center-Id"));
             if (centerId == null) {
                 return TrainerCenter.NOT_SELECTED;
             }
-            Map<String, Object> first = jdbc.sql("select * from pt_bookings where id = :id").param("id", bookingId).query().listOfRows().get(0);
-            if (((Number) first.get("trainer_id")).longValue() != trainer.id() || ((Number) first.get("center_id")).longValue() != centerId) {
+            if (((Number) b.get("trainer_id")).longValue() != trainer.id() || ((Number) b.get("center_id")).longValue() != centerId) {
                 return "내 예약 신청만 처리할 수 있습니다.";
             }
-            Map<String, Object> b = jdbc.sql("select * from pt_bookings where id = :id for update").param("id", bookingId).query().listOfRows().get(0);
             if (!"PENDING".equals(b.get("status"))) {
                 return "이미 응답한 신청입니다.";
             }
@@ -121,7 +124,7 @@ public class TrainerBookingController {
                 return "승인 마감(수업 30분 전)이 지나 수락할 수 없습니다.";
             }
             long centerUserId = ((Number) b.get("center_user_id")).longValue();
-            Map<String, Object> cu = jdbc.sql("select * from center_users where id = :id for update").param("id", centerUserId).query().listOfRows().stream().findFirst()
+            Map<String, Object> cu = lockedCu.stream().findFirst()
                     .orElseThrow(() -> new ModelNotFoundException("App\\Models\\CenterUser", String.valueOf(centerUserId)));
             Long userId = cu.get("user_id") == null ? null : ((Number) cu.get("user_id")).longValue();
             boolean userTrashed = userId != null && jdbc.sql("select count(*) from users where id = :id and deleted_at is not null").param("id", userId).query(Long.class).single() > 0;
@@ -132,7 +135,7 @@ public class TrainerBookingController {
             Map<String, Object> ticket = null;
             if (ticketId != null) {
                 Long lockedId = ticketId;
-                ticket = jdbc.sql("select * from pt_tickets where id = :id for update").param("id", lockedId).query().listOfRows().stream().findFirst()
+                ticket = lockedTicket.stream().findFirst()
                         .orElseThrow(() -> new ModelNotFoundException("App\\Models\\PtTicket", String.valueOf(lockedId)));
             }
             if (jdbc.sql("select count(*) from lessons where trainer_id = :t and status != 'CANCELED' and scheduled_started_at < :e and scheduled_ended_at > :s")

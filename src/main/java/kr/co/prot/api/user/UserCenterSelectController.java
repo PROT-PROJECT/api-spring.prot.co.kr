@@ -77,6 +77,7 @@ public class UserCenterSelectController {
         String platform = request.getHeader("X-Client-Platform");
         Map<String, Object> centerUser;
         try {
+            // lock-order-ok: 첫 문장이 회원 행 잠금이라 같은 회원의 요청은 줄을 서고, 명부 행은 linkOrCreate 가 잠금 읽기로 다시 읽는다
             centerUser = tx.execute(st -> {
                 Map<String, Object> user = jdbc.sql("select * from users where id = :id for update").param("id", account.id()).query().listOfRows().get(0);
                 List<Map<String, Object>> mine = jdbc.sql("select * from center_users where center_id = :c and user_id = :u and deleted_at is null order by id").param("c", centerId).param("u", account.id()).query().listOfRows();

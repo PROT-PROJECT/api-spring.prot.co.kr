@@ -237,17 +237,15 @@ public class OwnerMemberWriteController {
 
     /** lockCurrentPtTicket — 지금 쓰는 이용권(만료일이 가장 빠른 살아 있는 것). 환불, 기간 밖, 휴회 중, 남은 횟수 없음이면 null */
     private Map<String, Object> lockCurrentPtTicket(long centerUserId, LocalDate today) {
-        List<Map<String, Object>> alive = jdbc.sql("select * from pt_tickets t where t.center_user_id = :cu and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count order by t.expired_on, t.id limit 1")
+        // 후보 이용권을 먼저 모두 잠그고(만료일 순) 읽는다. 일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡혀 남은 횟수가 오래된 값이 된다
+        List<Map<String, Object>> candidates = jdbc.sql("select * from pt_tickets t where t.center_user_id = :cu and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today order by t.expired_on, t.id for update")
                 .param("cu", centerUserId).param("today", today).query().listOfRows();
-        if (alive.isEmpty()) {
+        Map<String, Object> ticket = candidates.stream().filter(t -> num(t.get("lesson_count")) - usedCount(num(t.get("id"))) > 0).findFirst().orElse(null);
+        if (ticket == null) {
             return null;
         }
-        Map<String, Object> ticket = jdbc.sql("select * from pt_tickets where id = :id for update").param("id", num(alive.get(0).get("id"))).query().listOfRows().get(0);
         boolean paused = jdbc.sql("select count(*) from membership_pauses where center_user_id = :cu and status = 'APPROVED' and started_on <= :today and ended_on >= :today").param("cu", centerUserId).param("today", today).query(Long.class).single() > 0;
-        boolean isAlive = ticket.get("refunded_at") == null && !paused
-                && !((java.sql.Date) ticket.get("started_on")).toLocalDate().isAfter(today) && !((java.sql.Date) ticket.get("expired_on")).toLocalDate().isBefore(today)
-                && num(ticket.get("lesson_count")) - usedCount(num(ticket.get("id"))) > 0;
-        return isAlive ? ticket : null;
+        return paused ? null : ticket;
     }
 
     private String trainerChangeRejected(long centerId, Map<String, Object> trainer, Map<String, Object> ticket, LocalDateTime now) {
@@ -374,23 +372,30 @@ public class OwnerMemberWriteController {
             throw new FailedException(payment);
         }
         LocalDate today = LocalDate.now(Dates.SEOUL);
+        // lock-order-ok: 잠금(트레이너, 센터, 같은 번호 명부)을 모두 잡은 뒤에 읽는다. 뒤따르는 잠금 읽기는 이미 잡은 잠금을 다시 읽는 것이라 기다리지 않는다
         Object result = tx.execute(st -> {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             Map<String, Object> trainer = null;
             if (pt != null) {
                 Long trainerId = r.filled("trainer_id") ? parseId(r.get("trainer_id")) : (Long) num(pt.get("trainer_id"));
                 trainer = trainerId == null ? null : lockTrainer(trainerId);
+            }
+            String contact = r.get("contact");
+            // 센터 행을 먼저 잠가 같은 번호 요청을 줄 세운다 (번호 범위를 먼저 잡으면 동시에 들어온 요청끼리 교착이 난다)
+            // 잠금을 모두 잡은 뒤에 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡혀 오래된 값을 본다). 거절 문구의 우선순위는 그대로
+            boolean centerFound = centerExists(centerId);
+            if (centerFound) {
+                lockSameContact(centerId, contact);
+            }
+            if (pt != null) {
                 String trainerRejected = trainerRejected(centerId, trainer, pt);
                 if (trainerRejected != null) {
                     return trainerRejected;
                 }
             }
-            String contact = r.get("contact");
-            // 센터 행을 먼저 잠가 같은 번호 요청을 줄 세운다 (번호 범위를 먼저 잡으면 동시에 들어온 요청끼리 교착이 난다)
-            if (!centerExists(centerId)) {
+            if (!centerFound) {
                 return OwnerCenter.NOT_SELECTED;
             }
-            lockSameContact(centerId, contact);
             if (!sameContactLocked(centerId, contact).isEmpty()) {
                 return DUPLICATE_CONTACT;
             }
@@ -433,6 +438,7 @@ public class OwnerMemberWriteController {
         boolean isTrainerChange = r.filled("trainer_id") && pt == null;
         long id = num(found.get("id"));
         LocalDate today = LocalDate.now(Dates.SEOUL);
+        // lock-order-ok: 잠금(트레이너, 명부 행, 센터, 이용권)을 모두 잡은 뒤에 읽는다. 뒤따르는 잠금 읽기는 이미 잡은 잠금을 다시 읽는 것이라 기다리지 않는다
         Object result = tx.execute(st -> {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             Map<String, Object> trainer = null;
@@ -539,6 +545,8 @@ public class OwnerMemberWriteController {
             Map<String, Object> trainer = lockTrainer(num(pt.get("trainer_id")));
             Long sellerId = parseId(r.get("seller_trainer_id"));
             Map<String, Object> seller = sellerId == null ? null : lockTrainer(sellerId);
+            // 명부 행을 먼저 잠근 뒤 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡힌다). 거절 문구의 우선순위는 그대로
+            List<Map<String, Object>> locked = jdbc.sql("select * from center_users where id = :id and deleted_at is null for update").param("id", id).query().listOfRows();
             String rejected = trainerRejected(centerId, trainer, pt);
             if (rejected == null) {
                 rejected = unavailableTrainer(centerId, seller);
@@ -546,7 +554,6 @@ public class OwnerMemberWriteController {
             if (rejected != null) {
                 return rejected;
             }
-            List<Map<String, Object>> locked = jdbc.sql("select * from center_users where id = :id and deleted_at is null for update").param("id", id).query().listOfRows();
             if (locked.isEmpty()) {
                 return NOT_MY;
             }

@@ -468,11 +468,14 @@ public class AdminMemberController {
     @DeleteMapping("/api/admin/center-trainers")
     Map<String, Object> centerTrainerDestroy(@RequestBody(required = false) Map<String, Object> body) {
         List<Long> ids = AdminCatalogController.validateIds(body);
+        // 트랜잭션의 첫 일반 SELECT 가 스냅샷을 잡으므로, 잠글 트레이너를 알아내는 조회는 트랜잭션 밖에서 하고 트레이너를 모두 잠근 뒤에 읽는다 (REPEATABLE READ)
+        List<Map<String, Object>> rows = ids.isEmpty() ? List.of() : jdbc.sql("select id, trainer_id from center_trainers where id in (:ids) order by trainer_id, id").param("ids", ids).query().listOfRows();
         tx.executeWithoutResult(st -> {
-            List<Map<String, Object>> rows = ids.isEmpty() ? List.of() : jdbc.sql("select id, trainer_id from center_trainers where id in (:ids) order by trainer_id, id").param("ids", ids).query().listOfRows();
+            for (long trainerId : rows.stream().map(row -> id(row.get("trainer_id"))).distinct().toList()) {
+                jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
+            }
             for (Map<String, Object> row : rows) {
                 long trainerId = id(row.get("trainer_id"));
-                jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
                 jdbc.sql("delete from center_trainers where id = :id").param("id", id(row.get("id"))).update();
                 membership.reassignCurrentCenter(trainerId);
             }

@@ -65,6 +65,7 @@ public class AdminWriteAccountController {
         List<Long> ids = AdminCatalogController.validateIds(body);
         // 트랜잭션의 첫 조회가 구독 행을 잠그는 조회여야 기다리는 사이 시작된 결제를 본다. 그래서 센터는 트랜잭션 밖에서 읽는다
         List<Long> centerIds = jdbc.sql("select id from centers where owner_id in (:ids)").param("ids", ids).query(Long.class).list();
+        // lock-order-ok: 첫 문장이 구독 행 잠금이고, 그 뒤 일반 SELECT 는 그 잠금이 지키는 결제 행만 읽는다. 뒤따르는 잠금(회원 행)은 읽은 값에 쓰이지 않는다
         Boolean deleted = tx.execute(st -> {
             List<Map<String, Object>> subs = centerIds.isEmpty() ? List.of() : jdbc.sql("select * from center_subscriptions where center_id in (:ids) order by id for update").param("ids", centerIds).query().listOfRows();
             for (Map<String, Object> s : subs) {
