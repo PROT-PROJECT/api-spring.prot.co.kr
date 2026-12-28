@@ -58,7 +58,9 @@ def normalize_times(text, now):
         except ValueError:
             return m.group(0)
         # datetime 칸은 서울 시각, timestamp 칸은 mysqldump 가 UTC 로 내보낸다
-        for h in (0, 3 / 60, 24, 48, 72):   # 3/60 = 인증번호 만료 시각(발송 + 3분)
+        for h in (0, 3 / 60, 24, 48, 72):   # 3/60 = 인증번호 만료 시각(발송 + 3분). 그 표만 (다른 표의 우연한 시각이 흔들리지 않게)
+            if h == 3 / 60 and "contact_verifications" not in text:
+                continue
             base = now + datetime.timedelta(hours=h)
             near = min(abs((t - base).total_seconds()), abs((t - base + datetime.timedelta(hours=9)).total_seconds()), abs((t - base - datetime.timedelta(hours=9)).total_seconds()))
             if near < 120:
