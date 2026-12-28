@@ -115,9 +115,10 @@ public class OwnerInquiryController {
             }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             jdbc.sql("update inquiries set answer = :a, answered_at = :now, updated_at = :now where id = :id").param("a", r.get("answer")).param("now", now).param("id", id).update();
+            kr.co.prot.api.admin.AdminAccessRequestController.revoke(jdbc, "INQUIRY", List.of(id), "답변이 끝나 자동으로 거절되었습니다.");
             // 대표가 명부에서 지운 회원에게는 보내지 않는다
             if (centerUser.get("deleted_at") == null && centerUser.get("user_id") != null) {
-                notifier.send("user", List.of(((Number) centerUser.get("user_id")).longValue()), "INQUIRY_ANSWERED", centerName, "문의에 답변이 등록됐어요", "inquiry", id);
+                notifier.send("user", List.of(((Number) centerUser.get("user_id")).longValue()), "INQUIRY_ANSWERED", centerName, "문의에 답변이 등록됐어요", "INQUIRY", id);
             }
             return null;
         });
@@ -129,7 +130,7 @@ public class OwnerInquiryController {
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows) {
         List<Long> ids = rows.stream().map(r -> ((Number) r.get("id")).longValue()).toList();
-        Map<Long, List<Map<String, Object>>> photos = media.forModels("inquiry", "photo_imgs", ids);
+        Map<Long, List<Map<String, Object>>> photos = media.forModels("INQUIRY", "photo_imgs", ids);
         Map<Long, Map<String, Object>> cu = members.byIds(rows.stream().filter(r -> !hidden(r)).map(r -> ((Number) r.get("center_user_id")).longValue()).distinct().toList());
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {

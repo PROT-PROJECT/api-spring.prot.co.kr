@@ -31,8 +31,10 @@ public class AdminConversationController {
     private final AdminAccountController accounts;
     private final AdminMemberController members;
     private final kr.co.prot.api.center.MediaUrls media;
+    private final AdminOriginalAccess originalAccess;
 
-    public AdminConversationController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members, kr.co.prot.api.center.MediaUrls media) {
+    public AdminConversationController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, AdminMemberController members, kr.co.prot.api.center.MediaUrls media, AdminOriginalAccess originalAccess) {
+        this.originalAccess = originalAccess;
         this.media = media;
         this.tx = tx;
         this.jdbc = jdbc;
@@ -260,9 +262,14 @@ public class AdminConversationController {
         }
         String reason = AdminBoardController.originalReason(body);
         Map<String, Object> row = found.get(0);
-        AdminBoardController.recordOriginal(jdbc, "CONVERSATION", id(row.get("id")), row.get("assigned_admin_id"), id(row.get("pending_report_count")) > 0, reason);
-        Map<String, Object> data = render(found, true, false).get(0);
-        data.put("messages", messages(id(row.get("id"))));
+        long conversationId = id(row.get("id"));
+        // 담당자 확인, 승인 확인, 열람 기록, 원문 읽기를 한 트랜잭션에서 (기록을 못 남기면 원문은 열리지 않는다)
+        Map<String, Object> data = originalAccess.open("CONVERSATION", conversationId, true, reason, approved -> {
+            List<Map<String, Object>> fresh = jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", conversationId).query().listOfRows();
+            Map<String, Object> d = render(fresh, true, false).get(0);
+            d.put("messages", messages(conversationId));
+            return d;
+        });
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("data", data);

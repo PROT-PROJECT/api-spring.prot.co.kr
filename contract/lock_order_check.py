@@ -18,6 +18,9 @@ def strip_comments(s):
         elif s.startswith("/*", i):
             j = s.find("*/", i + 2); j = n if j < 0 else j + 2
             out.append("\n" * s.count("\n", i, j)); i = j
+        elif s[i] == "'" and i + 2 < n and (s[i + 2] == "'" or (s[i + 1] == "\\" and s.find("'", i + 2) in (i + 3, i + 4))):
+            j = s.find("'", i + 2) + 1   # 글자 리터럴 ('"' 같은 것)은 통째로 넘긴다
+            out.append(s[i:j]); i = j
         elif s[i] == '"':
             j = i + 1
             while j < n and s[j] != '"':
@@ -32,7 +35,9 @@ def match(s, i, o, c):
     d = 0
     while i < len(s):
         ch = s[i]
-        if ch == '"':
+        if ch == "'" and i + 2 < len(s) and (s[i + 2] == "'" or (s[i + 1] == "\\" and s.find("'", i + 2) in (i + 3, i + 4))):
+            i = s.find("'", i + 2)
+        elif ch == '"':
             i += 1
             while s[i] != '"': i += 2 if s[i] == "\\" else 1
         elif ch == o: d += 1

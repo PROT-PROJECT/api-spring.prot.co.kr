@@ -40,6 +40,7 @@ CI 는 같은 두 가지를 돌리고 `bootJar` 가 만들어지는지 확인한
 | `write_compare.py` | 쓰기 비교. 같은 시작 DB 에서 PHP 한 번, Spring 한 번 돌려 응답과 DB 변화를 비교. `write-cases*.json`, `MODE=multipart` 로 웹의 FormData 모양도 시험 |
 | `scheduler_compare.py` | 정기 작업(artisan 명령 대 Spring 작업) 비교 |
 | `blacklist.py`, `race.py`, `latency.py` | JWT 로그아웃 상호 인식, 동시 요청 경합, 응답 시간 |
+| `race_admin_access.py` | 원문 열람 추가 승인(Spring 전용)의 동시 신청, 승인·거절, 종결·재배정 중 열람 경합 (PHP 비교 없음) |
 | `schema_check.py`, `ci/regen-schema.sh` | SQL 스키마 검사, CI 용 스키마 다시 만들기 |
 | `auth_matrix.py`, `idor_matrix.py`, `edge_matrix.py`, `sqli_probe.py` | 권한, 남의 자료 접근, 경계값, SQL 주입 점검 |
 
