@@ -40,6 +40,8 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int MAX_BODY = 8 * 1024 * 1024;
+    // PHP max_file_uploads 기본값. 한 요청에서 이보다 많은 파일은 받지 않는다 (PHP 도 넘는 파일은 버린다). 파일마다 변환이 돌아 한 요청이 서버를 오래 잡지 못하게 하는 한도이기도 하다
+    static final int MAX_FILES = 20;
     private static final byte[] EMPTY_OBJECT = "{}".getBytes(StandardCharsets.UTF_8);
 
     @Override
@@ -180,21 +182,25 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         try {
             List<String[]> pairs = new java.util.ArrayList<>();
             List<kr.co.prot.api.media.Upload> files = new java.util.ArrayList<>();
+            String nonce = kr.co.prot.api.media.Uploads.newNonce();
             for (var part : req.getParts()) {
                 if (part.getSubmittedFileName() != null) {
                     // 파일을 고르지 않은 칸(이름도 내용도 없음)은 PHP 에서도 값이 없다
                     if (part.getSubmittedFileName().isEmpty() && part.getSize() == 0) {
                         continue;
                     }
-                    // 파일은 요청 속성에 모아 두고, 본문 JSON 의 그 자리에는 표식 글자를 넣는다 (kr.co.prot.api.media.Uploads)
-                    pairs.add(new String[] {part.getName(), kr.co.prot.api.media.Uploads.marker(files.size())});
+                    if (files.size() >= MAX_FILES) {
+                        continue;
+                    }
+                    // 파일은 요청 속성에 모아 두고, 본문 JSON 의 그 자리에는 이 요청만 아는 값이 든 표식 글자를 넣는다 (kr.co.prot.api.media.Uploads)
+                    pairs.add(new String[] {part.getName(), kr.co.prot.api.media.Uploads.marker(nonce, files.size())});
                     files.add(new kr.co.prot.api.media.Upload(part));
                     continue;
                 }
                 pairs.add(new String[] {part.getName(), new String(part.getInputStream().readAllBytes(), StandardCharsets.UTF_8)});
             }
             if (!files.isEmpty()) {
-                req.setAttribute(kr.co.prot.api.media.Uploads.ATTR, new kr.co.prot.api.media.Uploads(files));
+                req.setAttribute(kr.co.prot.api.media.Uploads.ATTR, new kr.co.prot.api.media.Uploads(files, nonce));
             }
             return JSON.writeValueAsBytes(nest(pairs));
         } catch (IOException | ServletException | RuntimeException e) {

@@ -59,6 +59,10 @@ public final class MediaRules {
         if (u.size() / 1024.0 > MAX_KILOBYTES) {
             r.addErrorAlso(field, name(r, field), ":attribute(은)는 " + MAX_KILOBYTES + "킬로바이트를 초과할 수 없습니다.");
         }
+        // PHP 에는 없는 검사: 그림이 너무 크거나 머리가 깨졌으면 받지 않는다 (펼치면 서버 메모리를 먹는 이미지 폭탄을 올리는 순간 막는다)
+        if (u.mime().startsWith("image/") && !MediaConverter.fits(u.dimensions())) {
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 이미지 크기가 올바르지 않습니다.");
+        }
         if (BLOCKED.contains(clientExt) || BLOCKED.contains(u.guessedExtension())) {
             r.addErrorAlso(field, "", "올릴 수 없는 파일 형식입니다.");
         }

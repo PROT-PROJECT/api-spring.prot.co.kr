@@ -1,0 +1,1461 @@
+[
+ {
+  "name": "관리자 비번찾기 코드 요청",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "r-{RAND}@t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 대문자 이메일",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "R-{RAND}@T.KR"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 앞뒤 공백",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "  r-{RAND}@t.kr  "
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 없는 이메일",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "none-{RAND}@t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 지운 관리자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), now());",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "r-{RAND}@t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 누락",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {},
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 빈 문자열",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": ""
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 null",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": null
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 공백만",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "   "
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 형식 오류",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "abc"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 골뱅이 없음",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "r.t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 숫자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": 5
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 배열",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": [
+    "a@b.kr"
+   ]
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 255자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 이메일 254자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "mail_check": true
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 본문 없음",
+  "fresh": true,
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 6번째는 1분 한도",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "r-{RAND}@t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "times": 5
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 코드 요청 같은 이메일 시간당 5번 넘으면",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset/code",
+  "json": {
+   "email": "r-{RAND}@t.kr"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "times": 5
+   },
+   {
+    "sleep": 61
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 정상",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 정상 대문자 이메일",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "R-{RAND}@T.KR",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 정상 옛 토큰 막힘",
+  "fresh": true,
+  "before": "update admins set email='r-{RAND}@t.kr' where id=1;",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ],
+  "post": [
+   {
+    "method": "GET",
+    "path": "/api/admin/admins/me",
+    "as": "admin",
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 틀린 번호",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "000000",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 번호 안 받음",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "123456",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 없는 이메일",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "none-{RAND}@t.kr",
+   "code": "123456",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 지운 관리자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), now());",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "123456",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 새 번호를 받으면 예전 번호는 안 됨",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE0}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 새 번호로 성공",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 같은 번호는 한 번만",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset",
+    "json": {
+     "email": "r-{RAND}@t.kr",
+     "code": "{MAILCODE}",
+     "password": "Newpass12!",
+     "password_confirmation": "Newpass12!"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "name": "x"
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 4번 틀리고 맞으면",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset",
+    "json": {
+     "email": "r-{RAND}@t.kr",
+     "code": "000000",
+     "password": "Newpass12!",
+     "password_confirmation": "Newpass12!"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "times": 4
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 5번 틀리면 맞는 번호도 거절",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset",
+    "json": {
+     "email": "r-{RAND}@t.kr",
+     "code": "000000",
+     "password": "Newpass12!",
+     "password_confirmation": "Newpass12!"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "times": 5
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 틀린 횟수는 새 번호를 받아도 이어짐",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset",
+    "json": {
+     "email": "r-{RAND}@t.kr",
+     "code": "000000",
+     "password": "Newpass12!",
+     "password_confirmation": "Newpass12!"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "times": 4
+   },
+   {
+    "sleep": 61
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 틀린 횟수 5번째는 틀린 번호 응답",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "000000",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   },
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset",
+    "json": {
+     "email": "r-{RAND}@t.kr",
+     "code": "000000",
+     "password": "Newpass12!",
+     "password_confirmation": "Newpass12!"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "times": 4
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 1분 10번 넘으면",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "000000",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset",
+    "json": {
+     "email": "r-{RAND}@t.kr",
+     "code": "123456",
+     "password": "Newpass12!",
+     "password_confirmation": "Newpass12!"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "times": 10
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 누락",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 5자리",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": "12345"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 7자리",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": "1234567"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 영문",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": "abcdef"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 숫자 JSON",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": 123456
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 null",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": null
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 빈 문자열",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": ""
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 공백 섞임",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": " 123456 "
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 인증번호 불리언",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "code": true
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 누락",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 짧음",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Ab1!",
+   "password_confirmation": "Ab1!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 17자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Abcdefgh12345678!",
+   "password_confirmation": "Abcdefgh12345678!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 숫자 JSON",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": 12345678,
+   "password_confirmation": 12345678
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 조합 부족",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "abcdefgh",
+   "password_confirmation": "abcdefgh"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 소문자 숫자 기호",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "abcdef12!",
+   "password_confirmation": "abcdef12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 한글 6자 영문 숫자 섞음",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "가나다라마바1A",
+   "password_confirmation": "가나다라마바1A"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 한글 5자 영문 숫자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "가나다라마1Aa",
+   "password_confirmation": "가나다라마1Aa"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 한글 2자 영문 숫자 기호",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "안녕Ab1!",
+   "password_confirmation": "안녕Ab1!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 한글 바이트에 0x85 섞음",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "녕녕녕녕Ab1",
+   "password_confirmation": "녕녕녕녕Ab1"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 끝에 줄바꿈",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!\n",
+   "password_confirmation": "Newpass12!\n"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 중간에 줄바꿈",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass\n12!",
+   "password_confirmation": "Newpass\n12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 확인 불일치",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12?"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 확인 누락",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 앞뒤 공백 그대로",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": " Newpass12! ",
+   "password_confirmation": " Newpass12! "
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 비밀번호 배열",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "email": "r-{RAND}@t.kr",
+   "code": "{MAILCODE}",
+   "password": [
+    "Newpass12!"
+   ],
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  },
+  "pre": [
+   {
+    "method": "POST",
+    "path": "/api/admin/password-reset/code",
+    "json": {
+     "email": "r-{RAND}@t.kr"
+    },
+    "headers": {
+     "X-Real-IP": "{RANDIP}"
+    },
+    "mail": true
+   }
+  ]
+ },
+ {
+  "name": "관리자 비번찾기 변경 이메일 누락",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "code": "123456",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 이메일 형식 오류",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "code": "123456",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "email": "abc"
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 이메일 빈 문자열",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "code": "123456",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "email": ""
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ },
+ {
+  "name": "관리자 비번찾기 변경 이메일 숫자",
+  "fresh": true,
+  "before": "insert into admins (email, password, name, role, created_at, updated_at, deleted_at) values ('r-{RAND}@t.kr', '$2y$10$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '리셋', 'GENERAL', now(), now(), NULL);",
+  "method": "POST",
+  "path": "/api/admin/password-reset",
+  "json": {
+   "code": "123456",
+   "password": "Newpass12!",
+   "password_confirmation": "Newpass12!",
+   "email": 5
+  },
+  "headers": {
+   "X-Real-IP": "{RANDIP}"
+  }
+ }
+]

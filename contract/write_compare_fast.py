@@ -34,6 +34,9 @@ if __name__ == "__main__":
     for i, case in enumerate(cases):
         if i < start or only not in case["name"]:
             continue
+        if w.needs_env(case):
+            print("SKIP " + case["name"] + " (FAKE_SMTP_OUT, PHP_CACHE_DIR 필요)")
+            continue
         ran += 1
         try:
             problems = w.run(case, base_sql)

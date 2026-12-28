@@ -82,6 +82,8 @@ prot:
     local-root: ${PROT_MEDIA_LOCAL_ROOT:./storage-media}
     # 경량본(WebP)을 만드는 libwebp 의 cwebp 실행 파일. 없으면 경량본 없이 원본만 둔다
     cwebp: ${PROT_MEDIA_CWEBP:cwebp}
+    # 동시에 도는 경량본 변환 수. 변환 하나는 힙 수십 MB 와 cwebp 최대 약 170MB 를 쓴다 (펼치는 그림은 1600만 화소 안으로 줄여 읽는다). 힙이 작으면 1
+    convert-concurrency: ${PROT_MEDIA_CONVERT_CONCURRENCY:2}
     s3:
       bucket: ${AWS_BUCKET:}
       region: ${AWS_DEFAULT_REGION:}
@@ -101,6 +103,17 @@ prot:
     secret-key: ${NCP_SECRET_KEY:}
     service-id: ${NCP_SENS_SERVICE_ID:}
     from: ${NCP_SENS_FROM:}
+  mail:
+    # 메일(관리자 비밀번호 찾기 인증번호). PHP .env 의 MAIL_* 와 같은 이름. 로컬(APP_CLIENT_URL 에 localhost, 127.0.0.1)에서는 받는 사람이 TEST_EMAIL 로 바뀐다
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from-address: ${MAIL_FROM_ADDRESS:}
+    from-name: ${MAIL_FROM_NAME:}
+    test-email: ${TEST_EMAIL:}
+  # 메일 제목에 붙는 앱 이름 (PHP APP_NAME)
+  app-name: ${APP_NAME:Laravel}
   # 소셜 로그인 (Spring 전용). 인가 코드 방식이라 서버가 공급자와 코드를 교환한다. 필수 값이 비어 있으면 그 로그인은 모두 거절한다 (닫힘)
   kakao:
     api-base: ${KAKAO_API_BASE:https://kapi.kakao.com}

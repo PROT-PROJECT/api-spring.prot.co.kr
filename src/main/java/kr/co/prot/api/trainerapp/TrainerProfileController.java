@@ -98,10 +98,11 @@ public class TrainerProfileController {
                 } else {
                     rows.addAll(((Map<String, Object>) certificates).entrySet());
                 }
+                var idCounts = Rules.counts(rows.stream().map(e -> e.getValue() instanceof Map<?, ?> m && m.get("id") != null ? String.valueOf(m.get("id")) : null).filter(java.util.Objects::nonNull).toList(), x -> x);
                 for (var row : rows) {
                     String k = "certificates." + row.getKey();
                     Map<String, Object> c = row.getValue() instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
-                    certificateId(r, rows, k + ".id", row.getKey(), c.get("id"));
+                    certificateId(r, idCounts, k + ".id", row.getKey(), c.get("id"));
                     certificateText(r, k + ".name", c.get("name"), 50);
                     certificateText(r, k + ".issuer", c.get("issuer"), 50);
                     certificateYear(r, k + ".acquired_year", c.get("acquired_year"), thisYear);
@@ -166,14 +167,14 @@ public class TrainerProfileController {
     }
 
     // certificates.*.id: nullable integer distinct
-    private static void certificateId(Rules r, List<Map.Entry<String, Object>> rows, String field, String rowKey, Object id) {
+    private static void certificateId(Rules r, Map<Object, Integer> idCounts, String field, String rowKey, Object id) {
         if (id == null) {
             return;
         }
         String text = String.valueOf(id);
         if (!(id instanceof Number) && !text.matches("[+-]?\\d+") || id instanceof Boolean || id instanceof List || id instanceof Map) {
             r.addError(field, field, ":attribute(은)는 정수여야 합니다.");
-        } else if (rows.stream().filter(e -> e.getValue() instanceof Map<?, ?> m && m.get("id") != null && String.valueOf(m.get("id")).equals(text)).count() > 1) {
+        } else if (idCounts.get(text) > 1) {
             r.addErrorAlso(field, field, ":attribute에 중복된 값이 있습니다.");
         }
     }

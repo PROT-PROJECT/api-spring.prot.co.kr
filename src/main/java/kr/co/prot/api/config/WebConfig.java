@@ -29,6 +29,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(30)).addPathPatterns("/api/client-errors");
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(300)).addPathPatterns("/api/app-install-clicks");
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(10)).addPathPatterns("/api/app-installs");
+        registry.addInterceptor(new kr.co.prot.api.auth.LaravelThrottle(5)).addPathPatterns("/api/admin/password-reset/code");   // PHP throttle:5,1 (auth 묶음 안쪽)
+        registry.addInterceptor(new kr.co.prot.api.auth.LaravelThrottle(10)).addPathPatterns("/api/admin/password-reset");   // PHP throttle:10,1
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(30)).addPathPatterns("/api/images");   // throttle:upload
         registry.addInterceptor(verifyThrottle).addPathPatterns(kr.co.prot.api.auth.AuthRoutes.CONTACT_VERIFY);
     }

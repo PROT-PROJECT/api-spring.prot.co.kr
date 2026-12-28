@@ -19,12 +19,16 @@ class SchedulerTrigger {
 
     private final ScheduledCommands commands;
     private final HqNoticeController hqNotices;
+    private final PruneCommands prune;
+    private final HolidaySync holidays;
     private final WithdrawnAccountEraser eraser;
 
-    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, WithdrawnAccountEraser eraser) {
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays, WithdrawnAccountEraser eraser) {
         this.commands = commands;
+        this.prune = prune;
         this.hqNotices = hqNotices;
         this.eraser = eraser;
+        this.holidays = holidays;
     }
 
     @PostMapping("/internal/scheduler/{name}")
@@ -37,6 +41,7 @@ class SchedulerTrigger {
             case "auto-confirm" -> commands.autoConfirmLessons();
             case "close-unapproved" -> commands.closeUnapprovedBookings();
             case "close-check-ins" -> commands.closeOpenCheckIns();
+            case "holidays-sync" -> holidays.syncThisAndNextYear();
             case "expire-points" -> commands.expirePoints();
             case "erase-withdrawn" -> {
                 if (eraser.eraseAll()) {
@@ -47,6 +52,10 @@ class SchedulerTrigger {
             case "hq-notices" -> hqNotices.publishDue();
             case "pt-health-purge" -> commands.purgePtHealthRecords();
             case "membership-pauses-notify-ended" -> commands.notifyEndedPauses();
+            case "prune-notifications" -> prune.pruneNotifications();
+            case "prune-logs" -> prune.pruneLogs();
+            case "jwt-blacklist-prune" -> prune.pruneJwtBlacklist();
+            case "queue-prune-failed" -> prune.pruneFailedJobs();
             default -> throw new IllegalArgumentException(name);
         }
         return "ok";

@@ -32,6 +32,7 @@ public class MediaService {
     private static final Logger log = LoggerFactory.getLogger(MediaService.class);
     private static final String ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final long CONVERT_BUDGET_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(90);
 
     /**
      * 사진이 붙는 컬렉션 (모델 morph 이름, 컬렉션, 경량본 여부, 한 개 파일 여부). 한 개 파일이면 새 파일이 이전 것을 대체한다.
@@ -70,9 +71,16 @@ public class MediaService {
      * 아무것도 쓰지 않는다. 검증과 접근 확인을 마친 뒤에 부른다
      */
     public void prepare(Spec spec, Object input, Uploads uploads) {
+        // 한 요청이 변환으로 스레드를 오래 잡지 못하게 예산을 둔다. 다 쓰면 나머지 파일은 원본만 둔다
+        long deadline = System.nanoTime() + CONVERT_BUDGET_NANOS;
         for (Object item : items(input)) {
             Upload u = uploads.resolve(item);
-            if (u != null && spec.optimized()) {
+            if (u == null || !spec.optimized()) {
+                continue;
+            }
+            if (System.nanoTime() - deadline > 0) {
+                u.skipOptimized();
+            } else {
                 u.optimized(converter);
             }
         }

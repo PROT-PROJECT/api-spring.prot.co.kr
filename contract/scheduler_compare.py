@@ -16,7 +16,9 @@ ENV = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT"
 
 # 정기 명령이 읽거나 바꾸는 작은 표만 되돌리고 비교한다 (전체 복원은 30초가 걸린다)
 TABLES = ["lessons", "lesson_journals", "notifications", "notification_settings", "routines", "point_histories", "user_coupons", "coupons", "pt_bookings", "hq_notices",
+          "location_usages", "contact_verifications", "client_errors", "center_app_usages", "app_install_clicks", "app_installs", "jwt_blacklists", "failed_jobs",
           "users", "center_users", "trainers", "trainer_users", "center_trainers", "center_subscriptions", "centers", "owners", "payments", "push_tokens", "check_ins", "notices", "pt_tickets", "memberships", "membership_pauses", "consent_records", "pt_health_records", "pt_health_access_logs"]
+TABLES.append("holidays")  # 공휴일 정기 작업
 PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
 # 탈퇴 계정 개인정보 삭제(accounts:erase-withdrawn)가 읽거나 바꾸는 표
 TABLES += ["media", "user_social_accounts", "inquiries", "reviews", "workouts", "workout_sets", "pt_booking_orders", "consultations", "blocks", "trainer_blocks", "trainer_profiles", "trainer_certificates",
@@ -43,6 +45,11 @@ def pinned(sql, t0):
 
 def run_php(command, may_fail=False):
     """명령이 실패했으면 True. 실패해도 되는 케이스(fails)가 아니면 비교를 멈춘다"""
+    if command.startswith("tinker:"):   # artisan 명령이 아닌 PHP 코드 한 줄 (예: JwtBlacklistStorage::prune)
+        r = subprocess.run([PHP_BIN, "artisan", "tinker", "--execute", command[7:]], cwd=PHP_DIR, env=ENV, capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.exit(f"tinker 실패: {command[:60]}\n{r.stdout[-300:]}{r.stderr[-300:]}")
+        return False
     r = subprocess.run([PHP_BIN, "artisan", *command.split()], cwd=PHP_DIR, env=ENV, capture_output=True, text=True)
     if r.returncode != 0 and not may_fail:
         sys.exit(f"artisan 실패: {command}\n{r.stdout[-300:]}{r.stderr[-300:]}")

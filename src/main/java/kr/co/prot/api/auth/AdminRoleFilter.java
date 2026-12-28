@@ -68,7 +68,9 @@ public class AdminRoleFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/admin/");
+        String path = request.getRequestURI();
+        // 로그인 전 경로(로그인, 비밀번호 찾기)에는 PHP 도 역할 검사가 없다 (정산 관리자 토큰이 남은 브라우저에서도 로그인할 수 있게)
+        return !path.startsWith("/api/admin/") || path.equals("/api/admin/login") || path.equals("/api/admin/password-reset") || path.equals("/api/admin/password-reset/code");
     }
 
     @Override

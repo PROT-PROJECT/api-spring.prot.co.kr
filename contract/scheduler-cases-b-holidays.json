@@ -1,0 +1,128 @@
+[
+ {
+  "name": "공휴일 올해와 내년 등록",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/normal",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 이미 있는 날짜는 이름 그대로",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/normal",
+  "before": "truncate table holidays; insert into holidays (date,name,created_at,updated_at) values (concat(year(curdate()),'-12-25'),'성탄절',now(),now()), (concat(year(curdate()),'-12-28'),'임시공휴일',now(),now());"
+ },
+ {
+  "name": "공휴일 1건은 객체 내년 0건",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/single",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 0건",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/empty",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 이름 20자",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/long",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 같은 날짜 두 번",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/dup",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 날짜가 글자",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/string_date",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 이름이 null",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/null_name",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 이름 키 없음",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/no_name",
+  "before": "truncate table holidays;",
+  "fails": true
+ },
+ {
+  "name": "공휴일 키 오류 403",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/err403",
+  "before": "truncate table holidays;",
+  "fails": true
+ },
+ {
+  "name": "공휴일 XML 응답",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/xml",
+  "before": "truncate table holidays;",
+  "fails": true
+ },
+ {
+  "name": "공휴일 결과 코드 99",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/code99",
+  "before": "truncate table holidays;",
+  "fails": true
+ },
+ {
+  "name": "공휴일 내년이 실패",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/second_fails",
+  "before": "truncate table holidays;",
+  "fails": true
+ },
+ {
+  "name": "공휴일 HTTP 500 이어도 결과 코드 00",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/http500_ok_body",
+  "before": "truncate table holidays;"
+ },
+ {
+  "name": "공휴일 날짜를 읽지 못함",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/bad_date",
+  "before": "truncate table holidays;",
+  "fails": true
+ },
+ {
+  "name": "공휴일 연결 계속 끊김",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/drop_all",
+  "before": "truncate table holidays;",
+  "fails": true
+ },
+ {
+  "name": "공휴일 연결 한 번 끊김",
+  "php": "holidays:sync",
+  "spring": "holidays-sync",
+  "setup_url": "http://127.0.0.1:8397/_scenario/drop_once",
+  "before": "truncate table holidays;"
+ }
+]

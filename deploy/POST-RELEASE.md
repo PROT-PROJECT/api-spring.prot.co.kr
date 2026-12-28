@@ -8,18 +8,17 @@ PHP 라우트 459개(메서드별) 가운데 Spring 이 처리하는 것을 빼�
 
 | 구분 | 개수 | 내용 |
 |---|---|---|
-| PHP 가 전부 처리 | 32 | 사진 10, 채팅 10, 채팅 접속 인증 3, 비밀번호 재설정 2, 구독 카드와 결제 2, 토스 키 2, 이미 Spring 핸들러가 있는 3(아래 0-A) |
+| PHP 가 전부 처리 | 30 | 사진 10, 채팅 10, 채팅 접속 인증 3, 구독 카드와 결제 2, 토스 키 2, 이미 Spring 핸들러가 있는 3(아래 0-A) |
 | Spring 이 일부만 처리(501 이면 PHP 로 되돌림, `fallback-501.txt`) | 13 | 토스 결제, 환불, 영수증, 구독, 센터 삭제와 수정 |
 | Spring 핸들러는 있으나 nginx 가 PHP 로 보냄(`php-only.txt`) | 3 | 케이스만 더하면 열린다 |
-| PHP 정기 작업 | 10 | Spring 에 없는 것 (PHP 크론이 계속 돈다, `CUTOVER.md` 6장) |
+| PHP 정기 작업 | 7 | Spring 에 없는 것 (토스 4, accounts:erase-withdrawn, holidays:sync, pt-health:purge) (PHP 크론이 계속 돈다, `CUTOVER.md` 6장) |
 
-PHP 에 남은 32개를 컨트롤러별로 보면:
+PHP 에 남은 30개를 컨트롤러별로 보면:
 
 - 사진(multipart): `POST /api/images`, `PATCH /api/owner/center`, `POST·PATCH /api/owner/notices`, `POST /api/inquiries`, `PATCH /api/trainer/profile`, `PUT·PATCH /api/admin/trainer-profiles/{}`, `PUT·PATCH /api/admin/notices/{}`
 - 채팅: `POST /api/conversations`(회원, 트레이너, 대표 각 1), `PATCH …/{}/read`(회원, 트레이너), `POST …/{}/reports`(회원, 트레이너), `POST …/{}/messages`(3종), `POST /api/broadcasting/auth`(3종)
 - 토스: `POST /api/owner/subscription/card`, `POST /api/owner/subscription/pay`, `PATCH·DELETE /api/owner/center/toss-key`
-- 관리자 비밀번호 재설정: `POST /api/admin/password-reset`, `…/code`
-- 취소 규정 1개와 대표 알림 읽음 2개는 Spring 핸들러가 이미 있고 `php-only.txt` 에 있어 위 합계 32에 들어 있다(0-A).
+- 취소 규정 1개와 대표 알림 읽음 2개는 Spring 핸들러가 이미 있고 `php-only.txt` 에 있어 위 합계 30에 들어 있다(0-A).
 
 `PUT` 과 `PATCH` 가 함께 보이는 것은 같은 컨트롤러 메서드다.
 
@@ -34,14 +33,14 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 | 1 | 0-A 세 줄 열기 | 작음 | 끝남 (2026-12-28) |
 | 2 | 정기 작업 중 DB 만 쓰는 것: model:prune 2개, jwt-blacklist-prune, queue:prune-failed, accounts:erase-withdrawn | 작음 | 외부 연동 없음, 시험이 쉬움 |
 | 3 | 관리자 비밀번호 재설정(메일) | 작음~중간 | 쓰는 사람이 적고 SMTP 만 새로 필요 |
-| 4 | holidays:sync(공공데이터포털) | 작음 | 외부 API 하나, 가짜 서버로 시험 |
+| 4 | holidays:sync(공공데이터포털) | 작음 | **옮김** (`scheduler/HolidaySync`, 가짜 서버 `contract/fake_holidays.py` 로 17건 비교) |
 | 5 | 채팅 쓰기(대화 열기, 읽음, 신고, 메시지(글), broadcasting/auth) | 중간 | Reverb 발행기는 이미 있음. 사진 메시지는 6번 뒤 |
 | 6 | 미디어 업로드(S3, 썸네일) | 큼 | 사진 라우트 10개와 채팅 사진 메시지를 연다. 새 의존성이 가장 많음 |
 | 7 | 토스 결제 중 돈이 움직이지 않는 것(환불 전 조회, 영수증, 구독 조회, 토스 키 저장) | 중간 | APP_KEY 암호화 호환이 핵심 |
 | 8 | 토스 결제 승인, 취소, 환불, 구독 카드, 정기 청구 | 큼 | 돈이 움직인다. 가장 마지막에 하나씩 |
 | 9 | 정기 작업 토스 4개(charge, confirm-payments, end-canceled, close-unconfirmed-orders)와 스케줄러 전환 | 중간 | 8번 뒤. 그때 PHP 크론을 끈다 |
 
-2~4번을 먼저 끝내면 정기 작업 10개 중 6개가 Spring 으로 가고, 9번까지 끝나야 PHP 크론을 끌 수 있다.
+2~4번을 먼저 끝내면 정기 작업 10개 중 6개가 Spring 으로 가고(model:prune 2, jwt-blacklist-prune, queue:prune-failed 는 옮김, 꺼짐), 9번까지 끝나야 PHP 크론을 끌 수 있다.
 
 ---
 
@@ -149,7 +148,7 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 **시험**: SMTP 가짜 서버(MailHog 류 컨테이너)로 메일 본문, 수신자를 비교. 코드는 메일에서 읽어 재설정 요청에 쓴다. 횟수 제한은 단위 시험.
 **위험**: 코드 노출(로그에 찍지 않기, `SafeLog`), 계정 존재 노출, 횟수 제한을 인스턴스 메모리에 두면 다중 인스턴스에서 약해짐.
 
-## 6. PHP 정기 작업 10개
+## 6. PHP 정기 작업 10개 (1~4번은 2026-12-29 Spring 으로 옮김, 꺼짐: `scheduler/PruneCommands`. 비교는 `scheduler_compare.py` 케이스 `scheduler-cases-d.json`)
 
 | # | 명령(시각) | PHP 위치 | 외부 연동 | 크기 | 비고 |
 |---|---|---|---|---|---|
@@ -158,7 +157,7 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 | 3 | `jwt-blacklist-prune` (04:20) | `JwtBlacklistStorage::prune` | 없음 | 작음 | `expires_at < now`(Seoul) |
 | 4 | `queue:prune-failed` (매일) | Laravel 기본 | 없음 | 작음 | 큐가 없어지면 필요 없음. 당분간 PHP 큐가 남으면 PHP 가 한다 |
 | 5 | `accounts:erase-withdrawn` (05:00) | `EraseWithdrawnAccounts` + `ErasesPersonalInfo` 트레이트 | 없음 | 중간 | 탈퇴 7일 뒤 개인정보 삭제. 지우는 범위는 트레이트에 있다. 계정마다 실패를 건너뛰고 다음 날 다시 한다. **옮김**: `scheduler/WithdrawnAccountEraser` (사진은 `MediaStorage`, 건강정보는 `PtHealthRecords`), 시험 20건 비교 |
-| 6 | `holidays:sync` (04:30) | `Services\HolidaySync` | 공공데이터포털 한국천문연구원 특일 정보(`NTS`와 같은 서비스 키, `services.nts.service_key`) | 작음 | 올해와 다음 해(`now()->year`, `+1`), 없는 날짜만 더함, 재시도 3회. 가짜 서버로 시험 |
+| 6 | `holidays:sync` (04:30) | `Services\HolidaySync` | 공공데이터포털 한국천문연구원 특일 정보(`NTS`와 같은 서비스 키, `services.nts.service_key`) | 작음 | 올해와 다음 해(`now()->year`, `+1`), 없는 날짜만 더함, 재시도 3회. **옮김**: `HolidaySync`, 주소는 시험용 `HOLIDAY_BASE_URL`, 가짜 서버로 PHP 와 17건 비교 |
 | 7 | `subscriptions:end-canceled` (00:05) | `EndCanceledSubscriptions`, `SubscriptionBilling::endCanceled`, `Jobs\CloseEndedCenter` | 토스(남은 예약 환불) | 중간 | 1장과 같이 |
 | 8 | `subscriptions:confirm-payments` (매분) | `ConfirmSubscriptionPayments` | 토스(주문번호 조회) | 중간 | 2분 지난 결과 모름 결제만, 토스 장애면 다음에 다시 |
 | 9 | `subscriptions:charge` (10:00) | `ChargeSubscriptions`, `SubscriptionBilling::chargeScheduled` | 토스(자동결제) | 큼 | 이중 청구 위험 최고 |
