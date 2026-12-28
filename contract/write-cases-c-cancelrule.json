@@ -1,0 +1,688 @@
+[
+ {
+  "name": "취소동의 owner 동의 요청",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "운영 방침 변경"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 사유 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 사유 공백",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "  "
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 사유 201자",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 사유 숫자",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": 5
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 값 yes 사유 있음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": "yes",
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 값 yes 사유 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": "yes"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 값 이상함",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": "abc",
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 값 숫자 1",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": 1,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 안 함 사유만",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": false,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 필드 없음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 동의 요청 이용권과 같은 규정",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "is_booking_restorable": true,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 규정 되돌리면 앞 요청 지움",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "is_booking_restorable": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 규정 되돌리면 답한 요청도 지움",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "is_booking_restorable": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 같은 조건 재요청은 답 유지",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "다시"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 같은 조건 재요청 답 없는 요청 유지",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "다시"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 다른 조건 재요청은 앞 동의를 덮어씀",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START",
+   "is_booking_restorable": true,
+   "asks_existing": true,
+   "change_reason": "다시"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 동의 안 묻는 저장은 앞 요청을 그대로",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START",
+   "is_booking_restorable": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 적용된 변경을 이용권 칸으로 옮김",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START",
+   "is_booking_restorable": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 적용된 변경과 같은 규정이면 지움",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 적용 전 변경은 옮기지 않음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START",
+   "is_booking_restorable": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-03-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 거절한 변경",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "BEFORE_START",
+   "is_booking_restorable": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 0, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 owner 연결 안 된 회원은 요청 안 함",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update center_users set user_id=null where id=1;"
+ },
+ {
+  "name": "취소동의 owner 규정 없는 이용권은 건드리지 않음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_policy=null, cancel_hours=null where id=4;"
+ },
+ {
+  "name": "취소동의 owner 지운 이용권은 건드리지 않음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "취소동의 owner 환불한 이용권은 건드리지 않음",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "취소동의 owner 시행일 미래와 동의 요청",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "effective_on": "2027-02-10",
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 owner 시간 전 규정 이용권과 비교",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 12,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_policy='HOURS_BEFORE', cancel_hours=12, is_restorable=0 where id=4;"
+ },
+ {
+  "name": "취소동의 owner 지운 회원 명부 이용권",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update center_users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "취소동의 owner 탈퇴한 회원은 요청 안 함",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "HOURS_BEFORE",
+   "booking_cancel_hours": 6,
+   "is_booking_restorable": false,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "취소동의 owner 동의 요청 취소 규정 같고 이용권만 다름",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "is_booking_restorable": true,
+   "asks_existing": true,
+   "change_reason": "사유"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_policy='BEFORE_START' where id=4;"
+ },
+ {
+  "name": "취소동의 회원 목록 요청 있음",
+  "method": "GET",
+  "path": "/api/cancel-rule-changes",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 목록 요청 없음",
+  "method": "GET",
+  "path": "/api/cancel-rule-changes",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 회원 목록 답한 요청 빠짐",
+  "method": "GET",
+  "path": "/api/cancel-rule-changes",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 목록 환불 이용권 빠짐",
+  "method": "GET",
+  "path": "/api/cancel-rule-changes",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "취소동의 회원 목록 기간 지난 이용권 빠짐",
+  "method": "GET",
+  "path": "/api/cancel-rule-changes",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; update pt_tickets set expired_on='2026-12-20' where id=4;"
+ },
+ {
+  "name": "취소동의 회원 목록 여러 개",
+  "method": "GET",
+  "path": "/api/cancel-rule-changes",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; update center_users set user_id=1 where id=316; insert into pt_tickets (center_id,center_user_id,trainer_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,cancel_policy,is_restorable,cancel_change,created_at,updated_at) values (3,316,2,'테스트권','NORMAL',5,60,10000,'2026-12-01','2027-03-01','PREVIOUS_DAY',1,'{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-02-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}',now(),now());"
+ },
+ {
+  "name": "취소동의 회원 목록 토큰 종류 다름",
+  "method": "GET",
+  "path": "/api/cancel-rule-changes",
+  "as": "trainer",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 회원 동의",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; ",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "취소동의 회원 거절",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": false
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 숫자 1",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": 1
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 이미 답함",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 요청 없음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 회원 남의 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/1/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=1; "
+ },
+ {
+  "name": "취소동의 회원 없는 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/999999/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; "
+ },
+ {
+  "name": "취소동의 회원 값 없음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {},
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 값 이상함",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": "yes"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 본문 없음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 회원 지운 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; update pt_tickets set deleted_at=now() where id=4;"
+ },
+ {
+  "name": "취소동의 회원 환불 이용권도 답할 수 있음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "user",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; update pt_tickets set refunded_at=now() where id=4;"
+ },
+ {
+  "name": "취소동의 회원 토큰 종류 다름",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/cancel-rule-change",
+  "as": "trainer",
+  "json": {
+   "is_agreed": true
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-01-10\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 시간표 적용된 변경",
+  "method": "GET",
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=4",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now()); update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 시간표 적용 전 변경",
+  "method": "GET",
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=4",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now()); update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-03-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 시간표 거절한 변경",
+  "method": "GET",
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=4",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now()); update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 0, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 시간표 이용권 규정",
+  "method": "GET",
+  "path": "/api/trainers/1/availabilities/slots?pt_ticket_id=4",
+  "as": "user",
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now()); update pt_tickets set cancel_policy='BEFORE_START' where id=4;"
+ },
+ {
+  "name": "취소동의 효과 예약 적용된 변경 옛 규정으로 신청",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now()); update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 예약 적용된 변경 새 규정으로 신청",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "HOURS_BEFORE",
+   "cancel_hours": 6
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now()); update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 예약 적용 전 변경 옛 규정으로 신청",
+  "method": "POST",
+  "path": "/api/pt-bookings",
+  "as": "user",
+  "json": {
+   "trainer_id": 1,
+   "pt_ticket_id": 4,
+   "date": "2026-12-30",
+   "start_time": "10:00",
+   "cancel_policy": "PREVIOUS_DAY"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update pt_bookings set status='CANCELED', canceled_at=now() where (center_user_id=1 or trainer_id=1) and status='PENDING'; update lessons set status='CANCELED' where (center_user_id=1 or trainer_id=1) and status in ('SCHEDULED','IN_PROGRESS'); delete from availabilities where trainer_id=1; insert into availabilities (id,trainer_id,center_id,day,start_time,end_time,repeat_type,slot_minutes,started_on,ended_on,created_at,updated_at) values (9100,1,1,'WED','09:00','18:00','WEEKLY',60,'2026-12-27','2027-01-27',now(),now()); update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-03-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 복구 적용된 변경이 복구 가능",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "사정"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1); update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10; update pt_tickets set is_restorable=0 where id=4;update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 1, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 복구 적용된 변경이 복구 불가",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "사정"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1); update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2026-12-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ },
+ {
+  "name": "취소동의 효과 복구 적용 전 변경은 이용권 값",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/10/restore",
+  "as": "trainer",
+  "json": {
+   "reason": "사정"
+  },
+  "before": "update pt_tickets set cancel_change=null where center_id=1; update centers set scheduled_cancel_rule=null, booking_cancel_policy='PREVIOUS_DAY', booking_cancel_hours=null, is_booking_restorable=1 where id=1; delete from notifications where type='PT_CANCEL_RULE_CHANGED'; update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1); update lessons set status='CANCELED', is_late_canceled=1, restored_at=null where id=10; update pt_tickets set cancel_change='{\"cancel_policy\": \"HOURS_BEFORE\", \"cancel_hours\": 6, \"is_restorable\": 0, \"effective_on\": \"2027-03-01\", \"reason\": \"사유\", \"requested_at\": \"2026-12-20 10:00:00\", \"is_agreed\": 1, \"answered_at\": \"2026-12-21 10:00:00\"}' where id=4; "
+ }
+]

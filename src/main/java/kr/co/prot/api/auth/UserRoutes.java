@@ -78,6 +78,7 @@ public final class UserRoutes {
             "/api/users/me/contact", "/api/users/me/contact/merge", "/api/social/kakao/link", "/api/social/apple/link", "/api/social/links",
             "/api/consent-records",
             "/api/marketing-centers", "/api/marketing-centers/*",
+            "/api/cancel-rule-changes", "/api/pt-tickets/*/cancel-rule-change",
     };
 
     private UserRoutes() {

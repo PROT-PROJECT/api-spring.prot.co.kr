@@ -38,7 +38,7 @@ public class OwnerSettingController {
 
     @PatchMapping("/api/owner/center/booking-cancel-policy")
     Map<String, Object> bookingCancelPolicy(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Rules rules = Rules.ofBody(body, Map.of("booking_cancel_policy", "취소 기준", "booking_cancel_hours", "취소 마감 시간"));
+        Rules rules = Rules.ofBody(body, Map.of("booking_cancel_policy", "취소 기준", "booking_cancel_hours", "취소 마감 시간", "change_reason", "변경 사유", "asks_existing", "asks existing"));
         rules.required("booking_cancel_policy").in("booking_cancel_policy", List.of("PREVIOUS_DAY", "HOURS_BEFORE", "BEFORE_START"));
         boolean hoursBefore = "HOURS_BEFORE".equals(rules.get("booking_cancel_policy"));
         if (hoursBefore) {
@@ -49,6 +49,16 @@ public class OwnerSettingController {
         rules.bool("is_booking_restorable").integerBetween("lesson_confirm_hours", 1, 168);
         LocalDate today = LocalDate.now(Dates.SEOUL);
         rules.dateYmd("effective_on").afterOrEqualToday("effective_on", today);
+        // 기존 이용권에도 적용하려면 회원 동의를 요청한다 (asks_existing 이 참이면 change_reason 필수)
+        rules.bool("asks_existing");
+        boolean asksExisting = List.of("1", "true", "yes", "on").contains(String.valueOf(rules.get("asks_existing")).toLowerCase());
+        if (body != null && body.get("change_reason") != null && !(body.get("change_reason") instanceof String)) {
+            rules.addError("change_reason", "변경 사유", ":attribute(은)는 문자열이어야 합니다.");
+        } else if (asksExisting && !rules.filled("change_reason")) {
+            rules.addError("change_reason", "변경 사유", "asks existing에 동의했을 때 :attribute(을)를 입력해주세요.");
+        } else {
+            rules.string("change_reason", 200);
+        }
         rules.validate();
         Account owner = CurrentAccount.get().orElseThrow();
         long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
@@ -80,8 +90,11 @@ public class OwnerSettingController {
         jdbc.sql("update centers set booking_cancel_policy = :p, booking_cancel_hours = :h, is_booking_restorable = :r, scheduled_cancel_rule = :s" + (dirty ? ", updated_at = :now" : "") + " where id = :id")
                 .param("p", columns.get("booking_cancel_policy")).param("h", num(columns.get("booking_cancel_hours")), java.sql.Types.INTEGER)
                 .param("r", num(columns.get("is_booking_restorable"))).param("s", scheduledJson, java.sql.Types.VARCHAR).param("now", now).param("id", centerId).update();
+        // 동의를 묻지 않는 저장도 규정을 되돌렸으면 앞 요청은 지운다
+        List<Long> askedUserIds = applyToTicketHolders(centerId, String.valueOf(row.get("name")), rule, effectiveOn, asksExisting ? rules.get("change_reason") : null, today, now);
+        // 동의를 요청받은 회원에게는 '그대로예요' 알림을 보내지 않는다
         if (changed) {
-            notifyTicketHolders(centerId, String.valueOf(row.get("name")), effectiveOn, today);
+            notifyTicketHolders(centerId, String.valueOf(row.get("name")), effectiveOn, today, askedUserIds);
         }
         // 수업 확인 기한은 이용권에 담지 않아 다음에 요청하는 수업부터 적용하고 알리지 않는다
         if (rules.filled("lesson_confirm_hours")) {
@@ -112,13 +125,67 @@ public class OwnerSettingController {
                 && Objects.equals(num(a.get("is_booking_restorable")), num(b.get("is_booking_restorable"))) && Objects.equals(a.get("effective_on"), b.get("effective_on"));
     }
 
-    private void notifyTicketHolders(long centerId, String centerName, String effectiveOn, LocalDate today) {
+    /** 살아 있는 이용권의 동의 요청을 새 규정에 맞춘다 (PHP applyToTicketHolders). 이미 동의해 적용 중인 규정은 이용권 칸으로 옮기고, 새 규정이 이용권 규정과 같으면 앞 요청을 지우고, 다르고 reason 이 있으면 요청한다 (같은 조건의 요청은 답을 남겨 둔다). 요청한 회원 id 를 돌려준다 */
+    private List<Long> applyToTicketHolders(long centerId, String centerName, Map<String, Object> rule, String effectiveOn, String reason, LocalDate today, LocalDateTime now) {
+        List<Map<String, Object>> tickets = jdbc.sql("""
+                select t.*, u.id as holder_id from pt_tickets t
+                left join center_users cu on cu.id = t.center_user_id
+                left join users u on u.id = cu.user_id
+                where t.center_id = :c and t.cancel_policy is not null and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today
+                  and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count
+                order by t.id""")
+                .param("c", centerId).param("today", today).query().listOfRows();
+        List<Long> asked = new java.util.ArrayList<>();
+        Map<String, Object> terms = new LinkedHashMap<>();
+        terms.put("cancel_policy", rule.get("booking_cancel_policy"));
+        terms.put("cancel_hours", num(rule.get("booking_cancel_hours")));
+        terms.put("is_restorable", num(rule.get("is_booking_restorable")));
+        for (Map<String, Object> t : tickets) {
+            Map<String, Object> original = kr.co.prot.api.ptbooking.CancelChange.parse(t.get("cancel_change"));
+            Map<String, Object> applied = kr.co.prot.api.ptbooking.CancelChange.applied(t.get("cancel_change"));
+            Object policy = t.get("cancel_policy");
+            Integer hours = num(t.get("cancel_hours"));
+            Integer restorable = num(t.get("is_restorable"));
+            Map<String, Object> change = original;
+            if (applied != null) {
+                policy = applied.get("cancel_policy");
+                hours = num(applied.get("cancel_hours"));
+                restorable = num(applied.get("is_restorable"));
+                change = null;
+            }
+            boolean same = Objects.equals(policy, terms.get("cancel_policy")) && Objects.equals(hours, terms.get("cancel_hours")) && Objects.equals(restorable, terms.get("is_restorable"));
+            Map<String, Object> existing = change;
+            boolean isAsked = existing != null && terms.entrySet().stream().allMatch(e -> existing.containsKey(e.getKey()) && Objects.equals(e.getValue() instanceof Number n ? (Object) n.intValue() : e.getValue(),
+                    existing.get(e.getKey()) instanceof Number n ? (Object) n.intValue() : existing.get(e.getKey())));
+            if (same) {
+                change = null;
+            } else if (reason != null && !isAsked && t.get("holder_id") != null) {
+                change = new LinkedHashMap<>(terms);
+                change.put("effective_on", effectiveOn);
+                change.put("reason", reason);
+                change.put("requested_at", now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                asked.add(((Number) t.get("holder_id")).longValue());
+            }
+            boolean dirty = !Objects.equals(policy, t.get("cancel_policy")) || !Objects.equals(hours, num(t.get("cancel_hours"))) || !Objects.equals(restorable, num(t.get("is_restorable")))
+                    || !Objects.equals(change, original);
+            if (dirty) {
+                jdbc.sql("update pt_tickets set cancel_policy = :p, cancel_hours = :h, is_restorable = :r, cancel_change = :cc, updated_at = :now where id = :id")
+                        .param("p", policy).param("h", hours, java.sql.Types.INTEGER).param("r", restorable).param("cc", kr.co.prot.api.ptbooking.CancelChange.toJson(change), java.sql.Types.VARCHAR)
+                        .param("now", now).param("id", ((Number) t.get("id")).longValue()).update();
+            }
+        }
+        List<Long> userIds = asked.stream().distinct().toList();
+        notifier.send("user", userIds, "PT_CANCEL_RULE_CHANGED", centerName + " 취소 규정 변경 동의 요청", "가지고 있는 이용권에 새 규정을 적용할지 선택해 주세요. 선택하지 않으면 기존 규정이 유지돼요.", "center", centerId);
+        return userIds;
+    }
+
+    private void notifyTicketHolders(long centerId, String centerName, String effectiveOn, LocalDate today, List<Long> exceptUserIds) {
         List<Long> userIds = jdbc.sql("""
                 select distinct cu.user_id from center_users cu
                 where cu.center_id = :c and cu.deleted_at is null and cu.user_id is not null and exists (
                   select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today
                   and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count)""")
-                .param("c", centerId).param("today", today).query(Long.class).list();
+                .param("c", centerId).param("today", today).query(Long.class).list().stream().filter(id -> !exceptUserIds.contains(id)).toList();
         String startLabel = effectiveOn.compareTo(today.toString()) > 0 ? effectiveOn.replace('-', '.') + "부터" : "지금부터";
         notifier.send("user", userIds, "PT_CANCEL_RULE_CHANGED", centerName + " PT 예약 취소 규정 변경", startLabel + " 결제하는 PT 이용권에 적용돼요. 가지고 있는 이용권은 그대로예요.", "center", centerId);
     }
