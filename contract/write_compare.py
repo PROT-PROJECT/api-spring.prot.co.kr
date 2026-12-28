@@ -58,9 +58,11 @@ def normalize_times(text, now):
         except ValueError:
             return m.group(0)
         # datetime 칸은 서울 시각, timestamp 칸은 mysqldump 가 UTC 로 내보낸다
-        for h in (0, 3 / 60, 24, 48, 72):   # 3/60 = 인증번호 만료 시각(발송 + 3분)
+        for h in (0, 3 / 60, 24, 48, 72):   # 3/60 = 인증번호 만료 시각(발송 + 3분). 그 표만 (다른 표의 우연한 시각이 흔들리지 않게)
+            if h == 3 / 60 and "contact_verifications" not in text:
+                continue
             base = now + datetime.timedelta(hours=h)
-            near = min(abs((t - base).total_seconds()), abs((t - base + datetime.timedelta(hours=9)).total_seconds()), abs((t - base - datetime.timedelta(hours=9)).total_seconds()))
+            near = min(abs((t - base).total_seconds()), abs((t - base + datetime.timedelta(hours=9)).total_seconds()))   # 서울 시각 칸, 또는 UTC 로 내보낸 timestamp 칸 (+9시간 쪽은 우연히 맞는 시드 행만 가려서 뺌)
             if near < 120:
                 return "'<NOW%s>'" % ("" if h == 0 else "+3m" if h < 1 else "+%dh" % h)
         return m.group(0)
@@ -215,7 +217,7 @@ def run(case, base_sql):
         restore(base_sql)
         if case.get("before"):
             sh(MYSQL, dated(case["before"]))
-        now = datetime.datetime.now()
+        now = datetime.datetime.now()   # 서버가 느려도(복원에 몇 분) 각자 요청 직전 시각으로 가린다
         status, body = call(base, case)
         time.sleep(0.5)  # PHP 는 응답을 보낸 뒤에 앱 사용 기록을 남긴다
         results.append((status, norm_json(body, now, base), snapshot(now)))
