@@ -40,6 +40,7 @@ class SchedulerTrigger {
             case "expire-points" -> commands.expirePoints();
             case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
+            case "pt-health-purge" -> commands.purgePtHealthRecords();
             case "membership-pauses-notify-ended" -> commands.notifyEndedPauses();
             case "prune-notifications" -> prune.pruneNotifications();
             case "prune-logs" -> prune.pruneLogs();

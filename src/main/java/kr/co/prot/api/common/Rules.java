@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -359,16 +360,66 @@ public final class Rules {
         return null;
     }
 
-    private static java.time.LocalDate parseDate(String v) {
-        java.util.regex.Matcher m = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})([ T]\\d{1,2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$").matcher(v);
+    private static final Pattern DATE_TIME = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$");
+
+    /** strtotime 이 읽은 날짜와 시각. offsetSeconds 는 글자에 오프셋(Z, +09:00)이 있을 때만 있다 */
+    public record DateTimeValue(java.time.LocalDateTime local, Integer offsetSeconds) {
+    }
+
+    /**
+     * strtotime 이 읽는 "Y-m-d[ T]H:i[:s][.f][Z|±hh[:]mm]" (이 모양만 받는다). 읽지 못하면 null. 시각 범위는 PHP 와 같다:
+     * 시 0~24 (24시는 다음 날 0시), 분 0~59, 초 0~60 (60초는 다음 분), 오프셋은 시 0~24, 분 0~59 (+24:00 은 읽히고 +25:00 은 읽히지 않는다).
+     * 24:00:00 이나 23:59:60 은 시각이 넘쳐 다음 날로 읽는다 (Carbon::parse 와 같다)
+     */
+    public static DateTimeValue parseDateTime(String v) {
+        Matcher m = DATE_TIME.matcher(v);
         if (!m.matches()) {
             return null;
         }
         try {
-            return java.time.LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+            java.time.LocalDate date = java.time.LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+            int h = m.group(4) == null ? 0 : Integer.parseInt(m.group(4));
+            int mi = m.group(5) == null ? 0 : Integer.parseInt(m.group(5));
+            int sec = m.group(6) == null ? 0 : Integer.parseInt(m.group(6));
+            if (h > 24 || mi > 59 || sec > 60) {
+                return null;
+            }
+            Integer offset = null;
+            String z = m.group(7);
+            if (z != null) {
+                offset = 0;
+                if (!"Z".equals(z)) {
+                    int oh = Integer.parseInt(z.substring(1, 3));
+                    int om = Integer.parseInt(z.substring(z.length() - 2));
+                    if (oh > 24 || om > 59) {
+                        return null;
+                    }
+                    offset = (z.charAt(0) == '-' ? -1 : 1) * (oh * 3600 + om * 60);
+                }
+            }
+            return new DateTimeValue(date.atStartOfDay().plusHours(h).plusMinutes(mi).plusSeconds(sec), offset);
         } catch (java.time.DateTimeException e) {
             return null;
         }
+    }
+
+    private static java.time.LocalDate parseDate(String v) {
+        DateTimeValue t = parseDateTime(v);
+        return t == null ? null : t.local().toLocalDate();
+    }
+
+    /**
+     * distinct 검사용으로 항목마다 같은 값이 몇 개인지 센다. 항목마다 목록 전체를 훑으면 항목 수의 제곱이라, 배열이 크게 오면 요청 하나가 CPU 를 오래 쓴다.
+     * key 는 같은 값으로 볼 기준이고 null 항목은 세지 않는다
+     */
+    public static <T> java.util.Map<Object, Integer> counts(java.util.Collection<T> items, java.util.function.Function<? super T, ?> key) {
+        java.util.Map<Object, Integer> counts = new java.util.HashMap<>();
+        for (T item : items) {
+            if (item != null) {
+                counts.merge(key.apply(item), 1, Integer::sum);
+            }
+        }
+        return counts;
     }
 
     /** date_format:Y-m */
@@ -408,7 +459,9 @@ public final class Rules {
     }
 
     public Rules required(String field) {
-        if (params.get(field) == null) {
+        // 다듬지 않는 칸(description, 비밀번호)은 공백뿐이어도 required 가 실패한다 (Laravel validateRequired: trim($value) === '')
+        String v = params.get(field);
+        if (v == null || v.chars().allMatch(c -> c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == 0 || c == 0x0B)) {
             fail(field, ":attribute(을)를 입력해주세요.");
         }
         return this;

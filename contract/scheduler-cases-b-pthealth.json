@@ -1,0 +1,32 @@
+[
+ {
+  "name": "PT 건강정보 파기 계약 끝난 기록만 지움 동의 철회",
+  "php": "pt-health:purge",
+  "spring": "pt-health-purge",
+  "before": "set names utf8mb4; delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (122,1,1,6,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set trainer_id=6 where id=122; "
+ },
+ {
+  "name": "PT 건강정보 파기 지운 이용권",
+  "php": "pt-health:purge",
+  "spring": "pt-health-purge",
+  "before": "set names utf8mb4; delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set deleted_at='{T-1d}' where id=4;"
+ },
+ {
+  "name": "PT 건강정보 파기 살아 있는 계약은 그대로",
+  "php": "pt-health:purge",
+  "spring": "pt-health-purge",
+  "before": "set names utf8mb4; delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "PT 건강정보 파기 같은 지점에 남은 기록이 있으면 동의 유지",
+  "php": "pt-health:purge",
+  "spring": "pt-health-purge",
+  "before": "set names utf8mb4; delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (122,1,1,6,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set expired_on=date_sub(curdate(), interval 1 day) where id=122; "
+ },
+ {
+  "name": "PT 건강정보 파기 환불한 이용권",
+  "php": "pt-health:purge",
+  "spring": "pt-health-purge",
+  "before": "set names utf8mb4; delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set refunded_at='{T-1d}' where id=4;"
+ }
+]
