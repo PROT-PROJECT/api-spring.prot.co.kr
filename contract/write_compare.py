@@ -110,6 +110,8 @@ def media_list():
 
 def media_all():
     return {str(f.relative_to(MEDIA_ROOT)) for f in MEDIA_ROOT.rglob("*") if f.is_file() and f.name != ".gitignore"} if MEDIA_ROOT else set()
+
+
 def mask_encrypted(line):
     """Laravel 암호문('eyJ...' base64 JSON)은 매번 다르다. 환경 변수 APP_KEY 가 있으면 풀어서 글자로 비교하고, 없으면 '<ENC>' 로 가린다 (pt_health_records)"""
     def sub(m):
