@@ -1,0 +1,19 @@
+[
+ {"name": "사진 이미지 png", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/big.png", "type": "image/png"}]},
+ {"name": "사진 이미지 관리자", "method": "POST", "path": "/api/images", "as": "admin", "files": [{"field": "file", "path": "img/small.jpg", "type": "image/jpeg"}]},
+ {"name": "사진 이미지 gif", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/pic.gif", "type": "image/gif"}]},
+ {"name": "사진 이미지 webp", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/wide.webp", "type": "image/webp"}]},
+ {"name": "사진 이미지 대문자 확장자", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/small.jpg", "name": "UPPER.JPG", "type": "image/jpeg"}]},
+ {"name": "사진 이미지 회원", "method": "POST", "path": "/api/images", "as": "user", "files": [{"field": "file", "path": "img/small.jpg", "type": "image/jpeg"}]},
+ {"name": "사진 이미지 트레이너", "method": "POST", "path": "/api/images", "as": "trainer", "files": [{"field": "file", "path": "img/small.jpg", "type": "image/jpeg"}]},
+ {"name": "사진 이미지 로그인 없음", "method": "POST", "path": "/api/images", "files": [{"field": "file", "path": "img/small.jpg", "type": "image/jpeg"}]},
+ {"name": "사진 이미지 파일 없음", "method": "POST", "path": "/api/images", "as": "owner", "json": {"x": "1"}},
+ {"name": "사진 이미지 글자", "method": "POST", "path": "/api/images", "as": "owner", "json": {"file": "abc"}},
+ {"name": "사진 이미지 내용이 이미지 아님", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/fake.png", "type": "image/png"}]},
+ {"name": "사진 이미지 html", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/page.html", "type": "text/html"}]},
+ {"name": "사진 이미지 확장자 없음", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/big.png", "name": "noext", "type": "image/png"}]},
+ {"name": "사진 이미지 php 확장자", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/big.png", "name": "shell.php", "type": "image/png"}]},
+ {"name": "사진 이미지 이중 확장자", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "path": "img/big.png", "name": "IMG.cgi.jpg", "type": "image/png"}]},
+ {"name": "사진 이미지 10MB 초과", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file", "repeat": "x", "times": 11534336, "name": "huge.png", "type": "image/png"}]},
+ {"name": "사진 이미지 파일 두 개", "method": "POST", "path": "/api/images", "as": "owner", "files": [{"field": "file[0]", "path": "img/small.jpg", "type": "image/jpeg"}, {"field": "file[1]", "path": "img/big.png", "type": "image/png"}]}
+]

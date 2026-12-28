@@ -39,6 +39,58 @@ def restore(sql):
     sh(MYSQL, sql)
 
 
+# 사진 파일 비교: MEDIA_ROOT(PHP 의 public 디스크이자 Spring 의 사진 폴더)가 있으면 요청마다 처음 상태로 되돌리고 요청이 만든, 지운 파일을 비교한다
+MEDIA_ROOT = pathlib.Path(os.environ["MEDIA_ROOT"]) if os.environ.get("MEDIA_ROOT") else None
+MEDIA_BASELINE = HERE / ".baseline-media"
+MEDIA_NAME = re.compile(r"^(\d+/(?:conversions/)?)[A-Za-z0-9]{40}(-optimized\.webp|\.[A-Za-z0-9]+)?$")
+
+
+def media_key(rel):
+    m = MEDIA_NAME.match(rel)
+    return m.group(1) + "<RAND40>" + (m.group(2) or "") if m else rel
+
+
+def media_restore():
+    if MEDIA_ROOT is None:
+        return
+    if not MEDIA_BASELINE.exists():
+        sh(["rsync", "-a", str(MEDIA_ROOT) + "/", str(MEDIA_BASELINE) + "/"])
+    sh(["rsync", "-a", "--delete", str(MEDIA_BASELINE) + "/", str(MEDIA_ROOT) + "/"])
+
+
+def webp_size(data):
+    """RIFF 머리의 가로, 세로 (VP8, VP8L, VP8X)"""
+    kind = data[12:16]
+    if kind == b"VP8 ":
+        return (int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF)
+    if kind == b"VP8L":
+        bits = int.from_bytes(data[21:25], "little")
+        return ((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
+    if kind == b"VP8X":
+        return (1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little"))
+    return None
+
+
+def media_list():
+    out = {}
+    if MEDIA_ROOT is None:
+        return out
+    for f in MEDIA_ROOT.rglob("*"):
+        if f.is_file() and f.name != ".gitignore":
+            rel = str(f.relative_to(MEDIA_ROOT))
+            m = MEDIA_NAME.match(rel)
+            if not m:
+                continue   # 시드 파일 같은 이름은 지운 것만 본다 (아래에서 이름 그대로)
+            data = f.read_bytes()
+            key = m.group(1) + "<RAND40>" + (m.group(2) or "")
+            out[key] = ("webp %sx%s" % webp_size(data)) if rel.endswith(".webp") and webp_size(data) else "%d bytes" % len(data)
+    return out
+
+
+def media_all():
+    return {str(f.relative_to(MEDIA_ROOT)) for f in MEDIA_ROOT.rglob("*") if f.is_file() and f.name != ".gitignore"} if MEDIA_ROOT else set()
+
+
 def snapshot(now):
     out = sh(DUMP + ["--skip-extended-insert", "--compact", "--no-create-info"] + [f"--ignore-table=prot.{t}" for t in SKIP_TABLES])
     lines = []
@@ -47,6 +99,9 @@ def snapshot(now):
             if line.startswith("INSERT INTO `trainers` ") or line.startswith("INSERT INTO `centers` "):
                 line = re.sub(r"'[A-HJ-NP-Z2-9]{5}'", "'<CODE5>'", line)  # 트레이너, 센터 코드는 만들 때마다 무작위
             line = re.sub(r"'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'", "'<UUID>'", line) if line.startswith("INSERT INTO `center_subscriptions` ") else line
+            if line.startswith("INSERT INTO `media` "):
+                line = re.sub(r"'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'", "'<UUID>'", line)
+                line = re.sub(r"'[A-Za-z0-9]{40}(\.[A-Za-z0-9]+)?'", lambda m: "'<RAND40>%s'" % (m.group(1) or ""), line)
             lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", re.sub(r"'[A-Za-z0-9]{32}'", "'<RAND32>'", normalize_times(line, now).replace("'0:0:0:0:0:0:0:1'", "'127.0.0.1'"))))
     return sorted(lines)
 
@@ -104,10 +159,17 @@ def json_scalar(v):
     return str(v) if not isinstance(v, float) or v != int(v) else str(int(v))
 
 
-def multipart(fields):
+def multipart(fields, files=()):
     b = "----prot" + uuid.uuid4().hex
-    body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields) + f"--{b}--\r\n".encode()
-    return body, "multipart/form-data; boundary=" + b
+    body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields)
+    for f in files:
+        name = f.get("name") or pathlib.Path(f.get("path", "x")).name
+        if "repeat" in f:
+            data = f["repeat"].encode() * f["times"]
+        else:
+            data = (HERE / "fixtures" / f["path"]).read_bytes()
+        body += f'--{b}\r\nContent-Disposition: form-data; name="{f["field"]}"; filename="{name}"\r\nContent-Type: {f.get("type", "application/octet-stream")}\r\n\r\n'.encode() + data + b"\r\n"
+    return body + f"--{b}--\r\n".encode(), "multipart/form-data; boundary=" + b
 
 
 def call(base, case):
@@ -123,6 +185,12 @@ def call(base, case):
             if method == "PATCH":
                 fields.append(("_method", "patch")); method = "POST"
             data, headers["Content-Type"] = multipart(fields)
+    if case.get("files"):
+        # 파일이 있는 케이스는 늘 multipart 다 (글 필드는 form 방식으로 펴고, PATCH 는 POST + _method)
+        fields = form_fields(case.get("json", {}))
+        if method in ("PATCH", "PUT"):
+            fields.append(("_method", method.lower())); method = "POST"
+        data, headers["Content-Type"] = multipart(fields, case["files"])
     if case.get("as"):
         headers["Authorization"] = "Bearer " + TOKENS[case["as"]]
     headers.update(case.get("headers", {}))
@@ -160,6 +228,10 @@ def now_ts():
     return int(time.time())
 
 
+# 올린 사진 주소의 무작위 저장 이름 ({id}/{40자}.ext, {id}/conversions/{40자}-optimized.webp)
+RAND40_URL = re.compile(r"(/\d+/(?:conversions/)?)[A-Za-z0-9]{40}(-optimized\.webp|\.[A-Za-z0-9]+)?$")
+
+
 def norm_json(v, now, base):
     if isinstance(v, dict):
         if isinstance(v.get("token"), str) and v["token"].count(".") == 2:
@@ -171,6 +243,7 @@ def norm_json(v, now, base):
         return int(v)
     if isinstance(v, str):
         v = v.replace(base, "<BASE>")
+        v = RAND40_URL.sub(lambda m: m.group(1) + "<RAND40>" + (m.group(2) or ""), v)
         m = re.fullmatch(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)", v)
         iso = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z", v)
         try:
@@ -215,12 +288,20 @@ def run(case, base_sql):
     results = []
     for name, base in (("php", PHP), ("spring", SPRING)):
         restore(base_sql)
+        media_restore()
         if case.get("before"):
             sh(MYSQL, dated(case["before"]))
+        files_before, all_before = media_list(), media_all()
         now = datetime.datetime.now()   # 서버가 느려도(복원에 몇 분) 각자 요청 직전 시각으로 가린다
         status, body = call(base, case)
         time.sleep(0.5)  # PHP 는 응답을 보낸 뒤에 앱 사용 기록을 남긴다
-        results.append((status, norm_json(body, now, base), snapshot(now)))
+        files_after, all_after = media_list(), media_all()
+        made = sorted(f"{k} {v}" for k, v in files_after.items() if files_before.get(k) != v)
+        gone = sorted(all_before - all_after)
+        results.append((status, norm_json(body, now, base), snapshot(now) + ["FILE+ " + x for x in made] + ["FILE- " + media_key(x) for x in gone]))
+    if os.environ.get("SHOW_FILES"):
+        for who, r in zip(("PHP", "Spring"), results):
+            print("   ", who, [x for x in r[2] if x.startswith("FILE")])
     (sa, ba, da), (sb, bb, db) = results
     problems = []
     if sa != sb:

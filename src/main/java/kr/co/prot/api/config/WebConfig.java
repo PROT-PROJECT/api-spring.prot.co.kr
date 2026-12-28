@@ -25,10 +25,11 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(userRouteAccess).addPathPatterns(UserRoutes.PATTERNS);
         registry.addInterceptor(authThrottle).addPathPatterns(kr.co.prot.api.auth.AuthRoutes.PATTERNS);
         registry.addInterceptor(authThrottle).addPathPatterns("/api/social/kakao/link", "/api/social/apple/link", "/api/users/me/contact/merge");   // 카카오를 부르는 회원 경로도 같은 통
-        // PHP RouteServiceProvider 의 client-error 30, install-click 300, app-install 10 (분당, IP 마다)
+        // PHP RouteServiceProvider 의 client-error 30, install-click 300, app-install 10, upload 30 (분당, IP 마다)
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(30)).addPathPatterns("/api/client-errors");
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(300)).addPathPatterns("/api/app-install-clicks");
         registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(10)).addPathPatterns("/api/app-installs");
+        registry.addInterceptor(new kr.co.prot.api.auth.FixedWindowThrottle(30)).addPathPatterns("/api/images");   // throttle:upload
         registry.addInterceptor(verifyThrottle).addPathPatterns(kr.co.prot.api.auth.AuthRoutes.CONTACT_VERIFY);
     }
 }

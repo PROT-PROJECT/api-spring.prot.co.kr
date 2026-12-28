@@ -17,6 +17,11 @@ spring:
     enabled: false     # 스키마 소유자가 Laravel 인 동안은 끈다
   mvc:
     log-request-details: false
+  servlet:
+    multipart:
+      # 사진 올리기: 사진 1장은 10MB(10240KB) 검사가 PHP 와 같은 문구로 나가도록 그보다 크게 받고, 요청 전체 한도는 nginx client_max_body_size 와 맞춘다
+      max-file-size: 32MB
+      max-request-size: 64MB
   lifecycle:
     timeout-per-shutdown-phase: 30s   # 처리 중인 요청을 기다려 주는 최대 시간 (넘으면 끊고 종료)
   jackson:
@@ -66,6 +71,21 @@ prot:
   media:
     # 이미지 주소의 앞부분. 로컬은 PHP 서버의 public 디스크, 운영은 S3/CDN 주소 (PHP 의 MEDIA_DISK 와 같은 곳)
     base-url: ${PROT_MEDIA_BASE_URL:http://localhost:8100/storage}
+    # media 행의 disk, conversions_disk 열에 적는 이름 (PHP MEDIA_DISK. 운영은 s3)
+    disk: ${MEDIA_DISK:s3}
+    # 파일을 두는 곳: s3 또는 local. 비우면 운영(prot.environment=prod)은 s3, 나머지는 local 폴더
+    storage: ${PROT_MEDIA_STORAGE:}
+    local-root: ${PROT_MEDIA_LOCAL_ROOT:./storage-media}
+    # 경량본(WebP)을 만드는 libwebp 의 cwebp 실행 파일. 없으면 경량본 없이 원본만 둔다
+    cwebp: ${PROT_MEDIA_CWEBP:cwebp}
+    s3:
+      bucket: ${AWS_BUCKET:}
+      region: ${AWS_DEFAULT_REGION:}
+      endpoint: ${AWS_ENDPOINT:}
+      path-style: ${AWS_USE_PATH_STYLE_ENDPOINT:false}
+      access-key: ${AWS_ACCESS_KEY_ID:}   # 비우면 기본 자격 증명(인스턴스 역할 등)을 쓴다. 로그에 찍지 않는다
+      secret-key: ${AWS_SECRET_ACCESS_KEY:}
+      acl: ${PROT_MEDIA_S3_ACL:public-read}   # PHP 의 visibility=public 과 같다. 버킷이 ACL 을 막으면 비운다
   jwt:
     # PHP 서버의 JWT_SECRET 과 같은 값. 저장소에 두지 않는다 (환경 변수로 받는다)
     secret: ${JWT_SECRET:}
