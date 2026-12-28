@@ -15,6 +15,7 @@ class ConsentVersionsTest {
         assertEquals("2027-01-06", ConsentVersions.of("TRAINER_GENDER"));
         assertEquals("2027-01-06", ConsentVersions.of("CENTER_THIRD_PARTY"));
         assertEquals("2027-01-06", ConsentVersions.of("PT_CANCEL_RULE"));
+        assertEquals("2027-01-06", ConsentVersions.of("PT_HEALTH"));
         assertThrows(IllegalArgumentException.class, () -> ConsentVersions.of("TYPO"));
     }
 }
