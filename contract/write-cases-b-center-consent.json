@@ -1,0 +1,194 @@
+[
+ {
+  "name": "트레이너 소속 동의 동의 true",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 동의 문자 TRUE",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": "TRUE"
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 동의 문자 on",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": "on"
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 동의 1",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": 1
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 동의 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ"
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 agrees 빈 배열",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": []
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 false",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": false
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 0",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": "0"
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 no",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": "no"
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 빈 문자",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "third_party": ""
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 다른 키만",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": {
+    "terms": true
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 agrees 문자",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ",
+   "agrees": "x"
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 이미 근무 중 동의 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KS482"
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 이미 근무 중 동의",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KS482",
+   "agrees": {
+    "third_party": true
+   }
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ },
+ {
+  "name": "트레이너 소속 동의 퇴사 처리 동의 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "KJRWJ"
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; insert into center_trainers (center_id,trainer_id,status,joined_on,created_at,updated_at) values (4,1,'RESIGNED',curdate(),now(),now());"
+ },
+ {
+  "name": "트레이너 소속 동의 없는 코드 동의 없음",
+  "method": "POST",
+  "path": "/api/trainer/center-trainers",
+  "as": "trainer",
+  "json": {
+   "code": "ZZZZZ"
+  },
+  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+ }
+]

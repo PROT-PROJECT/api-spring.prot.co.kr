@@ -236,7 +236,7 @@ public class TrainerCatalogController {
         if (!centers.isUsable(centerId)) {
             throw new FailedException("지금 이용할 수 없는 헬스장입니다.");
         }
-        boolean agreed = in.get("agrees") instanceof Map<?, ?> m && m.get("third_party") != null && List.of("1", "true", "yes", "on").contains(m.get("third_party").toString());
+        boolean agreed = in.get("agrees") instanceof Map<?, ?> m && kr.co.prot.api.common.LaravelBool.of(m.get("third_party"));
         String header = request.getHeader("X-Client-Platform");
         String platform = header != null && List.of("IOS", "ANDROID", "WEB").contains(header) ? header : null;
         Object result = tx.execute(status -> {
@@ -254,7 +254,7 @@ public class TrainerCatalogController {
             }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
             jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('trainer', :u, 'CENTER_THIRD_PARTY', :v, :c, :p, :now, :now, :now)")
-                    .param("u", trainer.id()).param("v", "2027-01-06").param("c", centerId).param("p", platform, java.sql.Types.VARCHAR).param("now", now).update();
+                    .param("u", trainer.id()).param("v", "2027-01-01").param("c", centerId).param("p", platform, java.sql.Types.VARCHAR).param("now", now).update();
             jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on, created_at, updated_at) values (:c, :t, 'ACTIVE', :d, :now, :now)")
                     .param("c", centerId).param("t", trainer.id()).param("d", now.toLocalDate()).param("now", now).update();
             membership.reassignCurrentCenter(trainer.id());
