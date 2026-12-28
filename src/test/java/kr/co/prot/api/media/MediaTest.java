@@ -234,6 +234,58 @@ class MediaTest {
         assertNull(MediaConverter.dimensions("x".getBytes(), "image/png"));
     }
 
+    // 네 칸(왼위 빨강, 오른위 초록, 왼아래 파랑, 오른아래 노랑)짜리 JPEG 에 EXIF 방향을 넣는다
+    static byte[] quad(int orientation) throws Exception {
+        BufferedImage im = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 40; x++) {
+            for (int y = 0; y < 20; y++) {
+                im.setRGB(x, y, x < 20 ? (y < 10 ? 0xFF0000 : 0x0000FF) : (y < 10 ? 0x00FF00 : 0xFFFF00));
+            }
+        }
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(im, "jpg", out);
+        byte[] jpg = out.toByteArray();
+        if (orientation == 0) {
+            return jpg;
+        }
+        byte[] exif = {'E', 'x', 'i', 'f', 0, 0, 'I', 'I', 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, (byte) orientation, 0, 0, 0, 0, 0, 0, 0};
+        var all = new ByteArrayOutputStream();
+        all.write(jpg, 0, 2);
+        all.write(0xFF);
+        all.write(0xE1);
+        all.write((exif.length + 2) >> 8);
+        all.write((exif.length + 2) & 0xFF);
+        all.write(exif);
+        all.write(jpg, 2, jpg.length - 2);
+        return all.toByteArray();
+    }
+
+    static String corners(byte[] png) throws Exception {
+        BufferedImage im = ImageIO.read(new java.io.ByteArrayInputStream(png));
+        int w = im.getWidth();
+        int h = im.getHeight();
+        java.util.function.IntFunction<String> name = rgb -> {
+            int r = (rgb >> 16) & 0xFF;
+            int g = (rgb >> 8) & 0xFF;
+            int b = rgb & 0xFF;
+            return (r > 128 ? "R" : "") + (g > 128 ? "G" : "") + (b > 128 ? "B" : "");
+        };
+        return w + "x" + h + " " + name.apply(im.getRGB(w / 4, h / 4)) + "," + name.apply(im.getRGB(3 * w / 4, h / 4)) + "," + name.apply(im.getRGB(w / 4, 3 * h / 4)) + "," + name.apply(im.getRGB(3 * w / 4, 3 * h / 4));
+    }
+
+    @Test
+    void exifOrientationIsAppliedLikePhpGd() throws Exception {
+        // 칸 이름: R 빨강, G 초록, B 파랑, RG 노랑. 왼위, 오른위, 왼아래, 오른아래 순서
+        assertEquals(1, MediaConverter.exifOrientation(quad(0)));
+        assertEquals(6, MediaConverter.exifOrientation(quad(6)));
+        String[] expected = {null, null, "40x20 G,R,RG,B", "40x20 RG,B,G,R", "40x20 B,RG,R,G", "20x40 R,B,G,RG", "20x40 B,R,RG,G", "20x40 RG,G,B,R", "20x40 G,RG,R,B"};
+        for (int o = 2; o <= 8; o++) {
+            assertEquals(expected[o], corners(MediaConverter.rotate(quad(o), o)), "방향 " + o);
+        }
+        // 방향이 없으면 돌릴 일이 없고, EXIF 가 깨져도 서버는 죽지 않는다
+        assertEquals(1, MediaConverter.exifOrientation("not a jpeg".getBytes()));
+    }
+
     static String base(String fileName) {
         return fileName.substring(0, fileName.lastIndexOf('.'));
     }

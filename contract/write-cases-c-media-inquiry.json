@@ -607,5 +607,252 @@
     "type": "image/jpeg"
    }
   ]
+ },
+ {
+  "name": "문의 접수 사진 exif6",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/exif6.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 exif3",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/exif3.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 큰 jpg",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/big.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 정확히 600",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/exact600.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 601",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/w601.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 1",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 2",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o2.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 3",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o3.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 4",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o4.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 5",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o5.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 6",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o6.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 7",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o7.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 방향 8",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "ETC",
+   "title": "방향",
+   "description": "EXIF"
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/quad_o8.jpg",
+    "type": "image/jpeg"
+   }
+  ]
  }
 ]

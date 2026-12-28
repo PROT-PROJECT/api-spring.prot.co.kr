@@ -1,6 +1,10 @@
 package kr.co.prot.api.media;
 
+import java.awt.Graphics2D;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +18,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * 경량본(UseMedia::addOptimizedMediaCollection) 만들기: 너비 600 이하로 줄이고(비율 유지, 키우지 않음) WebP 품질 80.
+ * 경량본(UseMedia::addOptimizedMediaCollection) 만들기: JPEG 의 EXIF 방향대로 돌린 뒤(spatie/image GdDriver::autoRotate 와 같다. 원본 파일은 그대로 둔다)
+ * 너비 600 이하로 줄이고(비율 유지, 키우지 않음) WebP 품질 80.
  * 움직일 수 있는 GIF 는 만들지 않는다 (PHP 와 같다). JDK 는 WebP 를 쓰지 못해 libwebp 의 cwebp 를 부른다 (이미지에 libwebp-tools 설치).
  * cwebp 가 없거나 실패하면 경량본 없이 원본만 두고(null), 읽기는 원본 주소를 쓴다 (PHP 에서 변환 작업이 아직 안 끝난 상태와 같다)
  */
@@ -26,6 +31,8 @@ public class MediaConverter {
     public static final int QUALITY = 80;
     // 이미지 폭탄 방지: 이보다 큰 그림은 변환하지 않는다
     private static final long MAX_PIXELS = 100_000_000L;
+    // 방향을 돌리려면 그림을 메모리에 펼쳐야 한다. 이보다 크면 돌리지 않고 원래 방향으로 줄인다
+    private static final long MAX_ROTATE_PIXELS = 50_000_000L;
 
     private final String cwebp;
 
@@ -41,6 +48,16 @@ public class MediaConverter {
         int[] size = dimensions(src, mime);
         if (size == null || (long) size[0] * size[1] > MAX_PIXELS) {
             return null;
+        }
+        if ("image/jpeg".equals(mime) && (long) size[0] * size[1] <= MAX_ROTATE_PIXELS) {
+            int orientation = exifOrientation(src);
+            if (orientation >= 2 && orientation <= 8) {
+                byte[] rotated = rotate(src, orientation);
+                if (rotated != null) {
+                    src = rotated;
+                    size = orientation >= 5 ? new int[] {size[1], size[0]} : size;
+                }
+            }
         }
         Path dir = null;
         try {
@@ -78,6 +95,80 @@ public class MediaConverter {
                     // 임시 폴더 정리 실패는 무시
                 }
             }
+        }
+    }
+
+    /** JPEG 의 EXIF 방향(1~8). 없거나 읽지 못하면 1 */
+    static int exifOrientation(byte[] b) {
+        try {
+            int i = 2;
+            while (i + 4 <= b.length && (b[i] & 0xFF) == 0xFF) {
+                int marker = b[i + 1] & 0xFF;
+                if (marker == 0xDA || marker == 0xD9) {
+                    break;
+                }
+                int len = ((b[i + 2] & 0xFF) << 8) | (b[i + 3] & 0xFF);
+                if (marker == 0xE1 && len >= 16 && b[i + 4] == 'E' && b[i + 5] == 'x' && b[i + 6] == 'i' && b[i + 7] == 'f' && b[i + 8] == 0 && b[i + 9] == 0) {
+                    int base = i + 10;
+                    boolean little = b[base] == 'I';
+                    int ifd = base + (int) u32(b, base + 4, little);
+                    int count = u16(b, ifd, little);
+                    for (int e = 0; e < count; e++) {
+                        int at = ifd + 2 + e * 12;
+                        if (u16(b, at, little) == 0x0112) {
+                            return u16(b, at + 8, little);
+                        }
+                    }
+                    return 1;
+                }
+                i += 2 + len;
+            }
+        } catch (RuntimeException e) {
+            // 깨진 EXIF 는 방향 없음으로 본다
+        }
+        return 1;
+    }
+
+    private static int u16(byte[] b, int at, boolean little) {
+        return little ? (b[at] & 0xFF) | ((b[at + 1] & 0xFF) << 8) : ((b[at] & 0xFF) << 8) | (b[at + 1] & 0xFF);
+    }
+
+    private static long u32(byte[] b, int at, boolean little) {
+        return little ? (u16(b, at, true) & 0xFFFFL) | ((long) u16(b, at + 2, true) << 16) : ((long) u16(b, at, false) << 16) | u16(b, at + 2, false);
+    }
+
+    /** EXIF 방향대로 돌린 그림을 PNG 로. 읽지 못하면 null (원래 방향 그대로 줄인다) */
+    static byte[] rotate(byte[] src, int orientation) {
+        try {
+            BufferedImage in = ImageIO.read(new ByteArrayInputStream(src));
+            if (in == null) {
+                return null;
+            }
+            int w = in.getWidth();
+            int h = in.getHeight();
+            AffineTransform t = switch (orientation) {
+                case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
+                case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
+                case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
+                case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
+                case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
+                case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
+                case 8 -> new AffineTransform(0, -1, 1, 0, 0, w);
+                default -> null;
+            };
+            if (t == null) {
+                return null;
+            }
+            boolean swap = orientation >= 5;
+            BufferedImage out = new BufferedImage(swap ? h : w, swap ? w : h, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = out.createGraphics();
+            g.drawImage(in, t, null);
+            g.dispose();
+            var bytes = new ByteArrayOutputStream();
+            ImageIO.write(out, "png", bytes);
+            return bytes.toByteArray();
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
     }
 

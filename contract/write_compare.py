@@ -71,6 +71,21 @@ def webp_size(data):
     return None
 
 
+def webp_colors(path):
+    """MEDIA_COLORS=1 이면 네 귀퉁이 칸 가운데의 색 이름 (dwebp 가 있어야 한다). 사진을 돌린 방향이 PHP 와 같은지 본다"""
+    if not os.environ.get("MEDIA_COLORS"):
+        return ""
+    ppm = subprocess.run(["dwebp", "-ppm", "-o", "-", str(path)], capture_output=True).stdout
+    head = ppm.split(b"\n", 3)
+    w, h = map(int, head[1].split())
+    px = head[3]
+    def name(x, y):
+        i = (y * w + x) * 3
+        r, g, bl = px[i], px[i + 1], px[i + 2]
+        return {(1, 0, 0): "red", (0, 1, 0): "green", (0, 0, 1): "blue", (1, 1, 0): "yellow"}.get((r > 128, g > 128, bl > 128), "?%d,%d,%d" % (r, g, bl))
+    return " [TL=%s TR=%s BL=%s BR=%s]" % (name(w // 4, h // 4), name(3 * w // 4, h // 4), name(w // 4, 3 * h // 4), name(3 * w // 4, 3 * h // 4))
+
+
 def media_list():
     out = {}
     if MEDIA_ROOT is None:
@@ -83,7 +98,7 @@ def media_list():
                 continue   # 시드 파일 같은 이름은 지운 것만 본다 (아래에서 이름 그대로)
             data = f.read_bytes()
             key = m.group(1) + "<RAND40>" + (m.group(2) or "")
-            out[key] = ("webp %sx%s" % webp_size(data)) if rel.endswith(".webp") and webp_size(data) else "%d bytes" % len(data)
+            out[key] = ("webp %sx%s%s" % (*webp_size(data), webp_colors(f))) if rel.endswith(".webp") and webp_size(data) else "%d bytes" % len(data)
     return out
 
 
