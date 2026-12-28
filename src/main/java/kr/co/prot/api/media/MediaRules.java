@@ -23,6 +23,11 @@ public final class MediaRules {
     private MediaRules() {
     }
 
+    /** 검증 메시지의 항목 이름. 배열 항목(photo_imgs.0)은 Laravel 이 이름을 바꾸지 않고 그대로 쓴다 */
+    private static String name(Rules r, String field) {
+        return field.contains(".") ? field : r.name(field);
+    }
+
     /**
      * imageFileRules: [required|nullable, file, mimes, extensions(이름에 확장자가 있을 때. forceExtensions 면 늘), max, 막은 확장자].
      * value 는 본문 값(표식이면 파일). 값이 없으면(null) required 만 본다
@@ -30,29 +35,29 @@ public final class MediaRules {
     public static void imageFile(Rules r, String field, Object value, Uploads uploads, boolean required, boolean forceExtensions) {
         if (value == null) {
             if (required) {
-                r.addErrorAlso(field, r.name(field), ":attribute(을)를 입력해주세요.");
+                r.addErrorAlso(field, name(r, field), ":attribute(을)를 입력해주세요.");
             }
             return;
         }
         Upload u = uploads.resolve(value);
         if (u == null) {
             // 파일이 아닌 값: file, mimes 가 실패하고 (extensions 는 ImageRequest 만)
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 파일이어야 합니다.");
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 다음 형식의 파일이어야 합니다: " + VALUES + ".");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 파일이어야 합니다.");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 다음 형식의 파일이어야 합니다: " + VALUES + ".");
             if (forceExtensions) {
-                r.addErrorAlso(field, r.name(field), ":attribute(은)는 다음 확장자의 파일이어야 합니다: " + VALUES + ".");
+                r.addErrorAlso(field, name(r, field), ":attribute(은)는 다음 확장자의 파일이어야 합니다: " + VALUES + ".");
             }
             return;
         }
         String clientExt = u.clientExtension().strip();
         if (PHP_EXTENSIONS.contains(clientExt) || !Set.of("image/jpeg", "image/png", "image/gif", "image/webp").contains(u.mime())) {
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 다음 형식의 파일이어야 합니다: " + VALUES + ".");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 다음 형식의 파일이어야 합니다: " + VALUES + ".");
         }
         if ((forceExtensions || !clientExt.isEmpty()) && !EXTENSIONS.contains(clientExt)) {
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 다음 확장자의 파일이어야 합니다: " + VALUES + ".");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 다음 확장자의 파일이어야 합니다: " + VALUES + ".");
         }
         if (u.size() / 1024.0 > MAX_KILOBYTES) {
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 " + MAX_KILOBYTES + "킬로바이트를 초과할 수 없습니다.");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 " + MAX_KILOBYTES + "킬로바이트를 초과할 수 없습니다.");
         }
         if (BLOCKED.contains(clientExt) || BLOCKED.contains(u.guessedExtension())) {
             r.addErrorAlso(field, "", "올릴 수 없는 파일 형식입니다.");
@@ -67,24 +72,32 @@ public final class MediaRules {
         if (uploads.resolve(value) != null) {
             imageFile(r, field, value, uploads, false, false);
         } else if (!(value instanceof List || value instanceof Map)) {
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 배열이어야 합니다.");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 배열이어야 합니다.");
         }
     }
 
     /**
-     * 사진 목록 칸: [nullable, array, max:개수(있으면)] + 항목마다 itemRule. perItem 은 항목 하나를 검사한다 (field.키, 값)
+     * 사진 목록 칸: [nullable, array, max:개수(있으면)] + 항목마다 perItem(필드.키, 값). 배열이 아닌 값도 max 는 따로 본다 (글자는 글자 수, 파일은 킬로바이트)
      */
-    public static void list(Rules r, String field, Object value, Integer max, java.util.function.BiConsumer<String, Object> perItem) {
+    public static void list(Rules r, String field, Object value, Uploads uploads, Integer max, java.util.function.BiConsumer<String, Object> perItem) {
         if (value == null) {
             return;
         }
         if (!(value instanceof List || value instanceof Map)) {
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 배열이어야 합니다.");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 배열이어야 합니다.");
+            if (max != null) {
+                Upload u = uploads.resolve(value);
+                // 크기는 값의 종류(파일은 킬로바이트, 글자는 글자 수)로 재지만, 문구는 array 규칙이 있어 늘 "개" 다 (Laravel getSizeMessage)
+                boolean tooBig = u != null ? u.size() / 1024.0 > max : value instanceof String s && s.codePointCount(0, s.length()) > max;
+                if (tooBig) {
+                    r.addErrorAlso(field, name(r, field), ":attribute(은)는 " + max + "개를 초과할 수 없습니다.");
+                }
+            }
             return;
         }
         int n = value instanceof List<?> l ? l.size() : ((Map<?, ?>) value).size();
         if (max != null && n > max) {
-            r.addErrorAlso(field, r.name(field), ":attribute(은)는 " + max + "개를 초과할 수 없습니다.");
+            r.addErrorAlso(field, name(r, field), ":attribute(은)는 " + max + "개를 초과할 수 없습니다.");
         }
         if (value instanceof List<?> l) {
             for (int i = 0; i < l.size(); i++) {

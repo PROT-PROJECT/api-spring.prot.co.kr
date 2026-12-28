@@ -408,7 +408,9 @@ public final class Rules {
     }
 
     public Rules required(String field) {
-        if (params.get(field) == null) {
+        // 다듬지 않는 칸(description, 비밀번호)은 공백뿐이어도 required 가 실패한다 (Laravel validateRequired: trim($value) === '')
+        String v = params.get(field);
+        if (v == null || v.chars().allMatch(c -> c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == 0 || c == 0x0B)) {
             fail(field, ":attribute(을)를 입력해주세요.");
         }
         return this;

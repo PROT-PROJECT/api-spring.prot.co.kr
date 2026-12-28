@@ -1,0 +1,611 @@
+[
+ {
+  "name": "문의 접수 글만",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 공백 다듬기",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "  제목  ",
+   "description": "  첫줄\r\n둘째줄  "
+  }
+ },
+ {
+  "name": "문의 접수 익명",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다.",
+   "is_anonymous": true
+  }
+ },
+ {
+  "name": "문의 접수 익명 0",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다.",
+   "is_anonymous": false
+  }
+ },
+ {
+  "name": "문의 접수 익명 글자 true",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다.",
+   "is_anonymous": "true"
+  }
+ },
+ {
+  "name": "문의 접수 사진 1장",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 3장 png jpg webp",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/big.png",
+    "type": "image/png"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[2]",
+    "path": "img/wide.webp",
+    "type": "image/webp"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 gif",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/pic.gif",
+    "type": "image/gif"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 4장",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[2]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[3]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 이미지 아님",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/fake.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 html",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/page.html",
+    "type": "text/html"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 php 이름",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/big.png",
+    "type": "image/png",
+    "name": "shell.php"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 확장자 없음",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/big.png",
+    "type": "image/png",
+    "name": "noext"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 10MB 초과",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "repeat": "x",
+    "times": 11534336,
+    "name": "huge.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 자리에 글자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다.",
+   "photo_imgs": [
+    "abc"
+   ]
+  }
+ },
+ {
+  "name": "문의 접수 사진 자리에 id",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다.",
+   "photo_imgs": [
+    {
+     "id": 5,
+     "name": "a",
+     "url": "u"
+    }
+   ]
+  }
+ },
+ {
+  "name": "문의 접수 사진이 글자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다.",
+   "photo_imgs": "abcd"
+  }
+ },
+ {
+  "name": "문의 접수 사진이 파일 하나",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 사진 하나 정상 하나 불량",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "photo_imgs[1]",
+    "path": "img/fake.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "문의 접수 전부 비움",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "문의 접수 공백만",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": " ",
+   "type": " ",
+   "title": " ",
+   "description": " "
+  }
+ },
+ {
+  "name": "문의 접수 유형 틀림",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "OTHER",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 유형 숫자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": 1,
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 제목 50자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 제목 51자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 설명 1000자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+  }
+ },
+ {
+  "name": "문의 접수 설명 1001자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+  }
+ },
+ {
+  "name": "문의 접수 제목이 숫자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": 123,
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 센터 글자",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": "abc",
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 센터 소수",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": "1.5",
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 센터 없음",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 99999,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 센터 큰 수",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": "99999999999999999999",
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 연결 안 된 센터",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 2,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 지운 연결",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "before": "update center_users set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "문의 접수 지운 센터",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "before": "update centers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "문의 접수 이용 불가 센터",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "before": "update center_subscriptions set monthly_price=100000, is_exempt=0, status='PENDING' where center_id=1;"
+ },
+ {
+  "name": "문의 접수 대표 계정",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "owner",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 트레이너 계정",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "trainer",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 로그인 없음",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "json": {
+   "center_id": 1,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  }
+ },
+ {
+  "name": "문의 접수 다른 센터 이어짐",
+  "method": "POST",
+  "path": "/api/inquiries",
+  "as": "user",
+  "json": {
+   "center_id": 3,
+   "type": "FACILITY",
+   "title": "러닝머신 고장",
+   "description": "3번 러닝머신이 멈춥니다."
+  },
+  "files": [
+   {
+    "field": "photo_imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ }
+]

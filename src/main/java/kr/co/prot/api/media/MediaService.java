@@ -32,11 +32,17 @@ public class MediaService {
     private static final String ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    /** 사진이 붙는 컬렉션 (모델 morph 이름, 컬렉션, 경량본 여부, 한 개 파일 여부). 한 개 파일이면 새 파일이 이전 것을 대체한다 */
-    public record Spec(String modelType, String collection, boolean optimized, boolean singleFile) {
+    /**
+     * 사진이 붙는 컬렉션 (모델 morph 이름, 컬렉션, 경량본 여부, 한 개 파일 여부). 한 개 파일이면 새 파일이 이전 것을 대체한다.
+     * diskName 은 PHP 가 디스크를 직접 고르는 컬렉션(에디터 이미지는 s3)이고, null 이면 설정(MEDIA_DISK)을 따른다
+     */
+    public record Spec(String modelType, String collection, boolean optimized, boolean singleFile, String diskName) {
+        Spec(String modelType, String collection, boolean optimized, boolean singleFile) {
+            this(modelType, collection, optimized, singleFile, null);
+        }
     }
 
-    public static final Spec IMAGE_FILE = new Spec("image", "file", false, true);
+    public static final Spec IMAGE_FILE = new Spec("image", "file", false, true, "s3");
     public static final Spec NOTICE_IMGS = new Spec("notice", "imgs", true, false);
     public static final Spec CENTER_LOGO = new Spec("center", "logo_img", true, true);
     public static final Spec CENTER_PHOTOS = new Spec("center", "photo_imgs", true, false);
@@ -75,7 +81,7 @@ public class MediaService {
         jdbc.sql("insert into media (model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) "
                 + "values (:t, :i, :u, :c, :n, :f, :m, :d, :d, :s, '[]', '[]', :g, '[]', :o, :now, :now)")
                 .param("t", spec.modelType()).param("i", modelId).param("u", UUID.randomUUID().toString()).param("c", spec.collection()).param("n", name).param("f", fileName)
-                .param("m", mime).param("d", disk).param("s", bytes.length).param("g", optimized == null ? "[]" : "{\"optimized\":true}").param("o", order).param("now", now).update(keys);
+                .param("m", mime).param("d", spec.diskName() != null ? spec.diskName() : disk).param("s", bytes.length).param("g", optimized == null ? "[]" : "{\"optimized\":true}").param("o", order).param("now", now).update(keys);
         long id = keys.getKey().longValue();
         // 파일은 행을 만든 뒤에 올린다. 트랜잭션이 되돌려지면 올린 파일을 지운다
         cleanupOnRollback(id + "/");
