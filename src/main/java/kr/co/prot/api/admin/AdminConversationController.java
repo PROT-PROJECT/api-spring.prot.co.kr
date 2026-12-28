@@ -51,6 +51,13 @@ public class AdminConversationController {
                 || jdbc.sql("select count(*) from holidays where date = :d").param("d", t.toLocalDate()).query(Long.class).single() > 0;
     }
 
+    /** 긴급 신고 사유 (성적인 내용, 사기·개인정보 요구). 긴급은 접수 1시간 안에 처음 확인한다 (Spring 전용 규칙) */
+    static final List<String> URGENT_REASONS = List.of("SEXUAL", "FRAUD");
+
+    static boolean isUrgent(Object reason) {
+        return URGENT_REASONS.contains(reason);
+    }
+
     /** PHP ConversationReport::getFirstCheckDueAt — 영업일 24시간, 쉬는 날 접수는 다음 영업일 0시부터 센다 */
     private java.time.LocalDateTime firstCheckDueAt(java.time.LocalDateTime reportedAt) {
         java.time.LocalDateTime started = reportedAt;
@@ -112,6 +119,7 @@ public class AdminConversationController {
             }
             Long assigned = r.get("assigned_admin_id") == null ? null : id(r.get("assigned_admin_id"));
             m.put("assigned_admin", assigned == null ? null : admins.get(assigned));
+            m.put("is_urgent", id(r.get("urgent_pending_count")) > 0);   // 아직 처리하지 않은 긴급 신고가 있다
             m.put("can_view_original", assigned != null && assigned == me && id(r.get("pending_report_count")) > 0 ? 1 : 0);
             out.add(m);
         }
@@ -133,7 +141,10 @@ public class AdminConversationController {
             m.put("reporter_name", masked && byUser && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
             m.put("handled_at", Dates.plain(ts(r.get("handled_at"))));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
-            m.put("first_check_due_at", firstCheckDueAt((java.time.LocalDateTime) ts(r.get("created_at"))).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            boolean urgent = isUrgent(r.get("reason"));
+            java.time.LocalDateTime reportedAt = (java.time.LocalDateTime) ts(r.get("created_at"));
+            m.put("first_check_due_at", (urgent ? reportedAt.plusHours(1) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            m.put("is_urgent", urgent);
             out.add(m);
         }
         return out;
@@ -142,6 +153,7 @@ public class AdminConversationController {
     private static final String SELECT = """
             t.*, (select count(*) from conversation_reports r where r.conversation_id = t.id) as report_count,
             (select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null) as pending_report_count,
+            (select count(*) from conversation_reports r where r.conversation_id = t.id and r.handled_at is null and r.reason in ('SEXUAL', 'FRAUD')) as urgent_pending_count,
             (select count(*) from messages m where m.conversation_id = t.id) as message_count""";
 
     @GetMapping("/api/admin/conversations")
@@ -188,11 +200,11 @@ public class AdminConversationController {
             w.append(" and t.created_at <= :to");
             bind.put("to", AdminMemberController.day(rules.get("ended_at")).atTime(23, 59, 59));
         }
-        String order = " order by t.created_at desc, t.id desc";
+        String order = " order by urgent_pending_count > 0 desc, t.created_at desc, t.id desc";   // 긴급 우선, 그 안은 기존 정렬
         if (rules.filled("order_by")) {
             String dir = "asc".equals(rules.get("order_direction")) ? "asc" : "desc";
             String col = rules.get("order_by");
-            order = " order by t.`" + col + "` " + dir + ("id".equals(col) ? "" : ", t.id " + dir);
+            order = " order by urgent_pending_count > 0 desc, t.`" + col + "` " + dir + ("id".equals(col) ? "" : ", t.id " + dir);
         }
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
