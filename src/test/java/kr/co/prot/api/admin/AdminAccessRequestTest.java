@@ -223,7 +223,6 @@ class AdminAccessRequestTest {
         call(as(patch("/api/admin/conversations/" + conversation + "/reports/handle"), applicant, "{\"last_report_id\":" + report + "}"), 200);
         assertFalse(expires(id).isAfter(now()));
         // 문의: 답변하면 대기 신청이 자동 거절된다
-        jdbc.sql("update inquiries set answered_at = :n, answer = '답' where id = :id").param("n", now()).param("id", inquiry).update();
         call(as(patch("/api/admin/inquiries/" + inquiry), applicant, "{\"type\":\"ETC\",\"title\":\"" + TAG + "\",\"description\":\"문의 본문\",\"answer\":\"새 답\"}"), 200);
         assertEquals("REJECTED", status(pending));
     }
@@ -237,12 +236,46 @@ class AdminAccessRequestTest {
         assertEquals(List.of(), d.get("photo_imgs"));
         assertEquals("문의 본문", d.get("description"));
         assertFalse(JSON.writeValueAsString(plain).contains(PHONE), "승인 전에는 연락처를 가린다");
+        // PHP MasksMemberInfo: 원문 열람은 승인 없이도 이름은 그대로, 연락처만 가린다
+        assertEquals(TAG, ((Map<String, Object>) d.get("center_user")).get("name"));
         long id = create(applicant, "INQUIRY", inquiry, 2);
         decide(approver, id, true, 200);
         Map<String, Object> full = call(as(post("/api/admin/inquiries/" + inquiry + "/original"), applicant, "{\"reason\":\"점검\"}"), 200);
         assertEquals(true, ((Map<String, Object>) full.get("data")).get("is_full_access"));
         assertTrue(JSON.writeValueAsString(full).contains(PHONE));
         assertEquals(2, logs("INQUIRY", inquiry));
+    }
+
+    /** 관리자 문의 목록, 상세, 수정 응답은 내용, 답변, 사진을 가리고 original 만 준다 (PHP api#44) */
+    @Test
+    @SuppressWarnings("unchecked")
+    void inquiryContentHiddenOutsideOriginal() throws Exception {
+        for (String path : List.of("/api/admin/inquiries?per_page=100&word=" + TAG, "/api/admin/inquiries/" + inquiry)) {
+            Map<String, Object> res = call(as(get(path), applicant, null), 200);
+            Object data = res.get("data");
+            Map<String, Object> row = data instanceof List<?> l ? (Map<String, Object>) l.get(0) : (Map<String, Object>) data;
+            assertNull(row.get("description"));
+            assertNull(row.get("answer"));
+            assertEquals(List.of(), row.get("photo_imgs"));
+            assertEquals(0, ((Number) row.get("photo_count")).intValue());
+        }
+        // 검색은 제목만
+        assertEquals(0, ((List<?>) call(as(get("/api/admin/inquiries?word=" + java.net.URLEncoder.encode("문의 본문", StandardCharsets.UTF_8)), applicant, null), 200).get("data")).stream().filter(o -> ((Number) ((Map<String, Object>) o).get("id")).longValue() == inquiry).count());
+        // 유형, 제목만 고치는 것은 담당자가 아니어도 된다. 내용, 답변은 담당자만
+        String titleOnly = "{\"type\":\"ETC\",\"title\":\"" + TAG + "\"}";
+        call(as(patch("/api/admin/inquiries/" + inquiry), approver, titleOnly), 200);
+        call(as(patch("/api/admin/inquiries/" + inquiry), approver, "{\"type\":\"ETC\",\"title\":\"" + TAG + "\",\"description\":\"x\"}"), 403);
+        call(as(patch("/api/admin/inquiries/" + inquiry), applicant, "{\"type\":\"ETC\",\"title\":\"" + TAG + "\",\"description\":\"새 본문\"}"), 200);
+        assertEquals("새 본문", jdbc.sql("select description from inquiries where id = :i").param("i", inquiry).query(String.class).single());
+        Map<String, Object> saved = (Map<String, Object>) call(as(patch("/api/admin/inquiries/" + inquiry), applicant, titleOnly), 200).get("data");
+        assertNull(saved.get("description"));
+        assertEquals("새 본문", jdbc.sql("select description from inquiries where id = :i").param("i", inquiry).query(String.class).single());   // 안 보낸 열은 그대로
+        // 처리된 뒤에는 담당자도 내용을 못 고친다
+        jdbc.sql("update inquiries set answered_at = :n, answer = '답' where id = :id").param("n", now()).param("id", inquiry).update();
+        call(as(patch("/api/admin/inquiries/" + inquiry), applicant, "{\"type\":\"ETC\",\"title\":\"" + TAG + "\",\"answer\":\"고침\"}"), 403);
+        // original 은 내용과 답변을 준다
+        Map<String, Object> d = (Map<String, Object>) call(as(post("/api/admin/inquiries/" + inquiry + "/original"), applicant, "{\"reason\":\"점검\"}"), 403).getOrDefault("data", Map.of());
+        assertTrue(d.isEmpty());   // 처리 뒤에는 original 도 닫힌다
     }
 
     @Test

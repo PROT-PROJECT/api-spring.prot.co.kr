@@ -12,6 +12,7 @@ import java.util.function.Function;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.center.MediaUrls;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
@@ -19,6 +20,7 @@ import kr.co.prot.api.notice.NoticeController;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import java.time.LocalDateTime;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -202,11 +204,12 @@ public class AdminBoardController {
     // ---- 문의 ----
 
     private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter) {
-        return inquiryList(rows, withCenter, true);
+        return inquiryList(rows, withCenter, true, true, false);
     }
 
-    private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter, boolean masked) {
-        Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList(), masked);
+    /** 관리자 문의는 내용, 답변, 사진을 가린다 (원문 열람 응답만 showContent). 사진은 장수만 photo_count 로 준다 */
+    private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter, boolean nameMasked, boolean contactMasked, boolean showContent) {
+        Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList(), nameMasked, contactMasked);
         Map<Long, Map<String, Object>> admins = admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
         Map<Long, List<Map<String, Object>>> photos = media.forModels("INQUIRY", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
         Map<Long, Map<String, Object>> cache = new HashMap<>();
@@ -220,12 +223,14 @@ public class AdminBoardController {
             m.put("center_user_id", id(r.get("center_user_id")));
             m.put("type", r.get("type"));
             m.put("title", r.get("title"));
-            m.put("description", r.get("description"));
+            m.put("description", showContent ? r.get("description") : null);
             m.put("is_anonymous", r.get("is_anonymous") instanceof Boolean b ? (b ? 1 : 0) : ((Number) r.get("is_anonymous")).intValue());
-            m.put("answer", r.get("answer"));
+            m.put("answer", showContent ? r.get("answer") : null);
             m.put("answered_at", Dates.plain(ts(r.get("answered_at"))));
             m.put("status", open ? "PENDING" : "ANSWERED");
-            m.put("photo_imgs", photos.getOrDefault(id(r.get("id")), List.of()));
+            List<Map<String, Object>> own = photos.getOrDefault(id(r.get("id")), List.of());
+            m.put("photo_imgs", showContent ? own : List.of());
+            m.put("photo_count", own.size());
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             if (withCenter) {
                 m.put("center", cache.computeIfAbsent(id(r.get("center_id")), centers::embedded));
@@ -267,7 +272,7 @@ public class AdminBoardController {
             w.append(" and t.is_anonymous = ").append("1".equals(rules.get("is_anonymous").trim()) ? 1 : 0);
         }
         if (rules.filled("word")) {
-            w.append(" and (t.title like :word or t.description like :word)");
+            w.append(" and t.title like :word");   // 가린 내용은 검색어로도 알아낼 수 없게 제목만 찾는다
             bind.put("word", "%" + rules.get("word") + "%");
         }
         return list("t.*", "inquiries", w.toString(), bind, rules, params, request, rows -> inquiryList(rows, false));
@@ -282,7 +287,12 @@ public class AdminBoardController {
 
     @RequestMapping(value = "/api/admin/inquiries/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
     Map<String, Object> inquiryUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
-        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        // 행을 잠근 채 담당, 처리 전 검사와 쓰기를 한다 (그 사이에 대표가 답변하면 답변을 덮어쓰기 때문)
+        return tx.execute(st -> inquiryUpdateLocked(idText, body));
+    }
+
+    private Map<String, Object> inquiryUpdateLocked(String idText, Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id for update").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
         if (found.isEmpty()) {
             throw new ModelNotFoundException("App\\Models\\Inquiry", idText);
         }
@@ -291,6 +301,9 @@ public class AdminBoardController {
         r.required("type").in("type", List.of("FACILITY", "HYGIENE", "PROGRAM", "MEMBERSHIP", "SUGGESTION", "ETC"));
         for (Object[] f : new Object[][]{{"title", "제목", 50, true}, {"description", "설명", 1000, true}, {"answer", "answer", 1000, false}}) {
             String name = (String) f[0];
+            if (("description".equals(name) || "answer".equals(name)) && !in.containsKey(name)) {
+                continue;   // sometimes
+            }
             if (in.get(name) != null && !(in.get(name) instanceof String)) {
                 r.addError(name, (String) f[1], ":attribute(은)는 문자열이어야 합니다.");
             } else {
@@ -302,13 +315,41 @@ public class AdminBoardController {
         }
         r.validate();
         long id = ((Number) found.get(0).get("id")).longValue();
+        boolean hasDescription = in.containsKey("description");
+        boolean hasAnswer = in.containsKey("answer");
+        // 내용과 답변은 배정된 담당자가 처리 전인 문의에서만 고친다 (PHP getOriginalRejectedMessage). 유형, 제목은 그대로
+        if (hasDescription || hasAnswer) {
+            Object assigned = found.get(0).get("assigned_admin_id");
+            if (assigned == null || ((Number) assigned).longValue() != CurrentAccount.get().orElseThrow().id()) {
+                throw new FailedException("배정된 담당자만 원문을 열람할 수 있습니다.");
+            }
+            if (found.get(0).get("answered_at") != null) {
+                throw new FailedException("처리가 끝난 건은 원문을 열람할 수 없습니다.");
+            }
+        }
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         String answer = r.filled("answer") && !r.get("answer").isEmpty() ? r.get("answer") : null;
         Object answeredAt = answer == null ? null : (found.get(0).get("answered_at") != null ? found.get(0).get("answered_at") : now);
-        jdbc.sql("update inquiries set updated_at = if(type <=> :t and title <=> :ti and description <=> :d and answer <=> :a and answered_at <=> :aa, updated_at, :now), type = :t, title = :ti, description = :d, answer = :a, answered_at = :aa where id = :id")
-                .param("t", r.get("type")).param("ti", r.get("title")).param("d", r.get("description")).param("a", answer, java.sql.Types.VARCHAR)
-                .param("aa", answeredAt, java.sql.Types.TIMESTAMP).param("now", now).param("id", id).update();
-        if (answeredAt != null) {
+        StringBuilder same = new StringBuilder("type <=> :t and title <=> :ti");
+        StringBuilder set = new StringBuilder("type = :t, title = :ti");
+        if (hasDescription) {
+            same.append(" and description <=> :d");
+            set.append(", description = :d");
+        }
+        if (hasAnswer) {
+            same.append(" and answer <=> :a and answered_at <=> :aa");
+            set.append(", answer = :a, answered_at = :aa");
+        }
+        var upd = jdbc.sql("update inquiries set updated_at = if(" + same + ", updated_at, :now), " + set + " where id = :id")
+                .param("t", r.get("type")).param("ti", r.get("title")).param("now", now).param("id", id);
+        if (hasDescription) {
+            upd = upd.param("d", r.get("description"));
+        }
+        if (hasAnswer) {
+            upd = upd.param("a", answer, java.sql.Types.VARCHAR).param("aa", answeredAt, java.sql.Types.TIMESTAMP);
+        }
+        upd.update();
+        if (hasAnswer && answeredAt != null) {
             AdminAccessRequestController.revoke(jdbc, "INQUIRY", List.of(id), "답변이 끝나 자동으로 거절되었습니다.");
         }
         return show("t.*", "inquiries", String.valueOf(id), "Inquiry", false, rows -> inquiryList(rows, true));
@@ -380,10 +421,10 @@ public class AdminBoardController {
         }
         String reason = originalReason(body);
         Map<String, Object> row = found.get(0);
-        // 승인이 없으면 본문은 주되 회원 연락처를 가리고 사진을 빼고, 있으면 전체
+        // 승인이 없으면 본문과 회원 이름은 주되 연락처를 가리고 사진을 빼고, 있으면 전체 (PHP MasksMemberInfo 도 /original 에서 연락처만 가린다)
         Map<String, Object> data = originalAccess.open("INQUIRY", id(row.get("id")), false, reason, approved -> {
             List<Map<String, Object>> fresh = jdbc.sql("select * from inquiries where id = :id").param("id", id(row.get("id"))).query().listOfRows();
-            Map<String, Object> item = inquiryList(fresh, true, !approved).get(0);
+            Map<String, Object> item = inquiryList(fresh, true, false, !approved, true).get(0);
             if (!approved) {
                 item.put("photo_imgs", List.of());
             }

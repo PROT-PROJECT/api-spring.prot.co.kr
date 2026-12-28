@@ -1,0 +1,34 @@
+[
+ {
+  "path": "/api/admin/inquiries",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?word=제",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?word=내용",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?status=PENDING",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries?assignee=me",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries/1",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries/2",
+  "as": "admin"
+ },
+ {
+  "path": "/api/admin/inquiries/99999",
+  "as": "admin"
+ }
+]
