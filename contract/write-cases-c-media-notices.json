@@ -1,0 +1,2477 @@
+[
+ {
+  "name": "대표 공지 저장 새 글 게시중",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 게시중 푸시",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 게시중 푸시 이벤트(밤은 안 감)",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "EVENT",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 게시중 배너",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 푸시",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 날짜만",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 ISO",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:30"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 초 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:30"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 오프셋",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:30:00+09:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 지난 시각",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2020-01-01 10:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 잘못",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "abc"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 배너",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 임시저장",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": null,
+   "status": "DRAFT",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 임시저장 푸시 배너",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": null,
+   "status": "DRAFT",
+   "is_banner": true,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 임시저장 본문 있음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "DRAFT",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 게시중 본문 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": null,
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 게시중 본문 공백",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "   ",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 본문 줄바꿈",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "가\r\n나\r\n\r\n다  ",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 본문 숫자",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": 123,
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 기간",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2026-12-01",
+   "ended_on": "2027-03-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 기간 시각 포함",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2026-12-01 10:00:00",
+   "ended_on": "2027-03-01T23:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 기간 역전",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2027-03-01",
+   "ended_on": "2027-01-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 시작만",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2027-03-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 끝만",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "ended_on": "2027-03-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 끝이 어제(종료)",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "ended_on": "2026-12-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 끝이 어제 배너",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "ended_on": "2026-12-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 기간 잘못",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2026-13-45"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 이벤트",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "EVENT",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 분류 잘못",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "XX",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 분류 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": null,
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 제목 21자",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "가가가가가가가가가가가가가가가가가가가가가",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 제목 20자",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "가가가가가가가가가가가가가가가가가가가가",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 제목 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": null,
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 제목 숫자",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": 123,
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 상태 잘못",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "ENDED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 상태 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": null,
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 배너 글자",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": "yes",
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 배너 문자열 1",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": "1",
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 배너 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 푸시 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 푸시 숫자 1",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": 1,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 PT",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "PT"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 여럿",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL",
+    "TRAINER",
+    "PT",
+    "MEMBERSHIP"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 트레이너만 푸시",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "TRAINER"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": null
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 빈 배열",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": []
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 글자",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": "ALL"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 잘못",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL",
+    "XX"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 중복",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL",
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 대상 빈 항목",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL",
+    null
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 사진 새 파일",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "files": [
+   {
+    "field": "imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[1]",
+    "path": "img/big.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "대표 공지 저장 새 글 사진 6장",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "files": [
+   {
+    "field": "imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[2]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[3]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[4]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[5]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "대표 공지 저장 새 글 사진 5장",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "files": [
+   {
+    "field": "imgs[0]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[2]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[3]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   },
+   {
+    "field": "imgs[4]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "대표 공지 저장 새 글 사진 잘못",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "files": [
+   {
+    "field": "imgs[0]",
+    "path": "img/fake.png",
+    "type": "image/png"
+   }
+  ]
+ },
+ {
+  "name": "대표 공지 저장 새 글 사진 글자",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "imgs": "abc"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 사진 EXIF 6",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "files": [
+   {
+    "field": "imgs[0]",
+    "path": "img/quad_o6.jpg",
+    "type": "image/jpeg"
+   }
+  ]
+ },
+ {
+  "name": "대표 공지 저장 새 글 배너 3개 찼을 때",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (2,3);"
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 배너 3개 찼을 때",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:00:00"
+  },
+  "before": "update notices set is_banner=1 where id in (2,3);"
+ },
+ {
+  "name": "대표 공지 저장 새 글 임시저장 배너 3개 찼을 때",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "DRAFT",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (2,3);"
+ },
+ {
+  "name": "대표 공지 저장 새 글 종료 배너 3개 찼을 때",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "ended_on": "2026-12-01"
+  },
+  "before": "update notices set is_banner=1 where id in (2,3);"
+ },
+ {
+  "name": "대표 공지 저장 새 글 배너 아님 3개 찼을 때",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (2,3);"
+ },
+ {
+  "name": "대표 공지 저장 새 글 배너 2개 찼을 때",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (2);"
+ },
+ {
+  "name": "대표 공지 저장 새 글 지운 배너는 안 센다",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (2,3); update notices set deleted_at=now() where id=3;"
+ },
+ {
+  "name": "대표 공지 저장 새 글 이용 못 하는 센터",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update center_subscriptions set is_exempt=0, status='PENDING' where center_id=1;"
+ },
+ {
+  "name": "대표 공지 저장 새 글 센터 헤더 2",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 남의 센터 헤더",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "headers": {
+   "X-Center-Id": "3"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 회원 토큰",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "user",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 트레이너 토큰",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "trainer",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 토큰 없음",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "logged_out",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 여러 오류",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "XX",
+   "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "status": "ZZ",
+   "is_banner": "x",
+   "audiences": []
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 아무것도 안 보냄",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "대표 공지 저장 수정 같은 값(게시중)",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "owner",
+  "json": {
+   "type": "EVENT",
+   "title": "오래된 PT 이벤트",
+   "description": "x",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "PT"
+   ],
+   "started_on": "2026-12-20",
+   "ended_on": "2027-02-01"
+  },
+  "before": "update notices set title='오래된 PT 이벤트', description='x' where id=2;"
+ },
+ {
+  "name": "대표 공지 저장 수정 제목",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "owner",
+  "json": {
+   "type": "EVENT",
+   "title": "바뀐 제목",
+   "description": "x",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "PT"
+   ],
+   "started_on": "2026-12-20",
+   "ended_on": "2027-02-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 게시중 유지(게시 시각 그대로)",
+  "method": "PATCH",
+  "path": "/api/owner/notices/3",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 게시중에서 임시저장",
+  "method": "PATCH",
+  "path": "/api/owner/notices/3",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "DRAFT",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 임시저장에서 게시중",
+  "method": "PATCH",
+  "path": "/api/owner/notices/7",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 임시저장에서 게시중 푸시",
+  "method": "PATCH",
+  "path": "/api/owner/notices/7",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 임시저장에서 예약",
+  "method": "PATCH",
+  "path": "/api/owner/notices/7",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 예약에서 게시중 푸시",
+  "method": "PATCH",
+  "path": "/api/owner/notices/4",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 예약에서 게시중 이벤트 푸시",
+  "method": "PATCH",
+  "path": "/api/owner/notices/4",
+  "as": "owner",
+  "json": {
+   "type": "EVENT",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 예약 시각만 바꿈",
+  "method": "PATCH",
+  "path": "/api/owner/notices/4",
+  "as": "owner",
+  "json": {
+   "type": "EVENT",
+   "title": "신년 이벤트",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-03-01 10:00:00",
+   "started_on": "2027-01-03",
+   "ended_on": "2027-02-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 예약 지난 시각",
+  "method": "PATCH",
+  "path": "/api/owner/notices/4",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2020-01-01 10:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 푸시를 이미 보낸 글",
+  "method": "PATCH",
+  "path": "/api/owner/notices/8",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL",
+    "TRAINER"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 푸시 켜기(이미 게시)",
+  "method": "PATCH",
+  "path": "/api/owner/notices/3",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 종료된 글 다시 기간",
+  "method": "PATCH",
+  "path": "/api/owner/notices/6",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "ended_on": "2027-05-01"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 배너 자기 자신은 안 센다",
+  "method": "PATCH",
+  "path": "/api/owner/notices/1",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (2,3);"
+ },
+ {
+  "name": "대표 공지 저장 수정 배너 3개 찼을 때 새로 배너",
+  "method": "PATCH",
+  "path": "/api/owner/notices/5",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (1,2,3);"
+ },
+ {
+  "name": "대표 공지 저장 수정 배너 끄기",
+  "method": "PATCH",
+  "path": "/api/owner/notices/1",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 사진 모두 비움",
+  "method": "PATCH",
+  "path": "/api/owner/notices/1",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (2001,'notice',1,'uuid-n1','imgs','a','AAAA20010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 공지 저장 수정 사진 하나 유지 하나 추가",
+  "method": "PATCH",
+  "path": "/api/owner/notices/1",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "imgs": [
+    {
+     "id": 2001,
+     "name": "a",
+     "url": "b"
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ],
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (2001,'notice',1,'uuid-n1','imgs','a','AAAA20010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "대표 공지 저장 수정 없는 글",
+  "method": "PATCH",
+  "path": "/api/owner/notices/9999",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 지운 글",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set deleted_at=now() where id=2;"
+ },
+ {
+  "name": "대표 공지 저장 수정 글 id 글자",
+  "method": "PATCH",
+  "path": "/api/owner/notices/abc",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 검증 오류",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "owner",
+  "json": {
+   "type": "XX",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 검증 오류와 없는 글",
+  "method": "PATCH",
+  "path": "/api/owner/notices/9999",
+  "as": "owner",
+  "json": {
+   "type": "XX",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 다른 센터 글",
+  "method": "PATCH",
+  "path": "/api/owner/notices/3",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set center_id=3 where id=3;"
+ },
+ {
+  "name": "대표 공지 저장 수정 센터 헤더 2",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "user",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 로그인 없음",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "logged_out",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 이용 못 하는 센터",
+  "method": "PATCH",
+  "path": "/api/owner/notices/2",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update center_subscriptions set is_exempt=0, status='PENDING' where center_id=1;"
+ },
+ {
+  "name": "관리자 공지 저장 수정 같은 값(게시중)",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "admin",
+  "json": {
+   "type": "EVENT",
+   "title": "오래된 PT 이벤트",
+   "description": "x",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "PT"
+   ],
+   "started_on": "2026-12-20",
+   "ended_on": "2027-02-01"
+  },
+  "before": "update notices set title='오래된 PT 이벤트', description='x' where id=2;"
+ },
+ {
+  "name": "관리자 공지 저장 수정 제목",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "admin",
+  "json": {
+   "type": "EVENT",
+   "title": "바뀐 제목",
+   "description": "x",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "PT"
+   ],
+   "started_on": "2026-12-20",
+   "ended_on": "2027-02-01"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 게시중 유지(게시 시각 그대로)",
+  "method": "PATCH",
+  "path": "/api/admin/notices/3",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 게시중에서 임시저장",
+  "method": "PATCH",
+  "path": "/api/admin/notices/3",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "DRAFT",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 임시저장에서 게시중",
+  "method": "PATCH",
+  "path": "/api/admin/notices/7",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 임시저장에서 게시중 푸시",
+  "method": "PATCH",
+  "path": "/api/admin/notices/7",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 임시저장에서 예약",
+  "method": "PATCH",
+  "path": "/api/admin/notices/7",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:00:00"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 예약에서 게시중 푸시",
+  "method": "PATCH",
+  "path": "/api/admin/notices/4",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 예약에서 게시중 이벤트 푸시",
+  "method": "PATCH",
+  "path": "/api/admin/notices/4",
+  "as": "admin",
+  "json": {
+   "type": "EVENT",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 예약 시각만 바꿈",
+  "method": "PATCH",
+  "path": "/api/admin/notices/4",
+  "as": "admin",
+  "json": {
+   "type": "EVENT",
+   "title": "신년 이벤트",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-03-01 10:00:00",
+   "started_on": "2027-01-03",
+   "ended_on": "2027-02-01"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 예약 지난 시각",
+  "method": "PATCH",
+  "path": "/api/admin/notices/4",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2020-01-01 10:00:00"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 푸시를 이미 보낸 글",
+  "method": "PATCH",
+  "path": "/api/admin/notices/8",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL",
+    "TRAINER"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 푸시 켜기(이미 게시)",
+  "method": "PATCH",
+  "path": "/api/admin/notices/3",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 종료된 글 다시 기간",
+  "method": "PATCH",
+  "path": "/api/admin/notices/6",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "ended_on": "2027-05-01"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 배너 자기 자신은 안 센다",
+  "method": "PATCH",
+  "path": "/api/admin/notices/1",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (2,3);"
+ },
+ {
+  "name": "관리자 공지 저장 수정 배너 3개 찼을 때 새로 배너",
+  "method": "PATCH",
+  "path": "/api/admin/notices/5",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": true,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set is_banner=1 where id in (1,2,3);"
+ },
+ {
+  "name": "관리자 공지 저장 수정 배너 끄기",
+  "method": "PATCH",
+  "path": "/api/admin/notices/1",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 사진 모두 비움",
+  "method": "PATCH",
+  "path": "/api/admin/notices/1",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (2001,'notice',1,'uuid-n1','imgs','a','AAAA20010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "관리자 공지 저장 수정 사진 하나 유지 하나 추가",
+  "method": "PATCH",
+  "path": "/api/admin/notices/1",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "imgs": [
+    {
+     "id": 2001,
+     "name": "a",
+     "url": "b"
+    }
+   ]
+  },
+  "files": [
+   {
+    "field": "imgs[1]",
+    "path": "img/small.jpg",
+    "type": "image/jpeg"
+   }
+  ],
+  "before": "insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (2001,'notice',1,'uuid-n1','imgs','a','AAAA20010000000000000000000000000000000000.png','image/png','public','public',100,'[]','[]','{\"optimized\":true}','[]',1,now(),now());"
+ },
+ {
+  "name": "관리자 공지 저장 수정 없는 글",
+  "method": "PATCH",
+  "path": "/api/admin/notices/9999",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 지운 글",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set deleted_at=now() where id=2;"
+ },
+ {
+  "name": "관리자 공지 저장 수정 글 id 글자",
+  "method": "PATCH",
+  "path": "/api/admin/notices/abc",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 검증 오류",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "admin",
+  "json": {
+   "type": "XX",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 검증 오류와 없는 글",
+  "method": "PATCH",
+  "path": "/api/admin/notices/9999",
+  "as": "admin",
+  "json": {
+   "type": "XX",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 다른 센터 글",
+  "method": "PATCH",
+  "path": "/api/admin/notices/3",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set center_id=3 where id=3;"
+ },
+ {
+  "name": "관리자 공지 저장 수정 센터 헤더 2",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "headers": {
+   "X-Center-Id": "2"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 회원 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "user",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 로그인 없음",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "logged_out",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 PUT",
+  "method": "PUT",
+  "path": "/api/admin/notices/2",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "PUT 제목",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 지운 센터 글",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "지운 센터",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update centers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "관리자 공지 저장 수정 다른 센터 글 관리자는 가능",
+  "method": "PATCH",
+  "path": "/api/admin/notices/3",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "다른 센터",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update notices set center_id=3 where id=3;"
+ },
+ {
+  "name": "관리자 공지 저장 수정 대표 토큰",
+  "method": "PATCH",
+  "path": "/api/admin/notices/2",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ]
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 센터 이용 못 함",
+  "method": "PATCH",
+  "path": "/api/admin/notices/7",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": true,
+   "audiences": [
+    "ALL"
+   ]
+  },
+  "before": "update center_subscriptions set is_exempt=0, status='PENDING' where center_id=1;"
+ }
+]
