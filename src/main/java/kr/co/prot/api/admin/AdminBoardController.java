@@ -204,12 +204,12 @@ public class AdminBoardController {
     // ---- 문의 ----
 
     private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter) {
-        return inquiryList(rows, withCenter, true, false);
+        return inquiryList(rows, withCenter, true, true, false);
     }
 
     /** 관리자 문의는 내용, 답변, 사진을 가린다 (원문 열람 응답만 showContent). 사진은 장수만 photo_count 로 준다 */
-    private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter, boolean masked, boolean showContent) {
-        Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList(), masked);
+    private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter, boolean nameMasked, boolean contactMasked, boolean showContent) {
+        Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList(), nameMasked, contactMasked);
         Map<Long, Map<String, Object>> admins = admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
         Map<Long, List<Map<String, Object>>> photos = media.forModels("INQUIRY", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
         Map<Long, Map<String, Object>> cache = new HashMap<>();
@@ -287,7 +287,12 @@ public class AdminBoardController {
 
     @RequestMapping(value = "/api/admin/inquiries/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
     Map<String, Object> inquiryUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
-        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        // 행을 잠근 채 담당, 처리 전 검사와 쓰기를 한다 (그 사이에 대표가 답변하면 답변을 덮어쓰기 때문)
+        return tx.execute(st -> inquiryUpdateLocked(idText, body));
+    }
+
+    private Map<String, Object> inquiryUpdateLocked(String idText, Map<String, Object> body) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from inquiries where id = :id for update").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
         if (found.isEmpty()) {
             throw new ModelNotFoundException("App\\Models\\Inquiry", idText);
         }
@@ -416,10 +421,10 @@ public class AdminBoardController {
         }
         String reason = originalReason(body);
         Map<String, Object> row = found.get(0);
-        // 승인이 없으면 본문은 주되 회원 연락처를 가리고 사진을 빼고, 있으면 전체
+        // 승인이 없으면 본문과 회원 이름은 주되 연락처를 가리고 사진을 빼고, 있으면 전체 (PHP MasksMemberInfo 도 /original 에서 연락처만 가린다)
         Map<String, Object> data = originalAccess.open("INQUIRY", id(row.get("id")), false, reason, approved -> {
             List<Map<String, Object>> fresh = jdbc.sql("select * from inquiries where id = :id").param("id", id(row.get("id"))).query().listOfRows();
-            Map<String, Object> item = inquiryList(fresh, true, !approved, true).get(0);
+            Map<String, Object> item = inquiryList(fresh, true, false, !approved, true).get(0);
             if (!approved) {
                 item.put("photo_imgs", List.of());
             }

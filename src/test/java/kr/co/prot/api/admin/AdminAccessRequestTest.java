@@ -236,6 +236,8 @@ class AdminAccessRequestTest {
         assertEquals(List.of(), d.get("photo_imgs"));
         assertEquals("문의 본문", d.get("description"));
         assertFalse(JSON.writeValueAsString(plain).contains(PHONE), "승인 전에는 연락처를 가린다");
+        // PHP MasksMemberInfo: 원문 열람은 승인 없이도 이름은 그대로, 연락처만 가린다
+        assertEquals(TAG, ((Map<String, Object>) d.get("center_user")).get("name"));
         long id = create(applicant, "INQUIRY", inquiry, 2);
         decide(approver, id, true, 200);
         Map<String, Object> full = call(as(post("/api/admin/inquiries/" + inquiry + "/original"), applicant, "{\"reason\":\"점검\"}"), 200);

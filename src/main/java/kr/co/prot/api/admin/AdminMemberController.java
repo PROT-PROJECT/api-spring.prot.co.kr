@@ -110,25 +110,30 @@ public class AdminMemberController {
 
     /** masked 가 false 이면 원문 열람 (이름, 연락처를 가리지 않는다) */
     Map<Long, Map<String, Object>> membersOf(List<Long> ids, boolean masked) {
+        return membersOf(ids, masked, masked);
+    }
+
+    /** 이름과 연락처를 따로 가린다 (문의 원문 열람은 승인 없이도 이름은 보이고 연락처만 가린다) */
+    Map<Long, Map<String, Object>> membersOf(List<Long> ids, boolean nameMasked, boolean contactMasked) {
         Map<Long, Map<String, Object>> out = new HashMap<>();
         if (ids.isEmpty()) {
             return out;
         }
         for (Map<String, Object> r : jdbc.sql("select * from center_users where id in (:ids)").param("ids", ids).query().listOfRows()) {
-            out.put(id(r.get("id")), member(r, masked));
+            out.put(id(r.get("id")), member(r, nameMasked, contactMasked));
         }
         return out;
     }
 
-    private Map<String, Object> member(Map<String, Object> r, boolean masked) {
+    private Map<String, Object> member(Map<String, Object> r, boolean nameMasked, boolean contactMasked) {
         String name = (String) r.get("name");
         String contact = (String) r.get("contact");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id(r.get("id")));
         m.put("center_id", id(r.get("center_id")));
         m.put("user_id", id(r.get("user_id")));
-        m.put("name", masked && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
-        m.put("contact", masked && contact != null ? AdminAccountController.maskContact(contact) : contact);
+        m.put("name", nameMasked && name != null && !"알 수 없음".equals(name) ? AdminAccountController.maskName(name) : name);
+        m.put("contact", contactMasked && contact != null ? AdminAccountController.maskContact(contact) : contact);
         m.put("joined_on", Dates.plain(r.get("joined_on")));
         m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
         return m;
@@ -183,7 +188,7 @@ public class AdminMemberController {
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> r : rows) {
-            Map<String, Object> m = member(r, true);
+            Map<String, Object> m = member(r, true, true);
             if (withUser) {
                 m.put("user", r.get("user_id") == null ? null : users.get(id(r.get("user_id"))));
             }
