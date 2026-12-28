@@ -46,4 +46,14 @@ class RequestNormalizeFormTest {
         // 바꿀 것이 없으면 받은 본문 그대로 (숫자 모양도 그대로)
         assertEquals("{\"n\":1.50,\"t\":\"x\"}", clean("{\"n\":1.50,\"t\":\"x\"}"));
     }
+
+    @Test
+    void numbersAndNonJsonBodiesSurvive() {
+        // 다른 칸을 고쳐 다시 쓸 때도 큰 정수와 소수의 값이 바뀌지 않는다
+        assertEquals("{\"a\":null,\"big\":12345678901234567890,\"d\":1.1,\"neg\":-5}", clean("{\"a\":\"\",\"big\":12345678901234567890,\"d\":1.1,\"neg\":-5}"));
+        // JSON 이 아니거나 객체가 아닌 본문은 받은 그대로
+        assertEquals("not json", clean("not json"));
+        assertEquals("[\"\"]", clean("[\"\"]"));
+        assertEquals("", clean(""));
+    }
 }
