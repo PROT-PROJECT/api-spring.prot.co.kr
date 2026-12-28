@@ -8715,6 +8715,18 @@
   }
  },
  {
+  "name": "admin 자격증 인증 시각 안 보내면 유지",
+  "method": "PATCH",
+  "path": "/api/admin/trainer-certificates/2",
+  "as": "admin",
+  "before": "update trainer_certificates set verified_at='2026-12-01 13:30:00' where id=2;",
+  "json": {
+   "name": "자격증",
+   "issuer": "기관",
+   "acquired_year": 2021
+  }
+ },
+ {
   "name": "admin 자격증 값 없음",
   "method": "PATCH",
   "path": "/api/admin/trainer-certificates/1",

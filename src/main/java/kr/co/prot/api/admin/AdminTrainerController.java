@@ -367,13 +367,25 @@ public class AdminTrainerController {
         r.date("verified_at");
         r.validate();
         long id = id(cert.get("id"));
+        // PHP update($request->validated()): 받은 칸만 바꾼다. verified_at 을 보내지 않으면 기존 값을 그대로 둔다
+        boolean sentVerified = in.containsKey("verified_at");
         LocalDateTime verified = r.filled("verified_at") && !r.get("verified_at").isEmpty() ? verifiedAt(r.get("verified_at")) : null;
-        jdbc.sql("update trainer_certificates set updated_at = if(name <=> :n and issuer <=> :i and acquired_year <=> :y and verified_at <=> :v, updated_at, :now), name = :n, issuer = :i, acquired_year = :y, verified_at = :v where id = :id")
+        String setVerified = sentVerified ? ", verified_at = :v" : "";
+        String sameVerified = sentVerified ? " and verified_at <=> :v" : "";
+        var update = jdbc.sql("update trainer_certificates set updated_at = if(name <=> :n and issuer <=> :i and acquired_year <=> :y" + sameVerified + ", updated_at, :now), name = :n, issuer = :i, acquired_year = :y" + setVerified + " where id = :id")
                 .param("n", r.get("name")).param("i", r.get("issuer")).param("y", Integer.parseInt(r.get("acquired_year").replaceFirst("^\\+", "")))
-                .param("v", verified, java.sql.Types.TIMESTAMP).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+                .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id);
+        if (sentVerified) {
+            update = update.param("v", verified, java.sql.Types.TIMESTAMP);
+        }
+        update.update();
         Map<String, Object> out = show("trainer_certificates t", "t.*", String.valueOf(id), "TrainerCertificate", this::certificates);
-        // PHP 는 저장 뒤 다시 읽지 않아 verified_at 을 받은 문자열 그대로 돌려준다
-        ((Map<String, Object>) out.get("data")).put("verified_at", r.filled("verified_at") && !r.get("verified_at").isEmpty() ? r.get("verified_at") : null);
+        // PHP 는 저장 뒤 다시 읽지 않아 받은 값을 받은 모양 그대로 돌려준다 (multipart 의 '2020' 은 문자열, JSON 의 2020 은 숫자)
+        Map<String, Object> data = (Map<String, Object>) out.get("data");
+        data.put("acquired_year", in.get("acquired_year") instanceof String ? r.get("acquired_year") : in.get("acquired_year"));
+        if (sentVerified) {
+            data.put("verified_at", r.filled("verified_at") && !r.get("verified_at").isEmpty() ? r.get("verified_at") : null);
+        }
         return out;
     }
 
