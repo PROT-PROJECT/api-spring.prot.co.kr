@@ -116,7 +116,9 @@ class AdminCenterMetricsTest {
                     new java.util.HashMap<>(Map.of("c", i[0], "u", a1, "n", now)) {{ put("ad", i[1]); put("an", i[2]); }});
         }
         long ca = insert("insert into conversations (center_id, type, created_at, updated_at) values (:c, 'USER_TRAINER', :n, :n)", Map.of("c", a, "n", now));
-        jdbc.sql("insert into conversation_reports (conversation_id, reason, created_at, updated_at, handled_at) values (:c, 'ABUSE', :n, :n, null), (:c, 'SPAM', :n, :n, :n)").param("c", ca).param("n", now).update();
+        jdbc.sql("insert into conversation_reports (conversation_id, reason, created_at, updated_at, handled_at) values (:c, 'ABUSE', :n, :n, null), (:c, 'SPAM', :n, :n, :n), (:c, 'SEXUAL', :n, :n, null), (:c, 'FRAUD', :n, :n, null), (:c, 'FRAUD', :n, :n, :n)").param("c", ca).param("n", now).update();   // 처리 전 3건(긴급 2), 처리 후 2건
+        long cb = insert("insert into conversations (center_id, type, created_at, updated_at) values (:c, 'USER_TRAINER', :n, :n)", Map.of("c", b, "n", now));
+        jdbc.sql("insert into conversation_reports (conversation_id, reason, created_at, updated_at, handled_at) values (:c, 'SEXUAL', :n, :n, :n), (:c, 'ETC', :n, :n, null)").param("c", cb).param("n", now).update();   // 긴급은 처리됨, 일반 처리 전 1건
         call(admin, "?word=" + tag + "&order_by=name&order_direction=asc&per_page=10").andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].center_id").value(a)).andExpect(jsonPath("$.data[0].name").value("지표A" + tag))
@@ -124,13 +126,15 @@ class AdminCenterMetricsTest {
                 .andExpect(jsonPath("$.data[0].check_in_count_30d").value(2))
                 .andExpect(jsonPath("$.data[0].lesson_count_30d").value(1))
                 .andExpect(jsonPath("$.data[0].unassigned_inquiry_count").value(1))
-                .andExpect(jsonPath("$.data[0].unhandled_report_count").value(1))
+                .andExpect(jsonPath("$.data[0].unhandled_report_count").value(3))
+                .andExpect(jsonPath("$.data[0].urgent_report_count").value(2))
                 .andExpect(jsonPath("$.data[1].center_id").value(b))
                 .andExpect(jsonPath("$.data[1].member_count").value(1))
                 .andExpect(jsonPath("$.data[1].check_in_count_30d").value(1))
                 .andExpect(jsonPath("$.data[1].lesson_count_30d").value(2))
                 .andExpect(jsonPath("$.data[1].unassigned_inquiry_count").value(2))
-                .andExpect(jsonPath("$.data[1].unhandled_report_count").value(0))
+                .andExpect(jsonPath("$.data[1].unhandled_report_count").value(1))
+                .andExpect(jsonPath("$.data[1].urgent_report_count").value(0))
                 .andExpect(jsonPath("$.data[0].revenue").doesNotExist());
     }
 
@@ -139,7 +143,7 @@ class AdminCenterMetricsTest {
         call(admin, "?word=" + tag).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].member_count").value(0)).andExpect(jsonPath("$.data[0].check_in_count_30d").value(0))
                 .andExpect(jsonPath("$.data[0].lesson_count_30d").value(0)).andExpect(jsonPath("$.data[0].unassigned_inquiry_count").value(0))
-                .andExpect(jsonPath("$.data[0].unhandled_report_count").value(0));
+                .andExpect(jsonPath("$.data[0].unhandled_report_count").value(0)).andExpect(jsonPath("$.data[0].urgent_report_count").value(0));
         call(admin, "?word=지표지움").andExpect(jsonPath("$.data.length()").value(0));
     }
 

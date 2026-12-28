@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Paginator;
+import kr.co.prot.api.common.ReportUrgency;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  * - lesson_count_30d: 같은 기간에 예정된(scheduled_started_at) 끝난(COMPLETED) 수업
  * - unassigned_inquiry_count: 담당 관리자가 없고 아직 답하지 않은 문의
  * - unhandled_report_count: 처리하지 않은 대화 신고
+ * - urgent_report_count: 그 중 긴급 사유(ReportUrgency, 대화 목록의 is_urgent 와 같은 판정)
  */
 @RestController
 public class AdminCenterMetricsController {
@@ -63,7 +65,17 @@ public class AdminCenterMetricsController {
         Map<Long, Long> checkIns = counts(ids, "select center_id, count(*) n from check_ins where center_id in (:ids) and checked_in_on >= :since group by center_id", Map.of("since", since));
         Map<Long, Long> lessons = counts(ids, "select center_id, count(*) n from lessons where center_id in (:ids) and status = 'COMPLETED' and scheduled_started_at >= :since group by center_id", Map.of("since", since.atStartOfDay()));
         Map<Long, Long> inquiries = counts(ids, "select center_id, count(*) n from inquiries where center_id in (:ids) and assigned_admin_id is null and answered_at is null group by center_id", Map.of());
-        Map<Long, Long> reports = counts(ids, "select straight_join c.center_id, count(*) n from conversations c join conversation_reports r on r.conversation_id = c.id where c.center_id in (:ids) and r.handled_at is null group by c.center_id", Map.of());
+        // 처리 전 신고를 한 번에 세고, 그 중 긴급 사유만 따로 센다 (같은 조인 한 번)
+        Map<Long, Long> reports = new HashMap<>();
+        Map<Long, Long> urgent = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Map<String, Object> r : jdbc.sql("select straight_join c.center_id, count(*) n, sum(r.reason in " + ReportUrgency.SQL_IN + ") u from conversations c join conversation_reports r on r.conversation_id = c.id where c.center_id in (:ids) and r.handled_at is null group by c.center_id")
+                    .param("ids", ids).query().listOfRows()) {
+                long id = ((Number) r.get("center_id")).longValue();
+                reports.put(id, ((Number) r.get("n")).longValue());
+                urgent.put(id, ((Number) r.get("u")).longValue());
+            }
+        }
 
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> c : centers) {
@@ -76,6 +88,7 @@ public class AdminCenterMetricsController {
             m.put("lesson_count_30d", lessons.getOrDefault(id, 0L));
             m.put("unassigned_inquiry_count", inquiries.getOrDefault(id, 0L));
             m.put("unhandled_report_count", reports.getOrDefault(id, 0L));
+            m.put("urgent_report_count", urgent.getOrDefault(id, 0L));
             items.add(m);
         }
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
