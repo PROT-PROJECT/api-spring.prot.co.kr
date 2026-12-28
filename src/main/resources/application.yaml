@@ -83,7 +83,6 @@ prot:
     port: ${MAIL_PORT:587}
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
-    encryption: ${MAIL_ENCRYPTION:tls}
     from-address: ${MAIL_FROM_ADDRESS:}
     from-name: ${MAIL_FROM_NAME:}
     test-email: ${TEST_EMAIL:}

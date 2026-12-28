@@ -36,12 +36,26 @@ class AdminPasswordResetTest {
 
     static final LinkedBlockingQueue<String[]> SENT = new LinkedBlockingQueue<>();
 
+    /** 느린 SMTP 흉내: holdFor 로 간 첫 메일은 풀어 줄 때까지 붙들린다 */
+    static volatile String holdFor;
+    static final java.util.concurrent.CountDownLatch RELEASE = new java.util.concurrent.CountDownLatch(1);
+    static final java.util.concurrent.atomic.AtomicBoolean HELD = new java.util.concurrent.atomic.AtomicBoolean();
+
     @TestConfiguration
     static class FakeMail {
         @Bean
         @Primary
         Mailer fakeMailer() {
-            return (to, subject, html) -> SENT.add(new String[] {to, subject, html});
+            return (to, subject, html) -> {
+                if (to.equals(holdFor) && HELD.compareAndSet(false, true)) {
+                    try {
+                        RELEASE.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                SENT.add(new String[] {to, subject, html});
+            };
         }
     }
 
@@ -57,6 +71,8 @@ class AdminPasswordResetTest {
     @BeforeEach
     void fixture() {
         SENT.clear();
+        holdFor = null;
+        HELD.set(false);
         tag = String.format("%08d", System.nanoTime() % 100000000L);
         email = "reset" + tag + "@t.kr";
         jdbc.sql("insert into admins (email, password, name, role, created_at, updated_at) values (:e, :p, '리셋', 'GENERAL', now(), now())")
@@ -141,6 +157,26 @@ class AdminPasswordResetTest {
             reset(email, first, freshIp()).andExpect(status().isForbidden());
         }
         reset(email, second, freshIp()).andExpect(status().isOk());
+    }
+
+    @Test
+    void aSlowMailDoesNotDelayTheNextCodeOrKeepTheOldOneAlive() throws Exception {
+        holdFor = email;
+        try {
+            long t0 = System.currentTimeMillis();
+            code(email, freshIp()).andExpect(status().isOk());   // 이 메일은 붙들린다. 응답은 메일 발송을 기다리지 않는다
+            assertTrue(System.currentTimeMillis() - t0 < 5000, "응답이 메일 발송에 묶임");
+            code(email, freshIp()).andExpect(status().isOk());   // 두 번째 번호는 응답 전에 이미 첫 번호를 바꿨고, 두 번째 메일은 첫 메일을 기다리지 않고 나간다
+            String second = codeOf(mail());
+            RELEASE.countDown();
+            String first = codeOf(mail());
+            if (!first.equals(second)) {
+                reset(email, first, freshIp()).andExpect(status().isForbidden());
+            }
+            reset(email, second, freshIp()).andExpect(status().isOk());
+        } finally {
+            RELEASE.countDown();
+        }
     }
 
     @Test

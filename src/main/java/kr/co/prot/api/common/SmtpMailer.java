@@ -8,7 +8,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 /**
- * SMTP 로 보낸다. 환경 변수는 PHP .env 와 같은 이름 (MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION, MAIL_FROM_ADDRESS, MAIL_FROM_NAME, TEST_EMAIL).
+ * SMTP 로 보낸다. 환경 변수는 PHP .env 와 같은 이름 (MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_FROM_NAME, TEST_EMAIL).
  * PHP Utils\Mail 처럼 로컬(APP_CLIENT_URL 에 localhost, 127.0.0.1)에서는 받는 사람을 TEST_EMAIL 로 바꾸고, 운영이 아니면 제목 앞에 [로컬] 이나 [개발] 을 붙인다.
  * 설정이 비었으면 보내지 않고 실패로 알린다 (받는 사람 주소는 오류 메시지에 담지 않는다)
  */
@@ -25,7 +25,6 @@ public class SmtpMailer implements Mailer {
 
     public SmtpMailer(@Value("${prot.mail.host:}") String host, @Value("${prot.mail.port:587}") int port,
                       @Value("${prot.mail.username:}") String username, @Value("${prot.mail.password:}") String password,
-                      @Value("${prot.mail.encryption:tls}") String encryption,
                       @Value("${prot.mail.from-address:}") String fromAddress, @Value("${prot.mail.from-name:}") String fromName,
                       @Value("${prot.mail.test-email:}") String testEmail, @Value("${prot.client-url:}") String clientUrl) {
         this.host = host;
@@ -48,11 +47,17 @@ public class SmtpMailer implements Mailer {
             sender.setPassword(password);
             p.put("mail.smtp.auth", "true");
         }
-        if ("ssl".equalsIgnoreCase(encryption)) {
+        // PHP(Laravel 13)는 MAIL_ENCRYPTION 을 읽지 않는다: 포트 465 면 SSL, 아니면 서버가 STARTTLS 를 내놓을 때만 쓴다
+        if (port == 465) {
             p.put("mail.smtp.ssl.enable", "true");
-        } else if ("tls".equalsIgnoreCase(encryption)) {
-            p.put("mail.smtp.starttls.enable", "true");   // 서버가 STARTTLS 를 내놓으면 쓴다 (없어도 보낸다)
+        } else {
+            p.put("mail.smtp.starttls.enable", "true");
         }
+    }
+
+    /** 시험용: 만든 SMTP 설정 */
+    java.util.Properties properties() {
+        return sender.getJavaMailProperties();
     }
 
     @Override

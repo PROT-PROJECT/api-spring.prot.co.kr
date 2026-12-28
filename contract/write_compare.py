@@ -116,6 +116,10 @@ MAIL_OUT = os.environ.get("FAKE_SMTP_OUT")   # contract/fake_smtp.py 의 출력 
 PHP_CACHE_DIR = os.environ.get("PHP_CACHE_DIR")   # fresh 케이스는 PHP 요청 전에 이 폴더(file 캐시)를 비운다 (횟수 제한과 인증번호가 케이스끼리 이어지지 않게)
 
 
+class MailMissing(Exception):
+    pass
+
+
 def mail_lines():
     try:
         return pathlib.Path(MAIL_OUT).read_text().splitlines() if MAIL_OUT else []
@@ -142,7 +146,7 @@ def call(base, case):
         for i, code in enumerate(codes):
             text = text.replace("{MAILCODE%d}" % i, code)
         return json.loads(text.replace("{MAILCODE}", codes[-1] if codes else "000000"))
-    for step in case.get("pre", []):
+    for n, step in enumerate(case.get("pre", [])):
         if "sleep" in step:
             time.sleep(step["sleep"])
             continue
@@ -152,7 +156,9 @@ def call(base, case):
         if step.get("mail"):
             got = wait_mail(before)
             m = re.search(r"\d{6}", got[-1]["body"]) if got else None
-            codes.append(m.group(0) if m else "000000")
+            if not m:
+                raise MailMissing("pre %d단계 %s" % (n + 1, step.get("path", "")))   # 메일이 안 오면 가짜 번호로 넘어가지 않고 실패로 본다 (둘 다 발송 못 해도 같게 보이는 것을 막는다)
+            codes.append(m.group(0))
     main = send(base, fill(case))
     if case.get("post"):
         return main[0], {"main": main[1], "post": [send(base, fill(st)) for st in case["post"]]}
@@ -281,7 +287,10 @@ def run(case, base_sql):
             sh(MYSQL, dated(case["before"]))
         now = datetime.datetime.now()   # 서버가 느려도(복원에 몇 분) 각자 요청 직전 시각으로 가린다
         mails_before = len(mail_lines())
-        status, body = call(base, case)
+        try:
+            status, body = call(base, case)
+        except MailMissing as e:
+            return [f"{name} 쪽에서 인증번호 메일이 오지 않음 ({e})"]
         time.sleep(0.5)  # PHP 는 응답을 보낸 뒤에 앱 사용 기록을 남긴다
         snap = snapshot(now)
         if case.get("mail_check"):   # 본 요청이 낳은 메일 (받는 사람, 제목, 본문의 6자리 숫자는 가림)을 DB 줄처럼 비교한다. pre 단계가 보낸 메일은 뺀다

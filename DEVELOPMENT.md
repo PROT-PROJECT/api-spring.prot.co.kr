@@ -128,7 +128,7 @@ python3 contract/usage_check.py      # 회원 전용 경로가 센터 앱 사용
 
 ```bash
 python3 contract/fake_smtp.py 2525 /tmp/fake-smtp.jsonl &     # 받은 메일을 한 줄씩 적는다
-# PHP, Spring 둘 다 MAIL_HOST=127.0.0.1 MAIL_PORT=2525 MAIL_ENCRYPTION= MAIL_FROM_ADDRESS=a@b.test TEST_EMAIL=t@b.test APP_NAME=PROT APP_CLIENT_URL=http://localhost:3000 으로 띄운다
+# PHP, Spring 둘 다 MAIL_HOST=127.0.0.1 MAIL_PORT=2525 MAIL_FROM_ADDRESS=a@b.test TEST_EMAIL=t@b.test APP_NAME=PROT APP_CLIENT_URL=http://localhost:3000 으로 띄운다
 FAKE_SMTP_OUT=/tmp/fake-smtp.jsonl PHP_CACHE_DIR=<PHP>/storage/framework/cache/data python3 contract/write_compare_fast.py "관리자 비번찾기"
 ```
 

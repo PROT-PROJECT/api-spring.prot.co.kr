@@ -71,7 +71,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 
 ## 관리자 비밀번호 찾기 (메일)
 
-`POST /api/admin/password-reset/code`, `POST /api/admin/password-reset` 이 인증번호를 메일로 보낸다(SMTP, 새 의존성 `spring-boot-starter-mail`). 환경 변수는 PHP `.env` 와 같은 이름이다: `MAIL_HOST`, `MAIL_PORT`(기본 587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`(tls, ssl, 비우면 없음), `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, 제목의 앱 이름 `APP_NAME`. 로컬(`APP_CLIENT_URL` 에 localhost, 127.0.0.1)에서는 받는 사람이 `TEST_EMAIL` 로 바뀌고, 운영이 아니면 제목 앞에 `[로컬]`, `[개발]` 이 붙는다(PHP 와 같다).
+`POST /api/admin/password-reset/code`, `POST /api/admin/password-reset` 이 인증번호를 메일로 보낸다(SMTP, 새 의존성 `spring-boot-starter-mail`). 환경 변수는 PHP `.env` 와 같은 이름이다: `MAIL_HOST`, `MAIL_PORT`(기본 587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, 제목의 앱 이름 `APP_NAME`. 암호화는 PHP(Laravel 13)와 같게 `MAIL_ENCRYPTION` 을 읽지 않고 포트로 정한다: 465 면 SSL, 그 밖에는 서버가 STARTTLS 를 내놓을 때만 쓴다(그래서 PHP `.env` 를 그대로 옮기면 된다). 로컬(`APP_CLIENT_URL` 에 localhost, 127.0.0.1)에서는 받는 사람이 `TEST_EMAIL` 로 바뀌고, 운영이 아니면 제목 앞에 `[로컬]`, `[개발]` 이 붙는다(PHP 와 같다).
 
 - 인증번호와 틀린 횟수, 요청 횟수는 서버 메모리에 있다 (PHP 는 파일 캐시라 서로 보이지 않는다). 두 경로를 같은 시점에 한꺼번에 Spring 으로 돌리므로 한 번의 흐름은 한쪽에서 끝난다. 전환, 되돌리기 중에 받은 인증번호는 쓸 수 없어 다시 받으면 된다. 서버를 재시작해도 비워진다.
 - `contract/fake_smtp.py` 가짜 SMTP 서버로 PHP 와 Spring 이 보낸 메일(받는 사람, 제목, 본문)을 같게 비교했다 (`write-cases-d-admin-reset.json`, 실행은 `FAKE_SMTP_OUT`, `PHP_CACHE_DIR` 환경 변수, DEVELOPMENT.md 참고).
