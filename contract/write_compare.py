@@ -258,6 +258,12 @@ def diff(a, b, path=""):
     return [] if a == b else [f"{path}: PHP {a!r:.80} / Spring {b!r:.80}"]
 
 
+def needs_env(case):
+    """fresh, mail_check, 메일을 받는 pre 단계가 있는 케이스는 가짜 SMTP 출력(FAKE_SMTP_OUT)과 PHP 캐시 폴더(PHP_CACHE_DIR)가 있어야 같은 조건으로 비교된다. 없으면 건너뛴다"""
+    mail = case.get("mail_check") or any(st.get("mail") for st in case.get("pre", []))
+    return (mail and not MAIL_OUT) or (case.get("fresh") and not PHP_CACHE_DIR)
+
+
 def run(case, base_sql):
     global CASE_NOW
     CASE_NOW = datetime.datetime.now().replace(microsecond=0)
@@ -303,6 +309,9 @@ if __name__ == "__main__":
     ran = 0
     for case in cases:
         if only not in case["name"]:
+            continue
+        if needs_env(case):
+            print("SKIP " + case["name"] + " (FAKE_SMTP_OUT, PHP_CACHE_DIR 필요)")
             continue
         ran += 1
         problems = run(case, base_sql)

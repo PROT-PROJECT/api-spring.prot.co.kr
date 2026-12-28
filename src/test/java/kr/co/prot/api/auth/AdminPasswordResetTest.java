@@ -51,7 +51,8 @@ class AdminPasswordResetTest {
     String tag;
     String email;
     long adminId;
-    int ipSeq;
+    /** JVM 안에서 겹치지 않는 IP 번호 (LaravelThrottle 의 횟수는 static 이라 시험끼리 이어진다) */
+    static final java.util.concurrent.atomic.AtomicInteger IP_SEQ = new java.util.concurrent.atomic.AtomicInteger();
 
     @BeforeEach
     void fixture() {
@@ -70,7 +71,8 @@ class AdminPasswordResetTest {
 
     /** 요청마다 다른 IP (IP 한도에 걸리지 않게). 한도를 시험할 때만 같은 IP 를 쓴다 */
     String freshIp() {
-        return "10.77." + (Math.abs(tag.hashCode()) % 200) + "." + (++ipSeq);
+        int n = IP_SEQ.incrementAndGet();
+        return "10.77." + (n / 250) + "." + (n % 250 + 1);
     }
 
     ResultActions code(String mail, String ip) throws Exception {
