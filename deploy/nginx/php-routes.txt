@@ -97,6 +97,7 @@ GET /api/admin/trainers/{}
 GET /api/admin/users
 GET /api/admin/users/{}
 GET /api/blocks
+GET /api/cancel-rule-changes
 GET /api/centers
 GET /api/centers/{}
 GET /api/check-ins
@@ -300,6 +301,7 @@ PATCH /api/owner/pt-products/{}/pause-rule
 PATCH /api/owner/user-coupons/{}/revoke
 PATCH /api/pt-bookings/{}/cancel
 PATCH /api/pt-bookings/{}/reschedule
+PATCH /api/pt-tickets/{}/cancel-rule-change
 PATCH /api/trainer/availabilities/{}
 PATCH /api/trainer/booking-policy
 PATCH /api/trainer/centers/{}/select

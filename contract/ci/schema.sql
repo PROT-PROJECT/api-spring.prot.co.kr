@@ -1246,6 +1246,7 @@ CREATE TABLE `pt_tickets` (
   `cancel_hours` int unsigned DEFAULT NULL,
   `is_restorable` tinyint(1) NOT NULL DEFAULT '1',
   `pause_rule` json DEFAULT NULL,
+  `cancel_change` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `pt_tickets_center_user_id_foreign` (`center_user_id`),
   KEY `pt_tickets_trainer_id_foreign` (`trainer_id`),

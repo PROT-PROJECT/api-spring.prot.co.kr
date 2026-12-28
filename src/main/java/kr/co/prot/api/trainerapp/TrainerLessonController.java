@@ -240,8 +240,7 @@ public class TrainerLessonController {
             if (!isLate || l.get("restored_at") != null || t == null || t.get("refunded_at") != null) {
                 return "복구할 수 있는 수업이 아닙니다.";
             }
-            Object rs = t.get("is_restorable");
-            if (!(rs instanceof Boolean b ? b : rs != null && ((Number) rs).intValue() == 1)) {
+            if (!kr.co.prot.api.ptbooking.CancelChange.restorableNow(t)) {
                 return "이 이용권은 회차를 복구할 수 없습니다.";
             }
             java.time.LocalDateTime now = now();
