@@ -58,9 +58,14 @@ class AdminCenterMetricsTest {
                 .param("c", centerId).param("u", cu).param("t", on + " 10:00:00").param("d", on).param("n", now).update();
     }
 
-    long lesson(long centerId, long cu, String status, LocalDateTime at) {
-        return insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (:c, :u, :t, 1, 1, :a, :a, :s, :n, :n)",
-                Map.of("c", centerId, "u", cu, "t", trainer, "a", at.toString().replace('T', ' '), "s", status, "n", now));
+    long ticket(long centerId, long cu) {
+        return insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on, created_at, updated_at) values (:c, :u, :t, '10회', 'PAID', 10, 60, 1000, curdate(), date_add(curdate(), interval 30 day), :n, :n)",
+                Map.of("c", centerId, "u", cu, "t", trainer, "n", now));
+    }
+
+    long lesson(long centerId, long cu, long ticket, String status, LocalDateTime at) {
+        return insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (:c, :u, :t, :k, 1, :a, :a, :s, :n, :n)",
+                Map.of("c", centerId, "u", cu, "t", trainer, "k", ticket, "a", at.toString().replace('T', ' '), "s", status, "n", now));
     }
 
     @BeforeEach
@@ -83,6 +88,7 @@ class AdminCenterMetricsTest {
             jdbc.sql("delete from inquiries where center_id = :c or center_user_id in (select id from center_users where center_id = :c)").param("c", c).update();
             jdbc.sql("delete from lessons where center_id = :c or center_user_id in (select id from center_users where center_id = :c)").param("c", c).update();
             jdbc.sql("delete from check_ins where center_id = :c or center_user_id in (select id from center_users where center_id = :c)").param("c", c).update();
+            jdbc.sql("delete from pt_tickets where center_id = :c or center_user_id in (select id from center_users where center_id = :c)").param("c", c).update();
             jdbc.sql("delete from center_users where center_id = :c").param("c", c).update();
             jdbc.sql("delete from centers where id = :c").param("c", c).update();
         }
@@ -106,11 +112,13 @@ class AdminCenterMetricsTest {
         checkIn(a, a1, today.minusDays(31));    // 밖
         checkIn(b, b1, today.minusDays(5));
         LocalDateTime nowSeoul = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
-        lesson(a, a1, "COMPLETED", nowSeoul.minusDays(2));
-        lesson(a, a1, "COMPLETED", nowSeoul.minusDays(40));   // 기간 밖
-        lesson(a, a1, "CANCELED", nowSeoul.minusDays(2));     // 끝난 수업이 아님
-        lesson(b, b1, "COMPLETED", nowSeoul.minusDays(1));
-        lesson(b, b1, "COMPLETED", nowSeoul.minusDays(3));
+        long ta = ticket(a, a1);
+        long tb = ticket(b, b1);
+        lesson(a, a1, ta, "COMPLETED", nowSeoul.minusDays(2));
+        lesson(a, a1, ta, "COMPLETED", nowSeoul.minusDays(40));   // 기간 밖
+        lesson(a, a1, ta, "CANCELED", nowSeoul.minusDays(2));     // 끝난 수업이 아님
+        lesson(b, b1, tb, "COMPLETED", nowSeoul.minusDays(1));
+        lesson(b, b1, tb, "COMPLETED", nowSeoul.minusDays(3));
         for (Object[] i : new Object[][] {{a, null, null}, {a, null, now}, {a, admin, null}, {b, null, null}, {b, null, null}}) {
             insert("insert into inquiries (center_id, center_user_id, assigned_admin_id, type, title, description, answered_at, created_at, updated_at) values (:c, :u, :ad, 'ETC', 't', 'd', :an, :n, :n)",
                     new java.util.HashMap<>(Map.of("c", i[0], "u", a1, "n", now)) {{ put("ad", i[1]); put("an", i[2]); }});
