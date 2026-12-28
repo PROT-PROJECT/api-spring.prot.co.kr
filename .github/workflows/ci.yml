@@ -68,6 +68,8 @@ jobs:
           DB_NAME: prot
       # 트랜잭션 안에서 잠금 읽기(for update)보다 먼저 일반 SELECT 가 있으면 REPEATABLE READ 스냅샷이 잠금 대기 전에 잡혀 오래된 값을 읽는다. 확인한 곳은 `lock-order-ok` 주석으로 표시
       - run: python3 contract/lock_order_check.py
+      # nginx 지도(prot-routes.conf)가 핸들러와 php-routes.txt 로 gen.py 를 돌린 결과와 같은지 (핸들러를 더하고 지도를 안 만들면 그 라우트는 PHP 로 간다)
+      - run: python3 deploy/nginx/fresh.py
       # compileJava 는 test 안에 들어 있다. 실행 가능한 jar 가 만들어지는지는 아래 bootJar 로 확인
       - run: ./gradlew test bootJar --no-daemon
       - uses: actions/upload-artifact@v4
