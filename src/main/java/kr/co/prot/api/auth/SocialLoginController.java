@@ -143,7 +143,20 @@ public class SocialLoginController {
                 return withdrawn(gone.get(0));
             }
         }
-        long id = createUser(who, body, request);
+        // 새 계정은 약관 동의가 필수: agrees 가 없으면 만들지 않고 동의 화면을 거쳐 다시 보내게 한다. 있는데 하나라도 아니면 422
+        Object agrees = body == null ? null : body.get("agrees");
+        if (!(agrees instanceof Map<?, ?> a) || a.isEmpty()) {
+            return SignInController.success(SignInController.map("result", "agree_required"));
+        }
+        Rules r = SignInController.newRules(null, Map.of());
+        for (Map.Entry<String, String> e : Map.of("age", "만 14세 이상", "terms", "서비스 이용약관", "privacy", "개인정보 처리방침").entrySet()) {
+            Object v = a.get(e.getKey());
+            if (!(Boolean.TRUE.equals(v) || "1".equals(String.valueOf(v)) || "true".equals(String.valueOf(v)))) {
+                r.addError("agrees." + e.getKey(), e.getValue(), ":attribute에 동의해야 합니다.");
+            }
+        }
+        r.validate();
+        long id = createUser(who, request);
         insertLink(id, who);
         return signedIn(jdbc.sql("select * from users where id = :id").param("id", id).query().listOfRows().get(0), true, request);
     }
@@ -172,17 +185,15 @@ public class SocialLoginController {
         return SignInController.success(SignInController.map("result", "withdrawn", "deleted_at", FULL.format(deleted), "restorable_until", FULL.format(deleted.plusDays(7)), "withdrawn_user", card));
     }
 
-    private long createUser(SocialIdentity who, Map<String, Object> body, HttpServletRequest request) {
+    private long createUser(SocialIdentity who, HttpServletRequest request) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         String name = who.name() == null ? "" : Rules.phpTrim(who.name().replaceAll("\\p{Cntrl}", ""));
         name = name.isEmpty() ? "회원" : name.codePoints().limit(50).collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
-        boolean agreed = body != null && body.get("agrees") instanceof Map<?, ?> a
-                && List.of("age", "terms", "privacy").stream().allMatch(k -> Boolean.TRUE.equals(a.get(k)) || "1".equals(String.valueOf(a.get(k))));
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
         jdbc.sql("insert into users (name, contact, terms_agreed_at, created_at, updated_at) values (:n, :c, :t, :now, :now)")
-                .param("n", name).param("c", who.phone(), java.sql.Types.VARCHAR).param("t", agreed ? now : null).param("now", now).update(keys);
+                .param("n", name).param("c", who.phone(), java.sql.Types.VARCHAR).param("t", now).param("now", now).update(keys);
         long id = keys.getKey().longValue();
-        if (agreed) {
+        {
             String platform = request.getHeader("X-Client-Platform");
             boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
             jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, 'USER_TERMS', :v, null, :p, :now, :now, :now)")

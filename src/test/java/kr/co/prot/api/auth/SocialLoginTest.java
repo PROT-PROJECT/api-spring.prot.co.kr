@@ -2,6 +2,7 @@ package kr.co.prot.api.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -160,7 +161,7 @@ class SocialLoginTest {
 
     @Test
     void kakaoNoPhoneCreatesNumberlessAccountThenLogsIn() throws Exception {
-        Map<String, Object> first = data(call("/api/social/kakao", "{\"access_token\":\"t-nophone\"}", null, 200));
+        Map<String, Object> first = data(call("/api/social/kakao", "{\"access_token\":\"t-nophone\",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true}}", null, 200));
         assertEquals(true, first.get("is_new"));
         assertEquals(true, first.get("needs_contact"));
         assertNotNull(first.get("token"));
@@ -172,7 +173,7 @@ class SocialLoginTest {
 
     @Test
     void kakaoPhoneCreatesAccountWithVerifiedNumber() throws Exception {
-        Map<String, Object> d = data(call("/api/social/kakao", "{\"access_token\":\"t-phone-new\"}", null, 200));
+        Map<String, Object> d = data(call("/api/social/kakao", "{\"access_token\":\"t-phone-new\",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true}}", null, 200));
         assertEquals(true, d.get("is_new"));
         assertEquals(false, d.get("needs_contact"));
         assertEquals(1, userCount("contact = '01077770002'"));
@@ -188,6 +189,26 @@ class SocialLoginTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void newAccountNeedsAgreements() throws Exception {
+        Map<String, Object> m = data(call("/api/social/kakao", "{\"access_token\":\"t-nophone\"}", null, 200));
+        assertEquals("agree_required", m.get("result"));
+        assertNull(m.get("token"));
+        assertEquals(0, userCount("name = '번호없음'"));
+        call("/api/social/kakao", "{\"access_token\":\"t-nophone\",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":false}}", null, 422);
+        assertEquals(0, userCount("name = '번호없음'"));
+        Map<String, Object> ok = data(call("/api/social/kakao", "{\"access_token\":\"t-nophone\",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true}}", null, 200));
+        assertEquals(true, ok.get("is_new"));
+        assertEquals(1, jdbc.sql("select count(*) from users where name = '번호없음' and terms_agreed_at is not null").query(Long.class).single());
+        assertEquals(1, jdbc.sql("select count(*) from consent_records where document = 'USER_TERMS' and account_type = 'user' and account_id = (select id from users where name = '번호없음')").query(Long.class).single());
+        // 이미 연결된 계정은 동의 없이도 로그인
+        assertEquals(false, data(call("/api/social/kakao", "{\"access_token\":\"t-nophone\"}", null, 200)).get("is_new"));
+        // 번호로 기존 회원에 연결되는 경우도 동의 없이 된다
+        newUser("테스트소셜", "01077770001", false);
+        assertEquals(false, data(call("/api/social/kakao", "{\"access_token\":\"t-phone-existing\"}", null, 200)).get("is_new"));
+    }
+
+    @Test
     void kakaoRejectsBadTokens() throws Exception {
         call("/api/social/kakao", "{\"access_token\":\"t-otherapp\"}", null, 403);
         call("/api/social/kakao", "{\"access_token\":\"t-expired\"}", null, 403);
@@ -199,7 +220,7 @@ class SocialLoginTest {
 
     @Test
     void suspendedLinkedAccountIsRejected() throws Exception {
-        call("/api/social/kakao", "{\"access_token\":\"t-nophone\"}", null, 200);
+        call("/api/social/kakao", "{\"access_token\":\"t-nophone\",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true}}", null, 200);
         jdbc.sql("update users set suspended_at = now() where name = '번호없음'").update();
         Map<String, Object> m = call("/api/social/kakao", "{\"access_token\":\"t-nophone\"}", null, 403);
         assertEquals("이용이 정지된 계정입니다.", m.get("message"));
@@ -209,7 +230,7 @@ class SocialLoginTest {
     void appleVerifiesSignatureAudienceIssuerExpiryAndNonce() throws Exception {
         long future = System.currentTimeMillis() + 600_000;
         String iss = "https://appleid.apple.com";
-        Map<String, Object> ok = data(call("/api/social/apple", "{\"identity_token\":\"" + appleToken(signing, AUD, iss, future, "n1", "apple-001") + "\",\"nonce\":\"n1\"}", null, 200));
+        Map<String, Object> ok = data(call("/api/social/apple", "{\"identity_token\":\"" + appleToken(signing, AUD, iss, future, "n1", "apple-001") + "\",\"nonce\":\"n1\",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true}}", null, 200));
         assertEquals(true, ok.get("is_new"));
         assertEquals(true, ok.get("needs_contact"));
         Map<String, Object> again = data(call("/api/social/apple", "{\"identity_token\":\"" + appleToken(signing, AUD, iss, future, null, "apple-001") + "\"}", null, 200));
@@ -220,6 +241,8 @@ class SocialLoginTest {
         call("/api/social/apple", "{\"identity_token\":\"" + appleToken(signing, AUD, iss, System.currentTimeMillis() - 600_000, null, "apple-005") + "\"}", null, 403);
         call("/api/social/apple", "{\"identity_token\":\"" + appleToken(signing, AUD, iss, future, "other", "apple-006") + "\",\"nonce\":\"n1\"}", null, 403);
         call("/api/social/apple", "{\"identity_token\":\"not.a.jwt\"}", null, 403);
+        Map<String, Object> needs = data(call("/api/social/apple", "{\"identity_token\":\"" + appleToken(signing, AUD, iss, future, null, "apple-007") + "\"}", null, 200));
+        assertEquals("agree_required", needs.get("result"));
         assertEquals(0, jdbc.sql("select count(*) from user_social_accounts where provider_user_id in ('apple-002','apple-003','apple-004','apple-005','apple-006')").query(Long.class).single());
     }
 
