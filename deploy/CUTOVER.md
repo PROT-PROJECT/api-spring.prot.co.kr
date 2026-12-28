@@ -102,13 +102,13 @@
 
 ## 6. 정기 작업 (PHP `schedule:run` → Spring)
 
-PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **11개**다.
+PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **12개**다.
 
-| Spring 에 있음 (11) | Spring 에 없음, 계속 PHP 가 해야 함 (11) |
+| Spring 에 있음 (12) | Spring 에 없음, 계속 PHP 가 해야 함 (10) |
 |---|---|
-| lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders, accounts:erase-withdrawn, holidays:sync, model:prune ×2, jwt-blacklist-prune, queue:prune-failed |
+| lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire, accounts:erase-withdrawn(`scheduler/WithdrawnAccountEraser`) | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders, holidays:sync, model:prune ×2, jwt-blacklist-prune, queue:prune-failed |
 
-그래서 **PHP 의 `schedule:run` 크론을 통째로 끄면 구독 청구와 탈퇴 계정 삭제가 멈춘다.**
+그래서 **PHP 의 `schedule:run` 크론을 통째로 끄면 구독 청구가 멈춘다.**
 
 **결정 (A, 2026-12-28): 방법 1.** PHP 크론(`schedule:run`)은 그대로 두고, Spring 은 `PROT_SCHEDULER_ENABLED=false` 로 둔다. 나머지 10개는 출시 뒤 토스, 구독과 같이 Spring 으로 옮긴 다음 이 장을 다시 쓴다.
 

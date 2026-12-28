@@ -18,6 +18,9 @@ ENV = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT"
 TABLES = ["lessons", "lesson_journals", "notifications", "notification_settings", "routines", "point_histories", "user_coupons", "coupons", "pt_bookings", "hq_notices",
           "users", "center_users", "trainers", "trainer_users", "center_trainers", "center_subscriptions", "centers", "owners", "payments", "push_tokens", "check_ins", "notices", "pt_tickets", "memberships", "membership_pauses", "consent_records", "pt_health_records", "pt_health_access_logs"]
 PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
+# 탈퇴 계정 개인정보 삭제(accounts:erase-withdrawn)가 읽거나 바꾸는 표
+TABLES += ["media", "user_social_accounts", "inquiries", "reviews", "workouts", "workout_sets", "pt_booking_orders", "consultations", "blocks", "trainer_blocks", "trainer_profiles", "trainer_certificates",
+           "messages", "conversations", "conversation_reports", "client_errors", "contact_verifications", "withdraw_stats"]
 
 
 def baseline():
@@ -38,31 +41,52 @@ def pinned(sql, t0):
     return sql.replace("now()", f"'{t0:%Y-%m-%d %H:%M:%S}'").replace("curdate()", f"date('{t0:%Y-%m-%d %H:%M:%S}')")
 
 
-def run_php(command):
+def run_php(command, may_fail=False):
+    """명령이 실패했으면 True. 실패해도 되는 케이스(fails)가 아니면 비교를 멈춘다"""
     r = subprocess.run([PHP_BIN, "artisan", *command.split()], cwd=PHP_DIR, env=ENV, capture_output=True, text=True)
-    if r.returncode != 0:
+    if r.returncode != 0 and not may_fail:
         sys.exit(f"artisan 실패: {command}\n{r.stdout[-300:]}{r.stderr[-300:]}")
+    return r.returncode != 0
 
 
-def run_spring(name):
+def run_spring(name, may_fail=False):
+    """명령이 실패했으면 True (트리거가 500 을 돌려준다)"""
     req = urllib.request.Request(w.SPRING + "/internal/scheduler/" + name, method="POST")
-    with urllib.request.urlopen(req) as r:
-        r.read()
+    try:
+        with urllib.request.urlopen(req) as r:
+            r.read()
+    except urllib.error.HTTPError:
+        if not may_fail:
+            raise
+        return True
+    return False
 
 
 def run(case, base_sql):
     results = []
+    fails = []
     t0 = datetime.datetime.now().replace(microsecond=0)
     for who in ("php", "spring"):
         w.restore(base_sql)
+        w.media_restore()
+        for rel in case.get("files", []) if w.MEDIA_ROOT else []:  # 사진 폴더에 놓을 파일 (media 행과 같은 {id}/{이름} 경로)
+            (w.MEDIA_ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
+            (w.MEDIA_ROOT / rel).write_bytes(b"x")
+        for rel in case.get("readonly", []) if w.MEDIA_ROOT else []:  # 이 폴더는 읽기 전용으로 둔다 (파일을 지우지 못하는 경우)
+            os.chmod(w.MEDIA_ROOT / rel, 0o555)
         if case.get("before"):
             w.sh(w.MYSQL, w.dated(pinned(case["before"], t0)))
+        if case.get("setup_url"):  # 외부 API 가짜 서버의 장면을 고른다 (실행마다 맞닿은 횟수를 0 으로)
+            urllib.request.urlopen(urllib.request.Request(case["setup_url"], method="POST")).read()
         now = datetime.datetime.now()
-        (run_php(case["php"]) if who == "php" else run_spring(case["spring"]))
+        fails.append(run_php(case["php"], case.get("fails", False)) if who == "php" else run_spring(case["spring"], case.get("fails", False)))
         time.sleep(0.5)
-        results.append(snapshot(now))
+        results.append(snapshot(now) + sorted("FILE " + f for f in w.media_all()))
+        for rel in case.get("readonly", []) if w.MEDIA_ROOT else []:
+            os.chmod(w.MEDIA_ROOT / rel, 0o755)
     da, db = results
     problems = ["DB PHP 에만: " + l[:230] for l in sorted(set(da) - set(db))] + ["DB Spring 에만: " + l[:230] for l in sorted(set(db) - set(da))]
+    problems += [f"{who} 실패 여부 {failed} (기대 {bool(case.get('fails'))})" for who, failed in zip(("PHP", "Spring"), fails) if failed != bool(case.get("fails"))]
     return problems, len(da)
 
 

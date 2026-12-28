@@ -1668,6 +1668,19 @@ CREATE TABLE `users` (
   KEY `users_attendance_count_index` (`attendance_count`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `withdraw_stats`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `withdraw_stats` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `month` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `count` int unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `withdraw_stats_month_account_type_reason_unique` (`month`,`account_type`,`reason`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `workout_sets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;

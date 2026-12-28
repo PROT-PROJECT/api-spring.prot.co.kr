@@ -126,3 +126,10 @@ Apple 탈퇴 철회: `SOCIAL_TOKEN_KEY`(base64 32바이트)가 있으면 Apple �
 `pt_health_records` 의 세 칸(pain_parts, avoid_moves, intensity_notes)은 PHP 가 Laravel `encrypted` 캐스트로 `APP_KEY` 암호화(AES-256-CBC, base64 JSON {iv, value, mac, tag})해 저장한다. Spring 이 같은 값을 읽고 쓰려면 **같은 `APP_KEY` 를 Spring 서버에도 환경 변수로 둬야 한다** (`common/LaravelCrypt`, JDK 내장 암호만 쓴다). 값은 환경 변수로만 받고 로그, 응답, 예외 메시지에 남기지 않는다. 키를 Spring 서버에 두는 것은 결정이 필요한 일이므로 개발 서버에서 먼저 한다.
 `APP_KEY` 가 없으면 이 4개 라우트는 DB 를 바꾸기 전에 501 을 내고 앞단이 PHP 로 되돌린다 (`deploy/nginx/fallback-501.txt`). 파기 작업은 값을 풀지 않으므로 키가 없어도 돈다. `APP_PREVIOUS_KEYS` 는 읽지 않는다 (키를 바꾸면 예전 값은 복호화되지 않아 500 이 된다).
 로컬 비교: PHP 와 Spring 에 같은 `APP_KEY` 를 두고 `APP_KEY=... python3 contract/write_compare_fast.py "건강정보"` (환경 변수가 있으면 비교 도구가 암호문을 풀어 글자로 비교하고, 없으면 `<ENC>` 로 가린다). 시험은 `LaravelCryptTest`(PHP 가 만든 암호문 벡터), `PtHealthRecordsTest`.
+
+## 탈퇴 계정 개인정보 삭제 (accounts:erase-withdrawn)
+`scheduler/WithdrawnAccountEraser` 가 매일 05:00(서울)에 탈퇴하고 7일이 지난 회원, 트레이너의 개인정보를 지운다 (PHP `EraseWithdrawnAccounts` + `ErasesPersonalInfo`). 대표 계정은 지우지 않는다. 스케줄러는 `PROT_SCHEDULER_ENABLED=true` 일 때만 돈다 (PHP 크론과 겹치지 않게 전환 때 하나만 켠다).
+- 이름은 `알 수 없음`, 연락처는 비운다 (정지했거나 상대가 신고하고 관리자가 처리하지 않은 대화의 메시지가 있으면 연락처와 소셜 연결을 남긴다). 알림, 설정, 기기 토큰, 클라이언트 오류, 문의(사진 포함), 후기, 운동 기록, 요청 설명, 차단, PT 건강정보(동의는 철회로 남김), 직접 쓴 메시지(사진 포함)를 지우고 트레이너는 프로필, 자격증, 후기 답글도 지운다.
+- 사진 파일은 `MediaStorage`(운영 S3)로 지우고 원본, 경량본이 남지 않은 것을 확인한 뒤 media 행을 지운다. 못 지우면 행과 계정을 그대로 두고 다음 날 다시 한다 (한 계정이 실패해도 다음 계정으로 넘어간다). 사진 폴더 목록 권한이 없는 S3 키면 지우지 못해 계속 실패로 남는다.
+- 다 지우면 탈퇴 사유는 익명 통계 `withdraw_stats`(월, 계정 종류, 사유, 개수)에만 남기고 계정에서는 지운다. 표 `withdraw_stats` 가 필요하다 (PHP 마이그레이션 `2027_01_07_100000`).
+- 새 환경 변수는 없다. 로컬 비교: `MEDIA_ROOT`(PHP `storage/app/public`)를 Spring 의 `PROT_MEDIA_LOCAL_ROOT` 와 같게 두고 `python3 contract/scheduler_compare.py "탈퇴 계정 삭제"` (케이스의 `files` 는 시작 때 놓을 사진 파일, `readonly` 는 지우지 못하게 둘 폴더, `fails` 는 PHP, Spring 이 같이 실패해야 하는 케이스).

@@ -19,10 +19,12 @@ class SchedulerTrigger {
 
     private final ScheduledCommands commands;
     private final HqNoticeController hqNotices;
+    private final WithdrawnAccountEraser eraser;
 
-    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices) {
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, WithdrawnAccountEraser eraser) {
         this.commands = commands;
         this.hqNotices = hqNotices;
+        this.eraser = eraser;
     }
 
     @PostMapping("/internal/scheduler/{name}")
@@ -36,6 +38,11 @@ class SchedulerTrigger {
             case "close-unapproved" -> commands.closeUnapprovedBookings();
             case "close-check-ins" -> commands.closeOpenCheckIns();
             case "expire-points" -> commands.expirePoints();
+            case "erase-withdrawn" -> {
+                if (eraser.eraseAll()) {
+                    throw new IllegalStateException("일부 계정을 지우지 못했습니다");
+                }
+            }
             case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
             case "pt-health-purge" -> commands.purgePtHealthRecords();
