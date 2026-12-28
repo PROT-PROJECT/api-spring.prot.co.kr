@@ -16,7 +16,7 @@ ENV = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT"
 
 # 정기 명령이 읽거나 바꾸는 작은 표만 되돌리고 비교한다 (전체 복원은 30초가 걸린다)
 TABLES = ["lessons", "lesson_journals", "notifications", "notification_settings", "routines", "point_histories", "user_coupons", "coupons", "pt_bookings", "hq_notices",
-          "users", "center_users", "trainers", "trainer_users", "center_trainers", "center_subscriptions", "centers", "owners", "payments", "push_tokens", "check_ins", "notices", "pt_tickets", "memberships", "membership_pauses"]
+          "users", "center_users", "trainers", "trainer_users", "center_trainers", "center_subscriptions", "centers", "owners", "payments", "push_tokens", "check_ins", "notices", "pt_tickets", "memberships", "membership_pauses", "consent_records", "pt_health_records", "pt_health_access_logs"]
 PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
 
 
@@ -30,7 +30,7 @@ def baseline():
 
 def snapshot(now):
     out = w.sh(w.DUMP + ["--skip-extended-insert", "--compact", "--no-create-info"] + TABLES)
-    return sorted(w.re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", w.normalize_times(l, now)) for l in out.splitlines() if l.startswith("INSERT INTO"))
+    return sorted(w.re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", w.normalize_times(l, now)) for l in map(w.mask_encrypted, out.splitlines()) if l.startswith("INSERT INTO"))
 
 
 def pinned(sql, t0):
@@ -56,7 +56,7 @@ def run(case, base_sql):
     for who in ("php", "spring"):
         w.restore(base_sql)
         if case.get("before"):
-            w.sh(w.MYSQL, pinned(case["before"], t0))
+            w.sh(w.MYSQL, w.dated(pinned(case["before"], t0)))
         now = datetime.datetime.now()
         (run_php(case["php"]) if who == "php" else run_spring(case["spring"]))
         time.sleep(0.5)

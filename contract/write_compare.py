@@ -110,6 +110,21 @@ def media_list():
 
 def media_all():
     return {str(f.relative_to(MEDIA_ROOT)) for f in MEDIA_ROOT.rglob("*") if f.is_file() and f.name != ".gitignore"} if MEDIA_ROOT else set()
+def mask_encrypted(line):
+    """Laravel 암호문('eyJ...' base64 JSON)은 매번 다르다. 환경 변수 APP_KEY 가 있으면 풀어서 글자로 비교하고, 없으면 '<ENC>' 로 가린다 (pt_health_records)"""
+    def sub(m):
+        key = os.environ.get("APP_KEY", "")
+        if not key:
+            return "'<ENC>'"
+        import base64
+        try:
+            j = json.loads(base64.b64decode(m.group(1)))
+            k = base64.b64decode(key[7:]) if key.startswith("base64:") else key.encode()
+            r = subprocess.run(["openssl", "enc", "-d", "-aes-256-cbc", "-K", k.hex(), "-iv", base64.b64decode(j["iv"]).hex(), "-a", "-A"], input=j["value"], capture_output=True, text=True)
+            return "'<DEC:%s>'" % r.stdout if r.returncode == 0 else "'<ENC?>'"
+        except Exception:
+            return "'<ENC?>'"
+    return re.sub(r"'(eyJ[A-Za-z0-9+/=]{20,})'", sub, line)
 
 
 def snapshot(now):
@@ -123,6 +138,7 @@ def snapshot(now):
             if line.startswith("INSERT INTO `media` "):
                 line = re.sub(r"'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'", "'<UUID>'", line)
                 line = re.sub(r"'[A-Za-z0-9]{40}(\.[A-Za-z0-9]+)?'", lambda m: "'<RAND40>%s'" % (m.group(1) or ""), line)
+            line = mask_encrypted(line)
             lines.append(re.sub(r"'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}'", "'<HASH>'", re.sub(r"'[A-Za-z0-9]{32}'", "'<RAND32>'", normalize_times(line, now).replace("'0:0:0:0:0:0:0:1'", "'127.0.0.1'"))))
     return sorted(lines)
 
@@ -150,6 +166,20 @@ def normalize_times(text, now):
 CASE_NOW = datetime.datetime.now()
 
 
+def encrypted(m):
+    """{ENC:글자} 는 APP_KEY 로 Laravel 암호화한 값('...' 따옴표 포함)으로 바뀐다. APP_KEY 가 없으면 NULL (pt_health_records 시험 데이터)"""
+    key = os.environ.get("APP_KEY", "")
+    if not key:
+        return "NULL"
+    import base64, hashlib, hmac
+    k = base64.b64decode(key[7:]) if key.startswith("base64:") else key.encode()
+    iv = os.urandom(16)
+    r = subprocess.run(["openssl", "enc", "-aes-256-cbc", "-K", k.hex(), "-iv", iv.hex(), "-a", "-A"], input=m.group(1), capture_output=True, text=True)
+    value, iv64 = r.stdout, base64.b64encode(iv).decode()
+    mac = hmac.new(k, (iv64 + value).encode(), hashlib.sha256).hexdigest()
+    return "'" + base64.b64encode(json.dumps({"iv": iv64, "value": value, "mac": mac, "tag": ""}, separators=(",", ":")).encode()).decode() + "'"
+
+
 def dated(text):
     """{D+1} 은 내일, {D-1} 은 어제 날짜 (Y-m-d). 상대 날짜가 필요한 케이스에 쓴다.
     {T-31m}, {T+3m}, {T-2d}, {T} 는 케이스를 시작한 시각에서 분(m), 시간(h), 일(d)만큼 옮긴 'Y-m-d H:i:s'.
@@ -158,6 +188,7 @@ def dated(text):
         n = int(m.group(1) or 0)
         unit = {"m": "minutes", "h": "hours", "d": "days"}[m.group(2) or "m"]
         return (CASE_NOW + datetime.timedelta(**{unit: n})).strftime("%Y-%m-%d %H:%M:%S")
+    text = re.sub(r"\{ENC:([^}]*)\}", encrypted, text)
     text = re.sub(r"\{T([+-]\d+)?([mhd])?\}", t, text)
     return re.sub(r"\{D([+-]\d+)?\}", lambda m: (datetime.date.today() + datetime.timedelta(days=int(m.group(1) or 0))).isoformat(), text)
 

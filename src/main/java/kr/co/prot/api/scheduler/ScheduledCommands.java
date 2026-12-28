@@ -47,8 +47,11 @@ public class ScheduledCommands {
     private final Notifier notifier;
     private final kr.co.prot.api.pause.MembershipPauseService pauses;
     private final HqNoticeController hqNotices;
+    private final kr.co.prot.api.pthealth.PtHealthRecords ptHealth;
 
-    public ScheduledCommands(JdbcClient jdbc, TransactionTemplate tx, Notifier notifier, HqNoticeController hqNotices, kr.co.prot.api.pause.MembershipPauseService pauses) {
+    public ScheduledCommands(JdbcClient jdbc, TransactionTemplate tx, Notifier notifier, HqNoticeController hqNotices, kr.co.prot.api.pause.MembershipPauseService pauses,
+                             kr.co.prot.api.pthealth.PtHealthRecords ptHealth) {
+        this.ptHealth = ptHealth;
         this.pauses = pauses;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -371,6 +374,12 @@ public class ScheduledCommands {
                 notifier.send("owner", java.util.Collections.singletonList(idOrNull(center.get("owner_id"))), "OWNER_NOTICE_PUBLISHED", title + " 게시가 완료되었습니다.", (String) center.get("name"), "center", centerId);
             });
         }
+    }
+
+    /** PHP pt-health:purge — 매일 04:20, 계약이 끝난 PT 건강정보를 지우고 동의 내역을 철회로 남긴다 */
+    @Scheduled(cron = "0 20 4 * * *", zone = ZONE)
+    public void purgePtHealthRecords() {
+        ptHealth.purge();
     }
 
     /** hq-notices:publish (매일 09:00) */

@@ -19,6 +19,9 @@ for v in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION AWS_ENDPOINT
 done
 if [ -n "${PROT_MEDIA_STORAGE-}" ] && [ "${PROT_MEDIA_STORAGE-}" != "s3" ]; then echo "경고  PROT_MEDIA_STORAGE=$PROT_MEDIA_STORAGE (운영은 s3 여야 PHP 와 같은 사진을 본다)"; bad=1; fi
 command -v "${PROT_MEDIA_CWEBP:-cwebp}" >/dev/null 2>&1 || echo "경고  cwebp(libwebp-tools) 없음: 경량본 없이 원본만 나간다"
+# PT 건강정보(암호화 칸)를 읽고 쓰는 키. PHP 서버의 APP_KEY 와 같은 값이어야 한다. 없으면 그 4개 라우트는 501 로 PHP 에 넘긴다
+eval "val=\${APP_KEY-}"
+if [ -z "$val" ]; then echo "선택  APP_KEY 없음 (PT 건강정보 라우트는 PHP 로 넘김)"; else echo "있음  APP_KEY"; fi
 for v in $need; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi
