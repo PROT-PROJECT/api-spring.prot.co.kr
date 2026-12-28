@@ -43,6 +43,10 @@ public final class Rules {
     private final Map<String, String> params;
     private final Map<String, String> attributes;
     private final Map<String, List<String>> errors = new LinkedHashMap<>();
+    // 오류를 담는 칸(필드)의 수 한도. 배열 항목마다 오류를 만드는 검사에 수십만 개짜리 배열이 오면 오류 메시지와 응답이 메모리를 다 먹는다.
+    // 한도를 넘는 칸의 오류는 담지 않고 개수만 센다 (응답의 "(외 N건)" 에는 들어간다). 이 한도 안이면 PHP 응답과 한 글자도 다르지 않다
+    static final int MAX_ERROR_FIELDS = 200;
+    private int dropped;
     // JSON 숫자로 온 값. PHP 는 정수 20261230 을 문자열 "20261230" 과 다르게 읽으므로 숫자 해석(phpDate)을 쓰지 않는다
     private final java.util.Set<String> numberRaw = new java.util.HashSet<>();
 
@@ -91,13 +95,24 @@ public final class Rules {
         return attributes.getOrDefault(field, field.replace('_', ' '));
     }
 
+    // 한도를 넘는 새 칸이면 담지 않고 센다 (메시지를 만들기 전에 불러, 큰 배열에서 글자 만들기도 건너뛴다)
+    private boolean full(String field) {
+        if (errors.size() >= MAX_ERROR_FIELDS && !errors.containsKey(field)) {
+            dropped++;
+            return true;
+        }
+        return false;
+    }
+
     private void fail(String field, String message) {
-        errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", name(field))));
+        if (!full(field)) {
+            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", name(field))));
+        }
     }
 
     /** 항목 이름을 따로 주는 오류 (배열 항목 specialties.0 처럼 필드가 params 에 없는 경우) */
     public Rules addError(String field, String attributeName, String message) {
-        if (!failed(field)) {
+        if (!failed(field) && !full(field)) {
             errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
         }
         return this;
@@ -105,7 +120,9 @@ public final class Rules {
 
     /** 같은 항목에 오류가 이미 있어도 덧붙인다 (규칙마다 따로 실패하는 경우) */
     public Rules addErrorAlso(String field, String attributeName, String message) {
-        errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+        if (!full(field)) {
+            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+        }
         return this;
     }
 
@@ -160,7 +177,14 @@ public final class Rules {
 
     /** 다른 검사에서 난 오류를 이어 붙인다 (중첩 항목을 따로 검사할 때) */
     public Rules merge(Rules other) {
-        other.errors.forEach((k, v) -> errors.computeIfAbsent(k, x -> new ArrayList<>()).addAll(v));
+        other.errors.forEach((k, v) -> {
+            if (errors.size() >= MAX_ERROR_FIELDS && !errors.containsKey(k)) {
+                dropped += v.size();
+            } else {
+                errors.computeIfAbsent(k, x -> new ArrayList<>()).addAll(v);
+            }
+        });
+        dropped += other.dropped;
         return this;
     }
 
@@ -508,7 +532,7 @@ public final class Rules {
 
     public void validate() {
         if (!errors.isEmpty()) {
-            throw new ValidationFailedException(errors);
+            throw new ValidationFailedException(errors, dropped);
         }
     }
 }

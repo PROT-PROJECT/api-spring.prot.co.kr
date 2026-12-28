@@ -42,6 +42,11 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     private static final int MAX_BODY = 8 * 1024 * 1024;
     // PHP max_file_uploads 기본값. 한 요청에서 이보다 많은 파일은 받지 않는다 (PHP 도 넘는 파일은 버린다). 파일마다 변환이 돌아 한 요청이 서버를 오래 잡지 못하게 하는 한도이기도 하다
     static final int MAX_FILES = 20;
+    // JSON 본문에 든 값(글자, 숫자, 배열, 객체)의 수 한도. 웹의 정상 사용은 루틴 저장 52칸 안팎이고 multipart 는 칸 1000개(PHP max_input_vars)라 그 10배다.
+    // 수십만 개짜리 배열은 읽는 것만으로 힙을 먹고 항목마다 검사가 돌아 서버가 죽을 수 있어, 파싱하기 전에 토큰만 세어 막는다
+    public static final int MAX_JSON_ITEMS = 10_000;
+    // PHP max_input_vars. form 본문의 칸이 이보다 많으면 PHP 는 나머지를 버린다
+    static final int MAX_INPUT_VARS = 1000;
     private static final byte[] EMPTY_OBJECT = "{}".getBytes(StandardCharsets.UTF_8);
 
     @Override
@@ -58,6 +63,13 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 raw = multipartToJson(req);
             } else {
                 raw = read(req);
+                if (raw.length > 0 && isJson(type) && tooManyItems(raw)) {
+                    res.setStatus(422);
+                    res.setContentType("application/json;charset=UTF-8");
+                    String message = "요청 항목이 너무 많습니다. (최대 " + MAX_JSON_ITEMS + "개)";
+                    res.getWriter().write("{\"message\":\"" + message + "\",\"errors\":{\"request\":[\"" + message + "\"]}}");
+                    return;
+                }
                 raw = raw.length == 0 ? raw : normalize(raw, type);
             }
             raw = normalizeLineEndings(raw);
@@ -288,8 +300,27 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         return out.toByteArray();
     }
 
+    private static boolean isJson(String type) {
+        return type.contains("/json") || type.contains("+json");
+    }
+
+    /** JSON 본문의 값 개수가 한도를 넘는가. 파서 토큰만 훑어 트리를 만들지 않는다 (JSON 이 아니면 false, 그 뒤 처리가 빈 입력으로 본다) */
+    static boolean tooManyItems(byte[] raw) {
+        try (var parser = JSON.createParser(raw)) {
+            int n = 0;
+            for (var t = parser.nextToken(); t != null; t = parser.nextToken()) {
+                if ((t.isScalarValue() || t.isStructStart()) && ++n > MAX_JSON_ITEMS) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            return false;
+        }
+        return false;
+    }
+
     private static byte[] normalize(byte[] raw, String type) {
-        if (type.contains("/json") || type.contains("+json")) {
+        if (isJson(type)) {
             try {
                 return JSON.readTree(raw).isObject() ? raw : EMPTY_OBJECT;
             } catch (RuntimeException e) {
@@ -299,6 +330,9 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         if (type.startsWith("application/x-www-form-urlencoded")) {
             List<String[]> pairs = new java.util.ArrayList<>();
             for (String pair : new String(raw, StandardCharsets.UTF_8).split("&")) {
+                if (pairs.size() >= MAX_INPUT_VARS) {
+                    break;
+                }
                 int eq = pair.indexOf('=');
                 String key = decode(eq < 0 ? pair : pair.substring(0, eq));
                 if (!key.isEmpty()) {
