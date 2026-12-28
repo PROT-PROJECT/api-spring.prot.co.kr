@@ -7,6 +7,8 @@ PHP 저장소의 `deploy/server-deploy.sh` 와 같은 방식이다. 서버의 cr
 
 값(주소, 키, 비밀번호)은 이 저장소에 적지 않는다. 서버의 환경 파일에만 둔다.
 
+**개발 서버 주의 두 가지.** (1) 8080 은 개발 서버의 Reverb 가 쓴다. Spring 은 8090 으로 띄운다: 환경 파일에 `SERVER_PORT=8090`, 이 스크립트에는 `PORT=8090` (아래 cron 줄), nginx upstream 도 8090 (`deploy/nginx/site-example.conf`). (2) 서버에 이미 있는 `~/prot-deploy/` 는 웹·PHP 자동 배포 폴더다. 이 스크립트는 `~/prot-spring-deploy/` 에 둔다 (같은 폴더에 복사하면 그쪽 `run.sh` 를 덮어써 자동 배포가 멈춘다).
+
 ## 1. 서버 준비 (한 번만, 사용자가 서버에서)
 
 1. **JDK 21 또는 Docker** 중 하나. JDK 21 이 있으면 `gradle` 로, 없고 Docker 가 있으면 저장소의 `Dockerfile` 빌드 단계로 jar 를 만든다 (`BUILD=gradle|docker` 로 고정 가능). 메모리는 빌드에 1GB 이상 여유가 필요하다.
@@ -15,25 +17,25 @@ PHP 저장소의 `deploy/server-deploy.sh` 와 같은 방식이다. 서버의 cr
 4. **환경 파일** `/etc/prot/spring.env` (권한 600, 소유자 root). `NAME=value` 한 줄씩. 필요한 변수는 `deploy/README.md` 의 "운영 환경 변수" 와 `deploy/preflight.sh` 목록이다. 개발 서버는 `PROT_ENVIRONMENT` 를 prod 로 두지 말고 `PROT_ALLOW_NONPROD=true` 를 넣는다 (인증번호 123456 고정이 켜지므로 개발 서버에서만).
 5. systemd: `sudo cp deploy/prot-spring.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable prot-spring` (아직 시작하지 않는다)
 6. 배포 사용자가 비밀번호 없이 서비스만 다시 시작할 수 있게 `/etc/sudoers.d/prot-spring` (visudo 로): `<배포 사용자> ALL=(root) NOPASSWD: /usr/bin/systemctl restart prot-spring`
-7. 스크립트 받기: `mkdir -p ~/prot-deploy && cp <저장소>/deploy/server-deploy/run.sh ~/prot-deploy/ && chmod +x ~/prot-deploy/run.sh`. 스크립트를 고치면 서버에도 다시 복사해야 한다.
+7. 스크립트 받기: `mkdir -p ~/prot-spring-deploy && cp <저장소>/deploy/server-deploy/run.sh ~/prot-spring-deploy/ && chmod +x ~/prot-spring-deploy/run.sh`. 스크립트를 고치면 서버에도 다시 복사해야 한다.
 
 ## 2. 첫 기동 순서
 
 1. 환경 점검: 환경 파일을 불러온 셸에서 `set -a; . /etc/prot/spring.env; set +a; sh deploy/preflight.sh` (값은 출력되지 않고 있음/빠짐만 나온다. 빠짐이 없어야 한다.)
-2. 지금 커밋을 한 번 직접 배포: `~/prot-deploy/run.sh dev` (jar 를 만들어 `/opt/prot-spring/releases/` 에 두고 `/opt/prot-spring/app.jar` 링크를 걸고 서비스를 시작한다. 빌드와 기동에 몇 분 걸린다.)
-3. 확인: `tail ~/prot-deploy/log` 에 `deployed ...` 가 있어야 하고, `curl -s http://127.0.0.1:8080/actuator/health` 가 `{"status":"UP"}`, `systemctl status prot-spring` 이 active.
+2. 지금 커밋을 한 번 직접 배포: `PORT=8090 ~/prot-spring-deploy/run.sh dev` (jar 를 만들어 `/opt/prot-spring/releases/` 에 두고 `/opt/prot-spring/app.jar` 링크를 걸고 서비스를 시작한다. 빌드와 기동에 몇 분 걸린다.)
+3. 확인: `tail ~/prot-spring-deploy/log` 에 `deployed ...` 가 있어야 하고, `curl -s http://127.0.0.1:8090/actuator/health` (운영은 8080) 가 `{"status":"UP"}`, `systemctl status prot-spring` 이 active.
 4. cron 등록 (`crontab -e`): 
-   `*/2 * * * * $HOME/prot-deploy/run.sh dev`
+   `*/2 * * * * PORT=8090 $HOME/prot-spring-deploy/run.sh dev`
    운영 서버는 `... run.sh prod` (main 은 CI 통과 뒤).
-5. 이미 떠 있는 커밋을 다시 배포하지 않게 하려면 설치 직후 `~/prot-deploy/run.sh dev mark`.
+5. 이미 떠 있는 커밋을 다시 배포하지 않게 하려면 설치 직후 `~/prot-spring-deploy/run.sh dev mark`.
 
 ## 3. 평소
 
-- 로그: `~/prot-deploy/log` (빌드 실패, 되돌림, 배포 완료가 한 줄씩. 환경 값은 찍히지 않는다). 알림은 이 파일에만 남는다.
-- 되돌리기: `~/prot-deploy/run.sh dev rollback` (직전 릴리스) 또는 `rollback <릴리스 폴더 이름>`. 릴리스는 최근 4개를 보관한다 (`KEEP`).
-- 실패한 커밋을 다시 시도: `~/prot-deploy/state` 의 `api.prot.co.kr-spring.dev.sha` 파일 삭제 (실패한 커밋을 2분마다 다시 배포하지 않으려고 먼저 기록해 둔다).
-- 한 번에 한 배포만: 이미 도는 중이면 조용히 끝난다 (`~/prot-deploy/lock.dev`, 죽은 프로세스의 잠금은 자동으로 지운다).
-- 바꿀 수 있는 값(환경 변수로 서버의 cron 줄이나 셸에 지정): `REPO`(저장소 주소), `ROOT`(기본 /opt/prot-spring), `STATE`, `HEALTH_URL`(기본 http://127.0.0.1:8080/actuator/health), `HEALTH_WAIT`(UP 대기 초, 기본 90), `RESTART_CMD`, `BUILD`, `KEEP`.
+- 로그: `~/prot-spring-deploy/log` (빌드 실패, 되돌림, 배포 완료가 한 줄씩. 환경 값은 찍히지 않는다). 알림은 이 파일에만 남는다.
+- 되돌리기: `~/prot-spring-deploy/run.sh dev rollback` (직전 릴리스) 또는 `rollback <릴리스 폴더 이름>`. 릴리스는 최근 4개를 보관한다 (`KEEP`).
+- 실패한 커밋을 다시 시도: `~/prot-spring-deploy/state` 의 `api.prot.co.kr-spring.dev.sha` 파일 삭제 (실패한 커밋을 2분마다 다시 배포하지 않으려고 먼저 기록해 둔다).
+- 한 번에 한 배포만: 이미 도는 중이면 조용히 끝난다 (`~/prot-spring-deploy/lock.dev`, 죽은 프로세스의 잠금은 자동으로 지운다).
+- 바꿀 수 있는 값(환경 변수로 서버의 cron 줄이나 셸에 지정): `REPO`(저장소 주소), `ROOT`(기본 /opt/prot-spring), `STATE`, `PORT`(기본 8080, 환경 파일의 `SERVER_PORT` 와 같게), `HEALTH_URL`(기본 http://127.0.0.1:$PORT/actuator/health), `HEALTH_WAIT`(UP 대기 초, 기본 90), `RESTART_CMD`, `BUILD`, `KEEP`.
 
 ## 4. 동작 순서 (run.sh dev)
 

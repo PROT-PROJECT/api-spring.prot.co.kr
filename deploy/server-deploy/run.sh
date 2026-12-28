@@ -10,12 +10,13 @@ set +x
 
 NAME=api.prot.co.kr-spring
 ROOT=${ROOT:-/opt/prot-spring}                  # releases/ 와 app.jar(현재 릴리스로 가는 링크)가 여기 있다. systemd 의 ExecStart 가 $ROOT/app.jar 를 쓴다
-STATE=${STATE:-$HOME/prot-deploy}
+STATE=${STATE:-$HOME/prot-spring-deploy}   # 웹·PHP 자동 배포의 ~/prot-deploy 와 다른 폴더 (같은 이름이면 그쪽 run.sh 를 덮어쓴다)
 REPO=${REPO:-https://github.com/PROT-PROJECT/api-spring.prot.co.kr.git}   # 저장소 주소는 서버에서 REPO=... 로 지정해도 된다
 REQUIRED=${REQUIRED:-"Gate API"}                # prod 에서 성공해야 하는 CI 검사 이름
 CI_API=${CI_API:-https://api.github.com/repos/PROT-PROJECT/api-spring.prot.co.kr}
 RESTART_CMD=${RESTART_CMD:-sudo systemctl restart prot-spring}
-HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:8080/actuator/health}
+PORT=${PORT:-8080}                              # 환경 파일의 SERVER_PORT 와 같게. 개발 서버는 8080 을 Reverb 가 써서 8090
+HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:$PORT/actuator/health}
 HEALTH_WAIT=${HEALTH_WAIT:-90}                  # 기동을 기다리는 최대 초
 BUILD=${BUILD:-auto}                            # auto: JDK 21 이 있으면 gradle, 없으면 docker. gradle | docker 로 고정할 수 있다
 KEEP=${KEEP:-4}                                 # 보관할 릴리스 수
