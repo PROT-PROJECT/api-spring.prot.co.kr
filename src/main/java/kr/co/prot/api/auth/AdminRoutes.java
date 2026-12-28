@@ -72,5 +72,6 @@ public final class AdminRoutes {
             "/api/admin/centers/*/subscription/cancel",
             "/api/admin/subscription-payments/*/refund",
             "/api/admin/access-requests", "/api/admin/access-requests/*",
+            "/api/admin/center-metrics",
     };
 }

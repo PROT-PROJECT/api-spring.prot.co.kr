@@ -97,6 +97,7 @@ GET /api/admin/trainers/{}
 GET /api/admin/users
 GET /api/admin/users/{}
 GET /api/blocks
+GET /api/cancel-rule-changes
 GET /api/centers
 GET /api/centers/{}
 GET /api/check-ins
@@ -110,6 +111,7 @@ GET /api/conversations/{}
 GET /api/conversations/{}/messages
 GET /api/coupons
 GET /api/growth
+GET /api/health-consents
 GET /api/inquiries
 GET /api/inquiries/centers
 GET /api/inquiries/summary
@@ -118,6 +120,7 @@ GET /api/lessons
 GET /api/lessons/{}
 GET /api/lessons/{}/link-preview
 GET /api/lessons/{}/satisfaction
+GET /api/marketing-centers
 GET /api/membership-pauses
 GET /api/membership-pauses/preview
 GET /api/memberships/current
@@ -190,6 +193,7 @@ GET /api/routines
 GET /api/trainer/availabilities
 GET /api/trainer/blocks
 GET /api/trainer/center-trainers
+GET /api/trainer/center-users/{}/health-records
 GET /api/trainer/conversations
 GET /api/trainer/conversations/{}
 GET /api/trainer/conversations/{}/messages
@@ -202,6 +206,7 @@ GET /api/trainer/lessons/{}
 GET /api/trainer/lessons/{}/journal-drafts
 GET /api/trainer/library-exercises
 GET /api/trainer/link-previews
+GET /api/trainer/marketing-centers
 GET /api/trainer/notices
 GET /api/trainer/notices/{}
 GET /api/trainer/notification-settings
@@ -269,6 +274,7 @@ PATCH /api/conversations/{}/read
 PATCH /api/growth/representative-title
 PATCH /api/lessons/{}/confirmation
 PATCH /api/lessons/{}/satisfaction
+PATCH /api/marketing-centers/{}
 PATCH /api/notification-settings
 PATCH /api/notifications/read-all
 PATCH /api/notifications/{}/read
@@ -300,6 +306,8 @@ PATCH /api/owner/pt-products/{}/pause-rule
 PATCH /api/owner/user-coupons/{}/revoke
 PATCH /api/pt-bookings/{}/cancel
 PATCH /api/pt-bookings/{}/reschedule
+PATCH /api/pt-tickets/{}/health-consent
+PATCH /api/pt-tickets/{}/cancel-rule-change
 PATCH /api/trainer/availabilities/{}
 PATCH /api/trainer/booking-policy
 PATCH /api/trainer/centers/{}/select
@@ -311,6 +319,7 @@ PATCH /api/trainer/lessons/{}/memo
 PATCH /api/trainer/lessons/{}/no-show
 PATCH /api/trainer/lessons/{}/restore
 PATCH /api/trainer/lessons/{}/start
+PATCH /api/trainer/marketing-centers/{}
 PATCH /api/trainer/notification-settings
 PATCH /api/trainer/notifications/read-all
 PATCH /api/trainer/notifications/{}/read
@@ -444,3 +453,4 @@ PUT /api/admin/reviews/{}
 PUT /api/admin/routines/{}
 PUT /api/admin/trainer-certificates/{}
 PUT /api/admin/trainer-profiles/{}
+PUT /api/trainer/pt-tickets/{}/health-record

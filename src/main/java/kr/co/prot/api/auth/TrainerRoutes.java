@@ -70,6 +70,7 @@ public final class TrainerRoutes {
             "/api/trainer/link-previews",
             "/api/trainer/pt-bookings/*/reject",
             "/api/trainer/consent-records",
+            "/api/trainer/marketing-centers", "/api/trainer/marketing-centers/*",
     };
 
     private TrainerRoutes() {

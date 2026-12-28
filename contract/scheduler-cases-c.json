@@ -1,0 +1,44 @@
+[
+ {
+  "name": "정기 공지 푸시 지점광고 동의 없음",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; delete from consent_records where document='MARKETING'; "
+ },
+ {
+  "name": "정기 공지 푸시 지점광고 회원 동의",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; delete from consent_records where document='MARKETING'; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',1,'WEB',date_format(now(),'%Y-%m-%d 00:00:00'),null,date_format(now(),'%Y-%m-%d 00:00:00'),date_format(now(),'%Y-%m-%d 00:00:00')); insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('user',2,'MARKETING','2027-01-01',1,'WEB',date_format(now(),'%Y-%m-%d 00:00:00'),null,date_format(now(),'%Y-%m-%d 00:00:00'),date_format(now(),'%Y-%m-%d 00:00:00')); "
+ },
+ {
+  "name": "정기 공지 푸시 지점광고 다른 지점 동의",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; delete from consent_records where document='MARKETING'; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',2,'WEB',date_format(now(),'%Y-%m-%d 00:00:00'),null,date_format(now(),'%Y-%m-%d 00:00:00'),date_format(now(),'%Y-%m-%d 00:00:00')); "
+ },
+ {
+  "name": "정기 공지 푸시 지점광고 철회한 동의",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; delete from consent_records where document='MARKETING'; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',1,'WEB',date_format(now(),'%Y-%m-%d 00:00:00'),'2026-12-27 00:00:00',date_format(now(),'%Y-%m-%d 00:00:00'),date_format(now(),'%Y-%m-%d 00:00:00')); "
+ },
+ {
+  "name": "정기 공지 푸시 지점광고 지점 없는 동의",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; delete from consent_records where document='MARKETING'; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',null,'WEB',date_format(now(),'%Y-%m-%d 00:00:00'),null,date_format(now(),'%Y-%m-%d 00:00:00'),date_format(now(),'%Y-%m-%d 00:00:00')); "
+ },
+ {
+  "name": "정기 공지 푸시 지점광고 트레이너 대상 동의",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL','TRAINER'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; delete from consent_records where document='MARKETING'; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('trainer',1,'MARKETING','2027-01-01',1,'WEB',date_format(now(),'%Y-%m-%d 00:00:00'),null,date_format(now(),'%Y-%m-%d 00:00:00'),date_format(now(),'%Y-%m-%d 00:00:00')); "
+ },
+ {
+  "name": "정기 공지 푸시 지점광고 알림설정 끈 회원",
+  "php": "notices:push",
+  "spring": "push-notices",
+  "before": "set names utf8mb4; update notices set is_push=0 where id != 1; update notices set audiences=json_array('ALL'), type='EVENT', is_push=1, pushed_at=null, published_at=now() - interval 1 hour, ended_on=null, deleted_at=null where id=1; delete from notifications where notifiable_type='notice'; delete from notifications where type='OWNER_NOTICE_PUBLISHED'; delete from consent_records where document='MARKETING'; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',1,'WEB',date_format(now(),'%Y-%m-%d 00:00:00'),null,date_format(now(),'%Y-%m-%d 00:00:00'),date_format(now(),'%Y-%m-%d 00:00:00')); insert into notification_settings (account_type,account_id,type,is_enabled,created_at,updated_at) values ('user',1,'PROMOTION',0,now(),now()); "
+ }
+]
