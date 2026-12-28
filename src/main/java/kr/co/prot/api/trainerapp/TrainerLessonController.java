@@ -306,7 +306,7 @@ public class TrainerLessonController {
             } else {
                 Number hours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", ((Number) l.get("center_id")).longValue()).query().listOfRows().get(0).get("lesson_confirm_hours") instanceof Number n ? n : null;
                 jdbc.sql("update lessons set status = 'COMPLETED', ended_at = :now, member_confirm_status = 'PENDING', member_confirm_requested_at = :now, member_confirm_due_at = :due, updated_at = :now where id = :id")
-                        .param("now", now).param("due", now.plusHours(hours == null ? 24 : hours.longValue())).param("id", lessonId).update();
+                        .param("now", now).param("due", journalSent(lessonId) ? now.plusHours(hours == null ? 24 : hours.longValue()) : null, java.sql.Types.TIMESTAMP).param("id", lessonId).update();
                 String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
                 notifier.send("user", List.of(userId.longValue()), "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
             }
@@ -383,6 +383,7 @@ public class TrainerLessonController {
             records.forEach((eid, rec) -> jdbc.sql("update lesson_journal_exercises set weight = :w, reps = :r, updated_at = :now where id = :id and lesson_journal_id = :j")
                     .param("w", rec[0]).param("r", rec[1]).param("now", now).param("id", eid).param("j", journalId).update());
             if (firstWritten) {
+                startConfirmDeadline(lessonId, now);
                 conversations.sendLessonNotice(l, "JOURNAL_ARRIVED");
             }
             return null;
@@ -410,6 +411,7 @@ public class TrainerLessonController {
             }
             java.time.LocalDateTime now = now();
             jdbc.sql("update lesson_journals set written_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ((Number) journal.get("id")).longValue()).update();
+            startConfirmDeadline(lessonId, now);
             conversations.sendLessonNotice(l, "JOURNAL_ARRIVED");
             return null;
         });
@@ -476,7 +478,7 @@ public class TrainerLessonController {
             if (becomesCompleted && userId != null) {
                 Number hours = jdbc.sql("select lesson_confirm_hours from centers where id = :id").param("id", ((Number) l.get("center_id")).longValue()).query().listOfRows().get(0).get("lesson_confirm_hours") instanceof Number n ? n : null;
                 jdbc.sql("update lessons set status = 'COMPLETED', started_at = :sa, ended_at = :ea, confirmed_at = :ca, paused_at = null, paused_seconds = 0, member_confirm_status = 'PENDING', member_confirm_requested_at = :now, member_confirm_due_at = :due, updated_at = :now where id = :id")
-                        .param("sa", startedAt).param("ea", endedAt).param("ca", confirmedAt).param("now", now).param("due", now.plusHours(hours == null ? 24 : hours.longValue())).param("id", lessonId).update();
+                        .param("sa", startedAt).param("ea", endedAt).param("ca", confirmedAt).param("now", now).param("due", journalSent(lessonId) ? now.plusHours(hours == null ? 24 : hours.longValue()) : null, java.sql.Types.TIMESTAMP).param("id", lessonId).update();
                 String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
                 notifier.send("user", List.of(userId.longValue()), "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
                 notified[0] = true;
@@ -494,6 +496,19 @@ public class TrainerLessonController {
             throw new FailedException(rejected);
         }
         return notified[0] ? reloadWithTrainerAndCenter(lessonId, request) : reload(lessonId);
+    }
+
+    private boolean journalSent(long lessonId) {
+        return jdbc.sql("select count(*) from lesson_journals where lesson_id = :l and written_at is not null").param("l", lessonId).query(Long.class).single() > 0;
+    }
+
+    // PHP LessonJournal::booted — 일지를 처음 보내면 확인 대기 중인 수업의 자동 완료 기한이 그때부터 시작한다
+    private void startConfirmDeadline(long lessonId, java.time.LocalDateTime now) {
+        jdbc.sql("""
+                update lessons l join centers c on c.id = l.center_id
+                set l.member_confirm_due_at = date_add(:now, interval coalesce(c.lesson_confirm_hours, 24) hour), l.updated_at = :now
+                where l.id = :id and l.member_confirm_status = 'PENDING' and l.member_confirm_due_at is null""")
+                .param("now", now).param("id", lessonId).update();
     }
 
     private static int toMinutes(String hm) {

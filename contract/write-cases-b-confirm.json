@@ -1,0 +1,181 @@
+[
+ {
+  "name": "확인기한 수업종료 일지 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1; "
+ },
+ {
+  "name": "확인기한 수업종료 일지 보냄",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1; insert into lesson_journals (lesson_id, review, saved_at, written_at, created_at, updated_at) values (14, '일지', '{T}', '{T}', '{T}', '{T}'); "
+ },
+ {
+  "name": "확인기한 수업종료 일지 임시저장만",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1; insert into lesson_journals (lesson_id, review, saved_at, written_at, created_at, updated_at) values (14, '일지', '{T}', null, '{T}', '{T}'); "
+ },
+ {
+  "name": "확인기한 수업종료 일지 보냄 기한 72",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/14/end",
+  "as": "trainer",
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=72 where id=1; insert into lesson_journals (lesson_id, review, saved_at, written_at, created_at, updated_at) values (14, '일지', '{T}', '{T}', '{T}', '{T}'); "
+ },
+ {
+  "name": "확인기한 일지전송 대기 기한 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status='PENDING', member_confirm_requested_at='{T}', member_confirm_due_at=null, member_confirm_resolved_at=null where id=12;"
+ },
+ {
+  "name": "확인기한 일지전송 대기 기한 이미 있음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status='PENDING', member_confirm_requested_at='{T}', member_confirm_due_at='{T+3m}' where id=12;"
+ },
+ {
+  "name": "확인기한 일지전송 확인 상태 없음",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status=null, member_confirm_due_at=null where id=12;"
+ },
+ {
+  "name": "확인기한 일지전송 자동 완료됨",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status='AUTO_CONFIRMED', member_confirm_requested_at='{T}', member_confirm_due_at=null, member_confirm_resolved_at='{T}' where id=12;"
+ },
+ {
+  "name": "확인기한 일지전송 회원 확인함",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status='CONFIRMED', member_confirm_requested_at='{T}', member_confirm_due_at=null, member_confirm_resolved_at='{T}' where id=12;"
+ },
+ {
+  "name": "확인기한 일지전송 대기 기한 없음 72",
+  "method": "POST",
+  "path": "/api/trainer/lessons/12/journal/send",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=72 where id=1; update lessons set member_confirm_status='PENDING', member_confirm_requested_at='{T}', member_confirm_due_at=null, member_confirm_resolved_at=null where id=12;"
+ },
+ {
+  "name": "확인기한 일지전송 작성완료 대기 기한 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status='PENDING', member_confirm_requested_at='{T}', member_confirm_due_at=null, member_confirm_resolved_at=null where id=12;",
+  "json": {
+   "review": "오늘 수고하셨습니다",
+   "exercises": [
+    {
+     "id": 4,
+     "comment": "좋아요"
+    },
+    {
+     "id": 5,
+     "comment": null
+    }
+   ]
+  }
+ },
+ {
+  "name": "확인기한 일지전송 임시저장 대기 기한 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/12/journal",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status='PENDING', member_confirm_requested_at='{T}', member_confirm_due_at=null, member_confirm_resolved_at=null where id=12;",
+  "json": {
+   "review": "오늘 수고하셨습니다",
+   "exercises": [
+    {
+     "id": 4,
+     "comment": "좋아요"
+    },
+    {
+     "id": 5,
+     "comment": null
+    }
+   ],
+   "send": "0"
+  }
+ },
+ {
+  "name": "확인기한 일지전송 이미 보낸 일지 수정",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/13/journal",
+  "as": "trainer",
+  "before": "update lessons set status='COMPLETED' where id in (12,13); delete from messages where lesson_id in (12,13,4); update center_users set user_id=1 where id=1; update lesson_journals set review='기존', link_url=null, saved_at='2026-12-20 20:00:00', written_at=null where lesson_id=12; update centers set lesson_confirm_hours=48 where id=1; update centers set lesson_confirm_hours=48 where id=1; update lessons set member_confirm_status='PENDING', member_confirm_requested_at='{T}', member_confirm_due_at=null where id=13;",
+  "json": {
+   "review": "오늘 수고하셨습니다",
+   "exercises": [
+    {
+     "id": 4,
+     "comment": "좋아요"
+    },
+    {
+     "id": 5,
+     "comment": null
+    }
+   ]
+  }
+ },
+ {
+  "name": "확인기한 관리자수정 진행중을 완료 일지 없음",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/14",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-22 19:00:00",
+   "scheduled_ended_at": "2026-12-22 20:00:00"
+  },
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1;"
+ },
+ {
+  "name": "확인기한 관리자수정 진행중을 완료 일지 보냄",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/14",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-22 19:00:00",
+   "scheduled_ended_at": "2026-12-22 20:00:00"
+  },
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1; insert into lesson_journals (lesson_id, review, saved_at, written_at, created_at, updated_at) values (14, '일지', '{T}', '{T}', '{T}', '{T}'); "
+ },
+ {
+  "name": "확인기한 관리자수정 진행중을 완료 일지 보냄 기한 72",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/14",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-22 19:00:00",
+   "scheduled_ended_at": "2026-12-22 20:00:00"
+  },
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=72 where id=1; insert into lesson_journals (lesson_id, review, saved_at, written_at, created_at, updated_at) values (14, '일지', '{T}', '{T}', '{T}', '{T}'); "
+ },
+ {
+  "name": "확인기한 관리자수정 진행중을 완료 일지 임시저장만",
+  "method": "PATCH",
+  "path": "/api/admin/lessons/14",
+  "as": "admin",
+  "json": {
+   "status": "COMPLETED",
+   "scheduled_started_at": "2026-12-22 19:00:00",
+   "scheduled_ended_at": "2026-12-22 20:00:00"
+  },
+  "before": "update lessons set status='IN_PROGRESS', started_at=concat(curdate(),' 09:00:00'), ended_at=null, paused_at=null, paused_seconds=0, member_confirm_status=null, member_confirm_requested_at=null, member_confirm_due_at=null, member_confirm_resolved_at=null where id=14; delete from messages where lesson_id=14; delete from lesson_journals where lesson_id=14; update center_users set user_id=1 where id=1; update centers set lesson_confirm_hours=48 where id=1; insert into lesson_journals (lesson_id, review, saved_at, written_at, created_at, updated_at) values (14, '일지', '{T}', null, '{T}', '{T}'); "
+ }
+]
