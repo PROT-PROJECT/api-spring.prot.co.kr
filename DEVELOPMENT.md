@@ -119,6 +119,7 @@ PHP(tymon/jwt-auth)가 발급한 JWT 를 그대로 읽는다 (`auth/JwtAuthFilte
 
 ```bash
 JAVA_HOME=<jdk21> gradle test        # 검증 문구, 조사, 페이지 링크(Laravel 실제 출력과 비교), 토큰의 계정 종류
+# 시험 JVM 시간대는 운영과 같은 Asia/Seoul. 다른 시간대에서도 통과하는지는 TEST_TZ=UTC gradle test 로 확인
 python3 contract/compare.py          # PHP 와 응답 비교 (위 참고, 로그인 요청 포함)
 python3 contract/usage_check.py      # 회원 전용 경로가 센터 앱 사용 기록을 PHP 와 같이 남기는지
 ```
