@@ -64,6 +64,11 @@ public class MediaConverter {
         if (!fits(size)) {
             return null;
         }
+        // 프로그레시브(또는 스캔이 여럿인) JPEG 는 줄여 읽어도 libjpeg 가 힙 밖에 전체 계수(화소 x 약 6바이트)를 쌓는다. 큰 것은 변환하지 않고 원본만 둔다
+        if ("image/jpeg".equals(mime) && (long) size[0] * size[1] > DECODE_PIXELS && needsFullBuffer(src)) {
+            log.warn("경량본 변환을 건너뜀 (큰 프로그레시브 JPEG)");
+            return null;
+        }
         boolean got = false;
         try {
             got = slots.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS);
@@ -137,6 +142,35 @@ public class MediaConverter {
                 }
             }
         }
+    }
+
+    /**
+     * JPEG 가 한 번에 읽혀 내려가지 않고 전체 계수를 쌓아야 하는 모양인가: 프로그레시브(SOF2, 6, 10, 14)이거나 스캔(SOS)이 둘 이상.
+     * 첫 SOS 까지는 마커 길이로 건너뛰고(APP 안의 미리보기 JPEG 에 속지 않는다), 그 뒤 압축 데이터에서는 0xFF 다음이 0x00(채움)이나 RSTn 이 아닌 마커만 본다
+     */
+    static boolean needsFullBuffer(byte[] b) {
+        int scans = 0;
+        int i = 2;
+        while (i + 4 <= b.length) {
+            if ((b[i] & 0xFF) != 0xFF) {
+                i++;
+                continue;
+            }
+            int marker = b[i + 1] & 0xFF;
+            if (marker == 0xFF) {
+                i++;
+            } else if (marker == 0x00 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8)) {
+                i += 2;
+            } else if (marker == 0xD9) {
+                return false;
+            } else {
+                if (marker == 0xC2 || marker == 0xC6 || marker == 0xCA || marker == 0xCE || (marker == 0xDA && ++scans > 1)) {
+                    return true;
+                }
+                i += 2 + (((b[i + 2] & 0xFF) << 8) | (b[i + 3] & 0xFF));
+            }
+        }
+        return false;
     }
 
     /** JPEG 의 EXIF 방향(1~8). 없거나 읽지 못하면 1 */

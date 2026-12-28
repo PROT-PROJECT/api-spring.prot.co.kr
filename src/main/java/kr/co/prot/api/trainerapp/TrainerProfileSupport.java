@@ -41,6 +41,7 @@ public final class TrainerProfileSupport {
         }
         List<Object> items = new ArrayList<>(specialties instanceof List<?> l ? (List<Object>) l : ((Map<String, Object>) specialties).values());
         List<String> keys = specialties instanceof Map<?, ?> m ? new ArrayList<>(((Map<String, Object>) m).keySet()) : null;
+        var counts = Rules.counts(items, x -> x);
         for (int i = 0; i < items.size(); i++) {
             String k = "specialties." + (keys != null ? keys.get(i) : i);
             Object v = items.get(i);
@@ -51,7 +52,7 @@ public final class TrainerProfileSupport {
             if (!(v instanceof String sv) || !SPECIALTIES.contains(sv)) {
                 r.addError(k, k, "선택한 :attribute(이)가 올바르지 않습니다.");
             }
-            if (items.stream().filter(x -> x != null && x.equals(v)).count() > 1) {
+            if (counts.get(v) > 1) {
                 r.addErrorAlso(k, k, ":attribute에 중복된 값이 있습니다.");
             }
         }

@@ -465,6 +465,57 @@ class MediaTest {
         return all.toByteArray();
     }
 
+    @Test
+    void progressiveAndMultiScanJpegsAreRecognisedAndBigOnesAreNotConverted() throws Exception {
+        BufferedImage im = new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 64; x++) {
+            for (int y = 0; y < 64; y++) {
+                im.setRGB(x, y, (x * 4 << 16) | (y * 4 << 8) | 0x80);
+            }
+        }
+        var writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        var param = writer.getDefaultWriteParam();
+        param.setProgressiveMode(javax.imageio.ImageWriteParam.MODE_DEFAULT);
+        var prog = new ByteArrayOutputStream();
+        try (var ios = ImageIO.createImageOutputStream(prog)) {
+            writer.setOutput(ios);
+            writer.write(null, new javax.imageio.IIOImage(im, null, null), param);
+        }
+        writer.dispose();
+        byte[] progressive = prog.toByteArray();
+        assertTrue(MediaConverter.needsFullBuffer(progressive), "SOF2 는 프로그레시브");
+        assertFalse(MediaConverter.needsFullBuffer(imageOf("jpg", 64, 64)), "일반(베이스라인) JPEG 는 아니다");
+        assertFalse(MediaConverter.needsFullBuffer(quad(6)), "EXIF 가 든 JPEG 도 아니다");
+        // APP 구간 안에 든 다른 JPEG 의 SOF2 마커(미리보기 그림)는 건너뛴다
+        byte[] base = imageOf("jpg", 64, 64);
+        var all = new ByteArrayOutputStream();
+        all.write(base, 0, 2);
+        byte[] inner = {(byte) 0xFF, (byte) 0xC2, 0, 4, (byte) 0xFF, (byte) 0xDA, (byte) 0xFF, (byte) 0xDA};
+        all.write(0xFF);
+        all.write(0xE1);
+        all.write((inner.length + 2) >> 8);
+        all.write((inner.length + 2) & 0xFF);
+        all.write(inner);
+        all.write(base, 2, base.length - 2);
+        assertFalse(MediaConverter.needsFullBuffer(all.toByteArray()), "APP 안의 마커는 건너뛴다");
+        // 머리가 4300x4000 이라고 말하는 프로그레시브 JPEG 는 줄여 읽지 않고 변환을 건너뛴다 (힙 밖에 전체 계수를 쌓는 것을 막는다)
+        byte[] big = progressive.clone();
+        for (int i = 0; i + 9 < big.length; i++) {
+            if ((big[i] & 0xFF) == 0xFF && (big[i + 1] & 0xFF) == 0xC2) {
+                big[i + 5] = (byte) (4000 >> 8);
+                big[i + 6] = (byte) (4000 & 0xFF);
+                big[i + 7] = (byte) (4300 >> 8);
+                big[i + 8] = (byte) (4300 & 0xFF);
+                break;
+            }
+        }
+        assertArrayEquals(new int[] {4300, 4000}, MediaConverter.dimensions(big, "image/jpeg"));
+        assertNull(new MediaConverter("cwebp", 1).optimized(big, "image/jpeg"));
+        // 작은 프로그레시브는 변환한다
+        Assumptions.assumeTrue(cwebpInstalled(), "cwebp(libwebp-tools)가 있어야 경량본을 만든다");
+        assertNotNull(new MediaConverter("cwebp", 1).optimized(progressive, "image/jpeg"));
+    }
+
     static String base(String fileName) {
         return fileName.substring(0, fileName.lastIndexOf('.'));
     }

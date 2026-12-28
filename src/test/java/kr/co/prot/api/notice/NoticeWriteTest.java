@@ -131,4 +131,41 @@ class NoticeWriteTest {
         assertEquals(0, count("select count(*) from notifications where account_type = 'user' and account_id = " + user));
         assertEquals(1, count("select count(*) from notices where center_id = " + center + " and pushed_at is null"));
     }
+
+    @Test
+    void timeOutOfRangeIsRefusedWith422AndOverflowTimesRollOverLikePhp() throws Exception {
+        // PHP strtotime 은 시 25, 분 60, 초 61, 오프셋 +25:00, +99:99 를 읽지 못한다 (500 이 아니라 422)
+        for (String bad : new String[] {"2099-02-01 23:60:00", "2099-02-01 25:00:00", "2099-02-01 23:59:61", "2099-02-01 25:61:61", "2099-02-01T10:00:00+25:00", "2099-02-01T10:00:00+99:99", "2099-02-01T10:00:00+09:60"}) {
+            for (String field : new String[] {"published_at", "started_on", "ended_on"}) {
+                String extra = field.equals("published_at") ? ",\"published_at\":\"" + bad + "\"" : ",\"" + field + "\":\"" + bad + "\"";
+                var res = send(auth(post("/api/owner/notices"), body(field.equals("published_at") ? "SCHEDULED" : "PUBLISHED", extra)));
+                assertEquals(422, res.getStatus(), field + " " + bad + " " + res.getContentAsString(StandardCharsets.UTF_8));
+            }
+        }
+        assertEquals(0, count("select count(*) from notices where center_id = " + center));
+        // 24시, 23:59:60 은 읽히고 다음 날로 넘어간다. 오프셋 +24:00 도 읽힌다 (ZoneOffset 의 한도 +18:00 을 넘어도 죽지 않는다)
+        assertEquals(200, send(auth(post("/api/owner/notices"), body("SCHEDULED", ",\"published_at\":\"2099-02-01 24:00:00\""))).getStatus());
+        assertEquals("2099-02-02 00:00:00", jdbc.sql("select cast(published_at as char) from notices where center_id = :c order by id desc limit 1").param("c", center).query(String.class).single());
+        assertEquals(200, send(auth(post("/api/owner/notices"), body("SCHEDULED", ",\"published_at\":\"2099-02-01 23:59:60\""))).getStatus());
+        assertEquals("2099-02-02 00:00:00", jdbc.sql("select cast(published_at as char) from notices where center_id = :c order by id desc limit 1").param("c", center).query(String.class).single());
+        assertEquals(200, send(auth(post("/api/owner/notices"), body("SCHEDULED", ",\"published_at\":\"2099-02-01T10:00:00+24:00\""))).getStatus());
+        assertEquals("2099-02-01 10:00:00", jdbc.sql("select cast(published_at as char) from notices where center_id = :c order by id desc limit 1").param("c", center).query(String.class).single());
+        assertEquals(200, send(auth(post("/api/owner/notices"), body("PUBLISHED", ",\"started_on\":\"2098-12-01 24:00:00\",\"ended_on\":\"2099-03-01 24:00:00\""))).getStatus());
+        assertEquals("2098-12-02/2099-03-02", jdbc.sql("select concat(started_on, '/', ended_on) from notices where center_id = :c order by id desc limit 1").param("c", center).query(String.class).single());
+    }
+
+    @Test
+    void hugeAudienceListIsCheckedInLinearTime() throws Exception {
+        StringBuilder list = new StringBuilder("[");
+        for (int i = 0; i < 40000; i++) {
+            list.append(i == 0 ? "" : ",").append("\"ALL\"");
+        }
+        list.append("]");
+        long t = System.nanoTime();
+        var res = send(auth(post("/api/owner/notices"), body("PUBLISHED", "").replace("[\"ALL\"]", list.toString())));
+        long ms = (System.nanoTime() - t) / 1_000_000;
+        assertEquals(422, res.getStatus());
+        assertTrue(ms < 5000, "4만 개 중복 검사가 " + ms + "ms 걸렸다 (제곱으로 느려지면 수 초)");
+        assertEquals(0, count("select count(*) from notices where center_id = " + center));
+    }
 }

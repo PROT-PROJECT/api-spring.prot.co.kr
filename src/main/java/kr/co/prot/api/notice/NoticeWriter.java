@@ -1,7 +1,6 @@
 package kr.co.prot.api.notice;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -10,8 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
@@ -40,7 +37,6 @@ public class NoticeWriter {
     private static final List<String> AUDIENCES = List.of("ALL", "PT", "MEMBERSHIP", "TRAINER");
     private static final Map<String, String> ATTRS = Map.of("type", "유형", "title", "제목", "description", "설명", "status", "상태");
     private static final DateTimeFormatter DATETIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    private static final Pattern DATE = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final JdbcClient jdbc;
@@ -115,6 +111,7 @@ public class NoticeWriter {
             // 빈 배열은 required 만 실패하고 min:1 은 따로 말하지 않는다 (PHP 비교)
             r.addErrorAlso("audiences", "audiences", ":attribute(을)를 입력해주세요.");
         }
+        var counts = Rules.counts(items, o -> o);
         for (int i = 0; i < items.size(); i++) {
             String k = "audiences." + (keys.isEmpty() ? String.valueOf(i) : keys.get(i));
             Object v = items.get(i);
@@ -125,7 +122,7 @@ public class NoticeWriter {
             if (!(v instanceof String s) || !AUDIENCES.contains(s)) {
                 r.addErrorAlso(k, k, "선택한 :attribute(이)가 올바르지 않습니다.");
             }
-            if (items.stream().filter(o -> o != null && o.equals(v)).count() > 1) {
+            if (counts.get(v) > 1) {
                 r.addErrorAlso(k, k, ":attribute에 중복된 값이 있습니다.");
             }
         }
@@ -133,24 +130,20 @@ public class NoticeWriter {
 
     // ---- 저장 (Notice::saveFrom) ----
 
-    private record Parsed(LocalDateTime local, ZoneOffset offset) {
+    private record Parsed(LocalDateTime local, Integer offsetSeconds) {
         // Carbon::parse($v)->lte(now())
         boolean notAfterNow() {
-            return offset == null ? !local.isAfter(LocalDateTime.now(Dates.SEOUL)) : !local.toInstant(offset).isAfter(Instant.now());
+            return offsetSeconds == null ? !local.isAfter(LocalDateTime.now(Dates.SEOUL)) : !Instant.ofEpochSecond(local.toEpochSecond(ZoneOffset.UTC) - offsetSeconds).isAfter(Instant.now());
         }
     }
 
-    // Carbon::parse. 시각이 없으면 0시, 오프셋이 있으면 그 시각대로 읽되 글자로 바꿀 때는 오프셋을 버린다
+    // Carbon::parse. 시각이 없으면 0시, 오프셋이 있으면 그 시각대로 읽되 글자로 바꿀 때는 오프셋을 버린다. 읽는 규칙은 검증(Rules.date)과 같은 Rules.parseDateTime 이다
     private static Parsed parse(String v) {
-        Matcher m = DATE.matcher(v);
-        if (!m.matches()) {
+        Rules.DateTimeValue t = Rules.parseDateTime(v);
+        if (t == null) {
             throw new IllegalArgumentException("날짜를 읽지 못했습니다");
         }
-        LocalDateTime local = LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)))
-                .atTime(m.group(4) == null ? 0 : Integer.parseInt(m.group(4)), m.group(5) == null ? 0 : Integer.parseInt(m.group(5)), m.group(6) == null ? 0 : Integer.parseInt(m.group(6)));
-        String z = m.group(7);
-        ZoneOffset offset = z == null ? null : "Z".equals(z) ? ZoneOffset.UTC : ZoneOffset.of(z.length() == 5 ? z.substring(0, 3) + ":" + z.substring(3) : z);
-        return new Parsed(local, offset);
+        return new Parsed(t.local(), t.offsetSeconds());
     }
 
     private static String text(Object v) {

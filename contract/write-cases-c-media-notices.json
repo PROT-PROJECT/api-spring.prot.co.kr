@@ -247,6 +247,315 @@
   }
  },
  {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 24시",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 24:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 24시 분",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 24:01:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 23시59분60초",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 23:59:60"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 23시60분",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 23:60:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 초 61",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 23:59:61"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 25시61분61초",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 25:61:61"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 오프셋 +25:00",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00+25:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 오프셋 +99:99",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00+99:99"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 오프셋 +24:00",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00+24:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 오프셋 +23:59",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00+23:59"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 오프셋 +09:60",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00+09:60"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 오프셋 -12:00",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00-12:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 오프셋 Z",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00Z"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 예약 시각 범위 소수 초",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 10:00:00.5"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 기간 시각 범위 24시",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2026-12-01 24:00:00",
+   "ended_on": "2027-03-01 24:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 기간 시각 범위 밖",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2026-12-01 23:60:00",
+   "ended_on": "2027-03-01 25:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 새 글 기간 24시 역전",
+  "method": "POST",
+  "path": "/api/owner/notices",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "PUBLISHED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "started_on": "2027-03-01 24:00:00",
+   "ended_on": "2027-03-01 23:00:00"
+  }
+ },
+ {
   "name": "대표 공지 저장 새 글 임시저장",
   "method": "POST",
   "path": "/api/owner/notices",
@@ -1544,6 +1853,60 @@
   }
  },
  {
+  "name": "대표 공지 저장 수정 예약 시각 24시",
+  "method": "PATCH",
+  "path": "/api/owner/notices/4",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 24:00:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 예약 시각 범위 밖",
+  "method": "PATCH",
+  "path": "/api/owner/notices/4",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 23:60:00"
+  }
+ },
+ {
+  "name": "대표 공지 저장 수정 예약 오프셋 범위 밖",
+  "method": "PATCH",
+  "path": "/api/owner/notices/4",
+  "as": "owner",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00+25:00"
+  }
+ },
+ {
   "name": "대표 공지 저장 수정 푸시를 이미 보낸 글",
   "method": "PATCH",
   "path": "/api/owner/notices/8",
@@ -2070,6 +2433,60 @@
     "ALL"
    ],
    "published_at": "2020-01-01 10:00:00"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 예약 시각 24시",
+  "method": "PATCH",
+  "path": "/api/admin/notices/4",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 24:00:00"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 예약 시각 범위 밖",
+  "method": "PATCH",
+  "path": "/api/admin/notices/4",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01 23:60:00"
+  }
+ },
+ {
+  "name": "관리자 공지 저장 수정 예약 오프셋 범위 밖",
+  "method": "PATCH",
+  "path": "/api/admin/notices/4",
+  "as": "admin",
+  "json": {
+   "type": "NOTICE",
+   "title": "새 공지",
+   "description": "본문",
+   "status": "SCHEDULED",
+   "is_banner": false,
+   "is_push": false,
+   "audiences": [
+    "ALL"
+   ],
+   "published_at": "2027-02-01T10:00:00+25:00"
   }
  },
  {

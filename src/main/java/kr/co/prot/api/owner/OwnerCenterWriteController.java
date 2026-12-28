@@ -70,6 +70,8 @@ public class OwnerCenterWriteController {
         List<Object> items = new ArrayList<>(facilities instanceof List<?> l ? (List<Object>) l : ((Map<String, Object>) facilities).values());
         List<String> keys = new ArrayList<>(facilities instanceof Map<?, ?> m ? ((Map<String, Object>) m).keySet() : List.<String>of());
         List<String> names = new ArrayList<>();
+        // distinct:ignore_case. 항목마다 목록을 훑지 않고 한 번에 센다 (배열이 크면 제곱으로 느려진다)
+        var counts = Rules.counts(items, o -> o instanceof String s ? foldCase(s) : String.valueOf(o));
         for (int i = 0; i < items.size(); i++) {
             String k = "facilities." + (keys.isEmpty() ? String.valueOf(i) : keys.get(i));
             Object v = items.get(i);
@@ -83,11 +85,18 @@ public class OwnerCenterWriteController {
                 }
                 names.add(s);
             }
-            if (v != null && items.stream().filter(o -> o != null && (v instanceof String vs && o instanceof String os ? vs.equalsIgnoreCase(os) : String.valueOf(o).equals(String.valueOf(v)))).count() > 1) {
+            if (v != null && counts.get(v instanceof String vs ? foldCase(vs) : String.valueOf(v)) > 1) {
                 r.addErrorAlso(k, k, ":attribute에 중복된 값이 있습니다.");
             }
         }
         return names;
+    }
+
+    // String.equalsIgnoreCase 와 같은 기준의 비교용 글자 (글자마다 대문자로 바꿨다가 소문자로)
+    private static String foldCase(String s) {
+        var b = new StringBuilder(s.length());
+        s.codePoints().forEach(c -> b.appendCodePoint(Character.toLowerCase(Character.toUpperCase(c))));
+        return b.toString();
     }
 
     // Eloquent 의 dirty 검사처럼 PHP 가 글자로 바꾼 값끼리 견준다 (37.5 와 DB 의 "37.5000000" 은 다른 값이라 저장한다)

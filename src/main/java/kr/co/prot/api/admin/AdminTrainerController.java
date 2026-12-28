@@ -437,7 +437,8 @@ public class AdminTrainerController {
     public static LocalDateTime verifiedAt(String v) {
         java.time.LocalDate d = AdminMemberController.day(v);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?").matcher(v);
-        return m.find() ? d.atTime(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), m.group(3) == null ? 0 : Integer.parseInt(m.group(3))) : d.atStartOfDay();
+        // 시 24, 초 60 은 PHP 처럼 다음 날, 다음 분으로 넘겨 읽는다 (검증은 Rules.parseDateTime 과 같은 범위를 받는다)
+        return m.find() ? d.atStartOfDay().plusHours(Integer.parseInt(m.group(1))).plusMinutes(Integer.parseInt(m.group(2))).plusSeconds(m.group(3) == null ? 0 : Integer.parseInt(m.group(3))) : d.atStartOfDay();
     }
 
     @DeleteMapping("/api/admin/trainer-certificates")
