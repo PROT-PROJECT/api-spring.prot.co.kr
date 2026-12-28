@@ -1,17 +1,20 @@
 package kr.co.prot.api.media;
 
-import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +24,10 @@ import org.springframework.stereotype.Component;
  * 경량본(UseMedia::addOptimizedMediaCollection) 만들기: JPEG 의 EXIF 방향대로 돌린 뒤(spatie/image GdDriver::autoRotate 와 같다. 원본 파일은 그대로 둔다)
  * 너비 600 이하로 줄이고(비율 유지, 키우지 않음) WebP 품질 80.
  * 움직일 수 있는 GIF 는 만들지 않는다 (PHP 와 같다). JDK 는 WebP 를 쓰지 못해 libwebp 의 cwebp 를 부른다 (이미지에 libwebp-tools 설치).
- * cwebp 가 없거나 실패하면 경량본 없이 원본만 두고(null), 읽기는 원본 주소를 쓴다 (PHP 에서 변환 작업이 아직 안 끝난 상태와 같다)
+ * cwebp 가 없거나 실패하면 경량본 없이 원본만 두고(null), 읽기는 원본 주소를 쓴다 (PHP 에서 변환 작업이 아직 안 끝난 상태와 같다).
+ * <p>
+ * 메모리: 그림을 펼치는 일은 자바 힙이든 cwebp 든 픽셀 수에 비례한다 (그림 한 장에 힙 수십 MB, cwebp 수백 MB). 오류(OutOfMemoryError)는 사후에 잡을 수 없으니 미리 막는다:
+ * 동시에 도는 변환은 몇 개로 묶고, 펼칠 그림은 {@link #DECODE_PIXELS} 안으로 줄여 읽고(방향을 돌릴 때도 한 번에 한 장만 펼친다), 그보다 큰 그림은 변환하지 않는다
  */
 @Component
 public class MediaConverter {
@@ -29,15 +35,24 @@ public class MediaConverter {
     private static final Logger log = LoggerFactory.getLogger(MediaConverter.class);
     public static final int WIDTH = 600;
     public static final int QUALITY = 80;
-    // 이미지 폭탄 방지: 이보다 큰 그림은 변환하지 않는다
-    private static final long MAX_PIXELS = 100_000_000L;
-    // 방향을 돌리려면 그림을 메모리에 펼쳐야 한다. 이보다 크면 돌리지 않고 원래 방향으로 줄인다
-    private static final long MAX_ROTATE_PIXELS = 50_000_000L;
+    // 이미지 폭탄 방지: 이보다 큰 그림은 변환하지 않고, 올릴 때도 받지 않는다 (MediaRules)
+    static final long MAX_PIXELS = 100_000_000L;
+    static final int MAX_SIDE = 20_000;
+    // cwebp 와 자바가 한 번에 펼치는 그림의 한도. 이보다 크면 건너뛰며 줄여 읽는다 (4032x3024 휴대폰 사진은 1200만 화소라 그대로 펼친다)
+    static final long DECODE_PIXELS = 16_000_000L;
+    private static final long WAIT_SECONDS = 30;
 
     private final String cwebp;
+    private final Semaphore slots;
 
-    public MediaConverter(@Value("${prot.media.cwebp:cwebp}") String cwebp) {
+    public MediaConverter(@Value("${prot.media.cwebp:cwebp}") String cwebp, @Value("${prot.media.convert-concurrency:2}") int concurrency) {
         this.cwebp = cwebp;
+        this.slots = new Semaphore(Math.max(1, concurrency));
+    }
+
+    /** 변환할 수 있는 크기인가 (읽지 못했거나 너무 크면 아니다) */
+    static boolean fits(int[] size) {
+        return size != null && size[0] > 0 && size[1] > 0 && size[0] <= MAX_SIDE && size[1] <= MAX_SIDE && (long) size[0] * size[1] <= MAX_PIXELS;
     }
 
     /** 경량본 WebP 바이트, 만들지 않거나 만들지 못하면 null */
@@ -46,25 +61,51 @@ public class MediaConverter {
             return null;
         }
         int[] size = dimensions(src, mime);
-        if (size == null || (long) size[0] * size[1] > MAX_PIXELS) {
+        if (!fits(size)) {
             return null;
         }
-        if ("image/jpeg".equals(mime) && (long) size[0] * size[1] <= MAX_ROTATE_PIXELS) {
-            int orientation = exifOrientation(src);
-            if (orientation >= 2 && orientation <= 8) {
-                byte[] rotated = rotate(src, orientation);
-                if (rotated != null) {
-                    src = rotated;
-                    size = orientation >= 5 ? new int[] {size[1], size[0]} : size;
-                }
+        boolean got = false;
+        try {
+            got = slots.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS);
+            if (!got) {
+                log.warn("경량본 변환을 건너뜀 (동시 변환 한도에서 기다리다 시간 초과)");
+                return null;
+            }
+            return convert(src, mime, size);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } finally {
+            if (got) {
+                slots.release();
             }
         }
+    }
+
+    private byte[] convert(byte[] src, String mime, int[] size) {
         Path dir = null;
         try {
             dir = Files.createTempDirectory("prot-media");
             Path in = dir.resolve("in");
             Path out = dir.resolve("out.webp");
             Files.write(in, src);
+            int orientation = "image/jpeg".equals(mime) ? exifOrientation(src) : 1;
+            if (orientation < 2 || orientation > 8) {
+                orientation = 1;
+            }
+            boolean big = (long) size[0] * size[1] > DECODE_PIXELS;
+            if (orientation > 1 || big) {
+                // 돌려야 하거나 너무 크면 줄여 읽은 그림을 PNM 으로 써서 cwebp 에 준다 (그림을 두 벌 메모리에 올리지 않고 한 줄씩 쓴다)
+                Path pnm = dir.resolve("in.pnm");
+                int[] decoded = decodeTo(in, pnm, orientation);
+                if (decoded != null) {
+                    in = pnm;
+                    size = decoded;
+                } else if (big) {
+                    log.warn("경량본 변환을 건너뜀 (큰 그림을 줄여 읽지 못함)");
+                    return null;
+                }
+            }
             List<String> cmd = new ArrayList<>(List.of(cwebp, "-quiet", "-q", String.valueOf(QUALITY)));
             if (size[0] > WIDTH) {
                 cmd.addAll(List.of("-resize", String.valueOf(WIDTH), "0"));
@@ -137,35 +178,86 @@ public class MediaConverter {
         return little ? (u16(b, at, true) & 0xFFFFL) | ((long) u16(b, at + 2, true) << 16) : ((long) u16(b, at, false) << 16) | u16(b, at + 2, false);
     }
 
-    /** EXIF 방향대로 돌린 그림을 PNG 로. 읽지 못하면 null (원래 방향 그대로 줄인다) */
+    /**
+     * 파일의 그림을 EXIF 방향대로 돌려 PNM 파일로 쓴다 (DECODE_PIXELS 보다 크면 건너뛰며 줄여 읽는다). 쓴 그림의 {너비, 높이}, 읽지 못하면 null (원래 그림 그대로 쓴다)
+     */
+    static int[] decodeTo(Path src, Path dst, int orientation) {
+        try (var iis = ImageIO.createImageInputStream(src.toFile())) {
+            var readers = iis == null ? null : ImageIO.getImageReaders(iis);
+            if (readers == null || !readers.hasNext()) {
+                return null;
+            }
+            var reader = readers.next();
+            try {
+                reader.setInput(iis, true, true);
+                int w = reader.getWidth(0);
+                int h = reader.getHeight(0);
+                int k = 1;
+                while ((long) ((w + k - 1) / k) * ((h + k - 1) / k) > DECODE_PIXELS) {
+                    k++;
+                }
+                var param = reader.getDefaultReadParam();
+                if (k > 1) {
+                    param.setSourceSubsampling(k, k, 0, 0);
+                }
+                BufferedImage img = reader.read(0, param);
+                try (var os = new BufferedOutputStream(Files.newOutputStream(dst), 1 << 16)) {
+                    return writePnm(img, orientation, os);
+                }
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** EXIF 방향(1~8)대로 돌린 그림을 PNM 으로 쓴다 (투명이 있으면 PAM). 한 줄씩 써서 돌린 그림을 따로 만들지 않는다. {너비, 높이} */
+    static int[] writePnm(BufferedImage img, int orientation, OutputStream os) throws IOException {
+        int w = img.getWidth();
+        int h = img.getHeight();
+        boolean swap = orientation >= 5;
+        int ow = swap ? h : w;
+        int oh = swap ? w : h;
+        boolean alpha = img.getColorModel().hasAlpha();
+        String header = alpha ? "P7\nWIDTH " + ow + "\nHEIGHT " + oh + "\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n" : "P6\n" + ow + " " + oh + "\n255\n";
+        os.write(header.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        int bpp = alpha ? 4 : 3;
+        byte[] row = new byte[ow * bpp];
+        for (int oy = 0; oy < oh; oy++) {
+            for (int ox = 0; ox < ow; ox++) {
+                int ix;
+                int iy;
+                switch (orientation) {
+                    case 2 -> { ix = w - 1 - ox; iy = oy; }
+                    case 3 -> { ix = w - 1 - ox; iy = h - 1 - oy; }
+                    case 4 -> { ix = ox; iy = h - 1 - oy; }
+                    case 5 -> { ix = oy; iy = ox; }
+                    case 6 -> { ix = oy; iy = h - 1 - ox; }
+                    case 7 -> { ix = w - 1 - oy; iy = h - 1 - ox; }
+                    case 8 -> { ix = w - 1 - oy; iy = ox; }
+                    default -> { ix = ox; iy = oy; }
+                }
+                int p = img.getRGB(ix, iy);
+                int at = ox * bpp;
+                row[at] = (byte) (p >> 16);
+                row[at + 1] = (byte) (p >> 8);
+                row[at + 2] = (byte) p;
+                if (alpha) {
+                    row[at + 3] = (byte) (p >>> 24);
+                }
+            }
+            os.write(row);
+        }
+        return new int[] {ow, oh};
+    }
+
+    /** 시험용: 방향대로 돌린 그림의 PNM 바이트 */
     static byte[] rotate(byte[] src, int orientation) {
         try {
             BufferedImage in = ImageIO.read(new ByteArrayInputStream(src));
-            if (in == null) {
-                return null;
-            }
-            int w = in.getWidth();
-            int h = in.getHeight();
-            AffineTransform t = switch (orientation) {
-                case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
-                case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
-                case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
-                case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
-                case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
-                case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
-                case 8 -> new AffineTransform(0, -1, 1, 0, 0, w);
-                default -> null;
-            };
-            if (t == null) {
-                return null;
-            }
-            boolean swap = orientation >= 5;
-            BufferedImage out = new BufferedImage(swap ? h : w, swap ? w : h, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = out.createGraphics();
-            g.drawImage(in, t, null);
-            g.dispose();
             var bytes = new ByteArrayOutputStream();
-            ImageIO.write(out, "png", bytes);
+            writePnm(in, orientation, bytes);
             return bytes.toByteArray();
         } catch (IOException | RuntimeException e) {
             return null;
@@ -174,10 +266,19 @@ public class MediaConverter {
 
     /** {너비, 높이}. 읽지 못하면 null */
     static int[] dimensions(byte[] src, String mime) {
-        if ("image/webp".equals(mime)) {
-            return webpSize(src);
+        try {
+            return dimensions(new ByteArrayInputStream(src), mime);
+        } catch (IOException e) {
+            return null;
         }
-        try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(src))) {
+    }
+
+    /** 파일 머리만 읽어 {너비, 높이}. 그림을 펼치지 않는다. 읽지 못하면 null */
+    static int[] dimensions(InputStream src, String mime) throws IOException {
+        if ("image/webp".equals(mime)) {
+            return webpSize(src.readNBytes(30));
+        }
+        try (var in = new MemoryCacheImageInputStream(src)) {
             var readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) {
                 return null;

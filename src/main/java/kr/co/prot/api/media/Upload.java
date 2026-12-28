@@ -16,8 +16,9 @@ public final class Upload {
 
     private final Part part;
     private final String originalName;
-    private byte[] bytes;
     private String mime;
+    private int[] dims;
+    private boolean dimsDone;
     private byte[] optimized;
     private boolean optimizedDone;
 
@@ -37,29 +38,50 @@ public final class Upload {
         return part.getSize();
     }
 
-    /** PHP getClientOriginalExtension: 마지막 점 뒤 (점이 없거나 끝에 있으면 빈 글자). 소문자로 돌려준다 */
+    /**
+     * PHP getClientOriginalExtension: 마지막 점 뒤 (점이 없거나 끝에 있으면 빈 글자). 소문자로 돌려준다.
+     * 앞뒤 공백, 탭, 줄바꿈은 뗀다: 검증하는 값과 저장 파일 이름에 붙는 값이 같아야 한다 (검증은 허용한 확장자 다섯 가지만 통과시킨다)
+     */
     public String clientExtension() {
         int dot = originalName.lastIndexOf('.');
-        return dot < 0 ? "" : originalName.substring(dot + 1).toLowerCase(Locale.ROOT);
+        return dot < 0 ? "" : originalName.substring(dot + 1).strip().toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * 파일 내용. 붙들어 두지 않고 부를 때마다 임시 파일에서 읽는다 (한 요청에 파일이 스무 개 있어도 한 번에 하나만 메모리에 올라간다)
+     */
     public byte[] bytes() {
-        if (bytes == null) {
-            long n = part.getSize();
-            try (var in = part.getInputStream()) {
-                if (n >= 0 && n < Integer.MAX_VALUE - 8) {
-                    // 크기를 알면 한 번만 잡아 읽는다 (readAllBytes 는 조각을 모았다가 한 번 더 복사한다)
-                    byte[] b = new byte[(int) n];
-                    int got = in.readNBytes(b, 0, b.length);
-                    bytes = got == b.length ? b : java.util.Arrays.copyOf(b, got);
-                } else {
-                    bytes = in.readAllBytes();
-                }
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
+        long n = part.getSize();
+        try (var in = part.getInputStream()) {
+            if (n >= 0 && n < Integer.MAX_VALUE - 8) {
+                // 크기를 알면 한 번만 잡아 읽는다 (readAllBytes 는 조각을 모았다가 한 번 더 복사한다)
+                byte[] b = new byte[(int) n];
+                int got = in.readNBytes(b, 0, b.length);
+                return got == b.length ? b : java.util.Arrays.copyOf(b, got);
             }
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        return bytes;
+    }
+
+    /** {너비, 높이}. 파일 머리만 읽고 그림을 펼치지 않는다. 읽지 못하면 null (머리가 깨진 가짜 이미지) */
+    public int[] dimensions() {
+        if (!dimsDone) {
+            try (var in = part.getInputStream()) {
+                dims = MediaConverter.dimensions(in, mime());
+            } catch (IOException e) {
+                dims = null;
+            }
+            dimsDone = true;
+        }
+        return dims;
+    }
+
+    /** 변환 시간 예산을 다 써서 경량본을 만들지 않기로 한다 (원본만 둔다) */
+    synchronized void skipOptimized() {
+        optimized = null;
+        optimizedDone = true;
     }
 
     /**
