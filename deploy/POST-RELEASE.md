@@ -34,7 +34,7 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 | 1 | 0-A 세 줄 열기 | 작음 | 끝남 (2026-12-28) |
 | 2 | 정기 작업 중 DB 만 쓰는 것: model:prune 2개, jwt-blacklist-prune, queue:prune-failed, accounts:erase-withdrawn | 작음 | 외부 연동 없음, 시험이 쉬움 |
 | 3 | 관리자 비밀번호 재설정(메일) | 작음~중간 | 쓰는 사람이 적고 SMTP 만 새로 필요 |
-| 4 | holidays:sync(공공데이터포털) | 작음 | 외부 API 하나, 가짜 서버로 시험 |
+| 4 | holidays:sync(공공데이터포털) | 작음 | **옮김** (`scheduler/HolidaySync`, 가짜 서버 `contract/fake_holidays.py` 로 17건 비교) |
 | 5 | 채팅 쓰기(대화 열기, 읽음, 신고, 메시지(글), broadcasting/auth) | 중간 | Reverb 발행기는 이미 있음. 사진 메시지는 6번 뒤 |
 | 6 | 미디어 업로드(S3, 썸네일) | 큼 | 사진 라우트 10개와 채팅 사진 메시지를 연다. 새 의존성이 가장 많음 |
 | 7 | 토스 결제 중 돈이 움직이지 않는 것(환불 전 조회, 영수증, 구독 조회, 토스 키 저장) | 중간 | APP_KEY 암호화 호환이 핵심 |
@@ -158,7 +158,7 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 | 3 | `jwt-blacklist-prune` (04:20) | `JwtBlacklistStorage::prune` | 없음 | 작음 | `expires_at < now`(Seoul) |
 | 4 | `queue:prune-failed` (매일) | Laravel 기본 | 없음 | 작음 | 큐가 없어지면 필요 없음. 당분간 PHP 큐가 남으면 PHP 가 한다 |
 | 5 | `accounts:erase-withdrawn` (05:00) | `EraseWithdrawnAccounts` + `ErasesPersonalInfo` 트레이트 | 없음 | 중간 | 탈퇴 7일 뒤 개인정보 삭제. 지우는 범위는 트레이트에 있다. 계정마다 실패를 건너뛰고 다음 날 다시 한다 |
-| 6 | `holidays:sync` (04:30) | `Services\HolidaySync` | 공공데이터포털 한국천문연구원 특일 정보(`NTS`와 같은 서비스 키, `services.nts.service_key`) | 작음 | 올해와 다음 해(`now()->year`, `+1`), 없는 날짜만 더함, 재시도 3회. 가짜 서버로 시험 |
+| 6 | `holidays:sync` (04:30) | `Services\HolidaySync` | 공공데이터포털 한국천문연구원 특일 정보(`NTS`와 같은 서비스 키, `services.nts.service_key`) | 작음 | 올해와 다음 해(`now()->year`, `+1`), 없는 날짜만 더함, 재시도 3회. **옮김**: `HolidaySync`, 주소는 시험용 `HOLIDAY_BASE_URL`, 가짜 서버로 PHP 와 17건 비교 |
 | 7 | `subscriptions:end-canceled` (00:05) | `EndCanceledSubscriptions`, `SubscriptionBilling::endCanceled`, `Jobs\CloseEndedCenter` | 토스(남은 예약 환불) | 중간 | 1장과 같이 |
 | 8 | `subscriptions:confirm-payments` (매분) | `ConfirmSubscriptionPayments` | 토스(주문번호 조회) | 중간 | 2분 지난 결과 모름 결제만, 토스 장애면 다음에 다시 |
 | 9 | `subscriptions:charge` (10:00) | `ChargeSubscriptions`, `SubscriptionBilling::chargeScheduled` | 토스(자동결제) | 큼 | 이중 청구 위험 최고 |
