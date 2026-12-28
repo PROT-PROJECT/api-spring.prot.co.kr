@@ -1,0 +1,12 @@
+[
+ {
+  "name": "대표 문의 답변 알림 대상 문자열",
+  "method": "PATCH",
+  "path": "/api/owner/inquiries/900/answer",
+  "as": "owner",
+  "json": {
+   "answer": "답변드립니다"
+  },
+  "before": "insert into inquiries (id,center_id,center_user_id,type,title,description,is_anonymous,created_at,updated_at) values (900,1,(select id from center_users where center_id=1 and user_id is not null and deleted_at is null limit 1),'ETC','제목','내용',0,now(),now());"
+ }
+]
