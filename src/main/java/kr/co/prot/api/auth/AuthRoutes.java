@@ -10,7 +10,7 @@ public final class AuthRoutes {
             "/api/trainer/sign-in/restore",
             "/api/sign-up",
             "/api/trainer/sign-up",
-            "/api/admin/login",
+            "/api/admin/login", "/api/admin/password-reset/code", "/api/admin/password-reset",
             "/api/owner/sign-in",
             "/api/owner/password-reset",
             "/api/owner/business-numbers/verify", "/api/owner/sign-up",

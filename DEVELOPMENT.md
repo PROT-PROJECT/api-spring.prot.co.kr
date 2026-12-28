@@ -124,6 +124,16 @@ python3 contract/compare.py          # PHP 와 응답 비교 (위 참고, 로그
 python3 contract/usage_check.py      # 회원 전용 경로가 센터 앱 사용 기록을 PHP 와 같이 남기는지
 ```
 
+관리자 비밀번호 찾기(메일) 케이스(`contract/write-cases-d-admin-reset.json`)는 가짜 SMTP 서버가 있어야 한다. PHP 와 Spring 이 같은 서버로 보내고, 인증번호는 도착한 메일에서 읽는다:
+
+```bash
+python3 contract/fake_smtp.py 2525 /tmp/fake-smtp.jsonl &     # 받은 메일을 한 줄씩 적는다
+# PHP, Spring 둘 다 MAIL_HOST=127.0.0.1 MAIL_PORT=2525 MAIL_FROM_ADDRESS=a@b.test TEST_EMAIL=t@b.test APP_NAME=PROT APP_CLIENT_URL=http://localhost:3000 으로 띄운다
+FAKE_SMTP_OUT=/tmp/fake-smtp.jsonl PHP_CACHE_DIR=<PHP>/storage/framework/cache/data python3 contract/write_compare_fast.py "관리자 비번찾기"
+```
+
+케이스의 `fresh`(PHP 캐시 폴더를 비움), `pre`, `post`(앞뒤 요청, `mail` 이면 인증번호를 `{MAILCODE}` 로), `mail_check`(보낸 메일을 DB 줄처럼 비교), `{RAND}`, `{RANDIP}` 는 `write_compare.py` 머리말 참고.
+
 ## 회원 전용 경로를 옮기는 법
 
 1. `auth/UserRoutes.PATTERNS` 에 경로를 더한다. 이 경로에 PHP `UserMiddleware`(회원 토큰만, 정지된 회원 401)와 `RecordAppUsage`(센터 앱 사용 기록)가 자동으로 걸린다

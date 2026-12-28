@@ -20,6 +20,11 @@ public class RateCounter {
         return e != null && e.expiresAtMs > System.currentTimeMillis() && e.hits >= max;
     }
 
+    /** RateLimiter::clear */
+    public void clear(String key) {
+        entries.remove(key);
+    }
+
     public void hit(String key, int decaySeconds) {
         long now = System.currentTimeMillis();
         entries.compute(key, (k, old) -> old == null || old.expiresAtMs <= now

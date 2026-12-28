@@ -69,6 +69,13 @@ Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽�
 
 Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
 
+## 관리자 비밀번호 찾기 (메일)
+
+`POST /api/admin/password-reset/code`, `POST /api/admin/password-reset` 이 인증번호를 메일로 보낸다(SMTP, 새 의존성 `spring-boot-starter-mail`). 환경 변수는 PHP `.env` 와 같은 이름이다: `MAIL_HOST`, `MAIL_PORT`(기본 587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, 제목의 앱 이름 `APP_NAME`. 암호화는 PHP(Laravel 13)와 같게 `MAIL_ENCRYPTION` 을 읽지 않고 포트로 정한다: 465 면 SSL, 그 밖에는 서버가 STARTTLS 를 내놓을 때만 쓴다(그래서 PHP `.env` 를 그대로 옮기면 된다). 로컬(`APP_CLIENT_URL` 에 localhost, 127.0.0.1)에서는 받는 사람이 `TEST_EMAIL` 로 바뀌고, 운영이 아니면 제목 앞에 `[로컬]`, `[개발]` 이 붙는다(PHP 와 같다).
+
+- 인증번호와 틀린 횟수, 요청 횟수는 서버 메모리에 있다 (PHP 는 파일 캐시라 서로 보이지 않는다). 두 경로를 같은 시점에 한꺼번에 Spring 으로 돌리므로 한 번의 흐름은 한쪽에서 끝난다. 전환, 되돌리기 중에 받은 인증번호는 쓸 수 없어 다시 받으면 된다. 서버를 재시작해도 비워진다.
+- `contract/fake_smtp.py` 가짜 SMTP 서버로 PHP 와 Spring 이 보낸 메일(받는 사람, 제목, 본문)을 같게 비교했다 (`write-cases-d-admin-reset.json`, 실행은 `FAKE_SMTP_OUT`, `PHP_CACHE_DIR` 환경 변수, DEVELOPMENT.md 참고).
+
 ## 정기 작업: 오래된 기록 정리 (옮김, 꺼짐)
 
 `prot.scheduler.enabled=true` 일 때만 돈다. PHP 크론이 계속 도는 동안은 켜지 않는다 (같은 일을 두 번 해도 데이터는 같지만 불필요하다). 시각은 PHP Kernel 그대로(서울): 알림 정리 04:00, 기록 6모델 정리 04:10, jwt 블랙리스트 04:20, 실패한 작업 정리 00:00. 한 번에 1000개씩 지운다. 시험은 `contract/scheduler_compare.py` 와 `contract/scheduler-cases-d.json`(경계 앞뒤, 빈 표, 2500건).
