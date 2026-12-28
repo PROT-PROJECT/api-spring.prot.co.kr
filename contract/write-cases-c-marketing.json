@@ -1,0 +1,402 @@
+[
+ {
+  "name": "지점광고 user 목록 처음",
+  "method": "GET",
+  "path": "/api/marketing-centers",
+  "as": "user",
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 user 켜기",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;",
+  "headers": {
+   "X-Client-Platform": "ANDROID"
+  }
+ },
+ {
+  "name": "지점광고 user 켜기 두 번째 지점",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/3",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 user 이미 켠 것 다시 켜기",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',1,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 user 끄기",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": false
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',1,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 user 안 켠 것 끄기",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": false
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 user 숫자 1",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": 1
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 user 글자 0",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": "0"
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 user 켜고 껐다 다시 켜기",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',1,'IOS',date_format(now(),'%Y-%m-%d 00:00:00') - interval 2 day,date_format(now(),'%Y-%m-%d 00:00:00') - interval 1 day,now(),now());"
+ },
+ {
+  "name": "지점광고 user 연결 안 된 센터",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/2",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 user 없는 센터",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/999999",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "지점광고 user 지운 센터",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "update centers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "지점광고 user 글자 센터",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/abc",
+  "as": "user",
+  "json": {
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "지점광고 user 값 없음",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "지점광고 user 값 이상함",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {
+   "is_enabled": "yes"
+  }
+ },
+ {
+  "name": "지점광고 user 본문 없음",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user"
+ },
+ {
+  "name": "지점광고 user 목록 켠 뒤",
+  "method": "GET",
+  "path": "/api/marketing-centers",
+  "as": "user",
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',3,'IOS',now(),now(),now()),('user',1,'MARKETING','2027-01-01',null,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 user 토큰 종류 다름",
+  "method": "GET",
+  "path": "/api/marketing-centers",
+  "as": "owner"
+ },
+ {
+  "name": "지점광고 user 프로모션 끄기는 지점 동의를 그대로 둠",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": false
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;update users set marketing_agreed_at=now() where id=1; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('user',1,'MARKETING','2027-01-01',null,'IOS',now(),now(),now()),('user',1,'MARKETING','2027-01-01',1,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 user 프로모션 켜기는 지점 동의와 따로",
+  "method": "PATCH",
+  "path": "/api/notification-settings",
+  "as": "user",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;update users set marketing_agreed_at=null where id=1; delete from consent_records where document='MARKETING' and account_type='user' and account_id=1 and center_id is null;",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "지점광고 trainer 목록 처음",
+  "method": "GET",
+  "path": "/api/trainer/marketing-centers",
+  "as": "trainer",
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 trainer 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;",
+  "headers": {
+   "X-Client-Platform": "ANDROID"
+  }
+ },
+ {
+  "name": "지점광고 trainer 켜기 두 번째 지점",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/3",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 trainer 이미 켠 것 다시 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('trainer',1,'MARKETING','2027-01-01',1,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 trainer 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": false
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('trainer',1,'MARKETING','2027-01-01',1,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 trainer 안 켠 것 끄기",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": false
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 trainer 숫자 1",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": 1
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 trainer 글자 0",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": "0"
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 trainer 켜고 껐다 다시 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,withdrawn_at,created_at,updated_at) values ('trainer',1,'MARKETING','2027-01-01',1,'IOS',date_format(now(),'%Y-%m-%d 00:00:00') - interval 2 day,date_format(now(),'%Y-%m-%d 00:00:00') - interval 1 day,now(),now());"
+ },
+ {
+  "name": "지점광고 trainer 연결 안 된 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/2",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;"
+ },
+ {
+  "name": "지점광고 trainer 없는 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/999999",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "지점광고 trainer 지운 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "update centers set deleted_at=now() where id=1;"
+ },
+ {
+  "name": "지점광고 trainer 글자 센터",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/abc",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  }
+ },
+ {
+  "name": "지점광고 trainer 값 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "지점광고 trainer 값 이상함",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer",
+  "json": {
+   "is_enabled": "yes"
+  }
+ },
+ {
+  "name": "지점광고 trainer 본문 없음",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/1",
+  "as": "trainer"
+ },
+ {
+  "name": "지점광고 trainer 목록 켠 뒤",
+  "method": "GET",
+  "path": "/api/trainer/marketing-centers",
+  "as": "trainer",
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('trainer',1,'MARKETING','2027-01-01',3,'IOS',now(),now(),now()),('trainer',1,'MARKETING','2027-01-01',null,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 trainer 토큰 종류 다름",
+  "method": "GET",
+  "path": "/api/trainer/marketing-centers",
+  "as": "user"
+ },
+ {
+  "name": "지점광고 trainer 프로모션 끄기는 지점 동의를 그대로 둠",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": false
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;update trainers set marketing_agreed_at=now() where id=1; insert into consent_records (account_type,account_id,document,version,center_id,platform,agreed_at,created_at,updated_at) values ('trainer',1,'MARKETING','2027-01-01',null,'IOS',now(),now(),now()),('trainer',1,'MARKETING','2027-01-01',1,'IOS',now(),now(),now());"
+ },
+ {
+  "name": "지점광고 trainer 프로모션 켜기는 지점 동의와 따로",
+  "method": "PATCH",
+  "path": "/api/trainer/notification-settings",
+  "as": "trainer",
+  "json": {
+   "type": "PROMOTION",
+   "is_enabled": true
+  },
+  "before": "delete from consent_records where document='MARKETING' and center_id is not null;update trainers set marketing_agreed_at=null where id=1; delete from consent_records where document='MARKETING' and account_type='trainer' and account_id=1 and center_id is null;",
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "지점광고 trainer 퇴사한 지점 목록",
+  "method": "GET",
+  "path": "/api/trainer/marketing-centers",
+  "as": "trainer",
+  "before": "update center_trainers set status='RESIGNED' where trainer_id=1 and center_id=3;"
+ },
+ {
+  "name": "지점광고 trainer 퇴사한 지점 켜기",
+  "method": "PATCH",
+  "path": "/api/trainer/marketing-centers/3",
+  "as": "trainer",
+  "json": {
+   "is_enabled": true
+  },
+  "before": "update center_trainers set status='RESIGNED' where trainer_id=1 and center_id=3;"
+ },
+ {
+  "name": "지점광고 trainer 휴직한 지점 목록",
+  "method": "GET",
+  "path": "/api/trainer/marketing-centers",
+  "as": "trainer",
+  "before": "update center_trainers set status='ON_LEAVE' where trainer_id=1 and center_id=3;"
+ }
+]

@@ -86,7 +86,7 @@ public class NotificationSettingController {
                 }
                 if (!enabled && agreed) {
                     jdbc.sql("update " + table + " set marketing_agreed_at = null, updated_at = :now where id = :id").param("now", now).param("id", user.id()).update();
-                    jdbc.sql("update consent_records set withdrawn_at = :now, updated_at = :now where account_type = :t and account_id = :id and document = 'MARKETING' and withdrawn_at is null")
+                    jdbc.sql("update consent_records set withdrawn_at = :now, updated_at = :now where account_type = :t and account_id = :id and document = 'MARKETING' and center_id is null and withdrawn_at is null")
                             .param("t", morph).param("id", user.id()).param("now", now).update();
                 }
             });
