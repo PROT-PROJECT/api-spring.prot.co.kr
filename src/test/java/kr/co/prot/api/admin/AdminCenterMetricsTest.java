@@ -147,6 +147,22 @@ class AdminCenterMetricsTest {
     }
 
     @Test
+    void defaultOrderPutsUrgentCentersFirstButOrderByWins() throws Exception {
+        // b 가 더 늦게 만들어져도(id 큼) 긴급 신고가 있는 a 가 기본 정렬에서 먼저
+        long ca = insert("insert into conversations (center_id, type, created_at, updated_at) values (:c, 'USER_TRAINER', :n, :n)", Map.of("c", a, "n", now));
+        jdbc.sql("insert into conversation_reports (conversation_id, reason, created_at, updated_at, handled_at) values (:c, 'SEXUAL', :n, :n, null), (:c, 'ETC', :n, :n, null), (:c, 'SEXUAL', :n, :n, :n)").param("c", ca).param("n", now).update();   // 긴급 1(처리 전), 일반 1, 처리 후 긴급은 세지 않음
+        call(admin, "?word=" + tag + "&per_page=10").andExpect(status().isOk())
+                .andExpect(jsonPath("$.meta.total").value(2))
+                .andExpect(jsonPath("$.data[0].center_id").value(a)).andExpect(jsonPath("$.data[0].urgent_report_count").value(1))
+                .andExpect(jsonPath("$.data[1].center_id").value(b));
+        call(admin, "?word=" + tag + "&order_by=id&order_direction=desc&per_page=10").andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].center_id").value(b)).andExpect(jsonPath("$.data[1].center_id").value(a));
+        // 페이지를 넘어도 긴급이 앞: 1쪽 1건이 a
+        call(admin, "?word=" + tag + "&per_page=1&page=1").andExpect(jsonPath("$.data[0].center_id").value(a));
+        call(admin, "?word=" + tag + "&per_page=1&page=2").andExpect(jsonPath("$.data[0].center_id").value(b));
+    }
+
+    @Test
     void deletedCentersAreExcludedAndEmptyCentersShowZeros() throws Exception {
         call(admin, "?word=" + tag).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].member_count").value(0)).andExpect(jsonPath("$.data[0].check_in_count_30d").value(0))
