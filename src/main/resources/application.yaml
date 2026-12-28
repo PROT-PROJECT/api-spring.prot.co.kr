@@ -93,6 +93,8 @@ prot:
     key-id: ${APPLE_KEY_ID:}
     private-key: ${APPLE_PRIVATE_KEY:}   # p8 PEM 내용 (개행은 \n 표기도 가능). 로그에 찍지 않는다
     redirect-uris: ${APPLE_REDIRECT_URIS:}
+  social:
+    token-key: ${SOCIAL_TOKEN_KEY:}   # base64 32바이트. 소셜 refresh_token 암호화 키 (없으면 저장도 철회도 건너뛴다)
   # 앱 설치 안내 주소의 앞부분 (PHP APP_CLIENT_URL)
   client-url: ${APP_CLIENT_URL:}
   review:

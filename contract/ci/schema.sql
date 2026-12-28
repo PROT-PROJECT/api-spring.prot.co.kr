@@ -1563,6 +1563,7 @@ CREATE TABLE `user_social_accounts` (
   `user_id` bigint unsigned NOT NULL,
   `provider` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `provider_user_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider_refresh_token` text COLLATE utf8mb4_unicode_ci,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),

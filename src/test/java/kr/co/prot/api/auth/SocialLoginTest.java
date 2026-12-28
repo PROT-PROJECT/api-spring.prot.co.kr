@@ -63,6 +63,27 @@ class SocialLoginTest {
     static final Map<String, String> appleCodes = new ConcurrentHashMap<>();   // 코드 -> 그 코드로 돌려줄 id_token
     static final List<String> appleSecretErrors = new CopyOnWriteArrayList<>();
 
+    static final List<Map<String, String>> revoked = new CopyOnWriteArrayList<>();
+    static volatile boolean revokeFails;
+
+    /** client_secret 이 약속한 ES256 JWT 인지 (서명, kid, iss=팀, sub=클라이언트, aud, 5분 안에 만료) */
+    static boolean secretOk(String secret) {
+        try {
+            SignedJWT sj = SignedJWT.parse(secret);
+            JWTClaimsSet c = sj.getJWTClaimsSet();
+            boolean ok = sj.verify(new ECDSAVerifier(appleSecretKey.toECPublicKey())) && "KEY1".equals(sj.getHeader().getKeyID()) && JWSAlgorithm.ES256.equals(sj.getHeader().getAlgorithm())
+                    && "TEAM1".equals(c.getIssuer()) && AUD.equals(c.getSubject()) && c.getAudience().contains("https://appleid.apple.com")
+                    && c.getExpirationTime().getTime() <= System.currentTimeMillis() + 360_000 && c.getExpirationTime().getTime() >= System.currentTimeMillis();
+            if (!ok) {
+                appleSecretErrors.add("client_secret 내용이 다름");
+            }
+            return ok;
+        } catch (Exception e) {
+            appleSecretErrors.add("client_secret 읽기 실패");
+            return false;
+        }
+    }
+
     static byte[] readAll(com.sun.net.httpserver.HttpExchange ex) throws java.io.IOException {
         return ex.getRequestBody().readAllBytes();
     }
@@ -118,19 +139,7 @@ class SocialLoginTest {
             keys.createContext("/keys", ex -> reply(ex, 200, new JWKSet(signing.toPublicJWK()).toString()));
             keys.createContext("/auth/token", ex -> {
                 Map<String, String> f = form(new String(readAll(ex), StandardCharsets.UTF_8));
-                try {
-                    // client_secret 이 우리가 약속한 ES256 JWT 인지 (서명, kid, iss=팀, sub=클라이언트, aud, 5분 안에 만료)
-                    SignedJWT sj = SignedJWT.parse(f.getOrDefault("client_secret", ""));
-                    JWTClaimsSet c = sj.getJWTClaimsSet();
-                    if (!sj.verify(new ECDSAVerifier(appleSecretKey.toECPublicKey())) || !"KEY1".equals(sj.getHeader().getKeyID()) || !JWSAlgorithm.ES256.equals(sj.getHeader().getAlgorithm())
-                            || !"TEAM1".equals(c.getIssuer()) || !AUD.equals(c.getSubject()) || !c.getAudience().contains("https://appleid.apple.com")
-                            || c.getExpirationTime().getTime() > System.currentTimeMillis() + 360_000 || c.getExpirationTime().getTime() < System.currentTimeMillis()) {
-                        appleSecretErrors.add("client_secret 내용이 다름");
-                        reply(ex, 400, "{\"error\":\"invalid_client\"}");
-                        return;
-                    }
-                } catch (Exception e) {
-                    appleSecretErrors.add("client_secret 읽기 실패");
+                if (!secretOk(f.getOrDefault("client_secret", ""))) {
                     reply(ex, 400, "{\"error\":\"invalid_client\"}");
                     return;
                 }
@@ -138,7 +147,20 @@ class SocialLoginTest {
                 if (idToken == null || !AUD.equals(f.get("client_id")) || !APPLE_CB.equals(f.get("redirect_uri")) || !"authorization_code".equals(f.get("grant_type"))) {
                     reply(ex, 400, "{\"error\":\"invalid_grant\"}");
                 } else {
-                    reply(ex, 200, "{\"id_token\":\"" + idToken + "\",\"access_token\":\"x\"}");
+                    reply(ex, 200, "{\"id_token\":\"" + idToken + "\",\"access_token\":\"x\",\"refresh_token\":\"rt-" + f.get("code") + "\"}");
+                }
+            });
+            keys.createContext("/auth/revoke", ex -> {
+                Map<String, String> f = form(new String(readAll(ex), StandardCharsets.UTF_8));
+                if (!secretOk(f.getOrDefault("client_secret", "")) || !AUD.equals(f.get("client_id"))) {
+                    reply(ex, 400, "{\"error\":\"invalid_client\"}");
+                    return;
+                }
+                revoked.add(Map.of("token", f.getOrDefault("token", ""), "hint", f.getOrDefault("token_type_hint", "")));
+                if (revokeFails) {
+                    reply(ex, 500, "{}");
+                } else {
+                    reply(ex, 200, "");
                 }
             });
             keys.start();
@@ -168,6 +190,7 @@ class SocialLoginTest {
         r.add("prot.apple.key-id", () -> "KEY1");
         r.add("prot.apple.private-key", () -> applePem);
         r.add("prot.apple.redirect-uris", () -> APPLE_CB);
+        r.add("prot.social.token-key", () -> java.util.Base64.getEncoder().encodeToString(new byte[32]));
     }
 
     @AfterAll
@@ -183,6 +206,8 @@ class SocialLoginTest {
 
     @AfterEach
     void clean() {
+        revoked.clear();
+        revokeFails = false;
         jdbc.sql("delete from user_social_accounts where provider_user_id like '9000%' or provider_user_id like 'apple-%'").update();
         jdbc.sql("delete from contact_verifications where contact like '0107777%'").update();
         jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (select id from users where name in ('카카오닉','번호없음','테스트소셜'))").update();
@@ -584,5 +609,80 @@ class SocialLoginTest {
         Map<String, Object> ok = data(call("/api/social/restore", "{\"restore_ticket\":\"" + w.get("restore_ticket") + "\"}", null, 200));
         assertEquals(false, ok.get("needs_contact"));
         assertEquals(1, jdbc.sql("select count(*) from user_social_accounts where user_id = :i and provider = 'KAKAO'").param("i", id).query(Long.class).single());
+    }
+
+    String codeOf(String body) {
+        var m = java.util.regex.Pattern.compile("\"code\":\"([^\"]+)\"").matcher(body);
+        m.find();
+        return m.group(1);
+    }
+
+    String storedToken(String puid) {
+        return jdbc.sql("select provider_refresh_token from user_social_accounts where provider_user_id = :i").param("i", puid).query((rs, n) -> rs.getString(1)).list().get(0);
+    }
+
+    void withdraw(long id, int expected) throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/users").contentType("application/json").content("{\"withdraw_reason\":\"ETC\"}")
+                .header("Authorization", "Bearer " + jwt.issue(AccountType.USER, id, "http://x/api/users"))).andExpect(status().is(expected));
+    }
+
+    @Test
+    void appleTokenIsStoredEncryptedAndRevokedOnWithdrawal() throws Exception {
+        String body = appleLogin("apple-050", null, AG);
+        call("/api/social/apple", body, null, 200);
+        String stored = storedToken("apple-050");
+        assertNotNull(stored);
+        assertEquals(false, stored.contains("rt-"));
+        long id = jdbc.sql("select user_id from user_social_accounts where provider_user_id = 'apple-050'").query(Long.class).single();
+        withdraw(id, 200);
+        assertEquals(1, revoked.size());
+        assertEquals("rt-" + codeOf(body), revoked.get(0).get("token"));
+        assertEquals("refresh_token", revoked.get(0).get("hint"));
+        assertNull(storedToken("apple-050"));
+        assertEquals(1, jdbc.sql("select count(*) from users where id = :i and deleted_at is not null").param("i", id).query(Long.class).single());   // 탈퇴는 됐다
+        assertEquals(1, jdbc.sql("select count(*) from user_social_accounts where provider_user_id = 'apple-050'").query(Long.class).single());   // sub 연결은 복구용으로 남는다
+        assertEquals(List.of(), appleSecretErrors);
+    }
+
+    @Test
+    void withdrawalSucceedsEvenWhenRevocationFails() throws Exception {
+        call("/api/social/apple", appleLogin("apple-051", null, AG), null, 200);
+        long id = jdbc.sql("select user_id from user_social_accounts where provider_user_id = 'apple-051'").query(Long.class).single();
+        revokeFails = true;
+        withdraw(id, 200);
+        assertEquals(1, revoked.size());
+        assertNotNull(storedToken("apple-051"));   // 실패하면 토큰을 남긴다
+        assertEquals(1, jdbc.sql("select count(*) from users where id = :i and deleted_at is not null").param("i", id).query(Long.class).single());
+    }
+
+    @Test
+    void tokenSurvivesTheSignupTicketAndRefreshesOnLogin() throws Exception {
+        String first = appleLogin("apple-052", null, "");
+        Map<String, Object> need = data(call("/api/social/apple", first, null, 200));
+        assertEquals("agree_required", need.get("result"));
+        assertEquals(false, need.get("signup_ticket").toString().contains("rt-"));
+        call("/api/social/apple", "{\"signup_ticket\":\"" + need.get("signup_ticket") + "\"" + AG + "}", null, 200);
+        String s1 = storedToken("apple-052");
+        assertNotNull(s1);
+        String second = appleLogin("apple-052", null, "");
+        call("/api/social/apple", second, null, 200);
+        assertEquals(false, s1.equals(storedToken("apple-052")));   // 새 로그인의 토큰으로 바뀐다 (nonce 가 달라 암호문도 다르다)
+        long id = jdbc.sql("select user_id from user_social_accounts where provider_user_id = 'apple-052'").query(Long.class).single();
+        withdraw(id, 200);
+        assertEquals("rt-" + codeOf(second), revoked.get(0).get("token"));
+    }
+
+    @Test
+    void cryptoIsOffWithoutKeyAndRejectsTampering() {
+        SocialTokenCrypto off = new SocialTokenCrypto("");
+        assertEquals(false, off.enabled());
+        assertNull(off.encrypt("x"));
+        assertNull(new SocialTokenCrypto("not-base64!!").encrypt("x"));
+        assertNull(new SocialTokenCrypto(java.util.Base64.getEncoder().encodeToString(new byte[16])).encrypt("x"));
+        SocialTokenCrypto on = new SocialTokenCrypto(java.util.Base64.getEncoder().encodeToString(new byte[32]));
+        String c = on.encrypt("secret-token");
+        assertEquals("secret-token", on.decrypt(c));
+        assertNull(on.decrypt(c.substring(0, c.length() - 4) + "AAAA"));
+        assertNull(new SocialTokenCrypto(java.util.Base64.getEncoder().encodeToString(new byte[32]) .replace('A', 'B')).decrypt(c));
     }
 }
