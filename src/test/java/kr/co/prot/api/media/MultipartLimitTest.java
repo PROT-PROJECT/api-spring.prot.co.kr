@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * 웹은 모든 저장을 multipart 로 보낸다. 내장 Tomcat 의 기본 한도(칸 50개, 글 합계 2MB)를 넘으면 RequestNormalizeFilter 가 본문을 {} 로 읽어
+ * 웹은 모든 저장을 multipart 로 보낸다. 내장 Tomcat 의 한도(칸 수 max-part-count, 글 합계 max-http-form-post-size 1MB)를 넘으면 RequestNormalizeFilter 가 본문을 {} 로 읽어
  * 정상 요청이 "입력해주세요" 로 막힌다. MockMvc 는 Tomcat 을 거치지 않으므로 실제 서버(RANDOM_PORT)로 보낸다
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -59,8 +59,14 @@ class MultipartLimitTest {
     }
 
     HttpResponse<String> post(int textParts, int textBytesEach) throws Exception {
+        return post(textParts, textBytesEach, 0);
+    }
+
+    /** fileExtraBytes: 사진 뒤에 붙이는 덤 바이트 (PNG 는 IEND 뒤를 무시한다) */
+    HttpResponse<String> post(int textParts, int textBytesEach, int fileExtraBytes) throws Exception {
         var png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "png", png);
+        png.write(new byte[fileExtraBytes]);
         String b = "----t" + UUID.randomUUID();
         var body = new ByteArrayOutputStream();
         for (int i = 0; i < textParts; i++) {
@@ -90,8 +96,23 @@ class MultipartLimitTest {
 
     @Test
     void longTextStillParses() throws Exception {
-        // 글 합계가 2MB(Tomcat 기본)를 넘는 요청
-        var res = post(3, 1_500_000);
+        // 글 합계가 1MB 한도(server.tomcat.max-http-form-post-size = RequestNormalizeFilter.MAX_BODY) 바로 안: 900KB
+        var res = post(3, 300_000);
+        assertEquals(200, res.statusCode(), res.body());
+    }
+
+    @Test
+    void textBeyondTheLimitReadsAsEmptyBody() throws Exception {
+        // 글 합계가 1MB 를 넘으면 본문을 {} 로 읽는다 (파일도 함께 잃어 "파일을 입력해주세요")
+        var res = post(3, 400_000);
+        assertEquals(422, res.statusCode(), res.body());
+        assertTrue(res.body().contains("파일을 입력해주세요"), res.body());
+    }
+
+    @Test
+    void bigFileDoesNotCountTowardTheTextLimit() throws Exception {
+        // 사진(파일 파트)은 디스크로 가서 글 한도에 들지 않는다: 3MB 짜리 파일 + 작은 글
+        var res = post(2, 30, 3 * 1024 * 1024);
         assertEquals(200, res.statusCode(), res.body());
     }
 }

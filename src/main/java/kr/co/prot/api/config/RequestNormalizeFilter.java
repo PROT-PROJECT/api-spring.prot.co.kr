@@ -39,7 +39,13 @@ import tools.jackson.databind.json.JsonMapper;
 public class RequestNormalizeFilter extends OncePerRequestFilter {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final int MAX_BODY = 8 * 1024 * 1024;
+    // 한 요청이 메모리로 읽는 본문의 한도: JSON, form 은 본문 전체, multipart 는 글 칸의 합계 (파일 파트는 디스크로 가고 요청 전체 한도는 spring.servlet.multipart.max-request-size).
+    // 웹의 정상 요청은 수 KB 이고 서버가 검사하는 가장 긴 글도 2048자라 1MB 면 넉넉하다. 본문은 읽은 뒤 서너 번 복사되므로 8MB 를 여러 개 동시에 받으면 256m 힙에서 서버가 죽었다
+    static final int MAX_BODY = 1024 * 1024;
+    // 동시에 메모리에 들고 있는 본문 바이트의 합계 예산. 본문 하나는 읽기 전에 Content-Length (없으면 MAX_BODY) 만큼 예약하고 요청이 끝나면 돌려준다.
+    // 모자라면 읽지 않고 503 (Retry-After). 복사본까지 치면 예산의 4~5배가 힙에 놓일 수 있어 256m 힙에서도 버티는 값이다
+    static final long BUFFER_BUDGET = 16L * 1024 * 1024;
+    private final java.util.concurrent.atomic.AtomicLong buffered = new java.util.concurrent.atomic.AtomicLong();
     // PHP max_file_uploads 기본값. 한 요청에서 이보다 많은 파일은 받지 않는다 (PHP 도 넘는 파일은 버린다). 파일마다 변환이 돌아 한 요청이 서버를 오래 잡지 못하게 하는 한도이기도 하다
     static final int MAX_FILES = 20;
     // JSON 본문에 든 값(글자, 숫자, 배열, 객체)의 수 한도. 웹의 정상 사용은 루틴 저장 52칸 안팎이고 multipart 는 칸 1000개(PHP max_input_vars)라 그 10배다.
@@ -53,8 +59,45 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     static final int MAX_KEY_LENGTH = 50_000;
     private static final byte[] EMPTY_OBJECT = "{}".getBytes(StandardCharsets.UTF_8);
 
+    /** 예산에서 n 바이트를 예약한다. 모자라면 false */
+    private boolean reserve(long n) {
+        while (true) {
+            long now = buffered.get();
+            if (now + n > BUFFER_BUDGET) {
+                return false;
+            }
+            if (buffered.compareAndSet(now, now + n)) {
+                return true;
+            }
+        }
+    }
+
+    /** 지금 예약된 바이트 (시험용) */
+    long bufferedBytes() {
+        return buffered.get();
+    }
+
+    private static void refuse(HttpServletResponse res, int status, String message) throws IOException {
+        res.setStatus(status);
+        res.setContentType("application/json;charset=UTF-8");
+        if (status == 503) {
+            res.setHeader("Retry-After", "1");
+        }
+        res.getWriter().write("{\"message\":\"" + message + "\"}");
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
+        long[] held = {0};
+        try {
+            normalizeAndContinue(req, res, chain, held);
+        } finally {
+            // 요청이 끝나면 (오류, 중단 포함) 예약한 바이트를 돌려준다
+            buffered.addAndGet(-held[0]);
+        }
+    }
+
+    private void normalizeAndContinue(HttpServletRequest req, HttpServletResponse res, FilterChain chain, long[] held) throws ServletException, IOException {
         String type = req.getContentType() == null ? "" : req.getContentType().toLowerCase();
         Map<String, String[]> query = parse(req.getQueryString());
         byte[] body = null;
@@ -64,9 +107,28 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             byte[] raw;
             if (type.startsWith("multipart/")) {
                 // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 요청 속성에 모은다)
-                raw = multipartToJson(req);
+                raw = multipartToJson(req, held);
+                if (raw == null) {
+                    refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
+                    return;
+                }
             } else {
+                long length = req.getContentLengthLong();
+                if (length > MAX_BODY) {
+                    refuse(res, 413, "요청 본문이 너무 큽니다. (최대 1MB)");
+                    return;
+                }
+                long want = length >= 0 ? length : MAX_BODY;
+                if (!reserve(want)) {
+                    refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
+                    return;
+                }
+                held[0] = want;
                 raw = read(req);
+                if (raw == null) {
+                    refuse(res, 413, "요청 본문이 너무 큽니다. (최대 1MB)");
+                    return;
+                }
                 if (raw.length > 0 && isJson(type) && tooManyItems(raw)) {
                     res.setStatus(422);
                     res.setContentType("application/json;charset=UTF-8");
@@ -194,12 +256,25 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         return v;
     }
 
-    private static byte[] multipartToJson(HttpServletRequest req) {
+    /** multipart 의 글 칸을 JSON 으로 바꾼다. 글 칸 합계를 예산에서 예약하지 못하면 null (바쁨) */
+    private byte[] multipartToJson(HttpServletRequest req, long[] held) {
         try {
             List<String[]> pairs = new java.util.ArrayList<>();
             List<kr.co.prot.api.media.Upload> files = new java.util.ArrayList<>();
             String nonce = kr.co.prot.api.media.Uploads.newNonce();
-            for (var part : req.getParts()) {
+            var parts = req.getParts();
+            // 파일 파트는 이미 디스크에 있다. 메모리로 읽는 것은 글 칸뿐이라 그 크기(글 칸 합계는 Tomcat 이 max-http-form-post-size 로 이미 막았다)만큼 예약한다
+            long text = 0;
+            for (var part : parts) {
+                if (part.getSubmittedFileName() == null) {
+                    text += part.getSize() + part.getName().length();
+                }
+            }
+            if (!reserve(text)) {
+                return null;
+            }
+            held[0] = text;
+            for (var part : parts) {
                 if (part.getSubmittedFileName() != null) {
                     // 파일을 고르지 않은 칸(이름도 내용도 없음)은 PHP 에서도 값이 없다
                     if (part.getSubmittedFileName().isEmpty() && part.getSize() == 0) {
@@ -308,6 +383,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         return m.isEmpty() ? m : new java.util.ArrayList<>(m.values());
     }
 
+    /** 본문을 MAX_BODY 까지 읽는다. 넘으면 null */
     private static byte[] read(HttpServletRequest req) throws IOException {
         var out = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
@@ -315,7 +391,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             int n;
             while ((n = in.read(buf)) > 0) {
                 if (out.size() + n > MAX_BODY) {
-                    return EMPTY_OBJECT;
+                    return null;
                 }
                 out.write(buf, 0, n);
             }
