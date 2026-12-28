@@ -4260,29 +4260,25 @@
   "name": "user 리뷰 지우기",
   "method": "DELETE",
   "path": "/api/reviews/1",
-  "as": "trainer",
-  "json": "user"
+  "as": "user"
  },
  {
   "name": "user 리뷰 지우기 남의 것",
   "method": "DELETE",
   "path": "/api/reviews/3",
-  "as": "trainer",
-  "json": "user"
+  "as": "user"
  },
  {
   "name": "user 리뷰 지우기 없는 것",
   "method": "DELETE",
   "path": "/api/reviews/99999",
-  "as": "trainer",
-  "json": "user"
+  "as": "user"
  },
  {
   "name": "user 리뷰 지우기 번호 문자",
   "method": "DELETE",
   "path": "/api/reviews/abc",
-  "as": "trainer",
-  "json": "user"
+  "as": "user"
  },
  {
   "name": "user 리뷰 신고",

@@ -1,0 +1,81 @@
+[
+ {
+  "name": "리뷰 지우기 내 리뷰에 답글과 신고가 있음",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "user",
+  "before": "update reviews set reply='답글입니다', replied_at=now() where id=1; insert into review_reports (review_id,user_id,created_at,updated_at) values (1,1,now(),now());"
+ },
+ {
+  "name": "리뷰 지우기 내 비공개 리뷰",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "user",
+  "before": "update reviews set is_private=1 where id=1;"
+ },
+ {
+  "name": "리뷰 지우기 남의 비공개 리뷰",
+  "method": "DELETE",
+  "path": "/api/reviews/4",
+  "as": "user"
+ },
+ {
+  "name": "리뷰 지우기 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/reviews/1"
+ },
+ {
+  "name": "리뷰 지우기 트레이너 토큰",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "trainer"
+ },
+ {
+  "name": "리뷰 지우기 대표 토큰",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "owner"
+ },
+ {
+  "name": "리뷰 지우기 관리자 토큰",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "admin"
+ },
+ {
+  "name": "리뷰 지우기 아주 큰 번호",
+  "method": "DELETE",
+  "path": "/api/reviews/99999999999999999999",
+  "as": "user"
+ },
+ {
+  "name": "리뷰 지우기 0 번",
+  "method": "DELETE",
+  "path": "/api/reviews/0",
+  "as": "user"
+ },
+ {
+  "name": "리뷰 지우기 음수 번호",
+  "method": "DELETE",
+  "path": "/api/reviews/-1",
+  "as": "user"
+ },
+ {
+  "name": "리뷰 지우기 본문이 있어도",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "user",
+  "json": {
+   "id": 3
+  }
+ },
+ {
+  "name": "리뷰 지우기 멀티 센터 헤더가 다른 센터",
+  "method": "DELETE",
+  "path": "/api/reviews/1",
+  "as": "user",
+  "headers": {
+   "X-Center-Id": "999"
+  }
+ }
+]
