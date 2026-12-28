@@ -1,5 +1,6 @@
 package kr.co.prot.api.admin;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,7 +21,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
 
-/** 긴급 신고(SEXUAL, FRAUD): 관리자 대화 목록에서 먼저, 최초 확인 기한은 접수 1시간 (Spring 전용). 그 밖의 사유는 기존 규칙(영업일 24시간) 그대로 */
+/** 긴급 신고(SEXUAL, FRAUD): 관리자 대화 목록에서 먼저, 최초 확인 기한은 운영시간(평일 09~22시) 기준 1시간 (Spring 전용). 그 밖의 사유는 기존 규칙(영업일 24시간) 그대로 */
 @SpringBootTest
 @AutoConfigureMockMvc
 class UrgentReportTest {
@@ -97,18 +98,52 @@ class UrgentReportTest {
                 .andExpect(jsonPath("$.data[3].id").value(mid));
     }
 
+    String dueOf(String receivedAt, String reason) throws Exception {
+        long c = conversation(receivedAt, new String[] {reason, receivedAt, null});
+        String body = show(c).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var m = java.util.regex.Pattern.compile("\"first_check_due_at\":\"([^\"]+)\"").matcher(body);
+        m.find();
+        return m.group(1);
+    }
+
     @Test
-    void urgentReportDueIsOneHourFromReceiptOthersKeepBusinessDay() throws Exception {
-        // 2027-03-09 는 화요일: 일반 사유는 다음 날(수) 같은 시각, 긴급은 접수 1시간 뒤 (주말 접수여도 1시간)
-        long mon = conversation("2027-03-09 09:00:00", new String[] {"SEXUAL", "2027-03-09 09:10:00", null}, new String[] {"ABUSE", "2027-03-09 09:20:00", null});
-        long sat = conversation("2027-03-06 09:00:00", new String[] {"FRAUD", "2027-03-06 22:30:00", null}, new String[] {"SPAM", "2027-03-06 22:30:00", null});
-        show(mon).andExpect(status().isOk()).andExpect(jsonPath("$.data.is_urgent").value(true))
+    void urgentDueIsOneOperatingHourOthersKeepBusinessDay24h() throws Exception {
+        // 2027-03-09 화, 03-10 수, 03-11 목, 03-12 금, 03-13 토, 03-14 일, 03-15 월
+        assertEquals("2027-03-09 10:10:00", dueOf("2027-03-09 09:10:00", "SEXUAL"));   // 운영시간 안: 접수 1시간 뒤
+        assertEquals("2027-03-09 10:00:00", dueOf("2027-03-09 09:00:00", "FRAUD"));    // 운영 시작 정각
+        assertEquals("2027-03-09 22:00:00", dueOf("2027-03-09 21:00:00", "SEXUAL"));   // 마감 정각까지 딱 맞음
+        assertEquals("2027-03-10 09:30:00", dueOf("2027-03-09 21:30:00", "SEXUAL"));   // 30분은 그날, 30분은 다음 운영일 09:00 부터
+        assertEquals("2027-03-10 10:00:00", dueOf("2027-03-09 22:00:00", "SEXUAL"));   // 마감 이후 접수: 다음 운영 시작부터
+        assertEquals("2027-03-10 10:00:00", dueOf("2027-03-09 23:40:00", "FRAUD"));
+        assertEquals("2027-03-09 10:00:00", dueOf("2027-03-09 06:20:00", "SEXUAL"));   // 새벽 접수: 그날 09:00 부터
+        assertEquals("2027-03-15 10:00:00", dueOf("2027-03-12 22:30:00", "SEXUAL"));   // 금 밤: 주말을 건너 월 09:00 부터
+        assertEquals("2027-03-15 10:00:00", dueOf("2027-03-13 11:00:00", "FRAUD"));    // 토요일 접수
+        assertEquals("2027-03-15 10:00:00", dueOf("2027-03-14 15:00:00", "FRAUD"));    // 일요일 접수
+        assertEquals("2027-03-09 10:10:30", dueOf("2027-03-09 09:10:30", "SEXUAL"));   // 초 단위도 그대로
+        // 일반 사유는 기존대로: 같은 시각 다음 날 (쉬는 날이면 건너뜀)
+        assertEquals("2027-03-10 09:20:00", dueOf("2027-03-09 09:20:00", "ABUSE"));
+        assertEquals("2027-03-09 00:00:00", dueOf("2027-03-06 22:30:00", "SPAM"));
+    }
+
+    @Test
+    void urgentDueSkipsHolidays() throws Exception {
+        jdbc.sql("insert into holidays (date, name, created_at, updated_at) values ('2027-03-10', '시험 공휴일', :n, :n)").param("n", now).update();
+        try {
+            assertEquals("2027-03-11 09:30:00", dueOf("2027-03-09 21:30:00", "SEXUAL"));   // 수요일이 공휴일이라 목요일 09:00 부터
+            assertEquals("2027-03-11 10:00:00", dueOf("2027-03-10 12:00:00", "FRAUD"));    // 공휴일 접수
+        } finally {
+            jdbc.sql("delete from holidays where date = '2027-03-10'").update();
+        }
+    }
+
+    @Test
+    void reportsOfOneConversationShowTheirOwnDueAndUrgency() throws Exception {
+        long c = conversation("2027-03-09 09:00:00", new String[] {"SEXUAL", "2027-03-09 09:10:00", null}, new String[] {"ABUSE", "2027-03-09 09:20:00", null});
+        show(c).andExpect(jsonPath("$.data.is_urgent").value(true))
                 .andExpect(jsonPath("$.data.reports[?(@.reason=='SEXUAL')].first_check_due_at").value("2027-03-09 10:10:00"))
                 .andExpect(jsonPath("$.data.reports[?(@.reason=='SEXUAL')].is_urgent").value(true))
                 .andExpect(jsonPath("$.data.reports[?(@.reason=='ABUSE')].first_check_due_at").value("2027-03-10 09:20:00"))
                 .andExpect(jsonPath("$.data.reports[?(@.reason=='ABUSE')].is_urgent").value(false));
-        show(sat).andExpect(jsonPath("$.data.reports[?(@.reason=='FRAUD')].first_check_due_at").value("2027-03-06 23:30:00"))
-                .andExpect(jsonPath("$.data.reports[?(@.reason=='SPAM')].first_check_due_at").value("2027-03-09 00:00:00"));
     }
 
     @Test

@@ -51,11 +51,38 @@ public class AdminConversationController {
                 || jdbc.sql("select count(*) from holidays where date = :d").param("d", t.toLocalDate()).query(Long.class).single() > 0;
     }
 
-    /** 긴급 신고 사유 (성적인 내용, 사기·개인정보 요구). 긴급은 접수 1시간 안에 처음 확인한다 (Spring 전용 규칙) */
+    /** 긴급 신고 사유 (성적인 내용, 사기·개인정보 요구). 긴급은 운영시간 기준 1시간 안에 처음 확인한다 (Spring 전용 규칙) */
     static final List<String> URGENT_REASONS = List.of("SEXUAL", "FRAUD");
 
     static boolean isUrgent(Object reason) {
         return URGENT_REASONS.contains(reason);
+    }
+
+    private static final java.time.LocalTime OPEN = java.time.LocalTime.of(9, 0);
+    private static final java.time.LocalTime CLOSE = java.time.LocalTime.of(22, 0);
+
+    /**
+     * 긴급 신고의 최초 확인 기한: 운영시간(평일 09:00~22:00, 주말·공휴일 제외) 기준으로 접수부터 1시간.
+     * 운영시간 밖에 접수되면 다음 운영 시작부터 센다. 그날 남은 운영시간이 모자라면 다음 운영일 09:00 부터 이어서 센다
+     */
+    java.time.LocalDateTime urgentDueAt(java.time.LocalDateTime reportedAt) {
+        java.time.LocalDateTime t = reportedAt;
+        long remaining = 3600;   // 초
+        while (true) {
+            if (isHoliday(t) || !t.toLocalTime().isBefore(CLOSE)) {
+                t = t.toLocalDate().plusDays(1).atTime(OPEN);
+                continue;
+            }
+            if (t.toLocalTime().isBefore(OPEN)) {
+                t = t.toLocalDate().atTime(OPEN);
+            }
+            long left = java.time.Duration.between(t, t.toLocalDate().atTime(CLOSE)).getSeconds();
+            if (remaining <= left) {
+                return t.plusSeconds(remaining);
+            }
+            remaining -= left;
+            t = t.toLocalDate().plusDays(1).atTime(OPEN);
+        }
     }
 
     /** PHP ConversationReport::getFirstCheckDueAt — 영업일 24시간, 쉬는 날 접수는 다음 영업일 0시부터 센다 */
@@ -143,7 +170,7 @@ public class AdminConversationController {
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             boolean urgent = isUrgent(r.get("reason"));
             java.time.LocalDateTime reportedAt = (java.time.LocalDateTime) ts(r.get("created_at"));
-            m.put("first_check_due_at", (urgent ? reportedAt.plusHours(1) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            m.put("first_check_due_at", (urgent ? urgentDueAt(reportedAt) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             m.put("is_urgent", urgent);
             out.add(m);
         }
