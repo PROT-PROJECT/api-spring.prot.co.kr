@@ -45,8 +45,12 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     // JSON 본문에 든 값(글자, 숫자, 배열, 객체)의 수 한도. 웹의 정상 사용은 루틴 저장 52칸 안팎이고 multipart 는 칸 1000개(PHP max_input_vars)라 그 10배다.
     // 수십만 개짜리 배열은 읽는 것만으로 힙을 먹고 항목마다 검사가 돌아 서버가 죽을 수 있어, 파싱하기 전에 토큰만 세어 막는다
     public static final int MAX_JSON_ITEMS = 10_000;
-    // PHP max_input_vars. form 본문의 칸이 이보다 많으면 PHP 는 나머지를 버린다
+    // PHP max_input_vars. form 본문은 & 로 나눈 조각을 앞에서부터 (빈 조각도 세어) 1001개까지만 읽고 나머지는 버린다 (PHP 8.5 로 확인: 1000개 뒤 하나가 더 남는다)
     static final int MAX_INPUT_VARS = 1000;
+    // PHP max_input_nesting_level. a[b][c] 처럼 대괄호가 이보다 많이 겹친 칸은 통째로 버린다 (PHP 8.5 로 확인: 대괄호 64개는 남고 65개는 버려진다. 같은 이름의 다른 칸은 그대로)
+    static final int MAX_INPUT_NESTING = 64;
+    // 칸 이름 한 개의 글자 수 한도. Jackson 이 JSON 필드 이름을 5만 글자까지만 읽어(StreamReadConstraints), 그보다 긴 이름은 컨트롤러에서 서버 오류(500)가 된다. 어느 라우트도 이런 이름은 쓰지 않아 버린다
+    static final int MAX_KEY_LENGTH = 50_000;
     private static final byte[] EMPTY_OBJECT = "{}".getBytes(StandardCharsets.UTF_8);
 
     @Override
@@ -222,24 +226,43 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         }
     }
 
-    private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("^([^\\[]+)((?:\\[[^\\]]*\\])*)$");
-    private static final java.util.regex.Pattern SEG = java.util.regex.Pattern.compile("\\[([^\\]]*)\\]");
+    /**
+     * 칸 이름 a[b][c] 를 [a, b, c] 로 나눈다. 모양이 맞지 않으면(여는 대괄호가 맨 앞이거나 닫히지 않음) 이름 전체가 한 칸이다.
+     * 정규식은 대괄호가 수천 개 겹치면 스택이 넘쳐 서버 오류가 나므로 직접 읽는다. 대괄호가 MAX_INPUT_NESTING 개를 넘으면 null (그 칸은 버린다)
+     */
+    static List<String> keyPath(String key) {
+        int open = key.indexOf('[');
+        if (open < 0 || open == 0) {
+            return List.of(key);
+        }
+        List<String> path = new java.util.ArrayList<>();
+        path.add(key.substring(0, open));
+        int pos = open;
+        while (pos < key.length()) {
+            if (key.charAt(pos) != '[') {
+                return List.of(key);
+            }
+            int close = key.indexOf(']', pos + 1);
+            if (close < 0) {
+                return List.of(key);
+            }
+            if (path.size() > MAX_INPUT_NESTING) {
+                return null;
+            }
+            path.add(key.substring(pos + 1, close));
+            pos = close + 1;
+        }
+        return path;
+    }
 
     /** PHP 의 입력 해석: a[b][c]=1, a[0]=x, a[]=y 는 중첩 배열이 된다. 키 번호가 0 부터 이어지면 목록이다. 값은 모두 문자열 */
     @SuppressWarnings("unchecked")
     static Map<String, Object> nest(List<String[]> pairs) {
         Map<String, Object> root = new LinkedHashMap<>();
         for (String[] kv : pairs) {
-            var m = KEY.matcher(kv[0]);
-            List<String> path = new java.util.ArrayList<>();
-            if (m.matches()) {
-                path.add(m.group(1));
-                var sm = SEG.matcher(m.group(2));
-                while (sm.find()) {
-                    path.add(sm.group(1));
-                }
-            } else {
-                path.add(kv[0]);
+            List<String> path = kv[0].length() > MAX_KEY_LENGTH ? null : keyPath(kv[0]);
+            if (path == null) {
+                continue;
             }
             Map<String, Object> cur = root;
             for (int i = 0; i < path.size(); i++) {
@@ -328,20 +351,33 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             }
         }
         if (type.startsWith("application/x-www-form-urlencoded")) {
-            List<String[]> pairs = new java.util.ArrayList<>();
-            for (String pair : new String(raw, StandardCharsets.UTF_8).split("&")) {
-                if (pairs.size() >= MAX_INPUT_VARS) {
-                    break;
-                }
-                int eq = pair.indexOf('=');
-                String key = decode(eq < 0 ? pair : pair.substring(0, eq));
-                if (!key.isEmpty()) {
-                    pairs.add(new String[] {key, eq < 0 ? "" : decode(pair.substring(eq + 1))});
-                }
-            }
-            return JSON.writeValueAsBytes(nest(pairs));
+            return JSON.writeValueAsBytes(nest(formPairs(raw)));
         }
         return EMPTY_OBJECT;
+    }
+
+    /** form 본문을 & 로 한 조각씩 읽는다. 조각이 MAX_INPUT_VARS+1 개 차면 거기서 멈춘다 (본문 전체를 문자열 배열로 쪼개지 않아, 한 줄로 긴 본문이나 & 만 가득한 본문도 메모리를 먹지 않는다) */
+    static List<String[]> formPairs(byte[] raw) {
+        List<String[]> pairs = new java.util.ArrayList<>();
+        int pos = 0;
+        for (int piece = 0; piece <= MAX_INPUT_VARS && pos <= raw.length; piece++) {
+            int end = pos;
+            int eq = -1;
+            while (end < raw.length && raw[end] != '&') {
+                if (eq < 0 && raw[end] == '=') {
+                    eq = end;
+                }
+                end++;
+            }
+            if (end > pos) {
+                String key = decode(new String(raw, pos, (eq < 0 ? end : eq) - pos, StandardCharsets.UTF_8));
+                if (!key.isEmpty()) {
+                    pairs.add(new String[] {key, eq < 0 ? "" : decode(new String(raw, eq + 1, end - eq - 1, StandardCharsets.UTF_8))});
+                }
+            }
+            pos = end + 1;
+        }
+        return pairs;
     }
 
     // PHP parse_str 와 비슷하게: & 로 나누고 첫 = 에서 키와 값을 나눈다. 깨진 %XX 는 글자 그대로 둔다
