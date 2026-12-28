@@ -26,7 +26,7 @@ import org.springframework.test.context.TestPropertySource;
 
 /** accounts:erase-withdrawn — 탈퇴 7일이 지난 계정의 개인정보 삭제 (PHP ErasesPersonalInfo). 지울 계정은 id 로 골라 부른다 (DB 에 있는 다른 탈퇴 계정은 건드리지 않는다) */
 @SpringBootTest
-@TestPropertySource(properties = {"prot.media.storage=local", "prot.media.local-root=build/test-media"})
+@TestPropertySource(properties = {"prot.media.storage=local", "prot.media.local-root=build/test-media", "prot.media.disk=public"})
 class WithdrawnAccountEraserTest {
 
     static final String REASON = "erase-test-reason";
@@ -102,9 +102,13 @@ class WithdrawnAccountEraserTest {
     }
 
     void media(long id, String model, long modelId, String file) {
+        media(id, model, modelId, file, "public", "public");
+    }
+
+    void media(long id, String model, long modelId, String file, String disk, String conversionsDisk) {
         jdbc.sql("insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, created_at, updated_at)"
-                + " values (:id, :m, :mi, :u, 'photo_imgs', 'p', :f, 'image/jpeg', 'public', 'public', 1, '[]', '[]', '{\"optimized\": true}', '[]', :n, :n)")
-                .param("id", id).param("m", model).param("mi", modelId).param("u", "erase-" + id).param("f", file).param("n", now).update();
+                + " values (:id, :m, :mi, :u, 'photo_imgs', 'p', :f, 'image/jpeg', :d, :cd, 1, '[]', '[]', '{\"optimized\": true}', '[]', :n, :n)")
+                .param("id", id).param("m", model).param("mi", modelId).param("u", "erase-" + id).param("f", file).param("d", disk).param("cd", conversionsDisk).param("n", now).update();
         storage.put(id + "/" + file, new byte[]{1}, "image/jpeg");
         storage.put(id + "/conversions/" + file.replace(".jpg", "") + "-optimized.webp", new byte[]{1}, "image/webp");
     }
@@ -275,5 +279,47 @@ class WithdrawnAccountEraserTest {
         assertThrows(IllegalStateException.class, () -> eraser.erase("trainer", row("trainers", trainer)));
 
         assertNull(row("trainers", trainer).get("personal_info_erased_at"));
+    }
+
+    @Test
+    void 센터_명부가_없는_회원도_차단_기록을_지운다() {
+        long loner = withdrawnUser("0108" + contact.substring(4), 8);
+        try {
+            jdbc.sql("insert into blocks (user_id, trainer_id, created_at, updated_at) values (:u, :t, :n, :n)").param("u", loner).param("t", trainer).param("n", now).update();
+            jdbc.sql("insert into trainer_blocks (trainer_id, user_id, created_at, updated_at) values (:t, :u, :n, :n)").param("u", loner).param("t", trainer).param("n", now).update();
+            // 다른 회원의 차단은 그대로
+            jdbc.sql("insert into blocks (user_id, trainer_id, created_at, updated_at) values (:u, :t, :n, :n)").param("u", user).param("t", trainer).param("n", now).update();
+
+            eraser.erase("user", row("users", loner));
+
+            assertEquals(0, count("select count(*) from blocks where user_id = :p0", loner));
+            assertEquals(0, count("select count(*) from trainer_blocks where user_id = :p0", loner));
+            assertEquals(1, count("select count(*) from blocks where user_id = :p0", user));
+            assertNotNull(row("users", loner).get("personal_info_erased_at"));
+        } finally {
+            jdbc.sql("delete from blocks where trainer_id = :t").param("t", trainer).update();
+            jdbc.sql("delete from trainer_blocks where trainer_id = :t").param("t", trainer).update();
+            jdbc.sql("delete from users where id = :u").param("u", loner).update();
+        }
+    }
+
+    @Test
+    void 설정한_저장소와_다른_disk_의_사진은_지우지_않고_행과_계정을_남긴다() {
+        long original = insert("insert into inquiries (center_id, center_user_id, type, title, description, created_at, updated_at) values (:c, :cu, 'ETC', '문의', '내용', :n, :n)", Map.of("c", center, "cu", centerUser, "n", now));
+        long conversion = insert("insert into inquiries (center_id, center_user_id, type, title, description, created_at, updated_at) values (:c, :cu, 'ETC', '문의2', '내용', :n, :n)", Map.of("c", center, "cu", centerUser, "n", now));
+        long mediaA = 7_200_000_000L + user;
+        long mediaB = 7_300_000_000L + user;
+        media(mediaA, "inquiry", original, "a.jpg", "s3", "s3");           // 원본이 다른 저장소에 있다
+        media(mediaB, "inquiry", conversion, "b.jpg", "public", "s3");     // 경량본만 다른 저장소에 있다
+
+        IllegalStateException failed = assertThrows(IllegalStateException.class, () -> eraser.erase("user", row("users", user)));
+
+        assertTrue(failed.getMessage().contains("저장소에서 지우지 못한 파일"));
+        assertEquals(2, count("select count(*) from media where id in (:p0, :p1)", mediaA, mediaB));
+        assertEquals(2, count("select count(*) from inquiries where id in (:p0, :p1)", original, conversion));
+        assertTrue(storage.exists(mediaA + "/a.jpg"), "다른 저장소의 파일은 건드리지 않는다");
+        assertTrue(storage.exists(mediaB + "/b.jpg"));
+        assertNull(row("users", user).get("personal_info_erased_at"));
+        assertEquals(0, statCount());
     }
 }

@@ -99,6 +99,23 @@
   ]
  },
  {
+  "name": "탈퇴 계정 삭제 회원 센터 명부 없음(차단 기록)",
+  "php": "accounts:erase-withdrawn",
+  "spring": "erase-withdrawn",
+  "before": "set names utf8mb4; set foreign_key_checks=0; insert into users (id, name, nickname, nickname_changed_at, contact, withdraw_reason, deleted_at, suspended_at, personal_info_erased_at, created_at, updated_at) values (95041, '탈퇴회원', '닉네임', now() - interval 30 day, '01095041001', '서비스 불만족', now() - interval 8 day, null, null, now() - interval 60 day, now() - interval 60 day); insert into blocks (id, user_id, trainer_id, created_at, updated_at) values (950411, 95041, 1, now(), now()), (950412, 95999, 1, now(), now()); insert into trainer_blocks (id, trainer_id, user_id, created_at, updated_at) values (950411, 1, 95041, now(), now()), (950412, 1, 95999, now(), now()); insert into notifications (id, account_type, account_id, type, title, message, created_at, updated_at) values (950411, 'user', 95041, 'CHECK_IN', 't', 'm', now(), now()), (950412, 'user', 95041, 'CHECK_IN', 't', 'm', now(), now()); insert into notification_settings (id, account_type, account_id, type, is_enabled, created_at, updated_at) values (950411, 'user', 95041, 'CHECK_IN', 0, now(), now()); insert into push_tokens (id, account_type, account_id, token, created_at, updated_at) values (950411, 'user', 95041, 'tok95041', now(), now()); insert into client_errors (id, account_type, account_id, ip, url, message, created_at, updated_at) values (950411, 'user', 95041, '1.1.1.1', '/x', 'err', now(), now()); insert into contact_verifications (contact, account_type, code, ip, attempts, expires_at, verified_at, created_at, updated_at) values ('01095041001', 'user', '1', null, 0, now(), now(), now() - interval 2 hour, now() - interval 2 hour), ('01095041001', 'trainer', '2', null, 0, now(), now(), now() - interval 2 hour, now() - interval 2 hour), ('01095041009', 'user', '3', null, 0, now(), now(), now() - interval 2 hour, now() - interval 2 hour);"
+ },
+ {
+  "name": "탈퇴 계정 삭제 회원 사진이 다른 저장소(disk)에 있음",
+  "php": "accounts:erase-withdrawn",
+  "spring": "erase-withdrawn",
+  "before": "set names utf8mb4; set foreign_key_checks=0; insert into users (id, name, nickname, nickname_changed_at, contact, withdraw_reason, deleted_at, suspended_at, personal_info_erased_at, created_at, updated_at) values (95042, '탈퇴회원', '닉네임', now() - interval 30 day, '01095042001', '서비스 불만족', now() - interval 8 day, null, null, now() - interval 60 day, now() - interval 60 day); insert into center_users (id, center_id, user_id, name, contact, joined_on, deleted_at, created_at, updated_at) values (95042, 1, 95042, '명부95042', '01090095042', '2026-01-01', null, now(), now()); insert into inquiries (id, center_id, center_user_id, type, title, description, created_at, updated_at) values (950421, 1, 95042, 'ETC', '문의', '내용', now(), now()); insert into media (id, model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, order_column, created_at, updated_at) values (950421, 'inquiry', 950421, 'uuid-950421', 'photo_imgs', 'photo', 'photo.jpg', 'image/jpeg', 's3', 's3', 10, '[]', '[]', '{\"optimized\": true}', '[]', 1, now(), now());",
+  "files": [
+   "950421/photo.jpg",
+   "950421/conversions/photo-optimized.webp"
+  ],
+  "fails": true
+ },
+ {
   "name": "탈퇴 계정 삭제 트레이너 모든 기록",
   "php": "accounts:erase-withdrawn",
   "spring": "erase-withdrawn",

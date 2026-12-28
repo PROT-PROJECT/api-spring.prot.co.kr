@@ -100,7 +100,11 @@ public class S3MediaStorage implements MediaStorage {
         List<ObjectIdentifier> ids = keys.stream().map(k -> ObjectIdentifier.builder().key(k).build()).toList();
         for (int from = 0; from < ids.size(); from += 1000) {
             List<ObjectIdentifier> chunk = ids.subList(from, Math.min(from + 1000, ids.size()));
-            client().deleteObjects(DeleteObjectsRequest.builder().bucket(bucket).delete(d -> d.objects(chunk).quiet(true)).build());
+            var res = client().deleteObjects(DeleteObjectsRequest.builder().bucket(bucket).delete(d -> d.objects(chunk).quiet(true)).build());
+            // 키마다 거부될 수 있다(권한 등). quiet 응답에는 오류만 담겨 오고 SDK 는 던지지 않으므로 직접 본다. 키는 메시지에 싣지 않는다
+            if (res.hasErrors() && !res.errors().isEmpty()) {
+                throw new IllegalStateException("S3 삭제 오류 " + res.errors().size() + "건 (" + res.errors().get(0).code() + ")");
+            }
         }
     }
 

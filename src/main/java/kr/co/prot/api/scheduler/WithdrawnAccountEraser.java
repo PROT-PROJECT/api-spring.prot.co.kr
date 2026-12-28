@@ -11,6 +11,7 @@ import kr.co.prot.api.media.MediaStorage;
 import kr.co.prot.api.pthealth.PtHealthRecords;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -39,12 +40,15 @@ public class WithdrawnAccountEraser {
     private final TransactionTemplate tx;
     private final MediaStorage storage;
     private final PtHealthRecords health;
+    /** 이 서버가 파일을 지울 수 있는 저장소 이름 (media.disk, conversions_disk 와 맞춰 본다. PHP MEDIA_DISK) */
+    private final String mediaDisk;
 
-    public WithdrawnAccountEraser(JdbcClient jdbc, TransactionTemplate tx, MediaStorage storage, PtHealthRecords health) {
+    public WithdrawnAccountEraser(JdbcClient jdbc, TransactionTemplate tx, MediaStorage storage, PtHealthRecords health, @Value("${prot.media.disk:s3}") String mediaDisk) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.storage = storage;
         this.health = health;
+        this.mediaDisk = mediaDisk;
     }
 
     /** accounts:erase-withdrawn (매일 05:00) */
@@ -166,13 +170,13 @@ public class WithdrawnAccountEraser {
 
     /**
      * 모델에 올린 파일을 저장소에서 지우고 미디어 행을 지운다. 다 지웠으면 true 다. 지우지 못한 파일은 행을 남겨 다음 날 다시 지운다 (id 는 remaining 에 더한다).
-     * 폴더({id}/)를 통째로 지우고 원본과 경량본이 남지 않았는지 확인한다 (PHP 는 두 경로를 직접 지우고 결과를 본다)
+     * PHP 처럼 원본과 경량본의 키를 직접 지운다 (폴더 목록을 부르지 않아 목록 권한이 없어도 된다). 지운 결과(오류)는 저장소가 던진다
      */
     private boolean eraseMedia(String modelType, long modelId, List<Long> remaining) {
-        for (Map<String, Object> media : jdbc.sql("select id, file_name, generated_conversions from media where model_type = :t and model_id = :i order by id")
+        for (Map<String, Object> media : jdbc.sql("select id, file_name, disk, conversions_disk, generated_conversions from media where model_type = :t and model_id = :i order by id")
                 .param("t", modelType).param("i", modelId).query().listOfRows()) {
             long mediaId = id(media.get("id"));
-            if (deleteFiles(mediaId, String.valueOf(media.get("file_name")), media.get("generated_conversions"))) {
+            if (deleteFiles(mediaId, String.valueOf(media.get("file_name")), media.get("disk"), media.get("conversions_disk"), media.get("generated_conversions"))) {
                 jdbc.sql("delete from media where id = :id").param("id", mediaId).update();
             } else {
                 remaining.add(mediaId);
@@ -181,13 +185,26 @@ public class WithdrawnAccountEraser {
         return jdbc.sql("select count(*) from media where model_type = :t and model_id = :i").param("t", modelType).param("i", modelId).query(Long.class).single() == 0;
     }
 
-    private boolean deleteFiles(long mediaId, String fileName, Object conversions) {
-        try {
-            storage.deleteAll(mediaId + "/");
+    /**
+     * 원본({id}/{파일})과 만든 경량본({id}/conversions/{이름}-optimized.webp)을 지운다. 지웠으면 true.
+     * 행의 disk(경량본은 conversions_disk, 없으면 disk)가 이 서버의 저장소와 다르면 그 파일은 이 서버가 지울 수 없으니 지우지 않고 false 로 남긴다 (행도 남아 다음 날 다시 본다)
+     */
+    private boolean deleteFiles(long mediaId, String fileName, Object disk, Object conversionsDisk, Object conversions) {
+        boolean hasConversion = conversions != null && conversions.toString().matches("(?s).*\"optimized\"\\s*:\\s*true.*");
+        Object conversionDisk = conversionsDisk != null ? conversionsDisk : disk;
+        if (!mediaDisk.equals(disk) || (hasConversion && !mediaDisk.equals(conversionDisk))) {
+            LOG.error("사진이 다른 저장소({})에 있어 지우지 못함 media={}", mediaDisk, mediaId);
+            return false;
+        }
+        List<String> keys = new ArrayList<>();
+        keys.add(mediaId + "/" + fileName);
+        if (hasConversion) {
             int dot = fileName.lastIndexOf('.');
-            boolean hasConversion = conversions != null && conversions.toString().matches("(?s).*\"optimized\"\\s*:\\s*true.*");
-            return !storage.exists(mediaId + "/" + fileName)
-                    && !(hasConversion && storage.exists(mediaId + "/conversions/" + (dot > 0 ? fileName.substring(0, dot) : fileName) + "-optimized.webp"));
+            keys.add(mediaId + "/conversions/" + (dot > 0 ? fileName.substring(0, dot) : fileName) + "-optimized.webp");
+        }
+        try {
+            storage.delete(keys);
+            return true;
         } catch (RuntimeException e) {
             LOG.error("사진 파일 삭제 실패 media={}", mediaId, SafeLog.scrub(e));
             return false;
@@ -207,9 +224,17 @@ public class WithdrawnAccountEraser {
         eraseHealthRecords(id);
 
         List<Long> centerUserIds = jdbc.sql("select id from center_users where user_id = :id").param("id", id).query(Long.class).list();
-        if (centerUserIds.isEmpty()) {
-            return;
+        if (!centerUserIds.isEmpty()) {
+            eraseCenterUserRecords(centerUserIds, remainingMedia);
         }
+
+        // 차단은 센터 명부가 없어도 만들 수 있다
+        jdbc.sql("delete from blocks where user_id = :id").param("id", id).update();
+        jdbc.sql("delete from trainer_blocks where user_id = :id").param("id", id).update();
+    }
+
+    /** 회원의 센터 명부(탈퇴한 명부 포함)에 매달린 기록: 문의(사진 포함), 후기, 수업 의견, 운동 기록, 요청 설명 */
+    private void eraseCenterUserRecords(List<Long> centerUserIds, List<Long> remainingMedia) {
         long last = 0;
         while (true) {
             List<Long> inquiries = jdbc.sql("select id from inquiries where center_user_id in (:ids) and id > :last order by id limit " + CHUNK)
@@ -233,9 +258,6 @@ public class WithdrawnAccountEraser {
         for (String requests : List.of("pt_bookings", "pt_booking_orders", "consultations")) {
             jdbc.sql("update " + requests + " set description = null, updated_at = :now where center_user_id in (:ids) and description is not null").param("now", now()).param("ids", centerUserIds).update();
         }
-
-        jdbc.sql("delete from blocks where user_id = :id").param("id", id).update();
-        jdbc.sql("delete from trainer_blocks where user_id = :id").param("id", id).update();
     }
 
     /**
