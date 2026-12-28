@@ -19,10 +19,12 @@ class SchedulerTrigger {
 
     private final ScheduledCommands commands;
     private final HqNoticeController hqNotices;
+    private final PruneCommands prune;
     private final HolidaySync holidays;
 
-    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, HolidaySync holidays) {
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays) {
         this.commands = commands;
+        this.prune = prune;
         this.hqNotices = hqNotices;
         this.holidays = holidays;
     }
@@ -43,6 +45,10 @@ class SchedulerTrigger {
             case "hq-notices" -> hqNotices.publishDue();
             case "pt-health-purge" -> commands.purgePtHealthRecords();
             case "membership-pauses-notify-ended" -> commands.notifyEndedPauses();
+            case "prune-notifications" -> prune.pruneNotifications();
+            case "prune-logs" -> prune.pruneLogs();
+            case "jwt-blacklist-prune" -> prune.pruneJwtBlacklist();
+            case "queue-prune-failed" -> prune.pruneFailedJobs();
             default -> throw new IllegalArgumentException(name);
         }
         return "ok";

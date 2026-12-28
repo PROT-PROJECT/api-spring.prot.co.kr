@@ -8,18 +8,17 @@ PHP 라우트 459개(메서드별) 가운데 Spring 이 처리하는 것을 빼�
 
 | 구분 | 개수 | 내용 |
 |---|---|---|
-| PHP 가 전부 처리 | 32 | 사진 10, 채팅 10, 채팅 접속 인증 3, 비밀번호 재설정 2, 구독 카드와 결제 2, 토스 키 2, 이미 Spring 핸들러가 있는 3(아래 0-A) |
+| PHP 가 전부 처리 | 30 | 사진 10, 채팅 10, 채팅 접속 인증 3, 구독 카드와 결제 2, 토스 키 2, 이미 Spring 핸들러가 있는 3(아래 0-A) |
 | Spring 이 일부만 처리(501 이면 PHP 로 되돌림, `fallback-501.txt`) | 13 | 토스 결제, 환불, 영수증, 구독, 센터 삭제와 수정 |
 | Spring 핸들러는 있으나 nginx 가 PHP 로 보냄(`php-only.txt`) | 3 | 케이스만 더하면 열린다 |
-| PHP 정기 작업 | 10 | Spring 에 없는 것 (PHP 크론이 계속 돈다, `CUTOVER.md` 6장) |
+| PHP 정기 작업 | 7 | Spring 에 없는 것 (토스 4, accounts:erase-withdrawn, holidays:sync, pt-health:purge) (PHP 크론이 계속 돈다, `CUTOVER.md` 6장) |
 
-PHP 에 남은 32개를 컨트롤러별로 보면:
+PHP 에 남은 30개를 컨트롤러별로 보면:
 
 - 사진(multipart): `POST /api/images`, `PATCH /api/owner/center`, `POST·PATCH /api/owner/notices`, `POST /api/inquiries`, `PATCH /api/trainer/profile`, `PUT·PATCH /api/admin/trainer-profiles/{}`, `PUT·PATCH /api/admin/notices/{}`
 - 채팅: `POST /api/conversations`(회원, 트레이너, 대표 각 1), `PATCH …/{}/read`(회원, 트레이너), `POST …/{}/reports`(회원, 트레이너), `POST …/{}/messages`(3종), `POST /api/broadcasting/auth`(3종)
 - 토스: `POST /api/owner/subscription/card`, `POST /api/owner/subscription/pay`, `PATCH·DELETE /api/owner/center/toss-key`
-- 관리자 비밀번호 재설정: `POST /api/admin/password-reset`, `…/code`
-- 취소 규정 1개와 대표 알림 읽음 2개는 Spring 핸들러가 이미 있고 `php-only.txt` 에 있어 위 합계 32에 들어 있다(0-A).
+- 취소 규정 1개와 대표 알림 읽음 2개는 Spring 핸들러가 이미 있고 `php-only.txt` 에 있어 위 합계 30에 들어 있다(0-A).
 
 `PUT` 과 `PATCH` 가 함께 보이는 것은 같은 컨트롤러 메서드다.
 
@@ -41,7 +40,7 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 | 8 | 토스 결제 승인, 취소, 환불, 구독 카드, 정기 청구 | 큼 | 돈이 움직인다. 가장 마지막에 하나씩 |
 | 9 | 정기 작업 토스 4개(charge, confirm-payments, end-canceled, close-unconfirmed-orders)와 스케줄러 전환 | 중간 | 8번 뒤. 그때 PHP 크론을 끈다 |
 
-2~4번을 먼저 끝내면 정기 작업 10개 중 6개가 Spring 으로 가고, 9번까지 끝나야 PHP 크론을 끌 수 있다.
+2~4번을 먼저 끝내면 정기 작업 10개 중 6개가 Spring 으로 가고(model:prune 2, jwt-blacklist-prune, queue:prune-failed 는 옮김, 꺼짐), 9번까지 끝나야 PHP 크론을 끌 수 있다.
 
 ---
 
@@ -149,7 +148,7 @@ PHP 에 남은 32개를 컨트롤러별로 보면:
 **시험**: SMTP 가짜 서버(MailHog 류 컨테이너)로 메일 본문, 수신자를 비교. 코드는 메일에서 읽어 재설정 요청에 쓴다. 횟수 제한은 단위 시험.
 **위험**: 코드 노출(로그에 찍지 않기, `SafeLog`), 계정 존재 노출, 횟수 제한을 인스턴스 메모리에 두면 다중 인스턴스에서 약해짐.
 
-## 6. PHP 정기 작업 10개
+## 6. PHP 정기 작업 10개 (1~4번은 2026-12-29 Spring 으로 옮김, 꺼짐: `scheduler/PruneCommands`. 비교는 `scheduler_compare.py` 케이스 `scheduler-cases-d.json`)
 
 | # | 명령(시각) | PHP 위치 | 외부 연동 | 크기 | 비고 |
 |---|---|---|---|---|---|

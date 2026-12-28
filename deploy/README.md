@@ -69,6 +69,17 @@ Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽�
 
 Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
 
+## 관리자 비밀번호 찾기 (메일)
+
+`POST /api/admin/password-reset/code`, `POST /api/admin/password-reset` 이 인증번호를 메일로 보낸다(SMTP, 새 의존성 `spring-boot-starter-mail`). 환경 변수는 PHP `.env` 와 같은 이름이다: `MAIL_HOST`, `MAIL_PORT`(기본 587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, 제목의 앱 이름 `APP_NAME`. 암호화는 PHP(Laravel 13)와 같게 `MAIL_ENCRYPTION` 을 읽지 않고 포트로 정한다: 465 면 SSL, 그 밖에는 서버가 STARTTLS 를 내놓을 때만 쓴다(그래서 PHP `.env` 를 그대로 옮기면 된다). 로컬(`APP_CLIENT_URL` 에 localhost, 127.0.0.1)에서는 받는 사람이 `TEST_EMAIL` 로 바뀌고, 운영이 아니면 제목 앞에 `[로컬]`, `[개발]` 이 붙는다(PHP 와 같다).
+
+- 인증번호와 틀린 횟수, 요청 횟수는 서버 메모리에 있다 (PHP 는 파일 캐시라 서로 보이지 않는다). 두 경로를 같은 시점에 한꺼번에 Spring 으로 돌리므로 한 번의 흐름은 한쪽에서 끝난다. 전환, 되돌리기 중에 받은 인증번호는 쓸 수 없어 다시 받으면 된다. 서버를 재시작해도 비워진다.
+- `contract/fake_smtp.py` 가짜 SMTP 서버로 PHP 와 Spring 이 보낸 메일(받는 사람, 제목, 본문)을 같게 비교했다 (`write-cases-d-admin-reset.json`, 실행은 `FAKE_SMTP_OUT`, `PHP_CACHE_DIR` 환경 변수, DEVELOPMENT.md 참고).
+
+## 정기 작업: 오래된 기록 정리 (옮김, 꺼짐)
+
+`prot.scheduler.enabled=true` 일 때만 돈다. PHP 크론이 계속 도는 동안은 켜지 않는다 (같은 일을 두 번 해도 데이터는 같지만 불필요하다). 시각은 PHP Kernel 그대로(서울): 알림 정리 04:00, 기록 6모델 정리 04:10, jwt 블랙리스트 04:20, 실패한 작업 정리 00:00. 한 번에 1000개씩 지운다. 시험은 `contract/scheduler_compare.py` 와 `contract/scheduler-cases-d.json`(경계 앞뒤, 빈 표, 2500건).
+
 ## 알아 둘 것
 
 - nginx 는 설정 값 하나가 4096 자를 넘으면 읽지 못해 정규식을 여러 줄로 나눴다.
@@ -112,6 +123,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 
 - GC 뒤 살아 있는 힙은 약 40MB 뿐이고 힙은 90MB 안팎에서 움직인다. 메모리의 대부분(약 200MiB)은 힙 밖(메타스페이스, 스레드, 코드 캐시)이다. 그래서 컨테이너 메모리의 75% 를 힙 상한으로 두면(기본) 512MiB 에서는 힙 상한(384MB)과 힙 밖을 합쳐 한계를 넘길 수 있다.
 - 권장: 컨테이너(또는 서버 할당) 메모리 **512MiB 이상**, `JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"` (Dockerfile 기본값). 1GiB 이상이면 `MaxRAMPercentage=60` 까지 올려도 된다. 256MiB 는 부하 중 한계에 닿아 권장하지 않는다. `ExitOnOutOfMemoryError` 는 메모리가 모자라면 반쯤 죽은 채 남지 않고 바로 내려가 재시작되게 한다 (`restart: on-failure` 나 systemd `Restart=on-failure`).
+- **사진 올리기(경량본 변환) 메모리**: 변환은 JVM 힙 밖(libjpeg 계수, 이미지 버퍼)과 `cwebp` 프로세스를 따로 쓴다. 변환 하나는 JVM 이 300~390MiB 까지 오르고 `cwebp` 한 개는 약 60~165MiB 라, 동시 2개면 최대 약 600MiB 다. 그래서 사진을 올리는 라우트를 여는 인스턴스는 **컨테이너 메모리 1GiB** 로 하거나 `PROT_MEDIA_CONVERT_CONCURRENCY=1`(기본 2)로 낮춘다. systemd 로 띄우면 서비스에 `MemoryMax=` (JVM 힙 상한 + 약 400MiB 이상)를 걸어 `cwebp` 자식 프로세스까지 한 묶음으로 막는다. 1600만 화소를 넘는 그림과 큰 프로그레시브 JPEG 는 줄여 읽을 수 없어 경량본 없이 원본만 둔다.
 - `-Duser.timezone=Asia/Seoul` 은 컨테이너(UTC)에서도 서울 시각으로 계산하게 한다. 다만 `JAVA_OPTS` 에 이 옵션이 빠져도(systemd 환경 파일 등) 안전하도록 `ProtApiApplication.main` 이 시작하자마자 JVM 기본 시간대를 서울로 고정하고 시작 로그에 "JVM 기본 시간대를 Asia/Seoul 로 고정함" 한 줄을 남긴다. 그래서 이 옵션은 있으면 좋은 이중 안전장치일 뿐 필수가 아니다. DB 쪽은 접속 주소의 `serverTimezone=Asia/Seoul` 이 맞춘다.
 
 ## 소셜 로그인 (Spring 전용 라우트, PHP 에 없다)

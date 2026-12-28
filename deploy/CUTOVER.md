@@ -27,7 +27,7 @@
 
 ## 2. 사전 점검
 
-1. **[사용자]** 새 Spring 인스턴스를 띄울 곳을 정한다(같은 서버의 컨테이너 또는 systemd. `deploy/README.md` 의 "컨테이너 / systemd" 참고). 메모리는 컨테이너 512MiB 이상, `JAVA_OPTS` 기본값 그대로(측정표는 README).
+1. **[사용자]** 새 Spring 인스턴스를 띄울 곳을 정한다(같은 서버의 컨테이너 또는 systemd. `deploy/README.md` 의 "컨테이너 / systemd" 참고). 메모리는 컨테이너 512MiB 이상(사진 올리기 라우트를 열면 1GiB 또는 `PROT_MEDIA_CONVERT_CONCURRENCY=1`, 이유는 README), `JAVA_OPTS` 기본값 그대로(측정표는 README).
 2. **[사용자]** 환경 변수를 PHP `.env` 와 같은 값으로 새 인스턴스에 넣는다. 이름 목록과 확인은 `deploy/preflight.sh` (값은 출력하지 않고 있음/없음만 보여 준다). 반드시 같아야 하는 것:
    - `JWT_SECRET` (PHP 가 발급한 토큰을 Spring 이, 그 반대도 받아야 한다)
    - `PROT_ENVIRONMENT=prod` (아니면 인증번호가 123456 으로 고정된다. `EnvironmentGuard` 가 시작을 막기도 한다)
@@ -102,20 +102,20 @@
 
 ## 6. 정기 작업 (PHP `schedule:run` → Spring)
 
-PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **12개**다.
+PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **17개**다 (모두 꺼짐. `prot.scheduler.enabled=true` 일 때만 돈다).
 
-| Spring 에 있음 (12) | Spring 에 없음, 계속 PHP 가 해야 함 (10) |
+| Spring 에 있음, 꺼짐 (17) | Spring 에 없음, 계속 PHP 가 해야 함 (5) |
 |---|---|
-| lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire, holidays:sync(공공데이터포털, `scheduler/HolidaySync`, 키 `NTS_SERVICE_KEY` 는 사업자 확인과 같다) | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders, accounts:erase-withdrawn, model:prune ×2, jwt-blacklist-prune, queue:prune-failed |
+| lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire, model:prune ×2(알림 04:00, 기록 6모델 04:10), jwt-blacklist-prune(04:20), queue:prune-failed(00:00), holidays:sync(공공데이터포털, `scheduler/HolidaySync`, 키 `NTS_SERVICE_KEY` 는 사업자 확인과 같다), pt-health:purge(건강정보) | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders, accounts:erase-withdrawn(사진 삭제가 얽힘) |
 
 그래서 **PHP 의 `schedule:run` 크론을 통째로 끄면 구독 청구와 탈퇴 계정 삭제가 멈춘다.**
 
-**결정 (A, 2026-12-28): 방법 1.** PHP 크론(`schedule:run`)은 그대로 두고, Spring 은 `PROT_SCHEDULER_ENABLED=false` 로 둔다. 나머지 10개는 출시 뒤 토스, 구독과 같이 Spring 으로 옮긴 다음 이 장을 다시 쓴다.
+**결정 (A, 2026-12-28): 방법 1.** PHP 크론(`schedule:run`)은 그대로 두고, Spring 은 `PROT_SCHEDULER_ENABLED=false` 로 둔다. 나머지 5개는 출시 뒤 토스, 구독과 같이 Spring 으로 옮긴 다음 이 장을 다시 쓴다.
 
 - 이 결정이면 **정기 작업 인계 단계는 전환 때 없다.** PHP 크론을 끄지 않고, Spring 에서 스케줄러를 켜지 않는다. 중복도 공백도 생기지 않는다.
 - **[사용자]** 전환 때 확인할 것: Spring 인스턴스 환경에 `PROT_SCHEDULER_ENABLED` 가 없거나 `false` 인지(`preflight.sh` 가 이름 설정 여부를 보여 준다), PHP 서버의 `crontab` 이 그대로인지.
-- **[AI]** Spring 의 정기 작업 11개 코드와 `SchedulerLeader` 는 켜지 않은 채 남는다. 나중에 옮길 때 쓰는 시험(`scheduler_compare.py`, 2 인스턴스 중복 0)은 이미 있다.
-- 나중에 옮길 때의 순서(참고): 10개를 Spring 에 옮기고 비교 → PHP `Kernel.php` 에서 옮긴 작업을 환경 변수로 끄는 변경을 `main` 에 배포 → Spring `PROT_SCHEDULER_ENABLED=true` → 한 분 단위로 "정기 작업 실행" 로그가 한 번씩인지 확인. PHP 와 Spring 이 같은 작업을 **동시에** 돌리면 알림이 두 번 가고 구독이 두 번 청구될 수 있다. 되돌리기는 켠 순서의 반대.
+- **[AI]** Spring 의 정기 작업 17개 코드와 `SchedulerLeader` 는 켜지 않은 채 남는다. 나중에 옮길 때 쓰는 시험(`scheduler_compare.py`, 2 인스턴스 중복 0)은 이미 있다.
+- 나중에 옮길 때의 순서(참고): 남은 5개를 Spring 에 옮기고 비교 → PHP `Kernel.php` 에서 옮긴 작업을 환경 변수로 끄는 변경을 `main` 에 배포 → Spring `PROT_SCHEDULER_ENABLED=true` → 한 분 단위로 "정기 작업 실행" 로그가 한 번씩인지 확인. PHP 와 Spring 이 같은 작업을 **동시에** 돌리면 알림이 두 번 가고 구독이 두 번 청구될 수 있다. 되돌리기는 켠 순서의 반대.
 
 ## 7. 전환 직후 정리
 

@@ -17,6 +17,7 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.notice.NoticeController;
+import kr.co.prot.api.notice.NoticeWriter;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import java.time.LocalDateTime;
 import kr.co.prot.api.common.Dates;
@@ -44,8 +45,10 @@ public class AdminBoardController {
     private final AdminMemberController members;
     private final NoticeController notices;
     private final AdminOriginalAccess originalAccess;
+    private final NoticeWriter noticeWriter;
 
-    public AdminBoardController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices, AdminOriginalAccess originalAccess) {
+    public AdminBoardController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices, AdminOriginalAccess originalAccess, NoticeWriter noticeWriter) {
+        this.noticeWriter = noticeWriter;
         this.originalAccess = originalAccess;
         this.tx = tx;
         this.jdbc = jdbc;
@@ -199,6 +202,24 @@ public class AdminBoardController {
     @GetMapping("/api/admin/notices/{id}")
     Map<String, Object> noticeShow(@PathVariable("id") String id) {
         return show(NOTICE_SELECT, "notices", id, "Notice", true, this::noticeList);
+    }
+
+    /**
+     * PHP Admin\\NoticeController::update — 대표 수정과 같은 규칙이다 (게시 시각, 예약 시각, 상단 배너 3개, 게시 알림). 센터와 작성자(owner_id)는 바꾸지 않는다.
+     * 지운 글은 열 수 없다 (404)
+     */
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/api/admin/notices/{id}", method = {org.springframework.web.bind.annotation.RequestMethod.PUT, org.springframework.web.bind.annotation.RequestMethod.PATCH})
+    Map<String, Object> noticeUpdate(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select id, center_id from notices where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Notice", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        kr.co.prot.api.media.Uploads uploads = kr.co.prot.api.media.Uploads.of(request);
+        Rules rules = noticeWriter.validate(in, uploads);
+        long id = noticeWriter.save(id(found.get(0).get("id")), id(found.get(0).get("center_id")), null, rules, in, uploads);
+        return show(NOTICE_SELECT, "notices", String.valueOf(id), "Notice", true, this::noticeList);
     }
 
     // ---- 문의 ----

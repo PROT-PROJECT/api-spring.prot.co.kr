@@ -16,6 +16,8 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.notice.NoticeController;
+import kr.co.prot.api.notice.NoticeWriter;
+import kr.co.prot.api.media.Uploads;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,8 +31,10 @@ public class OwnerNoticeController {
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
     private final NoticeController notices;
+    private final NoticeWriter writer;
 
-    public OwnerNoticeController(JdbcClient jdbc, OwnerCenter ownerCenter, NoticeController notices) {
+    public OwnerNoticeController(JdbcClient jdbc, OwnerCenter ownerCenter, NoticeController notices, NoticeWriter writer) {
+        this.writer = writer;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.notices = notices;
@@ -134,6 +138,39 @@ public class OwnerNoticeController {
             throw new FailedException("자기 센터 게시글만 볼 수 있습니다.");
         }
         return ok(notices.resources(found).get(0));
+    }
+
+    /** PHP Owner\\NoticeController::store — 게시, 예약, 임시저장. 작성자는 로그인한 대표다 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/owner/notices")
+    Map<String, Object> store(@org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Uploads uploads = Uploads.of(request);
+        Rules rules = writer.validate(in, uploads);
+        Account owner = CurrentAccount.get().orElseThrow();
+        long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
+        return saved(writer.save(null, centerId, owner.id(), rules, in, uploads));
+    }
+
+    /** PHP Owner\\NoticeController::update — 수정과 게시 상태 바꾸기. 이미 게시된 글을 게시중으로 고치면 게시 시각은 그대로다. 작성자는 바뀌지 않는다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/notices/{id}")
+    Map<String, Object> update(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select id, center_id from notices where id = :id and deleted_at is null").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\Notice", idText);
+        }
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Uploads uploads = Uploads.of(request);
+        Rules rules = writer.validate(in, uploads);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) found.get(0).get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 센터 게시글만 수정할 수 있습니다.");
+        }
+        return saved(writer.save(((Number) found.get(0).get("id")).longValue(), centerId, null, rules, in, uploads));
+    }
+
+    // 저장한 글은 다시 읽어 돌려준다 (요청에서 글자로 온 값이 그대로 나가지 않게)
+    private Map<String, Object> saved(long id) {
+        return ok(notices.resources(jdbc.sql("select * from notices where id = :id").param("id", id).query().listOfRows()).get(0));
     }
 
     private static Object ts(Object v) {

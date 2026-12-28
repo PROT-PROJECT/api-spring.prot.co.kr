@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
  * - 쿼리: 같은 키가 겹치면 마지막 값(a=1&a=2 → 2), 깨진 퍼센트 인코딩·빈 키는 건너뛰거나 글자 그대로 둔다. 오류로 막지 않는다.
  *   단 a[]=1&a[]=2 처럼 [] 로 끝나는 키는 값을 모두 둔다.
  * - 본문: JSON 이 아니거나 깨졌거나 객체가 아니면 빈 입력으로 본다 (PHP 는 422 검증 오류가 된다). form-urlencoded 는 JSON 객체로 바꿔 준다.
- *   multipart/form-data 는 글 필드만 form 과 같게 JSON 으로 바꾼다 (웹 화면은 쓰기를 모두 multipart 로 보낸다). 중첩 키 a[b], a[0], a[] 는 PHP 처럼 배열이 된다. POST 의 _method 필드, 쿼리, 헤더로 메서드를 바꾼다 (PHP 와 같게). 8MB(PHP post_max_size)를 넘는 본문도 빈 입력이다.
+ *   multipart/form-data 는 글 필드만 form 과 같게 JSON 으로 바꾼다 (웹 화면은 쓰기를 모두 multipart 로 보낸다). 파일 파트는 요청 속성(media.Uploads)에 모으고 본문에는 그 자리에 표식 글자(~upload:N~)를 둔다. 중첩 키 a[b], a[0], a[] 는 PHP 처럼 배열이 된다. POST 의 _method 필드, 쿼리, 헤더로 메서드를 바꾼다 (PHP 와 같게). 8MB(PHP post_max_size)를 넘는 본문도 빈 입력이다.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -40,6 +40,8 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int MAX_BODY = 8 * 1024 * 1024;
+    // PHP max_file_uploads 기본값. 한 요청에서 이보다 많은 파일은 받지 않는다 (PHP 도 넘는 파일은 버린다). 파일마다 변환이 돌아 한 요청이 서버를 오래 잡지 못하게 하는 한도이기도 하다
+    static final int MAX_FILES = 20;
     private static final byte[] EMPTY_OBJECT = "{}".getBytes(StandardCharsets.UTF_8);
 
     @Override
@@ -52,7 +54,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         if (!method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS") && !method.equals("TRACE")) {
             byte[] raw;
             if (type.startsWith("multipart/")) {
-                // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 Spring 이 처리하는 경로에 없다)
+                // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 요청 속성에 모은다)
                 raw = multipartToJson(req);
             } else {
                 raw = read(req);
@@ -179,14 +181,31 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     private static byte[] multipartToJson(HttpServletRequest req) {
         try {
             List<String[]> pairs = new java.util.ArrayList<>();
+            List<kr.co.prot.api.media.Upload> files = new java.util.ArrayList<>();
+            String nonce = kr.co.prot.api.media.Uploads.newNonce();
             for (var part : req.getParts()) {
                 if (part.getSubmittedFileName() != null) {
+                    // 파일을 고르지 않은 칸(이름도 내용도 없음)은 PHP 에서도 값이 없다
+                    if (part.getSubmittedFileName().isEmpty() && part.getSize() == 0) {
+                        continue;
+                    }
+                    if (files.size() >= MAX_FILES) {
+                        continue;
+                    }
+                    // 파일은 요청 속성에 모아 두고, 본문 JSON 의 그 자리에는 이 요청만 아는 값이 든 표식 글자를 넣는다 (kr.co.prot.api.media.Uploads)
+                    pairs.add(new String[] {part.getName(), kr.co.prot.api.media.Uploads.marker(nonce, files.size())});
+                    files.add(new kr.co.prot.api.media.Upload(part));
                     continue;
                 }
                 pairs.add(new String[] {part.getName(), new String(part.getInputStream().readAllBytes(), StandardCharsets.UTF_8)});
             }
+            if (!files.isEmpty()) {
+                req.setAttribute(kr.co.prot.api.media.Uploads.ATTR, new kr.co.prot.api.media.Uploads(files, nonce));
+            }
             return JSON.writeValueAsBytes(nest(pairs));
         } catch (IOException | ServletException | RuntimeException e) {
+            // 한도(칸 수, 글 합계, 요청 크기)를 넘으면 여기로 온다. 값은 남기지 않고 종류만 기록해 "입력해주세요" 의 원인을 찾을 수 있게 한다
+            org.slf4j.LoggerFactory.getLogger(RequestNormalizeFilter.class).warn("multipart 본문을 읽지 못해 빈 본문으로 처리함: {}", e.getClass().getSimpleName());
             return EMPTY_OBJECT;
         }
     }
