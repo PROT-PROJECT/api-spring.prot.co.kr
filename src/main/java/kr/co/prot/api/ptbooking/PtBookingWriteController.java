@@ -222,7 +222,11 @@ public class PtBookingWriteController {
         Long ticketId = r.filled("pt_ticket_id") ? parseId(r.get("pt_ticket_id")) : null;
         Map<String, Object> ticket = usableTicket(t.centerUserId(), t.trainerId(), ticketId, false);
         boolean sameRule;
-        if (ticket != null) {
+        Map<String, Object> appliedChange = ticket == null ? null : CancelChange.applied(ticket.get("cancel_change"));
+        if (appliedChange != null) {
+            // 회원이 동의해 적용일이 된 규정 변경이 먼저다
+            sameRule = policy.equals(appliedChange.get("cancel_policy")) && java.util.Objects.equals(appliedChange.get("cancel_hours") == null ? null : ((Number) appliedChange.get("cancel_hours")).intValue(), cancelHours);
+        } else if (ticket != null) {
             // PtTicket::getCancelPolicy — 이용권을 산 때의 규정, 없으면 지금 센터 규정
             sameRule = ticket.get("cancel_policy") != null
                     ? policy.equals(ticket.get("cancel_policy")) && java.util.Objects.equals(ticket.get("cancel_hours") == null ? null : ((Number) ticket.get("cancel_hours")).intValue(), cancelHours)
