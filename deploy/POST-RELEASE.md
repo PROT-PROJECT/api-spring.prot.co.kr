@@ -156,7 +156,7 @@ PHP 에 남은 30개를 컨트롤러별로 보면:
 | 2 | `model:prune` 6모델 (매일 04:10) | LocationUsage 6개월, ContactVerification 1일(updated_at), ClientError 3개월, CenterAppUsage, AppInstallClick, AppInstall | 없음 | 작음 | 각 모델의 `prunable()` 조건 그대로. 나머지 3개 모델의 기간은 모델 파일에서 확인 |
 | 3 | `jwt-blacklist-prune` (04:20) | `JwtBlacklistStorage::prune` | 없음 | 작음 | `expires_at < now`(Seoul) |
 | 4 | `queue:prune-failed` (매일) | Laravel 기본 | 없음 | 작음 | 큐가 없어지면 필요 없음. 당분간 PHP 큐가 남으면 PHP 가 한다 |
-| 5 | `accounts:erase-withdrawn` (05:00) | `EraseWithdrawnAccounts` + `ErasesPersonalInfo` 트레이트 | 없음 | 중간 | 탈퇴 7일 뒤 개인정보 삭제. 지우는 범위는 트레이트에 있다. 계정마다 실패를 건너뛰고 다음 날 다시 한다 |
+| 5 | `accounts:erase-withdrawn` (05:00) | `EraseWithdrawnAccounts` + `ErasesPersonalInfo` 트레이트 | 없음 | 중간 | 탈퇴 7일 뒤 개인정보 삭제. 지우는 범위는 트레이트에 있다. 계정마다 실패를 건너뛰고 다음 날 다시 한다. **옮김**: `scheduler/WithdrawnAccountEraser` (사진은 `MediaStorage`, 건강정보는 `PtHealthRecords`), 시험 20건 비교 |
 | 6 | `holidays:sync` (04:30) | `Services\HolidaySync` | 공공데이터포털 한국천문연구원 특일 정보(`NTS`와 같은 서비스 키, `services.nts.service_key`) | 작음 | 올해와 다음 해(`now()->year`, `+1`), 없는 날짜만 더함, 재시도 3회. **옮김**: `HolidaySync`, 주소는 시험용 `HOLIDAY_BASE_URL`, 가짜 서버로 PHP 와 17건 비교 |
 | 7 | `subscriptions:end-canceled` (00:05) | `EndCanceledSubscriptions`, `SubscriptionBilling::endCanceled`, `Jobs\CloseEndedCenter` | 토스(남은 예약 환불) | 중간 | 1장과 같이 |
 | 8 | `subscriptions:confirm-payments` (매분) | `ConfirmSubscriptionPayments` | 토스(주문번호 조회) | 중간 | 2분 지난 결과 모름 결제만, 토스 장애면 다음에 다시 |
@@ -174,4 +174,4 @@ PHP 에 남은 30개를 컨트롤러별로 보면:
 - **환경 변수 추가**(이름만): `APP_KEY`(토스 키, 빌링 키 복호화), `TOSS_SECRET_KEY`, `TOSS_BILLING_SECRET_KEY`, `AWS_*`, `MEDIA_DISK`, `MAIL_*`, 공공데이터포털 서비스 키. `deploy/preflight.sh` 에 이름을 더한다.
 - **큐 작업자**: PHP 가 아직 큐에 넣는 곳(알림, 푸시, 빌링 키 삭제, 끝난 센터 정리)이 남아 있는 동안 PHP 큐 프로세스(pm2)는 계속 돈다. 모두 옮긴 뒤에 끈다.
 - **요청 한도, 로그인 실패 횟수 저장소**: 비밀번호 재설정 횟수 제한과 같이 정해야 한다(`MIGRATION-STATUS.md` 결정 대기).
-- **건강 기록 삭제**: Spring 이 개인정보 삭제(`erase-withdrawn`)나 탈퇴 처리를 하게 되면 `pt_health_records` 삭제와 `pt-health:purge`(매일 04:20)를 같이 옮겨야 한다 (지금은 PHP 크론이 한다).
+- **건강 기록 삭제**: 개인정보 삭제(`erase-withdrawn`)가 `pt_health_records` 를 지우고 동의를 철회로 남기는 것까지 Spring 이 한다 (`WithdrawnAccountEraser` → `PtHealthRecords.deleteAndWithdraw`). `pt-health:purge`(매일 04:20)도 Spring 에 있다.

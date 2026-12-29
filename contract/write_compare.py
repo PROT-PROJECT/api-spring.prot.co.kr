@@ -41,22 +41,6 @@ def restore(sql):
     sh(MYSQL, sql)
 
 
-def mask_encrypted(line):
-    """Laravel 암호문('eyJ...' base64 JSON)은 매번 다르다. 환경 변수 APP_KEY 가 있으면 풀어서 글자로 비교하고, 없으면 '<ENC>' 로 가린다 (pt_health_records)"""
-    def sub(m):
-        key = os.environ.get("APP_KEY", "")
-        if not key:
-            return "'<ENC>'"
-        import base64
-        try:
-            j = json.loads(base64.b64decode(m.group(1)))
-            k = base64.b64decode(key[7:]) if key.startswith("base64:") else key.encode()
-            r = subprocess.run(["openssl", "enc", "-d", "-aes-256-cbc", "-K", k.hex(), "-iv", base64.b64decode(j["iv"]).hex(), "-a", "-A"], input=j["value"], capture_output=True, text=True)
-            return "'<DEC:%s>'" % r.stdout if r.returncode == 0 else "'<ENC?>'"
-        except Exception:
-            return "'<ENC?>'"
-    return re.sub(r"'(eyJ[A-Za-z0-9+/=]{20,})'", sub, line)
-
 # 사진 파일 비교: MEDIA_ROOT(PHP 의 public 디스크이자 Spring 의 사진 폴더)가 있으면 요청마다 처음 상태로 되돌리고 요청이 만든, 지운 파일을 비교한다
 MEDIA_ROOT = pathlib.Path(os.environ["MEDIA_ROOT"]) if os.environ.get("MEDIA_ROOT") else None
 MEDIA_BASELINE = HERE / ".baseline-media"
@@ -128,6 +112,23 @@ def media_list():
 
 def media_all():
     return {str(f.relative_to(MEDIA_ROOT)) for f in MEDIA_ROOT.rglob("*") if f.is_file() and f.name != ".gitignore"} if MEDIA_ROOT else set()
+
+
+def mask_encrypted(line):
+    """Laravel 암호문('eyJ...' base64 JSON)은 매번 다르다. 환경 변수 APP_KEY 가 있으면 풀어서 글자로 비교하고, 없으면 '<ENC>' 로 가린다 (pt_health_records)"""
+    def sub(m):
+        key = os.environ.get("APP_KEY", "")
+        if not key:
+            return "'<ENC>'"
+        import base64
+        try:
+            j = json.loads(base64.b64decode(m.group(1)))
+            k = base64.b64decode(key[7:]) if key.startswith("base64:") else key.encode()
+            r = subprocess.run(["openssl", "enc", "-d", "-aes-256-cbc", "-K", k.hex(), "-iv", base64.b64decode(j["iv"]).hex(), "-a", "-A"], input=j["value"], capture_output=True, text=True)
+            return "'<DEC:%s>'" % r.stdout if r.returncode == 0 else "'<ENC?>'"
+        except Exception:
+            return "'<ENC?>'"
+    return re.sub(r"'(eyJ[A-Za-z0-9+/=]{20,})'", sub, line)
 
 
 def snapshot(now):

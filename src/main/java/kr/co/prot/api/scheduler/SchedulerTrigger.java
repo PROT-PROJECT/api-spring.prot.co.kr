@@ -21,11 +21,13 @@ class SchedulerTrigger {
     private final HqNoticeController hqNotices;
     private final PruneCommands prune;
     private final HolidaySync holidays;
+    private final WithdrawnAccountEraser eraser;
 
-    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays) {
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays, WithdrawnAccountEraser eraser) {
         this.commands = commands;
         this.prune = prune;
         this.hqNotices = hqNotices;
+        this.eraser = eraser;
         this.holidays = holidays;
     }
 
@@ -41,6 +43,11 @@ class SchedulerTrigger {
             case "close-check-ins" -> commands.closeOpenCheckIns();
             case "holidays-sync" -> holidays.syncThisAndNextYear();
             case "expire-points" -> commands.expirePoints();
+            case "erase-withdrawn" -> {
+                if (eraser.eraseAll()) {
+                    throw new IllegalStateException("일부 계정을 지우지 못했습니다");
+                }
+            }
             case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
             case "pt-health-purge" -> commands.purgePtHealthRecords();

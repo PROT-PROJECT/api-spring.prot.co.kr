@@ -76,11 +76,17 @@ class S3MediaStorageTest {
                 send(ex, 200, xml.toString());
             } else if (method.equals("POST") && path.equals("/" + BUCKET) && query.startsWith("delete")) {
                 var m = KEY.matcher(new String(body, StandardCharsets.UTF_8));
+                StringBuilder errors = new StringBuilder();
                 while (m.find()) {
+                    // denied/ 아래는 지우지 못하는 키 (권한 없음). 응답은 200 이고 오류가 키마다 담겨 온다
+                    if (m.group(1).startsWith("denied/")) {
+                        errors.append("<Error><Key>").append(m.group(1)).append("</Key><Code>AccessDenied</Code><Message>Access Denied</Message></Error>");
+                        continue;
+                    }
                     objects.remove(m.group(1));
                     deleteCalls.add(m.group(1));
                 }
-                send(ex, 200, "<?xml version=\"1.0\" encoding=\"UTF-8\"?><DeleteResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"></DeleteResult>");
+                send(ex, 200, "<?xml version=\"1.0\" encoding=\"UTF-8\"?><DeleteResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">" + errors + "</DeleteResult>");
             } else {
                 send(ex, 400, "<Error><Code>InvalidRequest</Code><Message>" + method + " " + path + "?" + query + "</Message></Error>");
             }
@@ -131,6 +137,18 @@ class S3MediaStorageTest {
         assertTrue(s3.exists("8/other.png"), "같은 폴더의 다른 파일은 그대로 (Spatie 처럼 그 사진 파일만 지운다)");
         // 지울 것이 없어도 오류가 아니고, 목록을 부르지 않아 목록 권한이 없어도 된다
         s3.delete(List.of());
+    }
+
+    @Test
+    void deleteFailsWhenTheStoreRejectsAKeyButStillDeletesTheOthers() {
+        byte[] data = "X".getBytes(StandardCharsets.UTF_8);
+        s3.put("9/a.png", data, "image/png");
+        s3.put("denied/9/b.png", data, "image/png");
+        var e = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> s3.delete(List.of("9/a.png", "denied/9/b.png")));
+        assertTrue(e.getMessage().contains("AccessDenied") && e.getMessage().contains("1건"), e.getMessage());
+        assertFalse(e.getMessage().contains("9/b.png"), "키는 메시지에 싣지 않는다");
+        assertFalse(s3.exists("9/a.png"), "거부되지 않은 키는 지워진다");
+        assertTrue(s3.exists("denied/9/b.png"));
     }
 
     @Test

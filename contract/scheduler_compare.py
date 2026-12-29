@@ -20,6 +20,9 @@ TABLES = ["lessons", "lesson_journals", "notifications", "notification_settings"
           "users", "center_users", "trainers", "trainer_users", "center_trainers", "center_subscriptions", "centers", "owners", "payments", "push_tokens", "check_ins", "notices", "pt_tickets", "memberships", "membership_pauses", "consent_records", "pt_health_records", "pt_health_access_logs"]
 TABLES.append("holidays")  # 공휴일 정기 작업
 PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
+# 탈퇴 계정 개인정보 삭제(accounts:erase-withdrawn)가 읽거나 바꾸는 표
+TABLES += ["media", "user_social_accounts", "inquiries", "reviews", "workouts", "workout_sets", "pt_booking_orders", "consultations", "blocks", "trainer_blocks", "trainer_profiles", "trainer_certificates",
+           "messages", "conversations", "conversation_reports", "withdraw_stats"]
 
 
 def baseline():
@@ -72,6 +75,12 @@ def run(case, base_sql):
     t0 = datetime.datetime.now().replace(microsecond=0)
     for who in ("php", "spring"):
         w.restore(base_sql)
+        w.media_restore()
+        for rel in case.get("files", []) if w.MEDIA_ROOT else []:  # 사진 폴더에 놓을 파일 (media 행과 같은 {id}/{이름} 경로)
+            (w.MEDIA_ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
+            (w.MEDIA_ROOT / rel).write_bytes(b"x")
+        for rel in case.get("readonly", []) if w.MEDIA_ROOT else []:  # 이 폴더는 읽기 전용으로 둔다 (파일을 지우지 못하는 경우)
+            os.chmod(w.MEDIA_ROOT / rel, 0o555)
         if case.get("before"):
             w.sh(w.MYSQL, w.dated(pinned(case["before"], t0)))
         if case.get("setup_url"):  # 외부 API 가짜 서버의 장면을 고른다 (실행마다 맞닿은 횟수를 0 으로)
@@ -79,7 +88,9 @@ def run(case, base_sql):
         now = datetime.datetime.now()
         fails.append(run_php(case["php"], case.get("fails", False)) if who == "php" else run_spring(case["spring"], case.get("fails", False)))
         time.sleep(0.5)
-        results.append(snapshot(now))
+        results.append(snapshot(now) + sorted("FILE " + f for f in w.media_all()))
+        for rel in case.get("readonly", []) if w.MEDIA_ROOT else []:
+            os.chmod(w.MEDIA_ROOT / rel, 0o755)
     da, db = results
     problems = ["DB PHP 에만: " + l[:230] for l in sorted(set(da) - set(db))] + ["DB Spring 에만: " + l[:230] for l in sorted(set(db) - set(da))]
     problems += [f"{who} 실패 여부 {failed} (기대 {bool(case.get('fails'))})" for who, failed in zip(("PHP", "Spring"), fails) if failed != bool(case.get("fails"))]
