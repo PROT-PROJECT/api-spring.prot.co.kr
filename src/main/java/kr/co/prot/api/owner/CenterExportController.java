@@ -34,6 +34,8 @@ public class CenterExportController {
 
     private static final Logger LOG = LoggerFactory.getLogger(CenterExportController.class);
 
+    private static final String PHONE_HEADER = "휴대폰 번호";
+
     private record Sheet(List<String> header, String sql) {
     }
 
@@ -89,7 +91,7 @@ public class CenterExportController {
         List<String> lines = jdbc.sql(sheet.sql()).param("c", centerId).query((rs, n) -> {
             String[] cells = new String[sheet.header().size()];
             for (int i = 0; i < cells.length; i++) {
-                cells[i] = cell(rs.getString(i + 1));
+                cells[i] = cell(rs.getString(i + 1), PHONE_HEADER.equals(sheet.header().get(i)));
             }
             return String.join(",", cells);
         }).list();
@@ -114,12 +116,12 @@ public class CenterExportController {
         return !ended.isEmpty() && ended.get(0) != null && !LocalDate.now(Dates.SEOUL).isAfter(LocalDate.parse(ended.get(0)).plusDays(AFTER_END_DAYS));
     }
 
-    // 전화번호는 하이픈을 넣어 엑셀이 앞 0 을 지우지 않게 하고, 수식으로 읽힐 값은 글자로 만든다
-    static String cell(String v) {
+    // 전화번호 열만 하이픈을 넣어 엑셀이 앞 0 을 지우지 않게 하고(이름, 상품명이 숫자여도 그대로 둔다), 수식으로 읽힐 값은 글자로 만든다
+    static String cell(String v, boolean phone) {
         if (v == null || v.isEmpty()) {
             return "";
         }
-        if (v.matches("0\\d{9,10}")) {
+        if (phone && v.matches("0\\d{9,10}")) {
             v = v.replaceFirst("^(02|0\\d{2})(\\d{3,4})(\\d{4})$", "$1-$2-$3");
         }
         if ("=+-@\t\r".indexOf(v.charAt(0)) >= 0) {

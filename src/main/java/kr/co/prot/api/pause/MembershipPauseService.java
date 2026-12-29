@@ -166,7 +166,8 @@ public class MembershipPauseService {
         List<Map<String, Object>> used = new ArrayList<>();
         for (Map<String, Object> p : approved) {
             for (Map<String, Object> item : items(p)) {
-                if (ticket.get("kind").equals(item.get("kind")) && item.get("id") instanceof Number n && n.longValue() == (Long) ticket.get("id")) {
+                // new_started_on 이 있는 항목은 시작 전이라 날짜만 밀린 것이다 (휴회 횟수, 일수에 넣지 않는다)
+                if (item.get("new_started_on") == null && ticket.get("kind").equals(item.get("kind")) && item.get("id") instanceof Number n && n.longValue() == (Long) ticket.get("id")) {
                     used.add(p);
                     break;
                 }
@@ -322,12 +323,17 @@ public class MembershipPauseService {
         String a = startedOn + " 00:00:00";
         String b = endedOn + " 23:59:59";
         List<Map<String, Object>> out = new ArrayList<>();
-        // 통합 회원권을 팔았으면 이용 지점에서 체크인한 것도 이용 기록이다
-        List<Long> centerUsers = new ArrayList<>(List.of(cuId));
-        centerUsers.addAll(jdbc.sql("""
-                select distinct u.center_user_id from memberships s join memberships u on u.bundle_id = s.id and u.id <> s.id
-                where s.center_user_id = :c and s.bundle_id = s.id and s.deleted_at is null and u.deleted_at is null""").param("c", cuId).query(Long.class).list());
-        for (Map<String, Object> r : jdbc.sql("select created_at from check_ins where center_user_id in (:cus) and created_at between :a and :b order by id").param("cus", centerUsers).param("a", a).param("b", b).query().listOfRows()) {
+        // 통합 회원권을 팔았으면 이용 지점에서 체크인한 것도 이용 기록이다 (그 통합권을 쓴 기간 안, 환불 전 것만)
+        for (Map<String, Object> r : jdbc.sql("""
+                select ci.created_at from check_ins ci
+                where ci.created_at between :a and :b
+                  and (ci.center_user_id = :c
+                       or exists (select 1 from memberships u join memberships s on s.id = u.bundle_id and s.id <> u.id
+                                  where u.center_user_id = ci.center_user_id and s.center_user_id = :c and s.bundle_id = s.id
+                                    and s.deleted_at is null and u.deleted_at is null
+                                    and ci.created_at >= u.started_on and ci.created_at < date_add(u.ended_on, interval 1 day)
+                                    and (u.refunded_at is null or ci.created_at < u.refunded_at)))
+                order by ci.id""").param("c", cuId).param("a", a).param("b", b).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("at", s(r.get("created_at")));
             m.put("type", "CHECK_IN");

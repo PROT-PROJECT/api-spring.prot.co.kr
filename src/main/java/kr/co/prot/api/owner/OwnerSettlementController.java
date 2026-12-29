@@ -59,8 +59,9 @@ public class OwnerSettlementController {
 
     @PostMapping("/api/owner/settlements/close")
     Map<String, Object> close(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Rules rules = Rules.ofBody(body, Map.of("month", "정산 월"));
+        Rules rules = Rules.ofBody(body, Map.of("month", "정산 월", "expected_amount", "확인한 금액", "expected_count", "확인한 수업 수"));
         rules.required("month").dateYm("month");
+        rules.integerBetween("expected_amount", 0, Long.MAX_VALUE).integerBetween("expected_count", 0, Long.MAX_VALUE);
         rules.validate();
         Account owner = CurrentAccount.get().orElseThrow();
         long centerId = centerId(request);
@@ -70,7 +71,13 @@ public class OwnerSettlementController {
         }
         tx.executeWithoutResult(status -> {
             lockCenter(centerId);
-            List<Line> ready = settlement.lines(centerId, month, null).stream().filter(line -> line.state() == State.READY).toList();
+            List<Line> all = settlement.lines(centerId, month, null);
+            List<Line> ready = all.stream().filter(line -> line.state() == State.READY).toList();
+            // 화면에서 확인한 금액, 수업 수가 오면 지금 확정하려는 것과 같은지 본다 (창을 연 사이 수업이 늘거나 바뀐 경우). 안 보내면 지금처럼 마감한다
+            if ((rules.filled("expected_amount") && Long.parseLong(rules.get("expected_amount").replaceFirst("^\\+", "")) != readyAmount(all))
+                    || (rules.filled("expected_count") && Long.parseLong(rules.get("expected_count").replaceFirst("^\\+", "")) != ready.size())) {
+                throw new FailedException("그 사이 수업이 바뀌었어요. 금액을 다시 확인해 주세요.");
+            }
             if (ready.isEmpty()) {
                 throw new FailedException("마감할 수업이 없습니다.");
             }
@@ -174,6 +181,18 @@ public class OwnerSettlementController {
             throw new FailedException("이미 마감해 확정한 수업입니다.");
         }
         return lessonId;
+    }
+
+    /** 마감하면 새로 확정되는 금액: 트레이너마다 (확정 + 마감 대상) 합계에서 확정액을 뺀 값의 합. 화면 view() 의 ready_amount 와 같은 계산 */
+    private static long readyAmount(List<Line> lines) {
+        Map<Long, List<Line>> byTrainer = new java.util.HashMap<>();
+        lines.forEach(line -> byTrainer.computeIfAbsent(line.trainerId(), key -> new ArrayList<>()).add(line));
+        long sum = 0;
+        for (List<Line> own : byTrainer.values()) {
+            sum += Settlement.total(own.stream().filter(line -> line.state() == State.CONFIRMED || line.state() == State.READY).toList())
+                    - Settlement.total(own.stream().filter(line -> line.state() == State.CONFIRMED).toList());
+        }
+        return sum;
     }
 
     private Map<String, Object> view(long centerId, YearMonth month) {

@@ -35,6 +35,7 @@ public class OwnerMemberWriteController {
     private static final String DUPLICATE_CONTACT = "이미 등록된 연락처입니다.";
     private static final String CARD_ONLY = "할부는 카드 결제만 고를 수 있습니다.";
     private static final String PARTNER_CONSENT = "두 지점 정보 제공 동의를 받았는지 확인해 주세요.";
+    private static final String PARTNER_CHANGED = "상품의 이용 지점이 바뀌었어요. 화면을 새로 고친 뒤 두 지점 정보 제공 동의를 다시 받아 주세요.";
     private static final String PARTNER_GONE = "이용 지점이 같은 대표의 지점이 아니에요. 상품의 이용 지점을 다시 정해 주세요.";
     private static final List<String> METHODS = List.of("CARD", "CASH", "TRANSFER", "EASY_PAY");
     private static final List<String> INSTALLMENTS = List.of("0", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
@@ -135,6 +136,7 @@ public class OwnerMemberWriteController {
         method(r, false);
         installment(r);
         r.bool("partner_consent");
+        r.integerBetween("partner_center_id", 1, Long.MAX_VALUE);
     }
 
     // ---- 공통 ----
@@ -299,7 +301,12 @@ public class OwnerMemberWriteController {
 
     /** 통합 회원권을 팔려면 두 지점 정보 제공 동의를 받았다고 확인해야 한다 */
     private static String partnerConsentRejected(Rules r, Map<String, Object> membershipProduct) {
-        return partnerOf(membershipProduct) != null && !r.isTrue("partner_consent") ? PARTNER_CONSENT : null;
+        Long partner = partnerOf(membershipProduct);
+        // 화면이 동의를 받은 이용 지점을 같이 보내면 지금 상품의 이용 지점과 같은지 본다 (판매 화면을 연 사이 상품이 바뀐 경우)
+        if (membershipProduct != null && r.filled("partner_center_id") && !java.util.Objects.equals(parseId(r.get("partner_center_id")), partner)) {
+            return PARTNER_CHANGED;
+        }
+        return partner != null && !r.isTrue("partner_consent") ? PARTNER_CONSENT : null;
     }
 
     /** 판매 지점, 이용 지점 행을 id 순으로 잠근다 (서로 반대 방향으로 파는 요청끼리 교착이 나지 않게). 판매 지점이 있으면 true */

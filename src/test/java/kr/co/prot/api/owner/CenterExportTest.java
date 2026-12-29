@@ -103,6 +103,16 @@ class CenterExportTest {
     }
 
     @Test
+    void onlyThePhoneColumnGetsHyphens() throws Exception {
+        // 숫자만 있는 상품명은 전화번호 모양이어도 그대로 둔다
+        jdbc.sql("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on) values (:c, :m, '01099998888', 1, 1000, '2026-01-02', '2026-02-01')").param("c", center).param("m", member).update();
+        String tickets = csv("tickets", 200);
+        assertTrue(tickets.contains("\"회원권\",\"01099998888\","), tickets);
+        assertTrue(!tickets.contains("010-9999-8888"), tickets);
+        assertTrue(tickets.contains("\"010-1234-5678\""), "전화번호 열은 하이픈을 넣는다");
+    }
+
+    @Test
     void openForThirtyDaysAfterTheEnd() throws Exception {
         end("ENDED", "ended_at", 30);
         csv("members", 200);

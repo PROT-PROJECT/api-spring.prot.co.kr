@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
@@ -37,8 +38,10 @@ public class MemberImportController {
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
     private final MemberImporter importer;
+    private final CenterService centers;
 
-    public MemberImportController(JdbcClient jdbc, OwnerCenter ownerCenter, MemberImporter importer) {
+    public MemberImportController(JdbcClient jdbc, OwnerCenter ownerCenter, MemberImporter importer, CenterService centers) {
+        this.centers = centers;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.importer = importer;
@@ -61,7 +64,14 @@ public class MemberImportController {
         if (agreedAt(owners.get(0), centerId) == null) {
             throw new FailedException(NEEDS_CONSENT);
         }
-        Map<String, Object> data = importer.run(centerId, body);
+        // 저장 트랜잭션 안에서 동의를 잠가 다시 읽는다 (그 사이 대표가 동의를 거두면 거두기가 이 저장이 끝난 뒤에 처리된다)
+        Map<String, Object> data = importer.run(centerId, body, () -> {
+            if (!jdbc.sql("select id from consent_records where account_type = 'owner' and account_id = :o and center_id = :c and document = :d and withdrawn_at is null lock in share mode")
+                    .param("o", owners.get(0)).param("c", centerId).param("d", DOCUMENT).query().listOfRows().isEmpty()) {
+                return;
+            }
+            throw new FailedException(NEEDS_CONSENT);
+        });
         if (Boolean.FALSE.equals(data.get("dry_run"))) {
             LOG.info("member import by admin: admin={} center={} counts={}", CurrentAccount.get().orElseThrow().id(), centerId, data.get("counts"));
         }
@@ -99,6 +109,9 @@ public class MemberImportController {
             jdbc.sql("update consent_records set withdrawn_at = :n, updated_at = :n where account_type = 'owner' and account_id = :o and center_id = :c and document = :d and withdrawn_at is null")
                     .param("n", now).param("o", owner.id()).param("c", centerId).param("d", DOCUMENT).update();
         } else if (agreedAt(owner.id(), centerId) == null) {
+            if (!centers.isUsable(centerId)) {
+                throw new FailedException("이용요금을 결제한 뒤 이용하실 수 있습니다.");
+            }
             jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, agreed_at, created_at, updated_at) values ('owner', :o, :d, :v, :c, :n, :n, :n)")
                     .param("o", owner.id()).param("d", DOCUMENT).param("v", VERSION).param("c", centerId).param("n", now).update();
         }

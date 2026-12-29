@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
@@ -170,5 +171,105 @@ class CenterTransferTest {
         assertTrue(!summary.contains("이전 대표에게만") && summary.contains(TAG), summary);
         String list = body(call(get("/api/owner/center-transfers"), to, null));
         assertTrue(list.contains("\"status\":\"ACCEPTED\"") && list.contains("\"is_received\":1"), list);
+    }
+
+    void paying(long centerId) {
+        jdbc.sql("update center_subscriptions set is_exempt = 0, status = 'ACTIVE', monthly_price = 100000, billing_key = 'bk-old', card_company = '신한', card_number = '1234****', billing_day = 5,"
+                + " period_started_on = '2026-12-05', period_ended_on = '2027-01-04', next_charge_on = '2027-01-05' where center_id = :c").param("c", centerId).update();
+    }
+
+    @Test
+    void acceptCutsTheOldCardButKeepsThePaidPeriod() throws Exception {
+        paying(moved);
+        paying(kept);
+        assertEquals(200, request("to").getStatus());
+        MockHttpServletResponse accepted = call(patch("/api/owner/center-transfers/" + pending() + "/accept"), to, null);
+        assertEquals(200, accepted.getStatus(), body(accepted));
+        Map<String, Object> s = jdbc.sql("select * from center_subscriptions where center_id = :c").param("c", moved).query().singleRow();
+        assertEquals(null, s.get("billing_key"));
+        assertEquals(null, s.get("card_company"));
+        assertEquals(null, s.get("card_number"));
+        // 이용 기간, 결제일, 상태는 그대로다
+        assertEquals("ACTIVE", s.get("status"));
+        assertEquals(java.sql.Date.valueOf("2027-01-04"), s.get("period_ended_on"));
+        assertEquals(java.sql.Date.valueOf("2027-01-05"), s.get("next_charge_on"));
+        assertEquals(100000, ((Number) s.get("monthly_price")).intValue());
+        // 이전 대표의 다른 지점 카드는 그대로다
+        assertEquals("bk-old", jdbc.sql("select billing_key from center_subscriptions where center_id = :c").param("c", kept).query(String.class).single());
+    }
+
+    @Test
+    void centersUsedWithoutPaymentStayUsableAfterTheTransfer() throws Exception {
+        assertEquals(200, request("to").getStatus());
+        assertEquals(200, call(patch("/api/owner/center-transfers/" + pending() + "/accept"), to, null).getStatus());
+        Map<String, Object> s = jdbc.sql("select * from center_subscriptions where center_id = :c").param("c", moved).query().singleRow();
+        assertEquals(1, ((Number) s.get("is_exempt")).intValue());
+        assertEquals("PENDING", s.get("status"));
+        assertEquals(200, call(get("/api/owner/dashboard"), to, moved).getStatus());
+    }
+
+    @Test
+    void acceptWaitsWhileAPaymentIsBeingConfirmed() throws Exception {
+        paying(moved);
+        jdbc.sql("insert into subscription_payments (center_subscription_id, order_id, is_scheduled, period_started_on, period_ended_on, supply_amount, tax_amount, amount, status) "
+                + "select id, 'xfer-order', 1, '2027-01-05', '2027-02-04', 90909, 9091, 100000, 'CONFIRMING' from center_subscriptions where center_id = :c").param("c", moved).update();
+        assertEquals(200, request("to").getStatus());
+        MockHttpServletResponse refused = call(patch("/api/owner/center-transfers/" + pending() + "/accept"), to, null);
+        assertEquals(403, refused.getStatus());
+        assertTrue(body(refused).contains(SubscriptionBilling.CONFIRMING_MESSAGE), body(refused));
+        assertEquals("bk-old", jdbc.sql("select billing_key from center_subscriptions where center_id = :c").param("c", moved).query(String.class).single());
+        assertEquals(from, jdbc.sql("select owner_id from centers where id = :c").param("c", moved).query(Long.class).single());
+        jdbc.sql("delete from subscription_payments where center_subscription_id in (select id from center_subscriptions where center_id = :c)").param("c", moved).update();
+    }
+
+    @Test
+    void requestMustBeForTheCenterTheOwnerConfirmed() throws Exception {
+        String mail = "\"email\":\"to@" + TAG + ".kr\"";
+        assertEquals(403, call(post("/api/owner/center-transfers").contentType("application/json").content("{" + mail + ",\"center_id\":" + kept + "}"), from, moved).getStatus());
+        assertEquals(0, jdbc.sql("select count(*) from center_transfers where center_id in (:c)").param("c", centers).query(Long.class).single());
+        assertEquals(200, call(post("/api/owner/center-transfers").contentType("application/json").content("{" + mail + ",\"center_id\":\"" + moved + "\"}"), from, moved).getStatus());
+    }
+
+    @Test
+    void oldPendingRequestsStayVisibleAndDeletedCentersCanBeClosed() throws Exception {
+        assertEquals(200, request("to").getStatus());
+        long pendingId = pending();
+        // 그 뒤에 처리 끝난 요청이 20건 넘게 쌓여도 대기 중인 요청은 목록에 있다
+        for (int i = 0; i < 25; i++) {
+            jdbc.sql("insert into center_transfers (center_id, from_owner_id, to_owner_id, status, created_at, updated_at) values (:c, :f, :t, 'CANCELED', now(), now())").param("c", kept).param("f", from).param("t", to).update();
+        }
+        String list = body(call(get("/api/owner/center-transfers"), to, null));
+        assertTrue(list.contains("\"id\":" + pendingId + ","), list);
+        assertEquals(26, jdbc.sql("select count(*) from center_transfers where from_owner_id = :f").param("f", from).query(Long.class).single());
+        // 지점이 삭제돼도 대기 중인 요청은 거절할 수 있다
+        jdbc.sql("update centers set deleted_at = now() where id = :c").param("c", moved).update();
+        assertEquals(200, call(patch("/api/owner/center-transfers/" + pendingId + "/close"), to, null).getStatus());
+        assertEquals("DECLINED", jdbc.sql("select status from center_transfers where id = :id").param("id", pendingId).query(String.class).single());
+    }
+
+    @Test
+    void savedCenterIsOnlyShownWhileItIsStillMine() throws Exception {
+        // 이관과 겹친 지점 선택이 이전 대표의 저장된 지점을 이관된 지점으로 되돌렸다
+        jdbc.sql("update centers set owner_id = :t where id = :c").param("t", to).param("c", moved).update();
+        jdbc.sql("update owners set center_id = :c where id = :o").param("c", moved).param("o", from).update();
+        String me = body(call(get("/api/owner/owners/me"), from, null));
+        assertTrue(me.contains("\"center_id\":null") && me.contains("\"center\":null"), me);
+    }
+
+    @Test
+    void notificationsOfACenterThatMovedAreHiddenFromThePreviousOwner() throws Exception {
+        jdbc.sql("update centers set owner_id = :t where id = :c").param("t", to).param("c", moved).update();
+        // 이관과 겹쳐 뒤늦게 이전 대표에게 들어간 알림
+        jdbc.sql("insert into notifications (account_type, account_id, type, title, message, notifiable_type, notifiable_id, created_at, updated_at) values ('owner', :o, 'OWNER_LESSON_DISPUTED', '남은 알림', '내용', 'center', :c, now(), now())")
+                .param("o", from).param("c", moved).update();
+        String list = body(call(get("/api/owner/notifications"), from, kept));
+        assertTrue(!list.contains("남은 알림") && !list.contains("회원 이름"), list);
+        String summary = body(call(get("/api/owner/notifications/summary"), from, kept));
+        assertTrue(summary.contains("\"total_count\":0"), summary);
+        // 내 지점 알림은 그대로 보인다
+        jdbc.sql("insert into notifications (account_type, account_id, type, title, message, notifiable_type, notifiable_id, created_at, updated_at) values ('owner', :o, 'OWNER_LESSON_DISPUTED', '내 알림', '내용', 'center', :c, now(), now())")
+                .param("o", from).param("c", kept).update();
+        String mine = body(call(get("/api/owner/notifications"), from, kept));
+        assertTrue(mine.contains("내 알림"), mine);
     }
 }
