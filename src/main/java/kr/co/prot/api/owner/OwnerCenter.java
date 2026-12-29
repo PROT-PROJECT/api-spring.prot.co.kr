@@ -45,6 +45,11 @@ public class OwnerCenter {
     /** getViewingCenterId (getRespondedCenterId): 보낸 센터를 쓸 수 있으면 그 센터, 아니면 저장된 센터 */
     public Long responded(Account owner, String header) {
         long requested = CenterService.requestedCenterId(header);
-        return requested >= 0 && canUse(owner.id(), requested) ? (Long) requested : saved(owner.id());
+        if (requested >= 0 && canUse(owner.id(), requested)) {
+            return requested;
+        }
+        // 저장된 지점도 지금 내 지점일 때만 쓴다 (지점 이관과 겹친 지점 선택이 이전 대표에게 남긴 값을 믿지 않는다)
+        Long saved = saved(owner.id());
+        return saved != null && canUse(owner.id(), saved) ? saved : null;
     }
 }

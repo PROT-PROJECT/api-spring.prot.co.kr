@@ -117,6 +117,8 @@ public class NotificationController {
             "OWNER_COUPON_USED", "/owner/points", "OWNER_SUBSCRIPTION_PAID", "/owner/settings/billing", "OWNER_PAUSE_REQUESTED", "/owner/pauses");
 
     // PHP Notification::scopeUnhandled / getHandleStatus — 답변·응답이 필요한데 아직 하지 않은 알림 (문의, 상담, 수업, 휴회)
+    // 지점이 다른 대표에게 이관됐으면 이전 대표에게 남은 그 지점 알림은 보이지 않는다 (이관과 겹쳐 뒤늦게 들어온 것)
+    private static final String OWNED_ONLY = " and not exists (select 1 from centers tc where notifications.notifiable_type = 'center' and tc.id = notifications.notifiable_id and tc.owner_id <> :u)";
     private static final String UNHANDLED = " " + """
              and ((subject_type = 'inquiry' and exists (select 1 from inquiries x where x.id = subject_id and x.answered_at is null))
                or (subject_type = 'consultation' and exists (select 1 from consultations x where x.id = subject_id and x.status = 'PENDING'))
@@ -155,7 +157,7 @@ public class NotificationController {
         boolean unread = params.get("unread") != null && List.of("1", "true", "on", "yes").contains(params.get("unread").toLowerCase());
         int page = Paginator.pageOf(params.get("page"));
         boolean unhandled = params.get("unhandled") != null && List.of("1", "true", "on", "yes").contains(params.get("unhandled").toLowerCase());
-        String where = " from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep" + (unread ? " and read_at is null" : "") + (unhandled ? UNHANDLED : "");
+        String where = " from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep" + OWNED_ONLY + (unread ? " and read_at is null" : "") + (unhandled ? UNHANDLED : "");
         Map<String, Object> bind = new HashMap<>();
         bind.put("u", owner.id());
         bind.put("keep", LocalDateTime.now(Dates.SEOUL).minusDays(30));
@@ -197,7 +199,7 @@ public class NotificationController {
         List<Map<String, Object>> byType = jdbc.sql("""
                 select type, count(*) total_count, sum(case when read_at is null then 1 else 0 end) unread_count,
                        sum(case when created_at >= :today and read_at is null then 1 else 0 end) today_unread_count
-                from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep group by type""")
+                from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep""" + OWNED_ONLY + " group by type")
                 .param("u", owner.id()).param("keep", now.minusDays(30)).param("today", LocalDate.now(Dates.SEOUL).atStartOfDay()).query().listOfRows();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("total_count", sum(byType, "total_count", null));
@@ -208,7 +210,7 @@ public class NotificationController {
         data.put("category_counts", counts);
         data.put("today_unread_count", sum(byType, "today_unread_count", null));
         data.put("unread_count", sum(byType, "unread_count", null));
-        data.put("unhandled_count", jdbc.sql("select count(*) from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep" + UNHANDLED)
+        data.put("unhandled_count", jdbc.sql("select count(*) from notifications where account_type = 'owner' and account_id = :u and created_at >= :keep" + OWNED_ONLY + UNHANDLED)
                 .param("u", owner.id()).param("keep", now.minusDays(30)).query(Long.class).single());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
