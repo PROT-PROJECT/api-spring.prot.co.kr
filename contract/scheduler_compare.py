@@ -18,6 +18,7 @@ ENV = {**os.environ, "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT"
 TABLES = ["lessons", "lesson_journals", "notifications", "notification_settings", "routines", "point_histories", "user_coupons", "coupons", "pt_bookings", "hq_notices",
           "location_usages", "contact_verifications", "client_errors", "center_app_usages", "app_install_clicks", "app_installs", "jwt_blacklists", "failed_jobs",
           "users", "center_users", "trainers", "trainer_users", "center_trainers", "center_subscriptions", "centers", "owners", "payments", "push_tokens", "check_ins", "notices", "pt_tickets", "memberships", "membership_pauses", "consent_records", "pt_health_records", "pt_health_access_logs"]
+TABLES.append("holidays")  # 공휴일 정기 작업
 PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
 
 
@@ -39,36 +40,49 @@ def pinned(sql, t0):
     return sql.replace("now()", f"'{t0:%Y-%m-%d %H:%M:%S}'").replace("curdate()", f"date('{t0:%Y-%m-%d %H:%M:%S}')")
 
 
-def run_php(command):
+def run_php(command, may_fail=False):
+    """명령이 실패했으면 True. 실패해도 되는 케이스(fails)가 아니면 비교를 멈춘다"""
     if command.startswith("tinker:"):   # artisan 명령이 아닌 PHP 코드 한 줄 (예: JwtBlacklistStorage::prune)
         r = subprocess.run([PHP_BIN, "artisan", "tinker", "--execute", command[7:]], cwd=PHP_DIR, env=ENV, capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit(f"tinker 실패: {command[:60]}\n{r.stdout[-300:]}{r.stderr[-300:]}")
-        return
+        return False
     r = subprocess.run([PHP_BIN, "artisan", *command.split()], cwd=PHP_DIR, env=ENV, capture_output=True, text=True)
-    if r.returncode != 0:
+    if r.returncode != 0 and not may_fail:
         sys.exit(f"artisan 실패: {command}\n{r.stdout[-300:]}{r.stderr[-300:]}")
+    return r.returncode != 0
 
 
-def run_spring(name):
+def run_spring(name, may_fail=False):
+    """명령이 실패했으면 True (트리거가 500 을 돌려준다)"""
     req = urllib.request.Request(w.SPRING + "/internal/scheduler/" + name, method="POST")
-    with urllib.request.urlopen(req) as r:
-        r.read()
+    try:
+        with urllib.request.urlopen(req) as r:
+            r.read()
+    except urllib.error.HTTPError:
+        if not may_fail:
+            raise
+        return True
+    return False
 
 
 def run(case, base_sql):
     results = []
+    fails = []
     t0 = datetime.datetime.now().replace(microsecond=0)
     for who in ("php", "spring"):
         w.restore(base_sql)
         if case.get("before"):
             w.sh(w.MYSQL, w.dated(pinned(case["before"], t0)))
+        if case.get("setup_url"):  # 외부 API 가짜 서버의 장면을 고른다 (실행마다 맞닿은 횟수를 0 으로)
+            urllib.request.urlopen(urllib.request.Request(case["setup_url"], method="POST")).read()
         now = datetime.datetime.now()
-        (run_php(case["php"]) if who == "php" else run_spring(case["spring"]))
+        fails.append(run_php(case["php"], case.get("fails", False)) if who == "php" else run_spring(case["spring"], case.get("fails", False)))
         time.sleep(0.5)
         results.append(snapshot(now))
     da, db = results
     problems = ["DB PHP 에만: " + l[:230] for l in sorted(set(da) - set(db))] + ["DB Spring 에만: " + l[:230] for l in sorted(set(db) - set(da))]
+    problems += [f"{who} 실패 여부 {failed} (기대 {bool(case.get('fails'))})" for who, failed in zip(("PHP", "Spring"), fails) if failed != bool(case.get("fails"))]
     return problems, len(da)
 
 

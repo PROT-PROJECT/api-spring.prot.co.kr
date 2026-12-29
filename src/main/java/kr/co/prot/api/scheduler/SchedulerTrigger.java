@@ -20,11 +20,13 @@ class SchedulerTrigger {
     private final ScheduledCommands commands;
     private final HqNoticeController hqNotices;
     private final PruneCommands prune;
+    private final HolidaySync holidays;
 
-    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune) {
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays) {
         this.commands = commands;
         this.prune = prune;
         this.hqNotices = hqNotices;
+        this.holidays = holidays;
     }
 
     @PostMapping("/internal/scheduler/{name}")
@@ -37,6 +39,7 @@ class SchedulerTrigger {
             case "auto-confirm" -> commands.autoConfirmLessons();
             case "close-unapproved" -> commands.closeUnapprovedBookings();
             case "close-check-ins" -> commands.closeOpenCheckIns();
+            case "holidays-sync" -> holidays.syncThisAndNextYear();
             case "expire-points" -> commands.expirePoints();
             case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
