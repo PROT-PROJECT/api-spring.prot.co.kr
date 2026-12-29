@@ -217,6 +217,7 @@ class SocialLoginTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired SignupTicket tickets;
     final JsonMapper json = JsonMapper.builder().build();
 
     @AfterEach
@@ -225,6 +226,11 @@ class SocialLoginTest {
         revokeFails = false;
         unlinked.clear();
         unlinkFails = false;
+        jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (select user_id from user_social_accounts where provider_user_id like 'apple-%') and account_id in (select id from users where name = '회원')").update();
+        jdbc.sql("delete from users where name = '회원' and id in (select user_id from user_social_accounts where provider_user_id like 'apple-%')").update();
+        jdbc.sql("delete from trainer_social_accounts where provider_user_id like '9000%' or provider_user_id like 'apple-%'").update();
+        jdbc.sql("delete from trainer_profiles where trainer_id in (select id from trainers where name = '트소셜')").update();
+        jdbc.sql("delete from trainers where name = '트소셜'").update();
         jdbc.sql("delete from user_social_accounts where provider_user_id like '9000%' or provider_user_id like 'apple-%'").update();
         jdbc.sql("delete from contact_verifications where contact like '0107777%'").update();
         jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (select id from users where name in ('카카오닉','번호없음','테스트소셜'))").update();
@@ -844,5 +850,330 @@ class SocialLoginTest {
         assertEquals(0, unlinked.size());
         assertEquals(true, new KakaoClient(base, base, APP_ID, "restkey", "ksecret", CB, "adminkey").unlink("9000000000123"));
         assertEquals(false, new KakaoClient("http://127.0.0.1:1", base, APP_ID, "restkey", "ksecret", CB, "adminkey").unlink("9000000000123"));   // 서버가 없어도 예외 없이 false
+    }
+
+    // ---- 트레이너 소셜 로그인 ----
+
+    static final AtomicInteger trainerSeq = new AtomicInteger(1000);
+
+    /** 번호가 있는 트레이너 (이름 '트소셜'). deletedDaysAgo 가 0 이상이면 그만큼 전에 탈퇴한 계정 */
+    long newTrainer(int deletedDaysAgo, boolean suspended) {
+        int n = trainerSeq.getAndIncrement();
+        jdbc.sql("insert into trainers (name, contact, trainer_code, deleted_at, suspended_at, created_at, updated_at) values ('트소셜', :c, :code, :d, :s, '" + seoul() + "', '" + seoul() + "')")
+                .param("c", "0107778" + n).param("code", "S" + n).param("d", deletedDaysAgo >= 0 ? LocalDateTime.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(deletedDaysAgo) : null, java.sql.Types.TIMESTAMP)
+                .param("s", suspended ? LocalDateTime.now() : null, java.sql.Types.TIMESTAMP).update();
+        long id = jdbc.sql("select max(id) from trainers").query(Long.class).single();
+        jdbc.sql("insert into trainer_profiles (trainer_id, created_at, updated_at) values (:t, '" + seoul() + "', '" + seoul() + "')").param("t", id).update();
+        return id;
+    }
+
+    String tbearer(long id) {
+        return jwt.issue(AccountType.TRAINER, id, "http://x/api/trainer/social");
+    }
+
+    void trainerLink(long trainerId, String provider, String puid, String enc) {
+        jdbc.sql("insert into trainer_social_accounts (trainer_id, provider, provider_user_id, provider_refresh_token, created_at, updated_at) values (:t, :p, :i, :e, :n, :n)")
+                .param("t", trainerId).param("p", provider).param("i", puid).param("e", enc, java.sql.Types.VARCHAR).param("n", seoul()).update();
+    }
+
+    long trainerLinks(long trainerId) {
+        return jdbc.sql("select count(*) from trainer_social_accounts where trainer_id = :t").param("t", trainerId).query(Long.class).single();
+    }
+
+    String trainerToken(String provider, String puid) {
+        return jdbc.sql("select provider_refresh_token from trainer_social_accounts where provider = :p and provider_user_id = :i").param("p", provider).param("i", puid).query(String.class).optional().orElse(null);
+    }
+
+    /** link_required 응답의 티켓 */
+    String ticketOf(Map<String, Object> m) {
+        Map<String, Object> d = data(m);
+        assertEquals("link_required", d.get("result"));
+        assertNull(d.get("token"));
+        return (String) d.get("link_ticket");
+    }
+
+    static String linkBody(String ticket) {
+        return "{\"link_ticket\":\"" + ticket + "\"}";
+    }
+
+    @SuppressWarnings("unchecked")
+    static Object trainerIdOf(Map<String, Object> signedIn) {
+        return ((Map<String, Object>) signedIn.get("trainer")).get("id");
+    }
+
+    void withdrawTrainer(long id) throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/trainer/trainers").contentType("application/json").content("{\"withdraw_reason\":\"ETC\"}")
+                .header("Authorization", "Bearer " + tbearer(id))).andExpect(status().isOk());
+    }
+
+    static String tamper(String ticket) {
+        return ticket.substring(0, ticket.length() - 3) + (ticket.endsWith("AAA") ? "BBB" : "AAA");
+    }
+
+    @Test
+    void trainerFirstLoginAsksToLinkThenKakaoAndAppleSignInToTheSameTrainer() throws Exception {
+        long t = newTrainer(-1, false);
+        String kt = ticketOf(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200));
+        call("/api/trainer/social/link", linkBody(kt), null, 401);   // 로그인 없이는 붙일 수 없다
+        call("/api/trainer/social/link", linkBody(kt), jwt.issue(AccountType.USER, 1, "http://x/"), 401);   // 회원 토큰도 안 된다
+        assertEquals(0, trainerLinks(t));
+        assertEquals(true, data(call("/api/trainer/social/link", linkBody(kt), tbearer(t), 200)).get("linked"));
+        Map<String, Object> k = data(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200));
+        assertEquals("signed_in", k.get("result"));
+        assertNotNull(k.get("token"));
+        assertEquals(t, ((Number) trainerIdOf(k)).longValue());
+        // 카카오를 먼저 붙인 트레이너가 나중에 Apple 도 붙인다
+        String at = ticketOf(call("/api/trainer/social/apple", appleLogin("apple-t1", null, ""), null, 200));
+        call("/api/trainer/social/link", linkBody(at), tbearer(t), 200);
+        assertEquals(2, trainerLinks(t));
+        Map<String, Object> a = data(call("/api/trainer/social/apple", appleLogin("apple-t1", null, ""), null, 200));
+        assertEquals("signed_in", a.get("result"));
+        assertEquals(t, ((Number) trainerIdOf(a)).longValue());
+        assertEquals(t, ((Number) trainerIdOf(data(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200)))).longValue());
+        assertEquals(1, jdbc.sql("select count(*) from trainers where name = '트소셜'").query(Long.class).single());
+        assertEquals(0, userCount("name = '번호없음'"));   // 트레이너 로그인이 회원 계정을 만들지 않는다
+    }
+
+    @Test
+    void trainerLoginRejectsBadCodes() throws Exception {
+        call("/api/trainer/social/kakao", "{\"code\":\"bogus\",\"redirect_uri\":\"" + CB + "\"}", null, 403);
+        call("/api/trainer/social/kakao", "{\"code\":\"c-t-nophone\",\"redirect_uri\":\"https://evil.test/cb\"}", null, 403);
+        call("/api/trainer/social/kakao", "{\"redirect_uri\":\"" + CB + "\"}", null, 422);
+        call("/api/trainer/social/apple", "{\"code\":\"nope\",\"redirect_uri\":\"" + APPLE_CB + "\"}", null, 403);
+        call("/api/trainer/social/apple", "{}", null, 422);
+        assertEquals(0, userCount("name = '번호없음'"));
+    }
+
+    @Test
+    void trainerLinkRulesAndTicketPurpose() throws Exception {
+        long a = newTrainer(-1, false);
+        long b = newTrainer(-1, false);
+        call("/api/trainer/social/link", linkBody(ticketOf(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200))), tbearer(a), 200);
+        // 이미 붙은 카카오 계정으로 로그인하면 바로 로그인되므로, 같은 계정의 티켓은 직접 만든다
+        String again = tickets.issueFor("trainer_social_link", 600_000, Map.of("provider", "KAKAO", "puid", String.valueOf(idOf("t-nophone"))));
+        call("/api/trainer/social/link", linkBody(again), tbearer(a), 200);   // 내 계정에 이미 있으면 그대로 성공
+        assertEquals(1, trainerLinks(a));
+        String taken = (String) call("/api/trainer/social/link", linkBody(again), tbearer(b), 403).get("message");
+        assertEquals("이미 다른 계정에 연결된 카카오 계정입니다.", taken);
+        String second = (String) call("/api/trainer/social/link", linkBody(ticketOf(call("/api/trainer/social/kakao", kakaoBody("t-phone-new", ""), null, 200))), tbearer(a), 403).get("message");
+        assertEquals("이미 다른 카카오 계정이 연결된 계정입니다.", second);
+        assertEquals(0, trainerLinks(b));
+        // 티켓은 이 용도에서만 통한다: 만료, 변조, 회원 가입 티켓, 회원 복구 티켓, 알 수 없는 공급자
+        String good = ticketOf(call("/api/trainer/social/apple", appleLogin("apple-t2", null, ""), null, 200));
+        Map<String, Object> claims = Map.of("provider", "APPLE", "puid", "apple-t2");
+        call("/api/trainer/social/link", linkBody(tickets.issueFor("trainer_social_link", -1000, claims)), tbearer(b), 403);
+        call("/api/trainer/social/link", linkBody(tamper(good)), tbearer(b), 403);
+        call("/api/trainer/social/link", linkBody(tickets.issueFor("social_signup", 600_000, claims)), tbearer(b), 403);
+        call("/api/trainer/social/link", linkBody(tickets.issueFor("social_restore", 600_000, claims)), tbearer(b), 403);
+        call("/api/trainer/social/link", linkBody(tickets.issueFor("trainer_social_link", 600_000, Map.of("provider", "NAVER", "puid", "x"))), tbearer(b), 403);
+        call("/api/trainer/social/link", linkBody(tickets.issueFor("trainer_social_link", 600_000, Map.of("provider", "APPLE"))), tbearer(b), 403);
+        call("/api/trainer/social/link", linkBody("not-a-ticket"), tbearer(b), 403);
+        call("/api/trainer/social/link", "{}", tbearer(b), 422);
+        assertEquals(0, trainerLinks(b));
+        // 회원이 받은 가입 티켓(agree_required)으로는 트레이너를 붙일 수 없다
+        String signup = (String) data(call("/api/social/apple", appleLogin("apple-t3", null, ""), null, 200)).get("signup_ticket");
+        call("/api/trainer/social/link", linkBody(signup), tbearer(b), 403);
+        // 트레이너 티켓으로는 회원 로그인을 마칠 수 없다
+        call("/api/social/apple", "{\"signup_ticket\":\"" + good + "\"" + AG + "}", null, 403);
+        assertEquals(true, good != null && trainerLinks(b) == 0);
+    }
+
+    @Test
+    void trainerLinkedToWithdrawnOrSuspendedAccount() throws Exception {
+        long gone = newTrainer(3, false);
+        trainerLink(gone, "KAKAO", String.valueOf(idOf("t-nophone")), null);
+        // 탈퇴한 계정에 연결된 소셜 로그인은 로그인시키지 않고 link_required (복구는 번호 로그인 화면)
+        String ticket = ticketOf(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200));
+        long other = newTrainer(-1, false);
+        call("/api/trainer/social/link", linkBody(ticket), tbearer(other), 403);   // 7일 안이라 복구될 수 있어 빼앗을 수 없다
+        assertEquals(1, trainerLinks(gone));
+        jdbc.sql("update trainers set deleted_at = :d where id = :id").param("d", LocalDateTime.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(8)).param("id", gone).update();
+        call("/api/trainer/social/link", linkBody(ticket), tbearer(other), 200);   // 7일이 지났으면 옛 연결을 지우고 붙인다
+        assertEquals(0, trainerLinks(gone));
+        assertEquals(1, trainerLinks(other));
+        assertEquals(other, ((Number) trainerIdOf(data(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200)))).longValue());
+        // 정지한 계정은 번호 로그인과 같은 문구로 거절한다 (탈퇴했어도 정지가 먼저)
+        long susp = newTrainer(-1, true);
+        trainerLink(susp, "APPLE", "apple-t4", null);
+        assertEquals("이용이 정지된 계정입니다.", call("/api/trainer/social/apple", appleLogin("apple-t4", null, ""), null, 403).get("message"));
+        long suspGone = newTrainer(2, true);
+        trainerLink(suspGone, "APPLE", "apple-t5", null);
+        assertEquals("이용이 정지된 계정입니다.", call("/api/trainer/social/apple", appleLogin("apple-t5", null, ""), null, 403).get("message"));
+    }
+
+    @Test
+    void trainerAppleTokenIsStoredEncryptedAndRefreshedOnLogin() throws Exception {
+        long t = newTrainer(-1, false);
+        String first = appleLogin("apple-t6", null, "");
+        String ticket = ticketOf(call("/api/trainer/social/apple", first, null, 200));
+        assertEquals(false, ticket.contains("rt-"));
+        call("/api/trainer/social/link", linkBody(ticket), tbearer(t), 200);
+        String s1 = trainerToken("APPLE", "apple-t6");
+        assertNotNull(s1);
+        assertEquals(false, s1.contains("rt-"));
+        String second = appleLogin("apple-t6", null, "");
+        call("/api/trainer/social/apple", second, null, 200);
+        assertEquals(false, s1.equals(trainerToken("APPLE", "apple-t6")));
+        withdrawTrainer(t);
+        assertEquals(1, revoked.size());
+        assertEquals("rt-" + codeOf(second), revoked.get(0).get("token"));
+        assertNull(trainerToken("APPLE", "apple-t6"));
+        assertEquals(1, trainerLinks(t));   // 연결 행은 7일 복구를 위해 남는다
+    }
+
+    @Test
+    void trainerWithdrawalUnlinksKakaoAndKeepsWithdrawalOnFailure() throws Exception {
+        long t = newTrainer(-1, false);
+        call("/api/trainer/social/link", linkBody(ticketOf(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200))), tbearer(t), 200);
+        unlinkFails = true;
+        withdrawTrainer(t);
+        assertEquals(1, unlinked.size());
+        assertEquals(String.valueOf(idOf("t-nophone")), unlinked.get(0).get("target_id"));
+        assertEquals(1, jdbc.sql("select count(*) from trainers where id = :i and deleted_at is not null").param("i", t).query(Long.class).single());
+    }
+
+    /** 회원과 트레이너가 같은 Apple, 카카오 계정을 쓰면 한쪽이 탈퇴해도 다른 쪽이 쓰는 동안은 철회하지 않는다. 마지막 쪽이 정리한다 */
+    @Test
+    void sharedAccountIsRevokedOnlyByTheLastSide() throws Exception {
+        for (boolean memberFirst : new boolean[] {true, false}) {
+            revoked.clear();
+            unlinked.clear();
+            long t = newTrainer(-1, false);
+            String mine = appleLogin("apple-s1", null, AG);
+            long m = userIdOf(data(call("/api/social/apple", mine, null, 200)));
+            call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200);   // 같은 사람의 회원 카카오도
+            long m2 = jdbc.sql("select user_id from user_social_accounts where provider = 'KAKAO' and provider_user_id = :i").param("i", String.valueOf(idOf("t-nophone"))).query(Long.class).single();
+            String trainerApple = appleLogin("apple-s1", null, "");
+            call("/api/trainer/social/link", linkBody(ticketOf(call("/api/trainer/social/apple", trainerApple, null, 200))), tbearer(t), 200);
+            call("/api/trainer/social/link", linkBody(ticketOf(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200))), tbearer(t), 200);
+            if (memberFirst) {
+                withdraw(m, 200);
+                if (m2 != m) {
+                    withdraw(m2, 200);
+                }
+                assertEquals(0, revoked.size(), "트레이너가 쓰는 동안은 Apple 을 철회하지 않는다");
+                assertEquals(0, unlinked.size(), "트레이너가 쓰는 동안은 카카오를 끊지 않는다");
+                assertNotNull(storedToken("apple-s1"));
+                withdrawTrainer(t);
+                assertEquals(1, revoked.size());
+                assertEquals("rt-" + codeOf(trainerApple), revoked.get(0).get("token"));
+                assertEquals(1, unlinked.size());
+            } else {
+                withdrawTrainer(t);
+                assertEquals(0, revoked.size(), "회원이 쓰는 동안은 Apple 을 철회하지 않는다");
+                assertEquals(0, unlinked.size(), "회원이 쓰는 동안은 카카오를 끊지 않는다");
+                assertNotNull(trainerToken("APPLE", "apple-s1"));
+                withdraw(m, 200);
+                if (m2 != m) {
+                    withdraw(m2, 200);
+                }
+                assertEquals(1, revoked.size());
+                assertEquals("rt-" + codeOf(mine), revoked.get(0).get("token"));
+                assertEquals(1, unlinked.size());
+            }
+            clean();
+        }
+    }
+
+    @Test
+    void memberUnlinkRevokesAppleOnlyWhenTheTrainerSideIsGone() throws Exception {
+        long t = newTrainer(-1, false);
+        long m = userIdOf(data(call("/api/social/apple", appleLogin("apple-s2", null, AG), null, 200)));
+        jdbc.sql("update users set contact = '01077779991' where id = :i").param("i", m).update();   // 번호가 있어야 마지막 연결도 해제된다
+        call("/api/trainer/social/link", linkBody(ticketOf(call("/api/trainer/social/apple", appleLogin("apple-s2", null, ""), null, 200))), tbearer(t), 200);
+        deleteLink(m, "apple").andExpect(status().isOk());
+        assertEquals(0, revoked.size(), "트레이너가 같은 Apple 계정을 쓰는 동안은 철회하지 않는다");
+        // 트레이너가 탈퇴한 뒤에는 회원 쪽이 마지막이다
+        String again = appleLogin("apple-s2", null, "");
+        call("/api/social/apple/link", again, bearer(m), 200);
+        withdrawTrainer(t);
+        assertEquals(0, revoked.size());   // 회원이 다시 붙였으니 아직 쓰는 중
+        deleteLink(m, "apple").andExpect(status().isOk());
+        assertEquals(1, revoked.size());
+        assertEquals("rt-" + codeOf(again), revoked.get(0).get("token"));
+    }
+
+    // ---- 회원: 다른 공급자 로그인의 signup_ticket 으로 잇기, 같은 기기 device_ticket ----
+
+    @SuppressWarnings("unchecked")
+    static long userIdOf(Map<String, Object> signedIn) {
+        return ((Number) ((Map<String, Object>) signedIn.get("user")).get("id")).longValue();
+    }
+
+    @Test
+    void linkAcceptsTheSignupTicketOfAnotherProviderLogin() throws Exception {
+        long m = userIdOf(data(call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200)));
+        String ticket = (String) data(call("/api/social/apple", appleLogin("apple-l1", null, ""), null, 200)).get("signup_ticket");
+        String kakaoTicket = (String) data(call("/api/social/kakao", kakaoBody("t-nophone-x", ""), null, 200)).get("signup_ticket");
+        String trainerTicket = ticketOf(call("/api/trainer/social/apple", appleLogin("apple-l1b", null, ""), null, 200));
+        for (String bad : List.of(kakaoTicket, tamper(ticket), tickets.issueFor("social_signup", -1000, Map.of("provider", "APPLE", "puid", "apple-l1")), trainerTicket)) {
+            call("/api/social/apple/link", "{\"signup_ticket\":\"" + bad + "\"}", bearer(m), 403);   // 다른 공급자, 변조, 만료, 트레이너용
+        }
+        call("/api/social/apple/link", "{\"signup_ticket\":\"" + ticket + "\"}", null, 401);
+        assertEquals(1, linkCount(m));
+        assertEquals(true, data(call("/api/social/apple/link", "{\"signup_ticket\":\"" + ticket + "\"}", bearer(m), 200)).get("linked"));
+        assertNotNull(storedToken("apple-l1"));
+        Map<String, Object> a = data(call("/api/social/apple", appleLogin("apple-l1", null, ""), null, 200));
+        assertEquals(m, userIdOf(a));
+        assertEquals(false, a.get("is_new"));
+        assertEquals(1, userCount("name = '번호없음'"));
+    }
+
+    @Test
+    void deviceTicketAttachesTheFirstLoginOfAnotherProviderToTheSameMember() throws Exception {
+        long m = userIdOf(data(call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200)));
+        call("/api/social/device-ticket", "", null, 401);
+        String dt = (String) data(call("/api/social/device-ticket", "", bearer(m), 200)).get("device_ticket");
+        assertNotNull(dt);
+        Map<String, Object> a = data(call("/api/social/apple", appleLogin("apple-d1", null, ",\"device_ticket\":\"" + dt + "\""), null, 200));
+        assertEquals("signed_in", a.get("result"));
+        assertEquals(true, a.get("linked_by_device"));
+        assertEquals(false, a.get("is_new"));
+        assertEquals(m, userIdOf(a));
+        assertNotNull(storedToken("apple-d1"));
+        Map<String, Object> b = data(call("/api/social/apple", appleLogin("apple-d1", null, ""), null, 200));   // 이후에는 티켓 없이
+        assertEquals(m, userIdOf(b));
+        assertNull(b.get("linked_by_device"));
+        assertEquals(1, userCount("name = '번호없음'"));
+        assertEquals(2, linkCount(m));
+    }
+
+    @Test
+    void invalidDeviceTicketIsIgnoredAndTheLoginContinuesAsBefore() throws Exception {
+        long m = userIdOf(data(call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200)));
+        String ok = (String) data(call("/api/social/device-ticket", "", bearer(m), 200)).get("device_ticket");
+        String signup = (String) data(call("/api/social/apple", appleLogin("apple-d9", null, ""), null, 200)).get("signup_ticket");
+        long gone = newUser("테스트소셜", "01077770011", false);
+        jdbc.sql("update users set deleted_at = '" + seoul() + "' where id = :i").param("i", gone).update();
+        long susp = newUser("테스트소셜", "01077770012", true);
+        List<String> bad = List.of(
+                tickets.issueFor("social_device", -1000, Map.of("user_id", m)),   // 만료
+                tamper(ok),
+                tickets.issueFor("social_signup", 600_000, Map.of("user_id", m)),   // 다른 용도
+                tickets.issueFor("social_restore", 600_000, Map.of("user_id", m, "provider", "APPLE", "puid", "x")),
+                ticketOf(call("/api/trainer/social/apple", appleLogin("apple-d8", null, ""), null, 200)),
+                signup,
+                "garbage",
+                tickets.issueFor("social_device", 600_000, Map.of("other", 1)),   // 회원 id 없음
+                tickets.issueFor("social_device", 600_000, Map.of("user_id", 999_999_999L)),   // 없는 회원
+                tickets.issueFor("social_device", 600_000, Map.of("user_id", gone)),   // 탈퇴한 회원
+                tickets.issueFor("social_device", 600_000, Map.of("user_id", susp)));   // 정지한 회원
+        for (int i = 0; i < bad.size(); i++) {
+            Map<String, Object> d = data(call("/api/social/apple", appleLogin("apple-db" + i, null, ",\"device_ticket\":\"" + bad.get(i) + "\""), null, 200));
+            assertEquals("agree_required", d.get("result"), "티켓 " + i);
+            assertNull(d.get("linked_by_device"));
+        }
+        assertEquals(0, jdbc.sql("select count(*) from user_social_accounts where provider_user_id like 'apple-db%'").query(Long.class).single());
+        assertEquals(1, linkCount(m));
+        // 그 회원에 같은 공급자(카카오)가 이미 연결돼 있으면 다른 카카오 계정은 붙지 않고 동의를 받는다
+        Map<String, Object> same = data(call("/api/social/kakao", kakaoBody("t-nophone-y", ",\"device_ticket\":\"" + ok + "\""), null, 200));
+        assertEquals("agree_required", same.get("result"));
+        assertEquals(1, linkCount(m));
+        // 동의를 마친 가입(signup_ticket)에서는 device_ticket 을 보지 않고 새 회원을 만든다
+        Map<String, Object> created = data(call("/api/social/apple", "{\"signup_ticket\":\"" + signup + "\"" + AG + ",\"device_ticket\":\"" + ok + "\"}", null, 200));
+        assertEquals(true, created.get("is_new"));
+        assertEquals(false, m == userIdOf(created));
+        assertNull(created.get("linked_by_device"));
+        assertEquals(1, linkCount(m));
     }
 }

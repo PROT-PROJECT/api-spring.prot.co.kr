@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class SocialLoginController {
 
+    static final String DEVICE_AUD = "social_device";
     private static final String SUSPENDED = "이용이 정지된 계정입니다.";
     private static final java.util.Set<String> ACCEPTED = java.util.Set.of("yes", "on", "1", "true");
     private static final DateTimeFormatter FULL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -62,13 +63,22 @@ public class SocialLoginController {
     /** 로그인한 회원 계정에 카카오 계정을 잇는다 */
     @PostMapping("/api/social/kakao/link")
     Map<String, Object> kakaoLink(@RequestBody(required = false) Map<String, Object> body) {
-        return link(kakao.identify(str(body, "code"), str(body, "redirect_uri")), "카카오");
+        return link(identity(body, "KAKAO", () -> kakao.identify(str(body, "code"), str(body, "redirect_uri"))), "카카오");
     }
 
     /** 로그인한 회원 계정에 Apple 계정을 잇는다 */
     @PostMapping("/api/social/apple/link")
     Map<String, Object> appleLink(@RequestBody(required = false) Map<String, Object> body) {
-        return link(apple.identify(str(body, "code"), str(body, "redirect_uri"), optional(body, "nonce"), null), "Apple");
+        return link(identity(body, "APPLE", () -> apple.identify(str(body, "code"), str(body, "redirect_uri"), optional(body, "nonce"), null)), "Apple");
+    }
+
+    /**
+     * 공급자가 확인한 사람. 약관 동의를 거쳐 다시 온 요청이나 새 기기에서 잇는 요청은 코드 없이 로그인 응답(agree_required)의 signup_ticket 으로 보낸다 (코드는 한 번만 쓸 수 있다).
+     * 티켓이 있으면 코드는 보지 않고, 티켓의 공급자가 경로와 다르거나 만료, 변조, 다른 용도의 티켓이면 403
+     */
+    private SocialIdentity identity(Map<String, Object> body, String provider, java.util.function.Supplier<SocialIdentity> identify) {
+        Object t = body == null ? null : body.get("signup_ticket");
+        return t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider, crypto);
     }
 
     private Map<String, Object> link(SocialIdentity who, String label) {
@@ -138,25 +148,28 @@ public class SocialLoginController {
     }
 
     /** 필수 문자열 항목 (없거나 문자열이 아니면 422) */
-    private static String str(Map<String, Object> body, String field) {
-        Rules r = SignInController.newRules(body, Map.of(field, field.equals("code") ? "인가 코드" : "리다이렉트 주소"), field);
+    static String str(Map<String, Object> body, String field) {
+        return str(body, field, field.equals("code") ? "인가 코드" : "리다이렉트 주소");
+    }
+
+    static String str(Map<String, Object> body, String field, String label) {
+        Rules r = SignInController.newRules(body, Map.of(field, label), field);
         r.required(field);
         if (body != null && body.get(field) != null && !(body.get(field) instanceof String)) {
-            r.addError(field, field.equals("code") ? "인가 코드" : "리다이렉트 주소", ":attribute(은)는 문자열이어야 합니다.");
+            r.addError(field, label, ":attribute(은)는 문자열이어야 합니다.");
         }
         r.string(field, 2048);
         r.validate();
         return r.get(field);
     }
 
-    private static String optional(Map<String, Object> body, String field) {
+    static String optional(Map<String, Object> body, String field) {
         return body != null && body.get(field) instanceof String s && !s.isBlank() ? (s.length() > 512 ? s.substring(0, 512) : s) : null;
     }
 
     private Map<String, Object> login(Map<String, Object> body, String provider, java.util.function.Supplier<SocialIdentity> identify, HttpServletRequest request) {
         // 약관 동의를 거쳐 다시 온 요청은 코드 없이 티켓으로 (코드는 한 번만 쓸 수 있다). 티켓이 있으면 코드는 보지 않는다
-        Object t = body == null ? null : body.get("signup_ticket");
-        SocialIdentity who = t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider, crypto);
+        SocialIdentity who = identity(body, provider, identify);
         for (int attempt = 0; ; attempt++) {
             try {
                 // lock-order-ok: 첫 문장이 소셜 연결 행 잠금이고, 번호 주인 행은 읽기 전에 잠근다. 그 앞의 일반 SELECT(탈퇴 계정 안내)는 이미 잠근 연결 행의 계정만 읽는다
@@ -208,6 +221,13 @@ public class SocialLoginController {
                 return withdrawn(gone.get(0), who);
             }
         }
+        // 같은 기기에서 로그아웃 전에 받아 둔 device_ticket 이 유효하면 그 회원에 붙인다. 동의를 마친 새 가입(signup_ticket)은 이미 처음부터 새 계정이라 보지 않는다
+        if (body != null && body.get("signup_ticket") == null && body.get("device_ticket") instanceof String dt) {
+            Map<String, Object> device = attachByDevice(dt, who);
+            if (device != null) {
+                return signedIn(device, false, request, "linked_by_device", true);
+            }
+        }
         // 새 계정은 약관 동의가 필수: agrees 가 없으면 만들지 않고 동의 화면을 거쳐 다시 보내게 한다. 있는데 하나라도 아니면 422
         Object agrees = body == null ? null : body.get("agrees");
         if (!(agrees instanceof Map<?, ?> a) || a.isEmpty()) {
@@ -232,12 +252,38 @@ public class SocialLoginController {
         return signedIn(jdbc.sql("select * from users where id = :id").param("id", id).query().listOfRows().get(0), true, request);
     }
 
-    private Map<String, Object> signedIn(Map<String, Object> u, boolean isNew, HttpServletRequest request) {
+    private Map<String, Object> signedIn(Map<String, Object> u, boolean isNew, HttpServletRequest request, Object... extra) {
         if (u.get("suspended_at") != null) {
             throw new FailedException(SUSPENDED);
         }
-        return auth.withToken(AccountType.USER, ((Number) u.get("id")).longValue(), request,
-                "result", "signed_in", "is_new", isNew, "needs_contact", u.get("contact") == null);
+        List<Object> head = new java.util.ArrayList<>(List.of("result", "signed_in", "is_new", isNew, "needs_contact", u.get("contact") == null));
+        head.addAll(List.of(extra));
+        return auth.withToken(AccountType.USER, ((Number) u.get("id")).longValue(), request, head.toArray());
+    }
+
+    /**
+     * device_ticket(로그인한 회원이 /api/social/device-ticket 으로 받아 둔 30일짜리 서명 값)이 가리키는 회원에 이 소셜 계정을 붙이고 그 회원 행을 돌려 준다.
+     * 티켓이 만료, 변조, 다른 용도이거나 회원이 없음, 탈퇴, 정지이거나 그 회원에 같은 공급자가 이미 있으면 null (티켓을 무시하고 예전처럼 진행한다).
+     * 회원 id 는 서명된 티켓에서만 읽고, 회원 행을 잠근 뒤 확인한다
+     */
+    private Map<String, Object> attachByDevice(String ticket, SocialIdentity who) {
+        long userId;
+        try {
+            userId = tickets.readFor(ticket, DEVICE_AUD).getLongClaim("user_id");
+        } catch (FailedException | java.text.ParseException | NullPointerException e) {
+            return null;
+        }
+        List<Map<String, Object>> rows = jdbc.sql("select * from users where id = :id for update").param("id", userId).query().listOfRows();
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> u = rows.get(0);
+        if (u.get("deleted_at") != null || u.get("suspended_at") != null || (u.get("contact") != null && auth.isContactSuspended(AccountType.USER, (String) u.get("contact")))
+                || jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", userId).param("p", who.provider()).query(Long.class).single() > 0) {
+            return null;
+        }
+        insertLink(userId, who);
+        return u;
     }
 
     /** 탈퇴 7일 안이면 번호 로그인과 같은 모양(토큰 없음)으로 알려 준다. 지났으면 null */

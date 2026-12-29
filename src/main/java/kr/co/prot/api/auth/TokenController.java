@@ -74,10 +74,8 @@ public class TokenController {
                 .param("r", rules.get("withdraw_reason"), java.sql.Types.VARCHAR).param("now", now).param("id", account.id()).update();
         jdbc.sql("delete from push_tokens where account_type = :t and account_id = :id").param("t", type.morph()).param("id", account.id()).update();
         blacklist(request, 0);
-        if (type == AccountType.USER) {
-            revoker.revokeApple(account.id());   // 실패해도 탈퇴는 성공 (Apple 심사: 탈퇴 때 토큰 철회)
-            revoker.unlinkKakao(account.id());   // 카카오 연결 끊기, 같은 원칙
-        }
+        revoker.revokeApple(type, account.id());   // 실패해도 탈퇴는 성공 (Apple 심사: 탈퇴 때 토큰 철회). 회원과 트레이너만 연결이 있다
+        revoker.unlinkKakao(type, account.id());   // 카카오 연결 끊기, 같은 원칙
         return success(null);
     }
 

@@ -78,6 +78,7 @@ class WithdrawnAccountEraserTest {
         jdbc.sql("delete from notifications where account_id in (:u, :t)").param("u", user).param("t", trainer).update();
         jdbc.sql("delete from push_tokens where account_id in (:u, :t)").param("u", user).param("t", trainer).update();
         jdbc.sql("delete from user_social_accounts where user_id = :u").param("u", user).update();
+        jdbc.sql("delete from trainer_social_accounts where trainer_id = :t").param("t", trainer).update();
         jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
         jdbc.sql("delete from users where id = :u").param("u", user).update();
         jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
@@ -255,8 +256,13 @@ class WithdrawnAccountEraserTest {
         long trainerBlankStatsBefore = trainerBlankStats();
         long profile = insert("insert into trainer_profiles (trainer_id, career_started_year, specialties, introduction, one_line_introduction, created_at, updated_at) values (:t, 2015, '[\"다이어트\"]', '소개', '한 줄', :n, :n)", Map.of("t", trainer, "n", now));
         jdbc.sql("insert into trainer_certificates (trainer_profile_id, name, issuer, acquired_year, created_at, updated_at) values (:p, '자격', '기관', 2020, :n, :n)").param("p", profile).param("n", now).update();
+        jdbc.sql("insert into trainer_social_accounts (trainer_id, provider, provider_user_id, created_at, updated_at) values (:t, 'KAKAO', :p, :n, :n)").param("t", trainer).param("p", "kk" + trainer).param("n", now).update();
+        // 같은 사람의 회원 연결은 표가 달라 그대로다
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, created_at, updated_at) values (:u, 'KAKAO', :p, :n, :n)").param("u", user).param("p", "kk" + trainer).param("n", now).update();
 
         eraser.erase("trainer", row("trainers", trainer));
+        assertEquals(0, count("select count(*) from trainer_social_accounts where trainer_id = :p0", trainer));
+        assertEquals(1, count("select count(*) from user_social_accounts where user_id = :p0", user));
 
         Map<String, Object> erased = row("trainers", trainer);
         assertEquals("알 수 없음", erased.get("name"));
@@ -270,6 +276,18 @@ class WithdrawnAccountEraserTest {
         assertEquals(0, statCount());
         assertEquals(trainerBlankStatsBefore + 1, trainerBlankStats());
         jdbc.sql("update withdraw_stats set `count` = `count` - 1 where account_type = 'trainer' and reason = '' and month = :m").param("m", now.minusDays(8).toString().substring(0, 7)).update();
+    }
+
+    @Test
+    void 정지한_트레이너는_소셜_연결을_남긴다() {
+        jdbc.sql("update trainers set deleted_at = :d, suspended_at = :d where id = :t").param("d", now.minusDays(20)).param("t", trainer).update();
+        jdbc.sql("insert into trainer_profiles (trainer_id, created_at, updated_at) values (:t, :n, :n)").param("t", trainer).param("n", now).update();
+        jdbc.sql("insert into trainer_social_accounts (trainer_id, provider, provider_user_id, created_at, updated_at) values (:t, 'APPLE', :p, :n, :n)").param("t", trainer).param("p", "ap" + trainer).param("n", now).update();
+
+        eraser.erase("trainer", row("trainers", trainer));
+
+        assertEquals(1, count("select count(*) from trainer_social_accounts where trainer_id = :p0", trainer));
+        jdbc.sql("update withdraw_stats set `count` = `count` - 1 where account_type = 'trainer' and reason = '' and month = :m").param("m", now.minusDays(20).toString().substring(0, 7)).update();
     }
 
     @Test

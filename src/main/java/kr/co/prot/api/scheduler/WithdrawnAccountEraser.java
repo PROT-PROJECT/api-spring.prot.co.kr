@@ -126,7 +126,7 @@ public class WithdrawnAccountEraser {
         if (type.equals("user")) {
             eraseUserRecords(id, account, keepContact, remainingMedia);
         } else {
-            eraseTrainerRecords(id, account, remainingMedia);
+            eraseTrainerRecords(id, account, keepContact, remainingMedia);
         }
 
         // 신고를 처리하기 전인 대화의 메시지는 관리자가 확인할 수 있게 두고 처리한 뒤에 지운다
@@ -277,7 +277,7 @@ public class WithdrawnAccountEraser {
     }
 
     /** Trainer::eraseOwnRecords. 프로필이 없으면 PHP 도 오류(null 의 certificates())라 같이 실패한다 */
-    private void eraseTrainerRecords(long id, Map<String, Object> account, List<Long> remainingMedia) {
+    private void eraseTrainerRecords(long id, Map<String, Object> account, boolean keepSocial, List<Long> remainingMedia) {
         List<Map<String, Object>> profiles = jdbc.sql("select * from trainer_profiles where trainer_id = :id order by id limit 1").param("id", id).query().listOfRows();
         if (profiles.isEmpty()) {
             throw new IllegalStateException("트레이너 프로필이 없습니다. trainer=" + id);
@@ -295,6 +295,11 @@ public class WithdrawnAccountEraser {
 
         jdbc.sql("delete from blocks where trainer_id = :id").param("id", id).update();
         jdbc.sql("delete from trainer_blocks where trainer_id = :id").param("id", id).update();
+
+        // 카카오, Apple 연결을 지운다. 정지했거나 신고를 확인 중인 계정은 연락처처럼 남겨 다시 가입하지 못하게 한다
+        if (!keepSocial) {
+            jdbc.sql("delete from trainer_social_accounts where trainer_id = :id").param("id", id).update();
+        }
 
         // 개인별 탈퇴 사유는 복구 기간이 지나면 남기지 않는다
         if (account.get("withdraw_reason") != null) {
