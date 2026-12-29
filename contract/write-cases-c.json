@@ -8230,25 +8230,29 @@
   "name": "대표 알림 한 건 읽음",
   "method": "PATCH",
   "path": "/api/owner/notifications/10/read",
-  "as": "owner"
+  "as": "owner",
+  "before": "delete from notifications where id in (10,11,15); insert into notifications (id,account_type,account_id,type,title,message,read_at,created_at,updated_at) values (10,'owner',1,'NOTICE_PUBLISHED','안 읽은 알림','본문',NULL,'{T-2h}','{T-2h}'),(11,'owner',1,'NOTICE_PUBLISHED','읽은 알림','본문','{T-1h}','{T-3h}','{T-1h}'),(15,'owner',2,'NOTICE_PUBLISHED','다른 대표의 알림','본문',NULL,'{T-5h}','{T-5h}'); "
  },
  {
   "name": "대표 알림 이미 읽은 건",
   "method": "PATCH",
   "path": "/api/owner/notifications/11/read",
-  "as": "owner"
+  "as": "owner",
+  "before": "delete from notifications where id in (10,11,15); insert into notifications (id,account_type,account_id,type,title,message,read_at,created_at,updated_at) values (10,'owner',1,'NOTICE_PUBLISHED','안 읽은 알림','본문',NULL,'{T-2h}','{T-2h}'),(11,'owner',1,'NOTICE_PUBLISHED','읽은 알림','본문','{T-1h}','{T-3h}','{T-1h}'),(15,'owner',2,'NOTICE_PUBLISHED','다른 대표의 알림','본문',NULL,'{T-5h}','{T-5h}'); "
  },
  {
   "name": "대표 알림 남의 알림",
   "method": "PATCH",
   "path": "/api/owner/notifications/15/read",
-  "as": "owner"
+  "as": "owner",
+  "before": "delete from notifications where id in (10,11,15); insert into notifications (id,account_type,account_id,type,title,message,read_at,created_at,updated_at) values (10,'owner',1,'NOTICE_PUBLISHED','안 읽은 알림','본문',NULL,'{T-2h}','{T-2h}'),(11,'owner',1,'NOTICE_PUBLISHED','읽은 알림','본문','{T-1h}','{T-3h}','{T-1h}'),(15,'owner',2,'NOTICE_PUBLISHED','다른 대표의 알림','본문',NULL,'{T-5h}','{T-5h}'); "
  },
  {
   "name": "대표 알림 없는 번호",
   "method": "PATCH",
   "path": "/api/owner/notifications/999999/read",
-  "as": "owner"
+  "as": "owner",
+  "before": "delete from notifications where id in (10,11,15); insert into notifications (id,account_type,account_id,type,title,message,read_at,created_at,updated_at) values (10,'owner',1,'NOTICE_PUBLISHED','안 읽은 알림','본문',NULL,'{T-2h}','{T-2h}'),(11,'owner',1,'NOTICE_PUBLISHED','읽은 알림','본문','{T-1h}','{T-3h}','{T-1h}'),(15,'owner',2,'NOTICE_PUBLISHED','다른 대표의 알림','본문',NULL,'{T-5h}','{T-5h}'); "
  },
  {
   "name": "대표 알림 글자 번호",
@@ -8260,7 +8264,8 @@
   "name": "대표 알림 전체 읽음",
   "method": "PATCH",
   "path": "/api/owner/notifications/read-all",
-  "as": "owner"
+  "as": "owner",
+  "before": "delete from notifications where id in (10,11,15); insert into notifications (id,account_type,account_id,type,title,message,read_at,created_at,updated_at) values (10,'owner',1,'NOTICE_PUBLISHED','안 읽은 알림','본문',NULL,'{T-2h}','{T-2h}'),(11,'owner',1,'NOTICE_PUBLISHED','읽은 알림','본문','{T-1h}','{T-3h}','{T-1h}'),(15,'owner',2,'NOTICE_PUBLISHED','다른 대표의 알림','본문',NULL,'{T-5h}','{T-5h}'); "
  },
  {
   "name": "대표 알림 전체 읽음 안 읽은 것 없음",
@@ -8276,12 +8281,14 @@
   "as": "owner",
   "json": {
    "x": "1"
-  }
+  },
+  "before": "delete from notifications where id in (10,11,15); insert into notifications (id,account_type,account_id,type,title,message,read_at,created_at,updated_at) values (10,'owner',1,'NOTICE_PUBLISHED','안 읽은 알림','본문',NULL,'{T-2h}','{T-2h}'),(11,'owner',1,'NOTICE_PUBLISHED','읽은 알림','본문','{T-1h}','{T-3h}','{T-1h}'),(15,'owner',2,'NOTICE_PUBLISHED','다른 대표의 알림','본문',NULL,'{T-5h}','{T-5h}'); "
  },
  {
   "name": "회원 토큰으로 대표 알림 읽음",
   "method": "PATCH",
   "path": "/api/owner/notifications/10/read",
-  "as": "user"
+  "as": "user",
+  "before": "delete from notifications where id in (10,11,15); insert into notifications (id,account_type,account_id,type,title,message,read_at,created_at,updated_at) values (10,'owner',1,'NOTICE_PUBLISHED','안 읽은 알림','본문',NULL,'{T-2h}','{T-2h}'),(11,'owner',1,'NOTICE_PUBLISHED','읽은 알림','본문','{T-1h}','{T-3h}','{T-1h}'),(15,'owner',2,'NOTICE_PUBLISHED','다른 대표의 알림','본문',NULL,'{T-5h}','{T-5h}'); "
  }
 ]

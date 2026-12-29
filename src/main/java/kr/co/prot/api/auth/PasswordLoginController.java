@@ -9,6 +9,7 @@ import java.util.Map;
 import kr.co.prot.api.admin.AdminCenterController;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.PasswordRule;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.common.ValidationFailedException;
 import kr.co.prot.api.owner.OwnerAccountController;
@@ -130,7 +131,8 @@ public class PasswordLoginController {
             if (!(rawPw instanceof String)) {
                 rules.addErrorAlso("password", "비밀번호", ":attribute(은)는 문자열이어야 합니다.");
             }
-            if (!PASSWORD_RULE.matcher(pw).matches()) {
+            // regex 규칙은 문자열이나 숫자가 아니면 바로 실패한다. 바이트 단위 판정은 PasswordRule (PHP preg_match)
+            if (!(rawPw instanceof String || rawPw instanceof Number) || !PasswordRule.matches(pw)) {
                 rules.addErrorAlso("password", "비밀번호", ":attribute 형식이 올바르지 않습니다.");
             }
             Object confirm = body.get("password_confirmation");
@@ -168,8 +170,6 @@ public class PasswordLoginController {
         throttle.clear(LoginThrottle.key("owner", ownerId, String.valueOf(centers.get(0).get("code")), AuthThrottle.clientIp(request)));
         return success(null);
     }
-
-    static final java.util.regex.Pattern PASSWORD_RULE = java.util.regex.Pattern.compile("^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*\\d)(?=.*[\\W_])|(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_])).{8,16}$");
 
     // required, string, max:N. 숫자 같은 글자가 아닌 값은 문자열 규칙 실패
     private static void string(Rules rules, Map<String, Object> body, String field, String label, int max) {
