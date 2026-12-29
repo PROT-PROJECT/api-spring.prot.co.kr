@@ -205,9 +205,9 @@ public class AdminAdminController {
         jdbc.sql("update inquiries set assigned_admin_id = null, updated_at = :now where assigned_admin_id in (:ids) and answered_at is null").param("now", now).param("ids", adminIds).update();
         jdbc.sql("update conversations set assigned_admin_id = null, updated_at = :now where assigned_admin_id in (:ids) and exists (select 1 from conversation_reports cr where cr.conversation_id = conversations.id and cr.handled_at is null)")
                 .param("now", now).param("ids", adminIds).update();
-        AdminAccessRequestController.revoke(jdbc, "INQUIRY", inquiryIds, "담당자가 바뀌어 자동으로 거절되었습니다.");
-        AdminAccessRequestController.revoke(jdbc, "CONVERSATION", conversationIds, "담당자가 바뀌어 자동으로 거절되었습니다.");
-        AdminAccessRequestController.revokeByApplicants(jdbc, adminIds, "신청한 관리자가 더는 열람할 수 없어 자동으로 거절되었습니다.");
+        AdminAccessRequestController.revoke(jdbc, "INQUIRY", inquiryIds, "담당자가 바뀌어 자동으로 거절되었습니다.", AdminAccessRequestController.END_ASSIGNEE_CHANGED);
+        AdminAccessRequestController.revoke(jdbc, "CONVERSATION", conversationIds, "담당자가 바뀌어 자동으로 거절되었습니다.", AdminAccessRequestController.END_ASSIGNEE_CHANGED);
+        AdminAccessRequestController.revokeByApplicants(jdbc, adminIds, "신청한 관리자가 더는 열람할 수 없어 자동으로 거절되었습니다.", AdminAccessRequestController.END_APPLICANT_GONE);
     }
 
     @DeleteMapping("/api/admin/admins")

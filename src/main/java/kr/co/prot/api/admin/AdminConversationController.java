@@ -264,10 +264,10 @@ public class AdminConversationController {
         Map<String, Object> row = found.get(0);
         long conversationId = id(row.get("id"));
         // 담당자 확인, 승인 확인, 열람 기록, 원문 읽기를 한 트랜잭션에서 (기록을 못 남기면 원문은 열리지 않는다)
-        Map<String, Object> data = originalAccess.open("CONVERSATION", conversationId, true, reason, approved -> {
+        Map<String, Object> data = originalAccess.open("CONVERSATION", conversationId, true, reason, grants -> {
             List<Map<String, Object>> fresh = jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", conversationId).query().listOfRows();
             Map<String, Object> d = render(fresh, true, false).get(0);
-            d.put("messages", messages(conversationId));
+            d.put("messages", messages(conversationId, grants));
             return d;
         });
         Map<String, Object> out = new LinkedHashMap<>();
@@ -277,8 +277,31 @@ public class AdminConversationController {
         return out;
     }
 
-    private List<Map<String, Object>> messages(long conversationId) {
-        List<Map<String, Object>> rows = jdbc.sql("select * from messages where conversation_id = :c order by id").param("c", conversationId).query().listOfRows();
+    /** 승인한 구간 안의 메시지만 읽는다 (구간 밖 메시지는 내용이 응답에 오르지 않는다). 승인 중 하나라도 구간이 없으면 전부 */
+    private List<Map<String, Object>> messages(long conversationId, List<AdminAccessRequestController.Grant> grants) {
+        StringBuilder sql = new StringBuilder("select * from messages where conversation_id = :c");
+        Map<String, Object> bind = new HashMap<>();
+        bind.put("c", conversationId);
+        if (grants.isEmpty()) {
+            sql.append(" and 1 = 0");
+        } else if (grants.stream().noneMatch(AdminAccessRequestController.Grant::unbounded)) {
+            sql.append(" and (");
+            for (int i = 0; i < grants.size(); i++) {
+                var g = grants.get(i);
+                sql.append(i == 0 ? "" : " or ").append("(1 = 1");
+                if (g.from() != null) {
+                    sql.append(" and created_at >= :f").append(i);
+                    bind.put("f" + i, g.from());
+                }
+                if (g.until() != null) {
+                    sql.append(" and created_at <= :u").append(i);
+                    bind.put("u" + i, g.until());
+                }
+                sql.append(")");
+            }
+            sql.append(")");
+        }
+        List<Map<String, Object>> rows = jdbc.sql(sql.append(" order by id").toString()).params(bind).query().listOfRows();
         List<Long> ids = rows.stream().map(r -> id(r.get("id"))).toList();
         Map<Long, List<Map<String, Object>>> photos = media.forModels("message", "photo_img", ids);
         Map<Long, List<Map<String, Object>>> files = media.forModels("message", "attachment_file", ids);
