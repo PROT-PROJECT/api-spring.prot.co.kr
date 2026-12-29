@@ -1,7 +1,7 @@
 #!/bin/sh
 # 운영 Spring 을 띄우기 전에 환경 변수가 빠지지 않았는지 본다. 값은 출력하지 않고 설정 여부만 말한다.
 # 사용: 서버에서 Spring 과 같은 환경으로 `sh deploy/preflight.sh` (환경 변수를 불러온 셸에서)
-need="PROT_ENVIRONMENT JWT_SECRET SPRING_DATASOURCE_URL SPRING_DATASOURCE_USERNAME SPRING_DATASOURCE_PASSWORD NCP_ACCESS_KEY NCP_SECRET_KEY NCP_SENS_SERVICE_ID NCP_SENS_FROM FIREBASE_CREDENTIALS REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET REVERB_HOST REVERB_PORT REVERB_SCHEME APP_CLIENT_URL TOSS_BILLING_SECRET_KEY NTS_SERVICE_KEY"
+need="PROT_ENVIRONMENT JWT_SECRET SPRING_DATASOURCE_URL SPRING_DATASOURCE_USERNAME SPRING_DATASOURCE_PASSWORD NCP_ACCESS_KEY NCP_SECRET_KEY NCP_SENS_SERVICE_ID NCP_SENS_FROM FIREBASE_CREDENTIALS REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET REVERB_HOST REVERB_PORT REVERB_SCHEME APP_CLIENT_URL TOSS_BILLING_SECRET_KEY NTS_SERVICE_KEY AWS_BUCKET PROT_MEDIA_BASE_URL"
 bad=0
 # 시간대: JAVA_OPTS 의 -Duser.timezone 이 없어도 ProtApiApplication.main 이 JVM 시간대를 서울로 고정한다 (시작 로그 "JVM 기본 시간대를 Asia/Seoul 로 고정함"). 확인할 환경 변수는 없다
 # 선택 항목: 비어 있으면 해당 소셜 로그인은 모두 거절한다 (닫힘). KAKAO_API_BASE, KAKAO_AUTH_BASE, APPLE_AUTH_BASE, APPLE_KEYS_URL 은 시험용이라 보지 않는다
@@ -12,6 +12,13 @@ done
 # 카카오 연결 끊기(탈퇴, 연결 해제)용 어드민 키. 없으면 그 호출만 건너뛴다 (로그인은 그대로)
 eval "val=\${KAKAO_ADMIN_KEY-}"
 if [ -z "$val" ]; then echo "선택  KAKAO_ADMIN_KEY 없음 (카카오 연결 끊기 건너뜀)"; else echo "있음  KAKAO_ADMIN_KEY"; fi
+# 사진 저장소(PROT_MEDIA_STORAGE 를 비우면 prod 는 s3). 키와 리전은 서버의 IAM 역할로 받을 수도 있어 선택이다. cwebp 가 없으면 경량본 없이 원본만 나간다
+for v in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION AWS_ENDPOINT; do
+  eval "val=\${$v-}"
+  if [ -z "$val" ]; then echo "선택  $v 없음 (IAM 역할이나 기본 AWS 주소를 쓰는 경우만 괜찮다)"; else echo "있음  $v"; fi
+done
+if [ -n "${PROT_MEDIA_STORAGE-}" ] && [ "${PROT_MEDIA_STORAGE-}" != "s3" ]; then echo "경고  PROT_MEDIA_STORAGE=$PROT_MEDIA_STORAGE (운영은 s3 여야 PHP 와 같은 사진을 본다)"; bad=1; fi
+command -v "${PROT_MEDIA_CWEBP:-cwebp}" >/dev/null 2>&1 || echo "경고  cwebp(libwebp-tools) 없음: 경량본 없이 원본만 나간다"
 for v in $need; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi

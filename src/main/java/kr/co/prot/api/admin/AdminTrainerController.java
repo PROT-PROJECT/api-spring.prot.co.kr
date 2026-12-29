@@ -13,7 +13,12 @@ import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.media.MediaRules;
+import kr.co.prot.api.media.MediaService;
+import kr.co.prot.api.media.Uploads;
 import kr.co.prot.api.trainer.TrainerController;
+import kr.co.prot.api.trainerapp.TrainerProfileSupport;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import java.time.LocalDateTime;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,11 +43,15 @@ public class AdminTrainerController {
     private final JdbcClient jdbc;
     private final MediaUrls media;
     private final AdminAccountController accounts;
+    private final MediaService mediaService;
+    private final TransactionTemplate tx;
 
-    public AdminTrainerController(JdbcClient jdbc, MediaUrls media, AdminAccountController accounts) {
+    public AdminTrainerController(JdbcClient jdbc, MediaUrls media, AdminAccountController accounts, MediaService mediaService, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.media = media;
         this.accounts = accounts;
+        this.mediaService = mediaService;
+        this.tx = tx;
     }
 
     private Rules base(Map<String, String> params) {
@@ -164,6 +173,42 @@ public class AdminTrainerController {
     @GetMapping("/api/admin/trainer-profiles/{id}")
     Map<String, Object> profileShow(@PathVariable("id") String id) {
         return show("trainer_profiles t", "t.*", id, "TrainerProfile", rows -> profiles(rows, true));
+    }
+
+    /**
+     * PHP Admin\\TrainerProfileController::update — 보낸 칸을 저장한다. 전문분야, 사진 칸은 요청에 없으면 그대로 두고 빈 값이면 비운다.
+     * 경력은 시작한 해(1~50년차에 해당하는 해)로 받고 자격증은 자격증 수정에서 고친다
+     */
+    @RequestMapping(value = "/api/admin/trainer-profiles/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    Map<String, Object> profileUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> found = findRow("trainer_profiles", idText, "TrainerProfile");
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Uploads uploads = Uploads.of(request);
+        int thisYear = LocalDate.now(Dates.SEOUL).getYear();
+        Rules r = Rules.ofBody(in, Map.of("introduction", "소개", "career_started_year", "경력 시작 연도"));
+        TrainerProfileSupport.yearRules(r, "career_started_year", "경력 시작 연도", r.get("career_started_year"), (long) thisYear - 50 + 1, thisYear);
+        TrainerProfileSupport.specialtiesRules(r, in.get("specialties"));
+        TrainerProfileSupport.textRule(r, in, "introduction", 200);
+        TrainerProfileSupport.textRule(r, in, "one_line_introduction", 80);
+        MediaRules.list(r, "photo_imgs", in.get("photo_imgs"), uploads, 10, (field, item) -> MediaRules.media(r, field, item, uploads));
+        r.validate();
+
+        mediaService.prepare(MediaService.TRAINER_PROFILE_PHOTOS, in.get("photo_imgs"), uploads);
+        long profileId = id(found.get("id"));
+        tx.executeWithoutResult(st -> {
+            Map<String, Object> next = new LinkedHashMap<>();
+            next.put("career_started_year", r.filled("career_started_year") ? (Object) Integer.parseInt(r.get("career_started_year").replaceFirst("^\\+", "")) : null);
+            next.put("introduction", r.get("introduction"));
+            next.put("one_line_introduction", r.get("one_line_introduction"));
+            if (in.containsKey("specialties")) {
+                next.put("specialties", in.get("specialties"));
+            }
+            TrainerProfileSupport.update(jdbc, found, next);
+            if (in.containsKey("photo_imgs")) {
+                mediaService.sync(MediaService.TRAINER_PROFILE_PHOTOS, profileId, in.get("photo_imgs"), uploads);
+            }
+        });
+        return show("trainer_profiles t", "t.*", String.valueOf(profileId), "TrainerProfile", rows -> profiles(rows, true));
     }
 
     // ---- 자격증 ----
@@ -392,7 +437,8 @@ public class AdminTrainerController {
     public static LocalDateTime verifiedAt(String v) {
         java.time.LocalDate d = AdminMemberController.day(v);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?").matcher(v);
-        return m.find() ? d.atTime(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), m.group(3) == null ? 0 : Integer.parseInt(m.group(3))) : d.atStartOfDay();
+        // 시 24, 초 60 은 PHP 처럼 다음 날, 다음 분으로 넘겨 읽는다 (검증은 Rules.parseDateTime 과 같은 범위를 받는다)
+        return m.find() ? d.atStartOfDay().plusHours(Integer.parseInt(m.group(1))).plusMinutes(Integer.parseInt(m.group(2))).plusSeconds(m.group(3) == null ? 0 : Integer.parseInt(m.group(3))) : d.atStartOfDay();
     }
 
     @DeleteMapping("/api/admin/trainer-certificates")

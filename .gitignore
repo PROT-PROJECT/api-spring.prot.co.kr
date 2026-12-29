@@ -38,3 +38,6 @@ out/
 __pycache__/
 *.pyc
 contract/.baseline.sql
+storage-media/
+.baseline-media/
+.baseline-media.root
