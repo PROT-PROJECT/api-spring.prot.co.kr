@@ -60,6 +60,7 @@ public class MembershipController {
         m.put("refunded_at", null);
         m.put("remaining_days", ChronoUnit.DAYS.between(today, ended));
         m.put("is_active", !started.isAfter(today) && !ended.isBefore(today) ? 1 : 0);
+        m.put("bundle_id", r.get("bundle_id") == null ? null : ((Number) r.get("bundle_id")).longValue());
         Long responded = centers.respondedCenterId(user.id(), header);
         long membershipCenter = ((Number) r.get("center_id")).longValue();
         m.put("center", centers.basic(membershipCenter, responded));

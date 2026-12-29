@@ -32,6 +32,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class OwnerTrainerController {
 
     private static final List<String> STATUSES = List.of("ACTIVE", "ON_LEAVE", "RESIGNED");
+    // 대표 전용 의견은 수업 당시 대표의 것이라 지점을 이관받기 전 수업의 의견은 새 대표에게 보이지 않는다 (점수는 그대로)
+    private static final String OWN_OPINION = """
+            if(coalesce(ended_at, scheduled_started_at) < (select max(x.responded_at) from center_transfers x where x.center_id = :c and x.status = 'ACCEPTED'), null, satisfaction_opinion) as satisfaction_opinion""";
 
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
@@ -279,7 +282,7 @@ public class OwnerTrainerController {
             throw new FailedException("지금 센터의 트레이너만 볼 수 있습니다.");
         }
         List<Map<String, Object>> items = new java.util.ArrayList<>();
-        for (Map<String, Object> l : jdbc.sql("select id, scheduled_started_at, satisfaction, satisfaction_opinion from lessons where center_id = :c and trainer_id = :t and status = 'COMPLETED' and satisfaction is not null order by scheduled_started_at desc, id desc")
+        for (Map<String, Object> l : jdbc.sql("select id, scheduled_started_at, satisfaction, " + OWN_OPINION + " from lessons where center_id = :c and trainer_id = :t and status = 'COMPLETED' and satisfaction is not null order by scheduled_started_at desc, id desc")
                 .param("c", centerId).param("t", ((Number) ct.get("trainer_id")).longValue()).query().listOfRows()) {
             Map<String, Object> m = new java.util.LinkedHashMap<>();
             m.put("id", ((Number) l.get("id")).longValue());
@@ -300,7 +303,7 @@ public class OwnerTrainerController {
     Map<String, Object> satisfaction(HttpServletRequest request) {
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
         Map<Long, List<Map<String, Object>>> byTrainer = new HashMap<>();
-        for (Map<String, Object> l : jdbc.sql("select id, trainer_id, center_user_id, satisfaction, satisfaction_opinion from lessons where center_id = :c and status = 'COMPLETED' and satisfaction is not null order by satisfaction_responded_at desc, id desc")
+        for (Map<String, Object> l : jdbc.sql("select id, trainer_id, center_user_id, satisfaction, " + OWN_OPINION + " from lessons where center_id = :c and status = 'COMPLETED' and satisfaction is not null order by satisfaction_responded_at desc, id desc")
                 .param("c", centerId).query().listOfRows()) {
             byTrainer.computeIfAbsent(((Number) l.get("trainer_id")).longValue(), k -> new java.util.ArrayList<>()).add(l);
         }

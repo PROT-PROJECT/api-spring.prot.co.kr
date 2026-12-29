@@ -1,0 +1,130 @@
+package kr.co.prot.api.owner;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import kr.co.prot.api.auth.Account;
+import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.center.CenterService;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.Rules;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 지점 자료 내려받기(CSV, PHP 에 없는 기능). 이용이 끝난 지점도 종료일부터 30일까지 대표가 받을 수 있다.
+ * UsableCenterFilter 가 이 경로를 열어 두므로 기간은 여기서 확인한다. 건강정보(PT 건강 기록, 수업 메모와 일지, 만족도 의견)는 넣지 않는다
+ */
+@RestController
+public class CenterExportController {
+
+    static final int AFTER_END_DAYS = 30;
+    public static final String EXPIRED = "이용 종료일부터 30일이 지나 자료를 받을 수 없어요.";
+
+    private static final Logger LOG = LoggerFactory.getLogger(CenterExportController.class);
+
+    private record Sheet(List<String> header, String sql) {
+    }
+
+    private static final Map<String, Sheet> SHEETS = Map.of(
+            "members", new Sheet(List.of("이름", "휴대폰 번호", "이메일", "가입일"), """
+                    select name, contact, email, cast(joined_on as char) from center_users where center_id = :c and deleted_at is null order by name, id"""),
+            "tickets", new Sheet(List.of("회원", "휴대폰 번호", "종류", "상품", "트레이너", "시작일", "만료일", "횟수", "가격", "환불일"), """
+                    select cu.name, cu.contact, '회원권', m.name, null, cast(m.started_on as char), cast(m.ended_on as char), null, m.price, cast(date(m.refunded_at) as char)
+                    from memberships m join center_users cu on cu.id = m.center_user_id where m.center_id = :c and m.deleted_at is null
+                    union all
+                    select cu.name, cu.contact, 'PT', t.name, tr.name, cast(t.started_on as char), cast(t.expired_on as char), t.lesson_count, t.price, cast(date(t.refunded_at) as char)
+                    from pt_tickets t join center_users cu on cu.id = t.center_user_id join trainers tr on tr.id = t.trainer_id where t.center_id = :c and t.deleted_at is null
+                    order by 1, 2, 6"""),
+            "attendance", new Sheet(List.of("입장", "퇴장", "회원", "휴대폰 번호"), """
+                    select date_format(ci.checked_in_at, '%Y-%m-%d %H:%i'), date_format(ci.checked_out_at, '%Y-%m-%d %H:%i'), cu.name, cu.contact
+                    from check_ins ci join center_users cu on cu.id = ci.center_user_id where ci.center_id = :c order by ci.checked_in_at, ci.id"""),
+            "payments", new Sheet(List.of("결제일시", "회원", "휴대폰 번호", "상품", "결제 금액", "할인 금액", "결제 수단", "환불일시", "환불 금액"), """
+                    select date_format(p.paid_at, '%Y-%m-%d %H:%i'), cu.name, cu.contact, p.product_name, p.amount, p.discount_amount,
+                           case p.method when 'CARD' then '카드' when 'CASH' then '현금' when 'TRANSFER' then '계좌이체' when 'EASY_PAY' then '간편결제' else p.method end,
+                           date_format(p.refunded_at, '%Y-%m-%d %H:%i'), p.refund_amount
+                    from payments p left join center_users cu on cu.id = p.center_user_id where p.center_id = :c and p.paid_at is not null order by p.paid_at, p.id"""),
+            "lessons", new Sheet(List.of("수업일시", "트레이너", "회원", "휴대폰 번호", "이용권", "회차", "상태", "1회 금액"), """
+                    select date_format(l.scheduled_started_at, '%Y-%m-%d %H:%i'), tr.name, cu.name, cu.contact, t.name, l.round,
+                           case when l.member_confirm_status = 'DISPUTED' then '확인 보류' when l.is_no_show = 1 then '노쇼' when l.is_late_canceled = 1 then '당일 취소'
+                                when l.status = 'SCHEDULED' then '예정' when l.status = 'IN_PROGRESS' then '진행 중' when l.status = 'COMPLETED' then '완료'
+                                when l.status = 'CANCELED' then '취소' else l.status end,
+                           floor(t.price / nullif(t.lesson_count, 0))
+                    from lessons l join trainers tr on tr.id = l.trainer_id join center_users cu on cu.id = l.center_user_id
+                    left join pt_tickets t on t.id = l.pt_ticket_id where l.center_id = :c order by l.scheduled_started_at, l.id"""));
+
+    private final JdbcClient jdbc;
+    private final OwnerCenter ownerCenter;
+    private final CenterService centers;
+
+    public CenterExportController(JdbcClient jdbc, OwnerCenter ownerCenter, CenterService centers) {
+        this.jdbc = jdbc;
+        this.ownerCenter = ownerCenter;
+        this.centers = centers;
+    }
+
+    @GetMapping("/api/owner/center-export")
+    ResponseEntity<byte[]> export(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        Rules rules = new Rules(params, Map.of("type", "자료 종류")).required("type").in("type", List.copyOf(SHEETS.keySet()));
+        rules.validate();
+        Account owner = CurrentAccount.get().orElseThrow();
+        long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
+        if (!centers.isUsable(centerId) && !endedRecently(centerId)) {
+            throw new FailedException(EXPIRED);
+        }
+        String type = rules.get("type");
+        Sheet sheet = SHEETS.get(type);
+        // ponytail: 한 번에 메모리에 올린다. 출석이 수십만 건이 되면 흘려 보내기로 바꾼다
+        List<String> lines = jdbc.sql(sheet.sql()).param("c", centerId).query((rs, n) -> {
+            String[] cells = new String[sheet.header().size()];
+            for (int i = 0; i < cells.length; i++) {
+                cells[i] = cell(rs.getString(i + 1));
+            }
+            return String.join(",", cells);
+        }).list();
+        String csv = "\uFEFF" + String.join(",", sheet.header()) + "\r\n" + String.join("\r\n", lines) + (lines.isEmpty() ? "" : "\r\n");
+        LOG.info("center export: owner={} center={} type={} rows={}", owner.id(), centerId, type, lines.size());
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"prot-" + type + ".csv\"")
+                .body(csv.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // 마지막으로 이용한 날부터 30일까지. 날짜는 화면(ownerBilling.js getLastUsedOn)이 보여 주는 이용 종료일과 같다:
+    // 결제한 기간 안에 해지를 신청했으면 그 기간의 끝(끝낸 작업은 다음 날 돈다), 그 밖에는 끝낸 날
+    private boolean endedRecently(long centerId) {
+        List<String> ended = jdbc.sql("""
+                select cast(case when status = 'CANCEL_RESERVED' then period_ended_on
+                                 when end_reason = 'CANCELED' and date(cancel_requested_at) <= period_ended_on then period_ended_on
+                                 else date(ended_at) end as char)
+                from center_subscriptions where center_id = :c""")
+                .param("c", centerId).query(String.class).list();
+        return !ended.isEmpty() && ended.get(0) != null && !LocalDate.now(Dates.SEOUL).isAfter(LocalDate.parse(ended.get(0)).plusDays(AFTER_END_DAYS));
+    }
+
+    // 전화번호는 하이픈을 넣어 엑셀이 앞 0 을 지우지 않게 하고, 수식으로 읽힐 값은 글자로 만든다
+    static String cell(String v) {
+        if (v == null || v.isEmpty()) {
+            return "";
+        }
+        if (v.matches("0\\d{9,10}")) {
+            v = v.replaceFirst("^(02|0\\d{2})(\\d{3,4})(\\d{4})$", "$1-$2-$3");
+        }
+        if ("=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
+            v = "'" + v;
+        }
+        return "\"" + v.replace("\"", "\"\"") + "\"";
+    }
+}

@@ -131,6 +131,14 @@ public class CheckInWriteController {
         if (jdbc.sql("select count(*) from membership_pauses where center_user_id = :cu and status = 'APPROVED' and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0) {
             throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
         }
+        // 통합 회원권: 구매한 지점에서 승인된 휴회가 이 회원권을 멈추고 있으면 이용 지점도 체크인할 수 없다
+        if (jdbc.sql("""
+                select count(*) from memberships u join memberships s on s.id = u.bundle_id and s.id <> u.id
+                join membership_pauses mp on mp.center_user_id = s.center_user_id and mp.status = 'APPROVED' and mp.started_on <= :t and mp.ended_on >= :t
+                where u.center_user_id = :cu and u.deleted_at is null and u.refunded_at is null and json_contains(mp.items, json_object('kind', 'membership', 'id', s.id))""")
+                .param("cu", centerUserId).param("t", today).query(Long.class).single() > 0) {
+            throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
+        }
         boolean alive = jdbc.sql("select count(*) from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0
                 || jdbc.sql("select count(*) from pt_tickets p where p.center_user_id = :cu and p.deleted_at is null and p.refunded_at is null and p.started_on <= :t and p.expired_on >= :t and (select count(*) from lessons l where l.pt_ticket_id = p.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < p.lesson_count").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0;
         if (!alive) {
