@@ -82,6 +82,11 @@ class DisputeAfterAutoConfirmTest {
                 new java.util.HashMap<>(Map.of("c", center, "m", member, "t", trainer, "k", ticket, "n", now)) {{ put("cs", confirm); put("r", resolved == null ? null : resolved.toString().replace('T', ' ')); }});
     }
 
+    /** DB 에서 읽은 DATETIME 글자와 같은 모양. LocalDateTime.toString 은 초가 0 이면 초를 빼서 "08:49" 가 되므로 쓰지 않는다 */
+    static String ts(LocalDateTime t) {
+        return t.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+
     static LocalDateTime seoulNow() {
         return LocalDateTime.now(ZoneId.of("Asia/Seoul")).withNano(0);
     }
@@ -105,7 +110,7 @@ class DisputeAfterAutoConfirmTest {
         long l = lesson("AUTO_CONFIRMED", auto);
         dispute(l, "0", token).andExpect(status().isOk()).andExpect(jsonPath("$.data.member_confirm_status").value("DISPUTED"));
         assertEquals("DISPUTED", row(l, "member_confirm_status"));
-        assertEquals(auto.toString().replace('T', ' '), row(l, "auto_confirmed_at"));   // 원래 자동 완료 시점
+        assertEquals(ts(auto), row(l, "auto_confirmed_at"));   // 원래 자동 완료 시점
         assertEquals(true, LocalDateTime.parse(row(l, "member_confirm_resolved_at").replace(' ', 'T')).isAfter(auto.plusHours(23)));   // 이의 시각으로 바뀜
         assertEquals(1, jdbc.sql("select count(*) from notifications where account_type = 'trainer' and account_id = :t and type = 'LESSON_CONFIRM_DISPUTED'").param("t", trainer).query(Long.class).single());
         assertEquals(1, jdbc.sql("select count(*) from notifications where account_type = 'owner' and account_id = :o and type = 'OWNER_LESSON_DISPUTED'").param("o", owner).query(Long.class).single());
@@ -116,10 +121,11 @@ class DisputeAfterAutoConfirmTest {
     @Test
     void noTimeLimitHoweverOldTheAutoConfirmIs() throws Exception {
         for (int days : new int[] {7, 8, 400}) {
-            long l = lesson("AUTO_CONFIRMED", seoulNow().minusDays(days));
+            LocalDateTime auto = seoulNow().minusDays(days);   // 한 번만 읽는다 (다시 읽으면 분이 바뀌는 순간에 값이 달라진다)
+            long l = lesson("AUTO_CONFIRMED", auto);
             dispute(l, "0", token).andExpect(status().isOk());
             assertEquals("DISPUTED", row(l, "member_confirm_status"));
-            assertEquals(seoulNow().minusDays(days).toString().replace('T', ' ').substring(0, 16), row(l, "auto_confirmed_at").substring(0, 16));
+            assertEquals(ts(auto), row(l, "auto_confirmed_at"));
         }
     }
 
