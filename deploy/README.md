@@ -70,6 +70,14 @@ Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽�
 
 Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
 
+## 긴급 신고 문자
+
+긴급 신고(대화 신고 가운데 성적인 내용, 사기·개인정보)가 들어오면 Spring 이 1분 안에 프로티 관리자와 지점 대표에게 문자를 보내고, 30분 뒤에도 확인이 없으면 관리자에게 한 번 더 보낸다 (PHP 에는 없다, `admin/UrgentReportAlert`).
+
+- `URGENT_REPORT_ADMIN_CONTACTS`: 관리자 번호(쉼표로 구분). **비우면 대표에게도 보내지 않는다(기능 꺼짐).** `PROT_SCHEDULER_ENABLED` 와는 상관없다.
+- 실제 발송은 `PROT_ENVIRONMENT=prod` 일 때 모든 번호, 그 밖에는 `SMS_TEST_CONTACTS` 에 있는 번호만. `NCP_*` 4개가 필요하다.
+- 표 `urgent_report_alerts`(PHP 마이그레이션 2027_01_12)가 먼저 있어야 한다.
+
 ## 관리자 비밀번호 찾기 (메일)
 
 `POST /api/admin/password-reset/code`, `POST /api/admin/password-reset` 이 인증번호를 메일로 보낸다(SMTP, 새 의존성 `spring-boot-starter-mail`). 환경 변수는 PHP `.env` 와 같은 이름이다: `MAIL_HOST`, `MAIL_PORT`(기본 587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, 제목의 앱 이름 `APP_NAME`. 암호화는 PHP(Laravel 13)와 같게 `MAIL_ENCRYPTION` 을 읽지 않고 포트로 정한다: 465 면 SSL, 그 밖에는 서버가 STARTTLS 를 내놓을 때만 쓴다(그래서 PHP `.env` 를 그대로 옮기면 된다). 로컬(`APP_CLIENT_URL` 에 localhost, 127.0.0.1)에서는 받는 사람이 `TEST_EMAIL` 로 바뀌고, 운영이 아니면 제목 앞에 `[로컬]`, `[개발]` 이 붙는다(PHP 와 같다).
