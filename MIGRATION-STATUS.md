@@ -1,13 +1,13 @@
 # PHP → Spring 전환 상태 (2026-12-29)
 
-PHP 라우트 457개((메서드, 경로) 쌍, HEAD 제외) 중 440개는 Spring 이 처리하고, PHP 와 응답·DB 변화를 비교해 같음을 확인했다. 나머지 17개(실시간 채팅 13, 토스 4)는 Spring 핸들러가 없어 PHP 가 전부 처리한다. Spring 이 처리하는 440개 가운데 17개(토스 13, PT 건강정보 4)는 Spring 이 먼저 받고 토스나 암호화 키가 필요할 때만 501 로 PHP 에 넘긴다. PHP 에 없는 Spring 전용 경로도 14개 있다(소셜 로그인, 연락처 연결, 접근 요청, 센터 지표). 정기 작업은 PHP Kernel 22개 가운데 18개를 Spring 이 옮겨 가졌고(꺼짐), 4개(토스)는 PHP 에 남는다. 출시는 nginx 가 경로별로 Spring 과 PHP 로 나눠 보내는 형태이고(`deploy/nginx`, 롤백은 `deploy/README.md`), 그룹별 수는 `python3 deploy/nginx/groups.py` 로 센다. 남은 것은 출시 뒤 하나씩 옮긴다.
+PHP 라우트 457개((메서드, 경로) 쌍, HEAD 제외) 중 440개는 Spring 이 처리하고, PHP 와 응답·DB 변화를 비교해 같음을 확인했다. 나머지 17개(실시간 채팅 13, 토스 4)는 Spring 핸들러가 없어 PHP 가 전부 처리한다. Spring 이 처리하는 440개 가운데 18개(토스 14, PT 건강정보 4)는 Spring 이 먼저 받고 토스나 암호화 키가 필요할 때만 501 로 PHP 에 넘긴다. PHP 에 없는 Spring 전용 경로도 14개 있다(소셜 로그인, 연락처 연결, 접근 요청, 센터 지표). 정기 작업은 PHP Kernel 22개 가운데 18개를 Spring 이 옮겨 가졌고(꺼짐), 4개(토스)는 PHP 에 남는다. 출시는 nginx 가 경로별로 Spring 과 PHP 로 나눠 보내는 형태이고(`deploy/nginx`, 롤백은 `deploy/README.md`), 그룹별 수는 `python3 deploy/nginx/groups.py` 로 센다. 남은 것은 출시 뒤 하나씩 옮긴다.
 
 ## PHP 에 남는 것 (이유)
 
 | 묶음 | 라우트 | 이유 |
 |---|---|---|
 | 토스 결제 (PHP 가 전부) | owner/subscription(card, pay), owner/center/toss-key(저장, 삭제) | 토스 승인, 빌링키, 암호화 키 저장이 필요 (Spring 에 토스 클라이언트 없음) |
-| 토스 결제 (Spring 이 일부, 501 이면 PHP) | owner/payments(refund, receipt), owner/subscription(조회, cancel), pt-bookings(orders, orders/confirm, cancel), trainer pt-bookings reject, admin subscription-payments refund, admin centers(삭제, 수정, subscription/cancel) | 돈이 움직이는 호출만 PHP 가 한다 |
+| 토스 결제 (Spring 이 일부, 501 이면 PHP) | owner/payments(refund, receipt), owner/subscription(조회, cancel), pt-bookings(orders, orders/confirm, cancel), trainer pt-bookings reject, admin subscription-payments refund, admin centers(삭제, 수정, subscription/cancel), admin owners 삭제(빌링 키가 있을 때) | 돈이 움직이는 호출만 PHP 가 한다 |
 | 실시간 채팅 | conversations(생성, messages, read, reports) 3종 계정 10개, broadcasting/auth 3종 | Reverb 웹소켓이 PHP 쪽. 발행기(`notification/Reverb.java`)는 있으나 실제 서버로 시험 못 함 |
 | PT 건강정보 (키가 없을 때만) | health-consents, 트레이너 건강 기록 조회·저장, 건강정보 동의 | `APP_KEY` 가 없으면 Spring 이 501 로 PHP 에 넘긴다 (키가 있으면 Spring 이 처리) |
 | 정기 작업 4개 | subscriptions:charge, confirm-payments, end-canceled, payments:close-unconfirmed-orders | 토스. PHP 크론이 계속 돈다 (`deploy/CUTOVER.md` 6장) |
@@ -38,4 +38,4 @@ PHP 라우트 457개((메서드, 경로) 쌍, HEAD 제외) 중 440개는 Spring 
 | nginx | `recursive_error_pages on;` 필요 | `deploy/nginx/site-example.conf` 참고 |
 | 정기 작업(scheduler) | 꺼짐 | PHP 와 동시에 켜면 알림이 두 번 나감. 한쪽만 |
 | 실제 FCM·Reverb 확인 | 못 함 | 운영과 같은 키로 실제 발송 확인 |
-| PHP 저장소 작은 변경 | 없음 | 토스 이전 시 가짜 서버 시험을 위해 `TossPayments::BASE_URL` 을 설정에서 읽게 하는 PR (deploy/POST-RELEASE.md) |
+| PHP 저장소 작은 변경 | 없음 | 토스 기본 URL 을 설정에서 읽는 변경(`TOSS_BASE_URL`, `config/services.php`)은 PHP `dev` 에 있고 `main` 에는 아직 없다. PHP `dev` → `main` 때 같이 올라간다 (deploy/POST-RELEASE.md) |

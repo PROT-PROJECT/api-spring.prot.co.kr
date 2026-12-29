@@ -9,7 +9,7 @@ PHP 라우트 457개((메서드, 경로) 쌍, `deploy/nginx/php-routes.txt`) 가
 | 구분 | 개수 | 내용 |
 |---|---|---|
 | PHP 가 전부 처리 | 17 | 채팅 13(대화 열기 3, 메시지 3, 읽음 2, 신고 2, 접속 인증 3), 구독 카드와 결제 2, 토스 키 저장·삭제 2 |
-| Spring 이 일부만 처리(501 이면 PHP 로 되돌림, `fallback-501.txt` 17줄) | 17 | 토스 결제, 환불, 영수증, 구독, 센터 삭제와 수정 13, PT 건강정보 4(`APP_KEY` 가 없을 때만) |
+| Spring 이 일부만 처리(501 이면 PHP 로 되돌림, `fallback-501.txt` 18줄) | 18 | 토스 결제, 환불, 영수증, 구독, 센터 삭제와 수정, 대표 계정 삭제(빌링 키가 있을 때) 14, PT 건강정보 4(`APP_KEY` 가 없을 때만) |
 | Spring 핸들러는 있으나 nginx 가 PHP 로 보냄(`php-only.txt`) | 0 | 비어 있다 |
 | PHP 정기 작업 | 4 | Kernel 22개 가운데 Spring 에 없는 것: 토스 4(subscriptions:charge, confirm-payments, end-canceled, payments:close-unconfirmed-orders). 나머지 18개는 Spring 에 있다(꺼짐). PHP 크론이 계속 돈다, `CUTOVER.md` 6장 |
 
@@ -67,7 +67,7 @@ PHP 가 전부 처리하는 17개를 컨트롤러별로 보면:
 
 **비교 시험**
 - 토스 가짜 서버를 만든다(`contract/fake_toss.py`, 승인, 조회, 취소, 청구, 주문번호 조회, 빌링 키 삭제, 오류 코드 재현, 시간 초과 지연). Spring 은 기본 URL 설정으로 가짜 서버를 보게 한다.
-- **PHP 쪽이 문제다.** `TossPayments::BASE_URL` 이 상수라 환경 변수로 바꿀 수 없다. 가장 작은 방법: PHP 저장소에 "기본 URL 을 설정에서 읽기"(상수 → `config('services.toss.base_url', 기본값)`)를 PR 로 올린다. 그게 어려우면 PHP 저장소를 복사한 시험용 폴더에서만 바꿔 비교한다(원본 PHP 폴더는 건드리지 않는다).
+- **PHP 쪽 변경은 이미 PHP `dev` 에 있다.** 기본 URL 을 설정에서 읽는다(`config('services.toss.base_url')`, 환경 변수 `TOSS_BASE_URL`). PHP `main` 에는 아직 없고 PHP `dev` → `main` 때 올라간다. 비교 시험은 PHP `dev` 로 하고, `main` 으로 시험하려면 PHP 저장소를 복사한 시험용 폴더에서만 바꿔 비교한다(원본 PHP 폴더는 건드리지 않는다).
 - 토스 문서의 테스트 키(PHP 주석의 "토스 문서 테스트 키")로는 실제 샌드박스를 부를 수 있어서 응답 모양 확인에는 쓸 수 있다. 그러나 자동결제(빌링)는 카드 인증 키(`authKey`)를 프론트의 토스 화면에서만 받아 샌드박스 비교가 어렵다. 그래서 정기 청구는 가짜 서버로만 시험한다.
 - 비교 방식은 기존 `write_compare.py` 와 같다(같은 시작 DB, PHP 한 번, Spring 한 번, 응답과 DB 변화 비교). 추가로 **가짜 서버가 받은 호출 목록**(경로, 본문, 순서, 횟수)을 두 서버가 같은지 비교한다. 이중 청구, 환불 중복은 이 호출 횟수로 잡는다.
 - 정기 명령은 `scheduler_compare.py` 에 케이스를 더한다.
@@ -180,7 +180,7 @@ PHP 가 전부 처리하는 17개를 컨트롤러별로 보면:
 ## 7. 공통 준비 (어느 묶음이든 먼저)
 
 - **가짜 외부 서버 모음** `contract/fakes/`: 토스, Reverb 발행, 공공데이터포털, SMTP, S3(MinIO). 받은 호출을 기록해 PHP, Spring 이 같은지 비교하는 도구를 하나로 만든다.
-- **PHP 저장소의 작은 변경 요청**: 외부 기본 URL 을 설정에서 읽기(토스, 공공데이터포털), 시험에서 쓸 수 있는 경량 설정. 코드가 상수(`const BASE_URL`)라 환경 변수로 못 바꾼다.
+- **PHP 저장소의 작은 변경**: 토스 기본 URL 은 설정에서 읽도록 PHP `dev` 에 이미 있다(`TOSS_BASE_URL`, `main` 에는 아직). 공공데이터포털은 시험용 주소를 따로 둔다.
 - **환경 변수 추가**(이름만): `APP_KEY`(토스 키, 빌링 키 복호화), `TOSS_SECRET_KEY`, `TOSS_BILLING_SECRET_KEY`, `AWS_*`, `MEDIA_DISK`, `MAIL_*`, 공공데이터포털 서비스 키. `deploy/preflight.sh` 에 `MAIL_*`, `APP_NAME`, `AWS_BUCKET`, `PROT_MEDIA_BASE_URL`, `TOSS_BILLING_SECRET_KEY`, `NTS_SERVICE_KEY` 는 이미 필수, `APP_KEY`, `AWS_*`, 소셜 로그인 이름은 선택으로 들어 있다. 토스를 옮길 때 `TOSS_SECRET_KEY` 를 더하고 `APP_KEY` 를 필수로 올린다.
 - **큐 작업자**: PHP 가 아직 큐에 넣는 곳(알림, 푸시, 빌링 키 삭제, 끝난 센터 정리)이 남아 있는 동안 PHP 큐 프로세스(pm2)는 계속 돈다. 모두 옮긴 뒤에 끈다.
 - **요청 한도, 로그인 실패 횟수 저장소**: 서버 메모리로 정했다(2026-12-28, Redis 는 붙이지 않는다). 비밀번호 재설정 횟수 제한도 같다. 인스턴스를 늘리면 한도가 인스턴스마다 따로 센다.
