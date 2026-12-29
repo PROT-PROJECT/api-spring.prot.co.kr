@@ -2052,7 +2052,7 @@
   "json": {
    "trainer_code": "3GA26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 소문자",
@@ -2062,7 +2062,7 @@
   "json": {
    "trainer_code": "3ga26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 이미 등록",
@@ -2072,7 +2072,7 @@
   "json": {
    "trainer_code": "3GA26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); insert into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (9,1,'TICKET',now(),now());"
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); insert into trainer_users (trainer_id,center_user_id,source,created_at,updated_at) values (9,1,'TICKET',now(),now());"
  },
  {
   "name": "회원 트레이너 등록 없는 코드",
@@ -2082,7 +2082,7 @@
   "json": {
    "trainer_code": "ZZZZZ"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 특수문자 코드",
@@ -2092,7 +2092,7 @@
   "json": {
    "trainer_code": "3G-26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 글자수 틀림",
@@ -2102,7 +2102,7 @@
   "json": {
    "trainer_code": "3GA2"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 글자수 6",
@@ -2112,7 +2112,7 @@
   "json": {
    "trainer_code": "3GA26X"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 코드 없음",
@@ -2120,7 +2120,7 @@
   "path": "/api/trainer-users",
   "as": "user",
   "json": {},
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 코드 빈 문자",
@@ -2130,7 +2130,7 @@
   "json": {
    "trainer_code": ""
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 코드 숫자",
@@ -2140,7 +2140,7 @@
   "json": {
    "trainer_code": 12345
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 코드 숫자 0",
@@ -2150,7 +2150,7 @@
   "json": {
    "trainer_code": 0
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 코드 배열",
@@ -2162,7 +2162,7 @@
     "a"
    ]
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); "
  },
  {
   "name": "회원 트레이너 등록 휴직 트레이너",
@@ -2172,7 +2172,7 @@
   "json": {
    "trainer_code": "3GA26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update center_trainers set status='ON_LEAVE' where center_id=1 and trainer_id=9;"
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update center_trainers set status='ON_LEAVE' where center_id=1 and trainer_id=9;"
  },
  {
   "name": "회원 트레이너 등록 퇴사 트레이너",
@@ -2182,7 +2182,7 @@
   "json": {
    "trainer_code": "3GA26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update center_trainers set status='RESIGNED' where center_id=1 and trainer_id=9;"
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update center_trainers set status='RESIGNED' where center_id=1 and trainer_id=9;"
  },
  {
   "name": "회원 트레이너 등록 정지 트레이너",
@@ -2192,7 +2192,7 @@
   "json": {
    "trainer_code": "3GA26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=now() where id=9;"
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=now() where id=9;"
  },
  {
   "name": "회원 트레이너 등록 탈퇴 트레이너",
@@ -2202,7 +2202,7 @@
   "json": {
    "trainer_code": "3GA26"
   },
-  "before": "delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update trainers set deleted_at=now() where id=9;"
+  "before": "update trainers set trainer_code='3GA26' where id=9; delete from trainer_users where center_user_id=1 and trainer_id in (9,10,11); update trainers set suspended_at=null, deleted_at=null where id in (9,10,11); update center_trainers set status='ACTIVE' where center_id=1 and trainer_id in (9,10,11); update trainers set deleted_at=now() where id=9;"
  },
  {
   "name": "공개 기록 앱 설치 안드로이드",
