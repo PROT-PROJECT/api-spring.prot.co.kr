@@ -266,6 +266,11 @@ public class MembershipPauseService {
 
     /** 승인하면 늘어나는 만료일 */
     public List<Map<String, Object>> extensions(long cuId, String startedOn, String endedOn) {
+        return extensions(cuId, startedOn, endedOn, false);
+    }
+
+    /** lockPartner 면 이용 지점에서 밀 회원권을 잠가 읽는다 (승인할 때) */
+    private List<Map<String, Object>> extensions(long cuId, String startedOn, String endedOn, boolean lockPartner) {
         long days = days(startedOn, endedOn);
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> t : tickets(cuId, startedOn)) {
@@ -281,6 +286,53 @@ public class MembershipPauseService {
                 m.put("new_started_on", LocalDate.parse((String) t.get("started_on")).plusDays(days).toString());
             }
             out.add(m);
+        }
+        out.addAll(partnerPushes(out, lockPartner));
+        return out;
+    }
+
+    /**
+     * 통합 회원권은 판매 지점의 휴회로 이용 지점 행의 종료일도 같이 늘어난다. 늘어난 날이 이용 지점의 다음 회원권과 겹치면 겹친 일수만큼 그 회원권을 뒤로 민다.
+     * 다음 회원권이 밀려 그 뒤 회원권과 겹치면 그 뒤 것도 같은 식으로 민다 (사이가 비어 있으면 거기서 멈춘다). 이용 지점 행(다른 통합권의 이용 행)은 그 판매 행이 정하므로 건드리지 않는다.
+     * 조기 해제로 돌려줄 때 얼마나 되돌릴지 알도록 pushed_days(민 일수)와 pushed_by(판매 회원권 id)를 남긴다
+     */
+    private List<Map<String, Object>> partnerPushes(List<Map<String, Object>> items, boolean lock) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> item : items) {
+            if (!"membership".equals(item.get("kind")) || item.get("new_started_on") != null) {
+                continue;
+            }
+            long sale = lng(item.get("id"));
+            LocalDate oldEnd = LocalDate.parse((String) item.get("ended_on"));
+            LocalDate newEnd = LocalDate.parse((String) item.get("new_ended_on"));
+            for (Long partnerCu : jdbc.sql("select center_user_id from memberships where bundle_id = :s and id <> :s and deleted_at is null and refunded_at is null order by id").param("s", sale).query(Long.class).list()) {
+                long carry = ChronoUnit.DAYS.between(oldEnd, newEnd);
+                LocalDate prevEnd = newEnd;
+                for (Map<String, Object> next : jdbc.sql("""
+                        select id, name, started_on, ended_on from memberships
+                        where center_user_id = :c and deleted_at is null and refunded_at is null and (bundle_id is null or bundle_id = id) and started_on > :e
+                        order by started_on, id""" + (lock ? " for update" : "")).param("c", partnerCu).param("e", oldEnd.toString()).query().listOfRows()) {
+                    LocalDate started = LocalDate.parse(s(next.get("started_on")));
+                    LocalDate ended = LocalDate.parse(s(next.get("ended_on")));
+                    long pushed = Math.min(carry, ChronoUnit.DAYS.between(started, prevEnd) + 1);
+                    if (pushed <= 0) {
+                        break;
+                    }
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("kind", "membership");
+                    m.put("id", lng(next.get("id")));
+                    m.put("name", next.get("name"));
+                    m.put("ended_on", ended.toString());
+                    m.put("new_ended_on", ended.plusDays(pushed).toString());
+                    m.put("started_on", started.toString());
+                    m.put("new_started_on", started.plusDays(pushed).toString());
+                    m.put("pushed_days", pushed);
+                    m.put("pushed_by", sale);
+                    out.add(m);
+                    carry = pushed;
+                    prevEnd = ended.plusDays(pushed);
+                }
+            }
         }
         return out;
     }
@@ -424,7 +476,7 @@ public class MembershipPauseService {
         if (rejected != null) {
             return rejected;
         }
-        List<Map<String, Object>> items = extensions(cuId, startedOn, endedOn);
+        List<Map<String, Object>> items = extensions(cuId, startedOn, endedOn, true);
         List<Map<String, Object>> lessons = cancelingLessons(cuId, startedOn, endedOn);
         List<Map<String, Object>> bookings = pendingBookings(cuId, startedOn, endedOn);
         List<Map<String, Object>> cancellations = cancellationRows(lessons, bookings);
@@ -482,17 +534,26 @@ public class MembershipPauseService {
         long returnedDays = days(today, endedOn);
         LocalDateTime now = now();
         List<Map<String, Object>> items = new ArrayList<>();
+        // 이용 지점에서 민 회원권은 앞 회원권이 돌려받은 일수 안에서, 밀었던 일수만큼만 되돌린다 (판매 회원권별로 이어서)
+        Map<Long, Long> chain = new java.util.HashMap<>();
         for (Map<String, Object> item : items(pause)) {
+            long returned = returnedDays;
+            if (item.get("pushed_days") != null) {
+                long by = lng(item.get("pushed_by"));
+                returned = Math.min(lng(item.get("pushed_days")), chain.getOrDefault(by, returnedDays));
+                chain.put(by, returned);
+                item.put("pushed_days", lng(item.get("pushed_days")) - returned);
+            }
             boolean membership = "membership".equals(item.get("kind"));
             String table = membership ? "memberships" : "pt_tickets";
             String column = membership ? "ended_on" : "expired_on";
             boolean shifted = membership && item.get("new_started_on") != null;
             List<Map<String, Object>> found = jdbc.sql("select " + (shifted ? "started_on s, " : "") + column + " d from " + table + " where id = :id and deleted_at is null for update").param("id", lng(item.get("id"))).query().listOfRows();
             if (!found.isEmpty()) {
-                String newEnded = LocalDate.parse(s(found.get(0).get("d"))).minusDays(returnedDays).toString();
+                String newEnded = LocalDate.parse(s(found.get(0).get("d"))).minusDays(returned).toString();
                 item.put("new_ended_on", newEnded);
                 if (shifted) {
-                    String newStarted = LocalDate.parse(s(found.get(0).get("s"))).minusDays(returnedDays).toString();
+                    String newStarted = LocalDate.parse(s(found.get(0).get("s"))).minusDays(returned).toString();
                     item.put("new_started_on", newStarted);
                     jdbc.sql("update memberships set started_on = :s, ended_on = :d, updated_at = :now where id = :id").param("s", newStarted).param("d", newEnded).param("now", now).param("id", lng(item.get("id"))).update();
                 } else {

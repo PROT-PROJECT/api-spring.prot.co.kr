@@ -420,6 +420,106 @@ class BundleAndBranchRulesTest {
                 .header("X-Center-Id", String.valueOf(centerB)).contentType("application/json").content("{\"check_in_code\":\"" + code + "\"}"), 200);
     }
 
+    // ---- 통합 회원권 휴회: 이용 지점의 다음 회원권 밀기, PT 만 멈춘 이용 지점 체크인 ----
+
+    long partnerMembership(long cuB, String name, LocalDate from, LocalDate to) {
+        return insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerB + ", " + cuB + ", '" + name + "', 1, 0, '" + from + "', '" + to + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+    }
+
+    LocalDate dateOf(long membershipId, String column) {
+        return ((java.sql.Date) jdbc.sql("select " + column + " d from memberships where id = :id").param("id", membershipId).query().singleRow().get("d")).toLocalDate();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void saleCenterPausePushesPartnersNextMembershipsByTheOverlapAndGivesThemBack() throws Exception {
+        long cuA = sell("01077791111");
+        long cuB = partnerRow("01077791111");
+        LocalDate end = ((java.sql.Date) memberships(cuA).get(0).get("ended_on")).toLocalDate();
+        long past = partnerMembership(cuB, "지난 것", today.minusDays(40), today.minusDays(10));
+        long first = partnerMembership(cuB, "다음 것", end.plusDays(1), end.plusDays(30));
+        long second = partnerMembership(cuB, "그 다음 것", end.plusDays(33), end.plusDays(60));
+        long third = partnerMembership(cuB, "멀리 있는 것", end.plusDays(80), end.plusDays(110));
+        Map<String, Object> made = data(call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cuA, 7)), 200));
+        long pause = num(made.get("id"));
+        // 통합 회원권은 7일 늘고, 맞닿아 있던 다음 회원권은 7일, 이틀 떨어져 있던 그 다음 회원권은 겹친 5일만 밀린다. 멀리 있는 것과 지난 것은 그대로
+        assertEquals(end.plusDays(7), dateOf(num(memberships(cuB).get(0).get("id")), "ended_on"));
+        assertEquals(end.plusDays(8), dateOf(first, "started_on"));
+        assertEquals(end.plusDays(37), dateOf(first, "ended_on"));
+        assertEquals(end.plusDays(38), dateOf(second, "started_on"));
+        assertEquals(end.plusDays(65), dateOf(second, "ended_on"));
+        assertEquals(end.plusDays(80), dateOf(third, "started_on"));
+        assertEquals(today.minusDays(40), dateOf(past, "started_on"));
+        assertEquals(today.minusDays(10), dateOf(past, "ended_on"));
+        // 휴회 내역에 밀린 회원권이 남는다
+        List<Map<String, Object>> tickets = (List<Map<String, Object>>) made.get("tickets");
+        assertEquals(List.of(7L, 5L), tickets.stream().filter(t -> t.get("pushed_days") != null).map(t -> num(t.get("pushed_days"))).toList());
+        // 해제하면 밀린 것도 돌아온다
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        assertEquals(end.plusDays(1), dateOf(first, "started_on"));
+        assertEquals(end.plusDays(30), dateOf(first, "ended_on"));
+        assertEquals(end.plusDays(33), dateOf(second, "started_on"));
+        assertEquals(end.plusDays(60), dateOf(second, "ended_on"));
+        assertEquals(end, dateOf(num(memberships(cuB).get(0).get("id")), "ended_on"));
+    }
+
+    @Test
+    void earlyReleaseGivesBackOnlyWhatWasPushed() throws Exception {
+        long cuA = sell("01077791112");
+        long cuB = partnerRow("01077791112");
+        jdbc.sql("update memberships set started_on = :d where center_user_id in (:cus) and bundle_id is not null").param("d", today.minusDays(10)).param("cus", List.of(cuA, cuB)).update();
+        LocalDate end = ((java.sql.Date) memberships(cuA).get(0).get("ended_on")).toLocalDate();
+        long first = partnerMembership(cuB, "다음 것", end.plusDays(1), end.plusDays(30));
+        long second = partnerMembership(cuB, "그 다음 것", end.plusDays(33), end.plusDays(60));
+        // 어제부터 7일 휴회(소급) 승인 -> 오늘 해제하면 6일을 돌려받아 실제로 쉰 날은 1일이다
+        long pause = num(data(call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cuA + ",\"started_on\":\"" + today.minusDays(1) + "\",\"ended_on\":\"" + today.plusDays(5) + "\",\"retro_reason\":\"테스트\"}"), 200)).get("id"));
+        assertEquals(end.plusDays(8), dateOf(first, "started_on"));
+        assertEquals(end.plusDays(38), dateOf(second, "started_on"));
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        // 1일 늘어난 통합 회원권은 맞닿은 다음 회원권을 1일 밀고, 이틀 떨어진 그 다음 회원권은 겹치지 않아 원래 날짜로 돌아온다
+        assertEquals(end.plusDays(2), dateOf(first, "started_on"));
+        assertEquals(end.plusDays(31), dateOf(first, "ended_on"));
+        assertEquals(end.plusDays(33), dateOf(second, "started_on"));
+        assertEquals(end.plusDays(60), dateOf(second, "ended_on"));
+    }
+
+    private void checkIn(long user, long center, int expected) throws Exception {
+        String code = jdbc.sql("select check_in_code from centers where id = :id").param("id", center).query(String.class).single();
+        Map<String, Object> res = call(post("/api/check-ins").header("Authorization", "Bearer " + jwt.issue(AccountType.USER, user, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement())
+                .header("X-Center-Id", String.valueOf(center)).contentType("application/json").content("{\"check_in_code\":\"" + code + "\"}"), expected);
+        if (expected == 403) {
+            assertTrue(String.valueOf(res.get("message")).startsWith("휴회 중에는 체크인할 수 없어요"), String.valueOf(res));
+        }
+    }
+
+    /** {회원 id, 명부 행 id} */
+    private long[] linkedUser(String contact, long center) {
+        long user = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '" + contact + "', '" + now + "', '" + now + "')");
+        return new long[] {user, insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + center + ", " + user + ", '연동', '" + contact + "', '" + today + "', '" + now + "', '" + now + "', '" + now + "')")};
+    }
+
+    private long ptTicket(long center, long cu) {
+        return insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on, pause_rule, created_at, updated_at) values (" + center + ", " + cu + ", " + trainer + ", 'PT', 'PAID', 10, 60, 0, '" + today.minusDays(3) + "', '" + today.plusDays(20) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+    }
+
+    @Test
+    void partnerCheckInStaysOpenWhenOnlyItsPtTicketIsPaused() throws Exception {
+        long[] member = linkedUser("01077792222", centerA);
+        long user = member[0];
+        long cuA = member[1];
+        call(asOwner(patch("/api/owner/center-users/" + cuA), centerA, saleBody("연동", "01077792222", productBundle, true)), 200);
+        long cuB = partnerRow("01077792222");
+        ptTicket(centerB, cuB);
+        // 이용 지점에서는 PT 이용권만 멈출 수 있다 (통합 회원권은 판매 지점에서 휴회한다)
+        call(asOwner(post("/api/owner/membership-pauses"), centerB, pauseBody(cuB, 3)), 200);
+        checkIn(user, centerB, 200);
+        // 같은 휴회라도 통합 회원권이 아닌 회원은 막힌다
+        long[] plain = linkedUser("01077792223", centerA);
+        ptTicket(centerA, plain[1]);
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(plain[1], 3)), 200);
+        checkIn(plain[0], centerA, 403);
+    }
+
     @Test
     void partnerCheckInsCountForRetroactivePauseOnlyInsideTheBundlePeriod() throws Exception {
         call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
