@@ -1,0 +1,499 @@
+[
+ {
+  "name": "건강정보 동의",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 숫자 1",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": 1
+  }
+ },
+ {
+  "name": "건강정보 동의 문자 true",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": "true"
+  }
+ },
+ {
+  "name": "건강정보 동의 플랫폼 IOS",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  },
+  "headers": {
+   "X-Client-Platform": "IOS"
+  }
+ },
+ {
+  "name": "건강정보 동의 플랫폼 이상한 값",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  },
+  "headers": {
+   "X-Client-Platform": "TV"
+  }
+ },
+ {
+  "name": "건강정보 동의 같은 담당자 다시",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 담당 바뀐 뒤 다시",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,2,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set trainer_id=1 where id=4;",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 값 없음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {}
+ },
+ {
+  "name": "건강정보 동의 값 이상함",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": "maybe"
+  }
+ },
+ {
+  "name": "건강정보 동의 null",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": null
+  }
+ },
+ {
+  "name": "건강정보 철회",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "is_agreed": false
+  }
+ },
+ {
+  "name": "건강정보 철회 기록 없음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": false
+  }
+ },
+ {
+  "name": "건강정보 철회 같은 지점 다른 이용권에 기록 남음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (37,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "is_agreed": false
+  }
+ },
+ {
+  "name": "건강정보 철회 문자 0",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "is_agreed": "0"
+  }
+ },
+ {
+  "name": "건강정보 동의 없는 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/99999999/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 남의 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/1/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 환불한 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; update pt_tickets set refunded_at='{T-1d}' where id=4;",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 만료한 이용권",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/122/health-consent",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 트레이너 토큰",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 동의 토큰 없음",
+  "method": "PATCH",
+  "path": "/api/pt-tickets/4/health-consent",
+  "as": null,
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "is_agreed": true
+  }
+ },
+ {
+  "name": "건강정보 목록 기록 없음",
+  "method": "GET",
+  "path": "/api/health-consents",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; "
+ },
+ {
+  "name": "건강정보 목록 동의함",
+  "method": "GET",
+  "path": "/api/health-consents",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 목록 담당 바뀜",
+  "method": "GET",
+  "path": "/api/health-consents",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,2,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 목록 값 일부 비어 있음",
+  "method": "GET",
+  "path": "/api/health-consents",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},NULL,NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 목록 환불한 이용권은 빠짐",
+  "method": "GET",
+  "path": "/api/health-consents",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set refunded_at='{T-1d}' where id=4;"
+ },
+ {
+  "name": "건강정보 트레이너 읽기",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 트레이너 읽기 기록 없음",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; "
+ },
+ {
+  "name": "건강정보 트레이너 읽기 다른 담당",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,2,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 트레이너 읽기 소속 끝남",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update center_trainers set status='INACTIVE' where trainer_id=1 and center_id=1;"
+ },
+ {
+  "name": "건강정보 트레이너 읽기 이용권 담당 바뀜",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set trainer_id=2 where id=4;"
+ },
+ {
+  "name": "건강정보 트레이너 읽기 탈퇴한 회원",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update users set deleted_at='{T-1d}' where id=1;"
+ },
+ {
+  "name": "건강정보 트레이너 읽기 만료한 이용권",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set expired_on=date_sub(curdate(), interval 1 day) where id=4;"
+ },
+ {
+  "name": "건강정보 트레이너 읽기 이용권 두 개",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (37,1,1,1,{ENC:허리},NULL,NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 트레이너 읽기 다른 회원 번호",
+  "method": "GET",
+  "path": "/api/trainer/center-users/2/health-records",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 트레이너 읽기 회원 토큰",
+  "method": "GET",
+  "path": "/api/trainer/center-users/1/health-records",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); "
+ },
+ {
+  "name": "건강정보 트레이너 쓰기",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into consent_records (account_type,account_id,document,version,center_id,agreed_at,created_at,updated_at) values ('user',1,'PT_HEALTH','2027-01-06',1,'{T-1d}','{T-1d}','{T-1d}'); insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "허리",
+   "avoid_moves": "데드리프트",
+   "intensity_notes": "가볍게"
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 일부 null",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "허리",
+   "avoid_moves": null,
+   "intensity_notes": null
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 같은 값",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "왼쪽 무릎",
+   "avoid_moves": "점프",
+   "intensity_notes": null
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 빈 글자",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "",
+   "avoid_moves": "  ",
+   "intensity_notes": ""
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 200자",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "avoid_moves": null,
+   "intensity_notes": null
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 201자",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+   "avoid_moves": null,
+   "intensity_notes": null
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 칸 없음",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "허리"
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 값 없음",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {}
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 숫자",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": 5,
+   "avoid_moves": null,
+   "intensity_notes": null
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 큰 숫자",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": 500,
+   "avoid_moves": null,
+   "intensity_notes": null
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 배열",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": [
+    "a"
+   ],
+   "avoid_moves": null,
+   "intensity_notes": null
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 동의 없음",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; ",
+  "json": {
+   "pain_parts": "허리",
+   "avoid_moves": "데드리프트",
+   "intensity_notes": "가볍게"
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 다른 담당",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,2,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "허리",
+   "avoid_moves": "데드리프트",
+   "intensity_notes": "가볍게"
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 소속 끝남",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update center_trainers set status='INACTIVE' where trainer_id=1 and center_id=1;",
+  "json": {
+   "pain_parts": "허리",
+   "avoid_moves": "데드리프트",
+   "intensity_notes": "가볍게"
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 계약 끝남",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "trainer",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); update pt_tickets set refunded_at='{T-1d}' where id=4;",
+  "json": {
+   "pain_parts": "허리",
+   "avoid_moves": "데드리프트",
+   "intensity_notes": "가볍게"
+  }
+ },
+ {
+  "name": "건강정보 트레이너 쓰기 회원 토큰",
+  "method": "PUT",
+  "path": "/api/trainer/pt-tickets/4/health-record",
+  "as": "user",
+  "before": "delete from pt_health_access_logs; delete from pt_health_records; delete from consent_records where document='PT_HEALTH'; insert into pt_health_records (pt_ticket_id,user_id,center_id,trainer_id,pain_parts,avoid_moves,intensity_notes,consented_at,created_at,updated_at) values (4,1,1,1,{ENC:왼쪽 무릎},{ENC:점프},NULL,'{T-1d}','{T-1d}','{T-1d}'); ",
+  "json": {
+   "pain_parts": "허리",
+   "avoid_moves": "데드리프트",
+   "intensity_notes": "가볍게"
+  }
+ }
+]
