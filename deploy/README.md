@@ -70,6 +70,14 @@ Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽�
 
 Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
 
+## 긴급 신고 문자
+
+긴급 신고(대화 신고 가운데 성적인 내용, 사기·개인정보)가 들어오면 Spring 이 1분 안에 프로티 관리자와 지점 대표에게 문자를 보내고, 30분 뒤에도 확인이 없으면 관리자에게 한 번 더 보낸다 (PHP 에는 없다, `admin/UrgentReportAlert`).
+
+- `URGENT_REPORT_ADMIN_CONTACTS`: 관리자 번호(쉼표로 구분). **비우면 대표에게도 보내지 않는다(기능 꺼짐).** `PROT_SCHEDULER_ENABLED` 와는 상관없다.
+- 실제 발송은 `PROT_ENVIRONMENT=prod` 일 때 모든 번호, 그 밖에는 `SMS_TEST_CONTACTS` 에 있는 번호만. `NCP_*` 4개가 필요하다.
+- 표 `urgent_report_alerts`(PHP 마이그레이션 2027_01_12)가 먼저 있어야 한다.
+
 ## 관리자 비밀번호 찾기 (메일)
 
 `POST /api/admin/password-reset/code`, `POST /api/admin/password-reset` 이 인증번호를 메일로 보낸다(SMTP, 새 의존성 `spring-boot-starter-mail`). 환경 변수는 PHP `.env` 와 같은 이름이다: `MAIL_HOST`, `MAIL_PORT`(기본 587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, 제목의 앱 이름 `APP_NAME`. 암호화는 PHP(Laravel 13)와 같게 `MAIL_ENCRYPTION` 을 읽지 않고 포트로 정한다: 465 면 SSL, 그 밖에는 서버가 STARTTLS 를 내놓을 때만 쓴다(그래서 PHP `.env` 를 그대로 옮기면 된다). 로컬(`APP_CLIENT_URL` 에 localhost, 127.0.0.1)에서는 받는 사람이 `TEST_EMAIL` 로 바뀌고, 운영이 아니면 제목 앞에 `[로컬]`, `[개발]` 이 붙는다(PHP 와 같다).
@@ -107,7 +115,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 ## 정상 종료와 롤링 교체
 
 - `server.shutdown=graceful`, `spring.lifecycle.timeout-per-shutdown-phase=30s`. SIGTERM 을 받으면 새 연결을 받지 않고(연결 거절) 처리 중인 요청을 끝낸 뒤 종료한다. 시험: DB 테이블을 잠가 요청을 11초 붙들어 두고 SIGTERM 을 보냈더니 그 요청은 200 으로 끝났고, 컨테이너는 그 뒤에 종료 코드 143 으로 내려갔다. 종료 중 새 요청은 거절됐다 (nginx 가 다른 인스턴스나 PHP 로 돌린다).
-- 오래 걸리는 종료를 기다려 주려면 `docker stop -t 45` 처럼 30초보다 길게 둔다 (systemd 예시는 `TimeoutStopSec=45`). 이 값보다 짧으면 처리 중이던 요청이 끊긴다.
+- 오래 걸리는 종료를 기다려 주려면 `docker stop -t 60` 처럼 30초보다 길게 둔다 (systemd 예시는 `TimeoutStopSec=60`). 요청을 기다린 뒤 긴급 신고 문자 알림이 돌던 발송을 최대 15초(끊은 뒤 정리 5초) 더 기다리므로 30초 + 20초보다 길어야 한다. 이 값보다 짧으면 처리 중이던 요청이나 발송이 끊긴다.
 - 정기 작업(`prot.scheduler.enabled=true`): 종료할 때 돌던 작업은 끝낼 때까지(최대 30초) 기다린 뒤 닫힌다. 시험: `lessons` 테이블을 잠가 `lessonReminders` 를 붙들어 둔 채 SIGTERM 을 보냈더니 작업이 잠금이 풀린 13초 뒤 끝난 다음에야 종료했고, 중간에 끊긴 작업은 없었다. 30초를 넘겨 강제 종료(SIGKILL)되면 도는 작업이 중간에 끊길 수 있다 (시험하지 않았다).
 - 롤링 교체 중 두 인스턴스가 모두 `prot.scheduler.enabled=true` 여도 정기 작업은 한 대에서만 돈다. MySQL `GET_LOCK('prot-spring-scheduler')` 를 쥔 인스턴스가 리더다 (`SchedulerLeader`, 테이블이 필요 없다). 잠금을 못 잡은 쪽은 작업을 건너뛰고, 리더가 종료돼 잠금을 놓으면 다음 실행 시각에 이어받는다. 시험: 두 컨테이너를 동시에 켜 3분 동안 두었더니 12번 모두 리더 한 곳에서만 실행됐고 다른 쪽은 12번 모두 건너뛰었다. 리더를 내리고 새 인스턴스를 켜자 다음 분 정각에 이어받았다. 리더가 갑자기 죽으면 연결이 끊기는 즉시 잠금이 풀린다.
   - 따라서 운영 배포에서는 모든 인스턴스에 `PROT_SCHEDULER_ENABLED=true` 를 같게 두면 된다 (인스턴스마다 다르게 둘 필요 없음). PHP 스케줄러와는 그대로 같이 켜면 안 된다 (위 "스케줄러" 전환 계획대로 한쪽만).

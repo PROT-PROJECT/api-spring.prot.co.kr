@@ -103,6 +103,11 @@ prot:
     secret-key: ${NCP_SECRET_KEY:}
     service-id: ${NCP_SENS_SERVICE_ID:}
     from: ${NCP_SENS_FROM:}
+    # 운영이 아닌 곳에서도 실제로 보낼 시험 번호 (PHP SMS_TEST_CONTACTS, 쉼표로 구분). 긴급 신고 문자만 본다
+    test-contacts: ${SMS_TEST_CONTACTS:}
+  urgent-report:
+    # 긴급 신고 문자를 받을 프로티 관리자 번호 (쉼표로 구분). 비우면 긴급 신고 문자를 보내지 않는다
+    admin-contacts: ${URGENT_REPORT_ADMIN_CONTACTS:}
   mail:
     # 메일(관리자 비밀번호 찾기 인증번호). PHP .env 의 MAIL_* 와 같은 이름. 로컬(APP_CLIENT_URL 에 localhost, 127.0.0.1)에서는 받는 사람이 TEST_EMAIL 로 바뀐다
     host: ${MAIL_HOST:}

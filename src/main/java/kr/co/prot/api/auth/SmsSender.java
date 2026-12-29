@@ -30,6 +30,13 @@ public class SmsSender {
         }
     }
 
+    /** 요청을 보낸 뒤 응답을 못 받은 경우. 문자가 나갔는지 알 수 없어 자동으로 다시 보내면 같은 문자가 반복될 수 있다 */
+    public static class UnknownResultException extends SmsException {
+        public UnknownResultException(String message) {
+            super(message);
+        }
+    }
+
     private final String baseUrl;
     private final String accessKey;
     private final String secretKey;
@@ -72,6 +79,10 @@ public class SmsSender {
                 if (response.statusCode() / 100 != 2 || !java.util.regex.Pattern.compile("\"statusName\"\\s*:\\s*\"success\"").matcher(response.body()).find()) {
                     throw new SmsException(FAILED_MESSAGE);
                 }
+            } catch (java.net.http.HttpConnectTimeoutException e) {
+                throw new SmsException(FAILED_MESSAGE);
+            } catch (java.net.http.HttpTimeoutException e) {
+                throw new UnknownResultException(FAILED_MESSAGE);
             } catch (java.io.IOException e) {
                 throw new SmsException(FAILED_MESSAGE);
             } catch (InterruptedException e) {
