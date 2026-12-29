@@ -46,6 +46,21 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     // 모자라면 읽지 않고 503 (Retry-After). 복사본까지 치면 예산의 4~5배가 힙에 놓일 수 있어 256m 힙에서도 버티는 값이다
     static final long BUFFER_BUDGET = 16L * 1024 * 1024;
     private final java.util.concurrent.atomic.AtomicLong buffered = new java.util.concurrent.atomic.AtomicLong();
+    // 본문을 읽고 풀어 쓰는 일을 동시에 하는 요청 수. multipart 는 getParts() 가 칸마다 객체를 만들고 form, JSON 도 읽은 뒤 트리를 만들어, 작은 요청 수백 개가 한꺼번에 오면 바이트 예산(위)으로는 막지 못하는 힙을 먹는다.
+    // 컨트롤러에 넘기기 전에 돌려주므로 오래 걸리는 처리(사진 변환 등)가 자리를 잡고 있지 않는다. 자리가 안 나면 PARSE_WAIT_SECONDS 뒤 503 (Retry-After)
+    static final int PARSE_PERMITS = 8;
+    static final long PARSE_WAIT_SECONDS = 5;
+    private final java.util.concurrent.Semaphore parsing;
+    private final long parseWaitMillis;
+
+    public RequestNormalizeFilter() {
+        this(PARSE_PERMITS, PARSE_WAIT_SECONDS * 1000);
+    }
+
+    RequestNormalizeFilter(int parsePermits, long parseWaitMillis) {
+        this.parsing = new java.util.concurrent.Semaphore(parsePermits);
+        this.parseWaitMillis = parseWaitMillis;
+    }
     // PHP max_file_uploads 기본값. 한 요청에서 이보다 많은 파일은 받지 않는다 (PHP 도 넘는 파일은 버린다). 파일마다 변환이 돌아 한 요청이 서버를 오래 잡지 못하게 하는 한도이기도 하다
     static final int MAX_FILES = 20;
     // JSON 본문에 든 값(글자, 숫자, 배열, 객체)의 수 한도. 웹의 정상 사용은 루틴 저장 52칸 안팎이고 multipart 는 칸 1000개(PHP max_input_vars)라 그 10배다.
@@ -85,10 +100,21 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     }
 
     private static void refuseTooManyItems(HttpServletResponse res) throws IOException {
+        refuseInvalid(res, "요청 항목이 너무 많습니다. (최대 " + MAX_JSON_ITEMS + "개)");
+    }
+
+    /** 422 {message, errors} (검증 실패와 같은 모양) */
+    private static void refuseInvalid(HttpServletResponse res, String message) throws IOException {
         res.setStatus(422);
         res.setContentType("application/json;charset=UTF-8");
-        String message = "요청 항목이 너무 많습니다. (최대 " + MAX_JSON_ITEMS + "개)";
         res.getWriter().write("{\"message\":\"" + message + "\",\"errors\":{\"request\":[\"" + message + "\"]}}");
+    }
+
+    /** multipart 가 Tomcat 한도(글 합계 1MB, 칸 1000개, 파일 32MB, 요청 64MB)를 넘었다 */
+    static final class PayloadLimitException extends RuntimeException {
+        PayloadLimitException() {
+            super("multipart 본문이 한도를 넘었습니다.", null, false, false);
+        }
     }
 
     private static void refuse(HttpServletResponse res, int status, String message) throws IOException {
@@ -117,61 +143,93 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         byte[] body = null;
         String method = req.getMethod();
         String override = null;
-        if (!method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS") && !method.equals("TRACE")) {
-            byte[] raw;
-            if (type.startsWith("multipart/")) {
-                // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 요청 속성에 모은다)
-                try {
-                    raw = multipartToJson(req, held);
-                } catch (TooManyItemsException e) {
-                    refuseTooManyItems(res);
+        boolean permit = false;
+        try {
+            if (!method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS") && !method.equals("TRACE")) {
+                if (!acquireParsing(res)) {
                     return;
                 }
-                if (raw == null) {
-                    refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
-                    return;
+                permit = true;
+                byte[] raw;
+                if (type.startsWith("multipart/")) {
+                    // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 요청 속성에 모은다)
+                    try {
+                        raw = multipartToJson(req, held);
+                    } catch (TooManyItemsException e) {
+                        refuseTooManyItems(res);
+                        return;
+                    } catch (PayloadLimitException e) {
+                        refuseInvalid(res, "요청 내용이 너무 큽니다. (글 합계 최대 1MB, 전체 최대 64MB)");
+                        return;
+                    }
+                    if (raw == null) {
+                        refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
+                        return;
+                    }
+                } else {
+                    long length = req.getContentLengthLong();
+                    if (length > MAX_BODY) {
+                        refuse(res, 413, "요청 본문이 너무 큽니다. (최대 1MB)");
+                        return;
+                    }
+                    long want = length >= 0 ? length : MAX_BODY;
+                    if (!reserve(want)) {
+                        refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
+                        return;
+                    }
+                    held[0] = want;
+                    raw = read(req);
+                    if (raw == null) {
+                        refuse(res, 413, "요청 본문이 너무 큽니다. (최대 1MB)");
+                        return;
+                    }
+                    if (raw.length > 0 && isJson(type) && tooManyItems(raw)) {
+                        refuseTooManyItems(res);
+                        return;
+                    }
+                    try {
+                        raw = raw.length == 0 ? raw : normalize(raw, type);
+                    } catch (TooManyItemsException e) {
+                        refuseTooManyItems(res);
+                        return;
+                    }
                 }
-            } else {
-                long length = req.getContentLengthLong();
-                if (length > MAX_BODY) {
-                    refuse(res, 413, "요청 본문이 너무 큽니다. (최대 1MB)");
-                    return;
-                }
-                long want = length >= 0 ? length : MAX_BODY;
-                if (!reserve(want)) {
-                    refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
-                    return;
-                }
-                held[0] = want;
-                raw = read(req);
-                if (raw == null) {
-                    refuse(res, 413, "요청 본문이 너무 큽니다. (최대 1MB)");
-                    return;
-                }
-                if (raw.length > 0 && isJson(type) && tooManyItems(raw)) {
-                    refuseTooManyItems(res);
-                    return;
-                }
-                try {
-                    raw = raw.length == 0 ? raw : normalize(raw, type);
-                } catch (TooManyItemsException e) {
-                    refuseTooManyItems(res);
-                    return;
+                raw = normalizeLineEndings(raw);
+                body = trimAndNullEmpty(raw);
+                if (method.equals("POST")) {
+                    override = methodOverride(req, raw, query);
+                    if (override != null && !ALLOWED_OVERRIDE.contains(override)) {
+                        res.setStatus(400);
+                        res.setContentType("application/json;charset=UTF-8");
+                        res.getWriter().write("{\"message\":\"Bad Request\"}");
+                        return;
+                    }
                 }
             }
-            raw = normalizeLineEndings(raw);
-            body = trimAndNullEmpty(raw);
-            if (method.equals("POST")) {
-                override = methodOverride(req, raw, query);
-                if (override != null && !ALLOWED_OVERRIDE.contains(override)) {
-                    res.setStatus(400);
-                    res.setContentType("application/json;charset=UTF-8");
-                    res.getWriter().write("{\"message\":\"Bad Request\"}");
-                    return;
-                }
+            // 컨트롤러에 넘기기 전에 자리를 돌려준다 (본문은 이미 다 풀었다)
+            if (permit) {
+                parsing.release();
+                permit = false;
+            }
+            chain.doFilter(new Normalized(req, query, body, override), res);
+        } finally {
+            if (permit) {
+                parsing.release();
             }
         }
-        chain.doFilter(new Normalized(req, query, body, override), res);
+    }
+
+    /** 본문 읽기 자리를 얻는다. 못 얻으면 503 을 써 두고 false */
+    private boolean acquireParsing(HttpServletResponse res) throws IOException {
+        try {
+            if (parsing.tryAcquire(parseWaitMillis, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                return true;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
+        return false;
     }
 
     // Symfony Request::getMethod: POST 일 때만, 헤더 X-HTTP-Method-Override, 본문(JSON 이든 form 이든)의 _method, 쿼리의 _method 순서
@@ -283,7 +341,13 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             List<String[]> pairs = new java.util.ArrayList<>();
             List<kr.co.prot.api.media.Upload> files = new java.util.ArrayList<>();
             String nonce = kr.co.prot.api.media.Uploads.newNonce();
-            var parts = req.getParts();
+            java.util.Collection<jakarta.servlet.http.Part> parts;
+            try {
+                parts = req.getParts();
+            } catch (IllegalStateException e) {
+                // Tomcat 이 한도(max-http-form-post-size, max-part-count, max-file-size, max-request-size)를 넘은 요청에 던진다
+                throw new PayloadLimitException();
+            }
             // 파일 파트는 이미 디스크에 있다. 메모리로 읽는 것은 글 칸뿐이라 그 크기(글 칸 합계는 Tomcat 이 max-http-form-post-size 로 이미 막았다)만큼 예약한다
             long text = 0;
             for (var part : parts) {
@@ -316,7 +380,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 req.setAttribute(kr.co.prot.api.media.Uploads.ATTR, new kr.co.prot.api.media.Uploads(files, nonce));
             }
             return json;
-        } catch (TooManyItemsException e) {
+        } catch (TooManyItemsException | PayloadLimitException e) {
             throw e;
         } catch (IOException | ServletException | RuntimeException e) {
             // 한도(칸 수, 글 합계, 요청 크기)를 넘으면 여기로 온다. 값은 남기지 않고 종류만 기록해 "입력해주세요" 의 원인을 찾을 수 있게 한다

@@ -381,4 +381,93 @@ class RequestNormalizeFilterTest {
         assertFalse(passed[0]);
         assertEquals(422, res.getStatus());
     }
+
+    // ---- 본문을 읽고 푸는 동시 처리 수 ----
+
+    private static org.springframework.mock.web.MockHttpServletRequest slowBodyRequest(java.util.concurrent.CountDownLatch inside, java.util.concurrent.CountDownLatch release) {
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x") {
+            @Override
+            public jakarta.servlet.ServletInputStream getInputStream() {
+                inside.countDown();
+                try {
+                    release.await(20, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return super.getInputStream();
+            }
+        };
+        req.setContentType("application/json");
+        req.setContent("{\"a\":1}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return req;
+    }
+
+    @Test
+    void parsingSlotsAreLimitedAndGivenBack() throws Exception {
+        var filter = new RequestNormalizeFilter(2, 200);
+        var inside = new java.util.concurrent.CountDownLatch(2);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var done = new java.util.ArrayList<java.util.concurrent.Future<Boolean>>();
+            for (int i = 0; i < 2; i++) {
+                done.add(pool.submit(() -> {
+                    boolean[] passed = {false};
+                    filter.doFilter(slowBodyRequest(inside, release), new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> passed[0] = true);
+                    return passed[0];
+                }));
+            }
+            assertTrue(inside.await(20, java.util.concurrent.TimeUnit.SECONDS));
+            // 자리 2개가 읽는 중이라 세 번째는 기다리다 503
+            var busy = new org.springframework.mock.web.MockHttpServletResponse();
+            boolean[] passed = {false};
+            filter.doFilter(jsonRequest(100), busy, (rq, rs) -> passed[0] = true);
+            assertEquals(503, busy.getStatus());
+            assertEquals("1", busy.getHeader("Retry-After"));
+            assertFalse(passed[0]);
+            // GET 은 본문이 없어 자리를 쓰지 않는다
+            boolean[] get = {false};
+            filter.doFilter(new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/x"), new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> get[0] = true);
+            assertTrue(get[0]);
+            release.countDown();
+            for (var f : done) {
+                assertTrue(f.get(20, java.util.concurrent.TimeUnit.SECONDS));
+            }
+            assertEquals(200, sendJson(100, filter));
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void parsingSlotIsGivenBackOnEveryExit() throws Exception {
+        var filter = new RequestNormalizeFilter(1, 100);
+        // 한도 초과(422), 크기 초과(413), 컨트롤러 오류, 정상 어느 쪽으로 끝나도 자리가 돌아와야 다음 요청이 지나간다
+        StringBuilder over = new StringBuilder();
+        for (int i = 0; i < RequestNormalizeFilter.MAX_INPUT_VARS; i++) {
+            over.append(i == 0 ? "" : "&").append("a").append(i).append("[]".repeat(RequestNormalizeFilter.MAX_INPUT_NESTING - 1)).append("=1");
+        }
+        var tooMany = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        tooMany.setContentType(FORM);
+        tooMany.setContent(over.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var r1 = new org.springframework.mock.web.MockHttpServletResponse();
+        filter.doFilter(tooMany, r1, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+        assertEquals(422, r1.getStatus());
+        assertEquals(200, sendJson(100, filter));
+
+        var r2 = new org.springframework.mock.web.MockHttpServletResponse();
+        filter.doFilter(jsonRequest(RequestNormalizeFilter.MAX_BODY + 1), r2, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+        assertEquals(413, r2.getStatus());
+        assertEquals(200, sendJson(100, filter));
+
+        try {
+            filter.doFilter(jsonRequest(100), new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> {
+                throw new IllegalStateException("컨트롤러 오류");
+            });
+        } catch (IllegalStateException expected) {
+            // 컨트롤러가 던져도 자리는 이미 돌려줬다
+        }
+        assertEquals(200, sendJson(100, filter));
+    }
 }

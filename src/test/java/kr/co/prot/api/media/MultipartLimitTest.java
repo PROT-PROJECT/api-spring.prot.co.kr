@@ -102,11 +102,12 @@ class MultipartLimitTest {
     }
 
     @Test
-    void textBeyondTheLimitReadsAsEmptyBody() throws Exception {
-        // 글 합계가 1MB 를 넘으면 본문을 {} 로 읽는다 (파일도 함께 잃어 "파일을 입력해주세요")
+    void textBeyondTheLimitIsRefusedWithMessage() throws Exception {
+        // 글 합계가 1MB 를 넘으면 빈 본문으로 읽지 않고 이유를 알려 주는 422 (message, errors)
         var res = post(3, 400_000);
         assertEquals(422, res.statusCode(), res.body());
-        assertTrue(res.body().contains("파일을 입력해주세요"), res.body());
+        assertTrue(res.body().contains("요청 내용이 너무 큽니다"), res.body());
+        assertTrue(res.body().contains("\"errors\""), res.body());
     }
 
     @Test
