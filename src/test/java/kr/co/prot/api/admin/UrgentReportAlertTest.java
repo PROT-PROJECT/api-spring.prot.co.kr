@@ -198,4 +198,41 @@ class UrgentReportAlertTest {
         verify(sms, times(46)).send(List.of(adminContact), ADMIN_MESSAGE);
         verifyNoMoreInteractions(sms);
     }
+
+    @Test
+    void textWithAnUnknownResultIsNotSentAgainEveryMinute() {
+        report("USER_TRAINER", "SEXUAL", now);
+        doThrow(new SmsSender.UnknownResultException("응답 없음")).when(sms).send(any(), org.mockito.ArgumentMatchers.eq(ADMIN_MESSAGE));
+        var alert = alert("prod", "");
+
+        alert.run(now);
+        alert.run(now.plusMinutes(1));
+        alert.run(now.plusMinutes(2));
+
+        verify(sms).send(List.of(adminContact), ADMIN_MESSAGE);   // 한 번만. 나간 뒤 응답만 늦은 경우를 가정한다
+        verify(sms).send(List.of(ownerContact), OWNER_MESSAGE);
+        verifyNoMoreInteractions(sms);
+    }
+
+    @Test
+    void stopWaitsForTheSendInProgress() throws Exception {
+        var alert = alert("prod", "");
+        var running = new java.util.concurrent.CountDownLatch(1);
+        var finished = new java.util.concurrent.atomic.AtomicBoolean();
+        alert.timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        alert.timer.execute(() -> {
+            running.countDown();
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException e) {
+                return;
+            }
+            finished.set(true);
+        });
+        running.await();
+
+        alert.stop();
+
+        org.junit.jupiter.api.Assertions.assertTrue(finished.get());
+    }
 }

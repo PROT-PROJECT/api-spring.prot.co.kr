@@ -39,6 +39,7 @@ public class UrgentReportAlert {
     private static final Logger LOG = LoggerFactory.getLogger(UrgentReportAlert.class);
     private static final int REMINDER_MINUTES = 30;
     private static final int MAX_OWNER_FAILURES = 30;
+    private static final int STOP_WAIT_SECONDS = 15;
     // 처음 켠 날 밀린 옛 신고까지 한꺼번에 보내지 않는다
     private static final int LOOKBACK_HOURS = 24;
 
@@ -47,7 +48,7 @@ public class UrgentReportAlert {
     private final List<String> admins;
     private final boolean prod;
     private final List<String> testContacts;
-    private ScheduledExecutorService timer;
+    ScheduledExecutorService timer;
 
     public UrgentReportAlert(JdbcClient jdbc, SmsSender sms, @Value("${prot.urgent-report.admin-contacts:}") String adminContacts,
                              @Value("${prot.environment}") String environment, @Value("${prot.sms.test-contacts:}") String testContacts) {
@@ -84,10 +85,20 @@ public class UrgentReportAlert {
         }, 30, 60, TimeUnit.SECONDS);
     }
 
+    // 돌고 있는 발송이 끝나길 기다린다. 표시만 남고 문자가 안 나간 채 끊기지 않게 하고, 오래 걸리면 끊는다(발송은 실패로 돌아가 표시가 풀린다)
     @PreDestroy
     void stop() {
-        if (timer != null) {
-            timer.shutdown();
+        if (timer == null) {
+            return;
+        }
+        timer.shutdown();
+        try {
+            if (!timer.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
+                timer.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            timer.shutdownNow();
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -164,6 +175,9 @@ public class UrgentReportAlert {
         }
         try {
             sms.send(targets, message);
+        } catch (SmsSender.UnknownResultException e) {
+            // 응답을 못 받았을 뿐 문자는 나갔을 수 있다. 표시를 남겨 1분마다 같은 문자를 다시 보내지 않는다 (재알림은 그대로 30분 뒤)
+            LOG.error("긴급 신고 문자 결과를 알 수 없음, 다시 보내지 않음 (report_id={}, {})", reportId, column, SafeLog.scrub(e));
         } catch (RuntimeException e) {
             jdbc.sql("update urgent_report_alerts set " + column + " = null" + (capped ? ", attempts = attempts + 1" : "") + " where report_id = :id")
                     .param("id", reportId).update();
