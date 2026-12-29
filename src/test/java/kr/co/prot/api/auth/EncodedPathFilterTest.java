@@ -128,6 +128,14 @@ class EncodedPathFilterTest {
         assertTrue(body(as(patch(URI.create("/api/owner/center")), AccountType.OWNER, owner)).contains("이용요금을 결제한 뒤 이용하실 수 있습니다."));
     }
 
+    // 자료 내려받기는 필터를 지나 컨트롤러가 기간을 본다 (끝난 날이 없는 구독은 거절)
+    @Test
+    void exportPathReachesItsOwnCheckForUnusableCenter() throws Exception {
+        for (String path : new String[] {"/api/owner/center-export?type=members", "/api/%6Fwner/center-export?type=members"}) {
+            assertTrue(body(as(get(URI.create(path)), AccountType.OWNER, owner)).contains(kr.co.prot.api.owner.CenterExportController.EXPIRED), path);
+        }
+    }
+
     @Test
     void selectingAnotherCenterWorksWhileUnusable() throws Exception {
         assertEquals(200, status(as(patch(URI.create("/api/owner/centers/" + center + "/select")), AccountType.OWNER, owner)));

@@ -11,6 +11,7 @@ public final class OwnerRoutes {
             "/api/owner/centers",
             "/api/owner/centers/*/select",
             "/api/owner/center",
+            "/api/owner/center-export",
             "/api/owner/center/point",
             "/api/owner/center/beacon",
             "/api/owner/subscription/payments",
