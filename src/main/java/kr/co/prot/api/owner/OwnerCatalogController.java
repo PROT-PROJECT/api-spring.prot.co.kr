@@ -171,6 +171,7 @@ public class OwnerCatalogController {
             m.put("is_visible", asInt(r.get("is_visible")));
             m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
             m.put("order", ((Number) r.get("order")).longValue());
+            m.put("partner_center_id", r.get("partner_center_id") == null ? null : ((Number) r.get("partner_center_id")).longValue());
             items.add(m);
         }
         return Map.of("data", items);
@@ -215,14 +216,31 @@ public class OwnerCatalogController {
 
     private Rules productRules(Map<String, Object> body) {
         Rules r = membershipFields(body);
+        r.integerBetween("partner_center_id", 1, Long.MAX_VALUE);
         r.validate();
         return r;
+    }
+
+    private static final String NOT_PARTNER = "같은 대표의 다른 지점만 이용 지점으로 고를 수 있습니다.";
+
+    /** 통합 회원권의 이용 지점. 비어 있으면 null, 있으면 같은 대표의 다른 지점이어야 한다 */
+    private Long partnerCenter(Rules r, long centerId) {
+        if (!r.filled("partner_center_id")) {
+            return null;
+        }
+        long partner = Long.parseLong(r.get("partner_center_id").replaceFirst("^\\+", ""));
+        boolean same = jdbc.sql("select count(*) from centers p join centers c on c.owner_id = p.owner_id where p.id = :p and c.id = :c and p.id <> c.id and p.deleted_at is null")
+                .param("p", partner).param("c", centerId).query(Long.class).single() > 0;
+        if (!same) {
+            throw new kr.co.prot.api.common.FailedException(NOT_PARTNER);
+        }
+        return partner;
     }
 
     /** 이름, 개월, 가격 검사 (오류를 던지지 않고 모아 둔다) */
     public static Rules membershipFields(Map<String, Object> body) {
         Map<String, Object> in = body == null ? Map.of() : body;
-        Rules r = Rules.ofBody(in, Map.of("name", "이름"));
+        Rules r = Rules.ofBody(in, Map.of("name", "이름", "partner_center_id", "이용 지점"));
         if (in.get("name") != null && !(in.get("name") instanceof String)) {
             r.addError("name", "이름", ":attribute(은)는 문자열이어야 합니다.");
         } else {
@@ -243,6 +261,7 @@ public class OwnerCatalogController {
         m.put("is_visible", asInt(r.get("is_visible")));
         m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
         m.put("order", r.get("order") == null ? null : ((Number) r.get("order")).longValue());
+        m.put("partner_center_id", r.get("partner_center_id") == null ? null : ((Number) r.get("partner_center_id")).longValue());
         return m;
     }
 
@@ -267,11 +286,13 @@ public class OwnerCatalogController {
     Map<String, Object> membershipStore(@org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Rules r = productRules(body);
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        Long partner = partnerCenter(r, centerId);
         Long max = jdbc.sql("select max(`order`) from membership_products where deleted_at is null").query(Long.class).optional().orElse(null);
         long order = max == null || max == 0 ? 1 : max + 1;
         java.time.LocalDateTime now = java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL);
-        jdbc.sql("insert into membership_products (center_id, name, months, price, `order`, created_at, updated_at) values (:c, :n, :m, :p, :o, :now, :now)")
-                .param("c", centerId).param("n", r.get("name")).param("m", Integer.parseInt(r.get("months").replaceFirst("^\\+", ""))).param("p", Long.parseLong(r.get("price").replaceFirst("^\\+", ""))).param("o", order).param("now", now).update();
+        jdbc.sql("insert into membership_products (center_id, name, months, price, partner_center_id, `order`, created_at, updated_at) values (:c, :n, :m, :p, :pc, :o, :now, :now)")
+                .param("c", centerId).param("n", r.get("name")).param("m", Integer.parseInt(r.get("months").replaceFirst("^\\+", ""))).param("p", Long.parseLong(r.get("price").replaceFirst("^\\+", "")))
+                .param("pc", partner, java.sql.Types.BIGINT).param("o", order).param("now", now).update();
         long id = jdbc.sql("select max(id) from membership_products where center_id = :c").param("c", centerId).query(Long.class).single();
         return done(membershipItem(id));
     }
@@ -285,8 +306,10 @@ public class OwnerCatalogController {
             throw new kr.co.prot.api.common.FailedException(NOT_CURRENT);
         }
         long id = ((Number) product.get("id")).longValue();
-        jdbc.sql("update membership_products set updated_at = if(name <=> :n and months <=> :m and price <=> :p, updated_at, :now), name = :n, months = :m, price = :p where id = :id")
-                .param("n", r.get("name")).param("m", Integer.parseInt(r.get("months").replaceFirst("^\\+", ""))).param("p", Long.parseLong(r.get("price").replaceFirst("^\\+", "")))
+        // 이용 지점은 키를 보냈을 때만 바꾼다 (비우려면 null 이나 빈 값을 보낸다)
+        Long partner = body != null && body.containsKey("partner_center_id") ? partnerCenter(r, centerId) : (Long) (product.get("partner_center_id") == null ? null : ((Number) product.get("partner_center_id")).longValue());
+        jdbc.sql("update membership_products set updated_at = if(name <=> :n and months <=> :m and price <=> :p and partner_center_id <=> :pc, updated_at, :now), name = :n, months = :m, price = :p, partner_center_id = :pc where id = :id")
+                .param("n", r.get("name")).param("m", Integer.parseInt(r.get("months").replaceFirst("^\\+", ""))).param("p", Long.parseLong(r.get("price").replaceFirst("^\\+", ""))).param("pc", partner, java.sql.Types.BIGINT)
                 .param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
         return done(membershipItem(id));
     }

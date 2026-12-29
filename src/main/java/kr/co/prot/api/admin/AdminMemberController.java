@@ -41,8 +41,11 @@ public class AdminMemberController {
     private final TransactionTemplate tx;
 
     private final kr.co.prot.api.trainer.CenterTrainerService membership;
+    private final kr.co.prot.api.membership.MembershipBundles bundles;
 
-    public AdminMemberController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, TransactionTemplate tx, kr.co.prot.api.trainer.CenterTrainerService membership) {
+    public AdminMemberController(JdbcClient jdbc, AdminCenterController centers, AdminAccountController accounts, TransactionTemplate tx, kr.co.prot.api.trainer.CenterTrainerService membership,
+                                 kr.co.prot.api.membership.MembershipBundles bundles) {
+        this.bundles = bundles;
         this.tx = tx;
         this.membership = membership;
         this.jdbc = jdbc;
@@ -258,6 +261,7 @@ public class AdminMemberController {
             m.put("refunded_at", Dates.plain(ts(r.get("refunded_at"))));
             m.put("remaining_days", ChronoUnit.DAYS.between(today, ended));
             m.put("is_active", !refunded && !started.isAfter(today) && !ended.isBefore(today) ? 1 : 0);
+            m.put("bundle_id", r.get("bundle_id") == null ? null : ((Number) r.get("bundle_id")).longValue());
             m.put("center", cache.computeIfAbsent(id(r.get("center_id")), centers::embedded));
             m.put("center_user", cu.get(id(r.get("center_user_id"))));
             out.add(m);
@@ -395,14 +399,16 @@ public class AdminMemberController {
     Map<String, Object> membershipUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> m = row("memberships", idText, "Membership");
         Rules r = periodRules(body == null ? Map.of() : body, "ended_on");
-        jdbc.sql("update memberships set updated_at = if(started_on <=> :s and ended_on <=> :e, updated_at, :now), started_on = :s, ended_on = :e where id = :id")
-                .param("s", r.get("started_on")).param("e", r.get("ended_on")).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id(m.get("id"))).update();
+        // 통합 회원권이면 같은 묶음의 회원권도 같은 기간으로 바꾼다 (한 문장으로 id 순)
+        jdbc.sql("update memberships set updated_at = if(started_on <=> :s and ended_on <=> :e, updated_at, :now), started_on = :s, ended_on = :e where id in (:ids)")
+                .param("s", r.get("started_on")).param("e", r.get("ended_on")).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("ids", bundles.withBundles(List.of(id(m.get("id"))))).update();
         return one("memberships", String.valueOf(id(m.get("id"))), "Membership", false, this::memberships, "t.*");
     }
 
     @DeleteMapping("/api/admin/memberships")
     Map<String, Object> membershipDestroy(@RequestBody(required = false) Map<String, Object> body) {
-        softDelete("memberships", AdminCatalogController.validateIds(body));
+        // 통합 회원권이면 같은 묶음의 회원권도 같이 지운다
+        softDelete("memberships", bundles.withBundles(AdminCatalogController.validateIds(body)));
         return done();
     }
 
