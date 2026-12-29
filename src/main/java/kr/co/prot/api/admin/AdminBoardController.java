@@ -46,9 +46,11 @@ public class AdminBoardController {
     private final NoticeController notices;
     private final AdminOriginalAccess originalAccess;
     private final NoticeWriter noticeWriter;
+    private final kr.co.prot.api.media.MediaService mediaService;
 
-    public AdminBoardController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices, AdminOriginalAccess originalAccess, NoticeWriter noticeWriter) {
+    public AdminBoardController(org.springframework.transaction.support.TransactionTemplate tx, JdbcClient jdbc, MediaUrls media, AdminCenterController centers, AdminMemberController members, NoticeController notices, AdminOriginalAccess originalAccess, NoticeWriter noticeWriter, kr.co.prot.api.media.MediaService mediaService) {
         this.noticeWriter = noticeWriter;
+        this.mediaService = mediaService;
         this.originalAccess = originalAccess;
         this.tx = tx;
         this.jdbc = jdbc;
@@ -379,8 +381,14 @@ public class AdminBoardController {
     @DeleteMapping("/api/admin/inquiries")
     Map<String, Object> inquiryDestroy(@RequestBody(required = false) Map<String, Object> body) {
         List<Long> ids = AdminCatalogController.validateIds(body);
-        jdbc.sql("delete from inquiries where id in (:ids)").param("ids", ids).update();
-        AdminAccessRequestController.revoke(jdbc, "INQUIRY", ids, "문의가 삭제되어 자동으로 거절되었습니다.", AdminAccessRequestController.END_CASE_DELETED);
+        // PHP 는 문의를 하나씩 지워 Spatie 가 첨부 사진(media 행과 파일)도 지운다. 사진은 문의 행이 있을 때 찾으므로 문의보다 먼저 지운다 (파일은 커밋 뒤에 지운다)
+        tx.executeWithoutResult(st -> {
+            for (Long id : jdbc.sql("select id from inquiries where id in (:ids) order by id").param("ids", ids).query(Long.class).list()) {
+                mediaService.deleteAllOf(kr.co.prot.api.media.MediaService.INQUIRY_PHOTOS.modelType(), id);
+            }
+            jdbc.sql("delete from inquiries where id in (:ids)").param("ids", ids).update();
+            AdminAccessRequestController.revoke(jdbc, "INQUIRY", ids, "문의가 삭제되어 자동으로 거절되었습니다.", AdminAccessRequestController.END_CASE_DELETED);
+        });
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("data", null);

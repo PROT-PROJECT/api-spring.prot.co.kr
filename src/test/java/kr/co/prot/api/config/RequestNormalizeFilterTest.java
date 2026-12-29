@@ -44,6 +44,39 @@ class RequestNormalizeFilterTest {
     }
 
     @Test
+    void deleteBodyNullStaysNullAndNumericOnlyQueryDoesNotCrash() throws Exception {
+        // 본문이 null 로 보낸 키는 본문 값이다 (쿼리 값으로 덮지 않는다)
+        assertEquals("{\"ids\":null}", bodyAfterFilter("DELETE", "ids%5B%5D=1", "application/json", "{\"ids\":null}"));
+        // ?0=1 처럼 숫자 키만 있어도 500 이 아니다 (루트는 목록으로 바꾸지 않는다)
+        assertEquals("{\"0\":\"1\"}", bodyAfterFilter("DELETE", "0=1", null, null));
+        assertEquals("{\"0\":\"1\"}", bodyAfterFilter("POST", null, "application/x-www-form-urlencoded", "0=1"));
+    }
+
+    @Test
+    void deleteMergedBodyOverTheItemLimitIsRefusedWith422() throws Exception {
+        // 본문은 한도 안이지만 쿼리를 합치면 한도를 넘는다
+        var items = new StringBuilder("{\"a\":[");
+        for (int i = 0; i < RequestNormalizeFilter.MAX_JSON_ITEMS - 10; i++) {
+            items.append(i == 0 ? "" : ",").append('1');
+        }
+        items.append("]}");
+        var q = new StringBuilder();
+        for (int i = 0; i < 20; i++) {
+            q.append(i == 0 ? "" : "&").append("k").append(i).append("=v");
+        }
+        var req = new org.springframework.mock.web.MockHttpServletRequest("DELETE", "/api/x");
+        req.setQueryString(q.toString());
+        req.setContentType("application/json");
+        req.setContent(items.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        boolean[] reached = {false};
+        new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> reached[0] = true);
+        assertEquals(422, res.getStatus());
+        assertFalse(reached[0]);
+        assertTrue(res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("요청 항목이 너무 많습니다."));
+    }
+
+    @Test
     void queryIsLeftAloneForOtherMethodsAndEmptyQueries() throws Exception {
         assertEquals("{}", bodyAfterFilter("PATCH", "ids%5B%5D=1", "application/json", "{}"));
         assertEquals("", bodyAfterFilter("DELETE", null, null, null));

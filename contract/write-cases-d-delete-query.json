@@ -107,5 +107,28 @@
   "path": "/api/trainer/push-tokens?token=tok-abc",
   "as": "trainer",
   "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','trainer',1,now(),now());"
+ },
+ {
+  "name": "쿼리 DELETE admin 문의 사진 있는 것",
+  "method": "DELETE",
+  "path": "/api/admin/inquiries?ids%5B%5D=5",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 문의 사진 있는 것과 없는 것",
+  "method": "DELETE",
+  "path": "/api/admin/inquiries?ids%5B%5D=4&ids%5B%5D=5&ids%5B%5D=99999",
+  "as": "admin"
+ },
+ {
+  "name": "본문 DELETE admin 문의 사진 있는 것",
+  "method": "DELETE",
+  "path": "/api/admin/inquiries",
+  "as": "admin",
+  "json": {
+   "ids": [
+    5
+   ]
+  }
  }
 ]

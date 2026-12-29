@@ -211,7 +211,19 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                     }
                 }
                 if (method.equals("DELETE")) {
-                    raw = mergeQuery(raw, req.getQueryString());
+                    try {
+                        raw = mergeQuery(raw, req.getQueryString());
+                        if (tooManyItems(raw)) {
+                            refuseTooManyItems(res);
+                            return;
+                        }
+                    } catch (TooManyItemsException e) {
+                        refuseTooManyItems(res);
+                        return;
+                    } catch (PayloadLimitException e) {
+                        refuseInvalid(res, "요청 내용이 너무 큽니다. (최대 1MB)");
+                        return;
+                    }
                 }
                 Cleaned cleaned = normalizeBody(raw);
                 body = cleaned.bytes();
@@ -469,7 +481,9 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 }
             }
         }
-        return (Map<String, Object>) finish(root);
+        // 루트는 키가 0, 1, ... 이어도 목록으로 바꾸지 않는다 (?0=1 이 ClassCastException 으로 500 이 되던 것). 아래 칸만 목록이 된다
+        root.replaceAll((k, v) -> finish(v));
+        return root;
     }
 
     private static int nextIndex(Map<String, Object> m) {
@@ -557,7 +571,12 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 // 객체가 아닌 본문은 빈 입력으로 본다 (normalize 가 이미 그렇게 바꿔 둔다)
             }
         }
-        query.forEach(merged::putIfAbsent);
+        // 본문이 null 로 보낸 키도 본문 값이다 (putIfAbsent 는 null 을 없는 것으로 본다)
+        query.forEach((k, v) -> {
+            if (!merged.containsKey(k)) {
+                merged.put(k, v);
+            }
+        });
         return serialize(merged);
     }
 
