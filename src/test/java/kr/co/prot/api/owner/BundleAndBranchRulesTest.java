@@ -1,0 +1,533 @@
+package kr.co.prot.api.owner;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import kr.co.prot.api.auth.AccountType;
+import kr.co.prot.api.auth.JwtIssuer;
+import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.pause.MembershipPauseService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 통합 회원권(두 지점이 같은 기간의 회원권), 해지·환불 진행 기록, 지점 규정(여러 이용권 휴회, 환불 규정) */
+@SpringBootTest
+@AutoConfigureMockMvc
+class BundleAndBranchRulesTest {
+
+    static final AtomicInteger IP = new AtomicInteger(1);
+    static final JsonMapper JSON = JsonMapper.builder().build();
+    static final String TAG = "bundle-test";
+    static final String ALLOWED = "{\"is_allowed\":1}";
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+    @Autowired JwtIssuer jwt;
+    @Autowired MembershipPauseService pauses;
+    @Autowired TransactionTemplate tx;
+
+    final LocalDate today = LocalDate.now(Dates.SEOUL);
+    final String now = LocalDateTime.now(Dates.SEOUL).withNano(0).toString().replace('T', ' ');
+    long owner;
+    long other;
+    long centerA;
+    long centerB;
+    long centerX;
+    long admin;
+    long productBundle;
+    long productPlain;
+    long trainer;
+
+    long insert(String sql) {
+        jdbc.sql(sql).update();
+        return jdbc.sql("select last_insert_id()").query(Long.class).single();
+    }
+
+    /** centers.code 는 5자. 이미 있는 값과 겹치지 않게 뽑는다 */
+    String freeCode() {
+        while (true) {
+            String code = "Z" + (int) (Math.random() * 9000 + 1000);
+            if (jdbc.sql("select count(*) from centers where code = :c").param("c", code).query(Long.class).single() == 0) {
+                return code;
+            }
+        }
+    }
+
+    long center(long ownerId) {
+        long c = insert("insert into centers (address, business_number, code, name, owner_id, check_in_code, created_at, updated_at) values ('주소', '1', '" + freeCode() + "', '" + TAG + "', " + ownerId + ", 'QR" + System.nanoTime() + "', '" + now + "', '" + now + "')");
+        insert("insert into center_subscriptions (center_id, is_exempt, status, customer_key, created_at, updated_at) values (" + c + ", 1, 'ACTIVE', '" + TAG + System.nanoTime() + "', '" + now + "', '" + now + "')");
+        return c;
+    }
+
+    @BeforeEach
+    void seed() {
+        clean();
+        owner = insert("insert into owners (contact, email, name, password, created_at, updated_at) values ('0100000" + (int) (Math.random() * 9000 + 1000) + "', '" + TAG + System.nanoTime() + "@t.kr', '" + TAG + "', 'x', '" + now + "', '" + now + "')");
+        other = insert("insert into owners (contact, email, name, password, created_at, updated_at) values ('0100001" + (int) (Math.random() * 9000 + 1000) + "', '" + TAG + System.nanoTime() + "@t.kr', '" + TAG + "-x', 'x', '" + now + "', '" + now + "')");
+        centerA = center(owner);
+        centerB = center(owner);
+        centerX = center(other);
+        jdbc.sql("update owners set center_id = " + centerA + " where id = " + owner).update();
+        admin = insert("insert into admins (email, name, password, role, created_at, updated_at) values ('" + TAG + System.nanoTime() + "@t.kr', '" + TAG + "', 'x', 'SUPER', '" + now + "', '" + now + "')");
+        trainer = insert("insert into trainers (name, trainer_code, created_at, updated_at) values ('" + TAG + "', 'B" + (int) (Math.random() * 9000 + 1000) + "', '" + now + "', '" + now + "')");
+        productBundle = insert("insert into membership_products (center_id, name, months, price, partner_center_id, pause_rule, `order`, created_at, updated_at) values (" + centerA + ", '통합 1개월', 1, 100000, " + centerB + ", '" + ALLOWED + "', 1, '" + now + "', '" + now + "')");
+        productPlain = insert("insert into membership_products (center_id, name, months, price, pause_rule, `order`, created_at, updated_at) values (" + centerA + ", '일반 1개월', 1, 50000, '" + ALLOWED + "', 2, '" + now + "', '" + now + "')");
+    }
+
+    @AfterEach
+    void clean() {
+        String mine = "select id from centers where name = '" + TAG + "'";
+        jdbc.sql("delete from refund_records where payment_id in (select id from payments where center_id in (" + mine + "))").update();
+        jdbc.sql("delete from check_ins where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from payments where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from membership_pauses where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from memberships where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from pt_tickets where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from center_users where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from membership_products where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from center_subscriptions where center_id in (" + mine + ")").update();
+        jdbc.sql("update owners set center_id = null where name like '" + TAG + "%'").update();
+        jdbc.sql("delete from centers where name = '" + TAG + "'").update();
+        jdbc.sql("delete from owners where name like '" + TAG + "%'").update();
+        for (String t : new String[] {"xp_histories", "point_histories"}) {
+            jdbc.sql("delete from " + t + " where user_id in (select id from users where name = '" + TAG + "')").update();
+        }
+        jdbc.sql("delete from users where name = '" + TAG + "'").update();
+        jdbc.sql("delete from trainers where name = '" + TAG + "'").update();
+        jdbc.sql("delete from admins where name = '" + TAG + "'").update();
+    }
+
+    MockHttpServletRequestBuilder asOwner(MockHttpServletRequestBuilder b, long ownerId, long center, String body) {
+        b.header("Authorization", "Bearer " + jwt.issue(AccountType.OWNER, ownerId, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement()).header("X-Center-Id", String.valueOf(center));
+        return body == null ? b : b.contentType("application/json").content(body);
+    }
+
+    MockHttpServletRequestBuilder asOwner(MockHttpServletRequestBuilder b, long center, String body) {
+        return asOwner(b, owner, center, body);
+    }
+
+    MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder b, String body) {
+        b.header("Authorization", "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement());
+        return body == null ? b : b.contentType("application/json").content(body);
+    }
+
+    @SuppressWarnings("unchecked")
+    Map<String, Object> call(MockHttpServletRequestBuilder b, int expected) throws Exception {
+        var res = mvc.perform(b).andReturn().getResponse();
+        String s = res.getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(expected, res.getStatus(), s);
+        return s.isEmpty() ? Map.of() : JSON.readValue(s, Map.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> data(Map<String, Object> res) {
+        return (Map<String, Object>) res.get("data");
+    }
+
+    static long num(Object v) {
+        return ((Number) v).longValue();
+    }
+
+    String saleBody(String name, String contact, long product, boolean consent) {
+        return "{\"name\":\"" + name + "\",\"contact\":\"" + contact + "\",\"membership_product_id\":" + product + ",\"method\":\"CARD\"" + (consent ? ",\"partner_consent\":true" : "") + "}";
+    }
+
+    /** 판매 지점(A)에 회원을 등록하며 통합 회원권을 판다. 센터 A 의 명부 행 id */
+    long sell(String contact) throws Exception {
+        return num(data(call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", contact, productBundle, true)), 200)).get("id"));
+    }
+
+    List<Map<String, Object>> memberships(long centerUserId) {
+        return jdbc.sql("select * from memberships where center_user_id = :c order by id").param("c", centerUserId).query().listOfRows();
+    }
+
+    long partnerRow(String contact) {
+        return jdbc.sql("select id from center_users where center_id = :c and contact = :ct and deleted_at is null order by id limit 1").param("c", centerB).param("ct", contact).query(Long.class).single();
+    }
+
+    // ---- 상품 ----
+
+    @Test
+    void productPartnerIsSameOwnersOtherCenter() throws Exception {
+        String base = "\"name\":\"통합\",\"months\":1,\"price\":50000";
+        Map<String, Object> p = data(call(asOwner(post("/api/owner/membership-products"), centerA, "{" + base + ",\"partner_center_id\":" + centerB + "}"), 200));
+        assertEquals(centerB, num(p.get("partner_center_id")));
+        long id = num(p.get("id"));
+        // 자기 지점, 남의 대표 지점, 없는 지점은 이용 지점이 될 수 없다
+        for (long bad : new long[] {centerA, centerX, 999999999L}) {
+            call(asOwner(post("/api/owner/membership-products"), centerA, "{" + base + ",\"partner_center_id\":" + bad + "}"), 403);
+        }
+        call(asOwner(post("/api/owner/membership-products"), centerA, "{" + base + ",\"partner_center_id\":\"abc\"}"), 422);
+        // 이용 지점이 없는 상품
+        assertNull(data(call(asOwner(post("/api/owner/membership-products"), centerA, "{" + base + "}"), 200)).get("partner_center_id"));
+        // 수정은 키를 보냈을 때만 바꾼다
+        assertEquals(centerB, num(data(call(asOwner(patch("/api/owner/membership-products/" + id), centerA, "{\"name\":\"통합2\",\"months\":1,\"price\":50000}"), 200)).get("partner_center_id")));
+        call(asOwner(patch("/api/owner/membership-products/" + id), centerA, "{" + base + ",\"partner_center_id\":" + centerX + "}"), 403);
+        assertEquals(centerB, jdbc.sql("select partner_center_id from membership_products where id = :id").param("id", id).query(Long.class).single());
+        assertNull(data(call(asOwner(patch("/api/owner/membership-products/" + id), centerA, "{" + base + ",\"partner_center_id\":null}"), 200)).get("partner_center_id"));
+        // 목록에도 실린다
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> list = (List<Map<String, Object>>) call(asOwner(get("/api/owner/membership-products"), centerA, null), 200).get("data");
+        assertEquals(centerB, num(list.stream().filter(m -> num(m.get("id")) == productBundle).findFirst().orElseThrow().get("partner_center_id")));
+    }
+
+    // ---- 판매 ----
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void bundleSaleMakesTwoMembershipsAndOnePayment() throws Exception {
+        // 동의를 확인하지 않으면 아무것도 만들지 않는다
+        Map<String, Object> refused = call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01077771111", productBundle, false)), 403);
+        assertTrue(String.valueOf(refused.get("message")).contains("두 지점 정보 제공 동의"), String.valueOf(refused));
+        assertEquals(0L, jdbc.sql("select count(*) from center_users where contact = '01077771111'").query(Long.class).single());
+
+        Map<String, Object> board = data(call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01077771111", productBundle, true)), 200));
+        long cuA = num(board.get("id"));
+        long cuB = partnerRow("01077771111");
+        Map<String, Object> partnerCu = jdbc.sql("select * from center_users where id = :id").param("id", cuB).query().singleRow();
+        assertEquals("홍길동", partnerCu.get("name"));
+        assertNull(partnerCu.get("user_id"));
+        assertNull(partnerCu.get("email"));
+
+        List<Map<String, Object>> sale = memberships(cuA);
+        List<Map<String, Object>> usage = memberships(cuB);
+        assertEquals(1, sale.size());
+        assertEquals(1, usage.size());
+        long saleId = num(sale.get(0).get("id"));
+        assertEquals(saleId, num(sale.get(0).get("bundle_id")), "판매 행의 묶음 id 는 자기 id");
+        assertEquals(100000L, num(sale.get(0).get("price")));
+        assertEquals(centerB, num(usage.get(0).get("center_id")));
+        assertEquals(saleId, num(usage.get(0).get("bundle_id")));
+        assertEquals(0L, num(usage.get(0).get("price")), "이용 지점 행은 가격 0");
+        assertNotNull(usage.get(0).get("partner_consented_at"));
+        assertEquals(sale.get(0).get("started_on"), usage.get(0).get("started_on"));
+        assertEquals(sale.get(0).get("ended_on"), usage.get(0).get("ended_on"));
+        assertEquals(sale.get(0).get("pause_rule").toString(), usage.get(0).get("pause_rule").toString());
+        // 결제는 판매 지점 행에만 남는다
+        List<Map<String, Object>> payments = jdbc.sql("select * from payments where center_user_id in (:a, :b)").param("a", cuA).param("b", cuB).query().listOfRows();
+        assertEquals(1, payments.size());
+        assertEquals(centerA, num(payments.get(0).get("center_id")));
+        assertEquals(saleId, num(payments.get(0).get("membership_id")));
+        // 회원권 응답에 묶음 id 가 있다
+        assertEquals(saleId, num(((Map<String, Object>) board.get("membership")).get("bundle_id")));
+    }
+
+    @Test
+    void bundleSaleFindsExistingPartnerRowAndStartsAfterItsMembership() throws Exception {
+        long cuB = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerB + ", '기존', '01077772222', '" + today + "', '" + now + "', '" + now + "')");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, created_at, updated_at) values (" + centerB + ", " + cuB + ", '먼저 산 것', 1, 10000, '" + today.minusDays(5) + "', '" + today.plusDays(9) + "', '" + now + "', '" + now + "')");
+        long cuA = sell("01077772222");
+        assertEquals(1L, jdbc.sql("select count(*) from center_users where center_id = :c and contact = '01077772222' and deleted_at is null").param("c", centerB).query(Long.class).single(), "같은 번호의 행을 쓴다");
+        assertEquals(cuB, partnerRow("01077772222"));
+        // 이용 지점에서 이미 쓰는 회원권이 끝난 다음 날부터 두 회원권이 같이 시작한다
+        assertEquals(java.sql.Date.valueOf(today.plusDays(10)), memberships(cuA).get(0).get("started_on"));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(10)), memberships(cuB).get(1).get("started_on"));
+        // 지운 행은 되살리지 않고 새로 만든다
+        long gone = insert("insert into center_users (center_id, name, contact, joined_on, deleted_at, created_at, updated_at) values (" + centerB + ", '지운', '01077773333', '" + today + "', '" + now + "', '" + now + "', '" + now + "')");
+        sell("01077773333");
+        assertNotNull(jdbc.sql("select deleted_at from center_users where id = :id").param("id", gone).query().singleRow().get("deleted_at"));
+        assertTrue(partnerRow("01077773333") != gone);
+    }
+
+    @Test
+    void linkedMemberIsFoundByUserIdWhenSoldToExistingMember() throws Exception {
+        long user = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '01077774444', '" + now + "', '" + now + "')");
+        long cuA = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + centerA + ", " + user + ", '연동', '01077774444', '" + today + "', '" + now + "', '" + now + "', '" + now + "')");
+        // 이용 지점에는 번호가 다른 행이 같은 사용자로 연동돼 있다
+        long cuB = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + centerB + ", " + user + ", '연동', '01099990000', '" + today + "', '" + now + "', '" + now + "', '" + now + "')");
+        call(asOwner(patch("/api/owner/center-users/" + cuA), centerA, saleBody("연동", "01077774444", productBundle, true)), 200);
+        assertEquals(1, memberships(cuB).size(), "user_id 로 찾은 행에 이용 회원권이 생긴다");
+        assertEquals(1L, jdbc.sql("select count(*) from center_users where center_id = :c and deleted_at is null").param("c", centerB).query(Long.class).single());
+        assertEquals(1, memberships(cuA).size());
+    }
+
+    @Test
+    void saleToOtherOwnersCenterOrWithoutPartnerStaysPlain() throws Exception {
+        // 상품에 이용 지점이 있어도, 지점이 더는 같은 대표 것이 아니면 팔 수 없다
+        jdbc.sql("update membership_products set partner_center_id = :x where id = :id").param("x", centerX).param("id", productBundle).update();
+        call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01077775555", productBundle, true)), 403);
+        assertEquals(0L, jdbc.sql("select count(*) from center_users where contact = '01077775555'").query(Long.class).single());
+        // 이용 지점이 없는 상품은 동의 없이 예전처럼 하나만 만든다
+        long cuA = num(data(call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01077776666", productPlain, false)), 200)).get("id"));
+        assertNull(memberships(cuA).get(0).get("bundle_id"));
+        assertEquals(0L, jdbc.sql("select count(*) from center_users where center_id = :c").param("c", centerB).query(Long.class).single());
+    }
+
+    // ---- 같이 움직이기 ----
+
+    @Test
+    void refundAdminEditAndDeleteMoveBothRows() throws Exception {
+        long cuA = sell("01077781111");
+        long cuB = partnerRow("01077781111");
+        long saleId = num(memberships(cuA).get(0).get("id"));
+        long usageId = num(memberships(cuB).get(0).get("id"));
+        // 관리자가 이용 지점 행의 기간을 바꾸면 판매 행도 같이 바뀐다
+        call(asAdmin(patch("/api/admin/memberships/" + usageId), "{\"started_on\":\"" + today.plusDays(2) + "\",\"ended_on\":\"" + today.plusDays(40) + "\"}"), 200);
+        for (long id : new long[] {saleId, usageId}) {
+            Map<String, Object> row = jdbc.sql("select started_on, ended_on from memberships where id = :id").param("id", id).query().singleRow();
+            assertEquals(java.sql.Date.valueOf(today.plusDays(2)), row.get("started_on"));
+            assertEquals(java.sql.Date.valueOf(today.plusDays(40)), row.get("ended_on"));
+        }
+        // 환불하면 이용 지점 회원권도 환불된다
+        long paymentId = jdbc.sql("select id from payments where membership_id = :m").param("m", saleId).query(Long.class).single();
+        call(asOwner(patch("/api/owner/payments/" + paymentId + "/refund"), centerA, "{\"refund_amount\":100000}"), 200);
+        for (long id : new long[] {saleId, usageId}) {
+            assertNotNull(jdbc.sql("select refunded_at from memberships where id = :id").param("id", id).query().singleRow().get("refunded_at"), "행 " + id);
+        }
+        // 지우면 같이 지워진다 (판매 행만 골라도)
+        call(asAdmin(delete("/api/admin/memberships"), "{\"ids\":[" + saleId + "]}"), 200);
+        for (long id : new long[] {saleId, usageId}) {
+            assertNotNull(jdbc.sql("select deleted_at from memberships where id = :id").param("id", id).query().singleRow().get("deleted_at"), "행 " + id);
+        }
+    }
+
+    @Test
+    void pauseOnlyAtSaleCenterAndMovesBothRowsAndBack() throws Exception {
+        long cuA = sell("01077782222");
+        long cuB = partnerRow("01077782222");
+        java.sql.Date from = (java.sql.Date) memberships(cuA).get(0).get("ended_on");
+        // 이용 지점에서는 휴회할 수 없다
+        Map<String, Object> refused = call(asOwner(post("/api/owner/membership-pauses"), centerB, "{\"center_user_id\":" + cuB + ",\"started_on\":\"" + today + "\",\"ended_on\":\"" + today.plusDays(6) + "\"}"), 403);
+        assertEquals("통합 회원권은 구매한 지점에서 휴회해 주세요.", refused.get("message"));
+        // 판매 지점에서 휴회하면 두 회원권의 종료일이 같이 늘어난다
+        long pause = num(data(call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cuA + ",\"started_on\":\"" + today + "\",\"ended_on\":\"" + today.plusDays(6) + "\"}"), 200)).get("id"));
+        java.sql.Date extended = java.sql.Date.valueOf(from.toLocalDate().plusDays(7));
+        assertEquals(extended, memberships(cuA).get(0).get("ended_on"));
+        assertEquals(extended, memberships(cuB).get(0).get("ended_on"));
+        // 해제하면 둘 다 돌아온다
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        assertEquals(from, memberships(cuA).get(0).get("ended_on"));
+        assertEquals(from, memberships(cuB).get(0).get("ended_on"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void partnerCheckInIsBlockedWhileTheSaleCenterPauseCoversTheBundle() throws Exception {
+        long user = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '01077783333', '" + now + "', '" + now + "')");
+        long cuA = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + centerA + ", " + user + ", '연동', '01077783333', '" + today + "', '" + now + "', '" + now + "', '" + now + "')");
+        call(asOwner(patch("/api/owner/center-users/" + cuA), centerA, saleBody("연동", "01077783333", productBundle, true)), 200);
+        long cuB = partnerRow("01077783333");
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cuA + ",\"started_on\":\"" + today + "\",\"ended_on\":\"" + today.plusDays(3) + "\"}"), 200);
+        String code = jdbc.sql("select check_in_code from centers where id = :id").param("id", centerB).query(String.class).single();
+        var req = post("/api/check-ins").header("Authorization", "Bearer " + jwt.issue(AccountType.USER, user, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement())
+                .header("X-Center-Id", String.valueOf(centerB)).contentType("application/json").content("{\"check_in_code\":\"" + code + "\"}");
+        Map<String, Object> refused = call(req, 403);
+        assertTrue(String.valueOf(refused.get("message")).startsWith("휴회 중에는 체크인할 수 없어요"), String.valueOf(refused));
+        assertEquals(0L, jdbc.sql("select count(*) from check_ins where center_user_id = :c").param("c", cuB).query(Long.class).single());
+    }
+
+    // ---- 지점 규정: 여러 이용권 휴회 ----
+
+    private long cuWithTwoMemberships() {
+        long cu = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '여럿', '01077784444', '" + today + "', '" + now + "', '" + now + "')");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cu + ", '지금 것', 1, 0, '" + today.minusDays(5) + "', '" + today.plusDays(5) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cu + ", '다음 것', 1, 0, '" + today.plusDays(6) + "', '" + today.plusDays(35) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        return cu;
+    }
+
+    private String pauseBody(long cu, int days) {
+        return "{\"center_user_id\":" + cu + ",\"started_on\":\"" + today + "\",\"ended_on\":\"" + today.plusDays(days - 1) + "\"}";
+    }
+
+    @Test
+    void blockRuleKeepsRefusingSeveralOfTheSameKind() throws Exception {
+        long cu = cuWithTwoMemberships();
+        Map<String, Object> refused = call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cu, 3)), 403);
+        assertEquals("같은 종류의 이용권이 여러 장이면 아직 휴회할 수 없어요.", refused.get("message"));
+    }
+
+    @Test
+    void extendRuleStretchesTheCurrentMembershipAndPushesTheNextOneBack() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long cu = cuWithTwoMemberships();
+        long first = num(memberships(cu).get(0).get("id"));
+        long second = num(memberships(cu).get(1).get("id"));
+        long ticketA = insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cu + ", " + trainer + ", 'PT 가', 'PAID', 10, 60, 0, '" + today.minusDays(3) + "', '" + today.plusDays(20) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        long ticketB = insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cu + ", " + trainer + ", 'PT 나', 'PAID', 10, 60, 0, '" + today.minusDays(2) + "', '" + today.plusDays(40) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        long pause = num(data(call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cu, 3)), 200)).get("id"));
+        // 지금 이용 중인 회원권은 종료일만 늘고, 아직 시작 전인 회원권은 시작도 끝도 휴회 일수만큼 뒤로 밀린다
+        assertEquals(java.sql.Date.valueOf(today.plusDays(8)), memberships(cu).get(0).get("ended_on"));
+        assertEquals(java.sql.Date.valueOf(today.minusDays(5)), memberships(cu).get(0).get("started_on"));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(9)), memberships(cu).get(1).get("started_on"));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(38)), memberships(cu).get(1).get("ended_on"));
+        // PT 이용권이 여러 장이면 각 만료일을 늘린다
+        assertEquals(java.sql.Date.valueOf(today.plusDays(23)), jdbc.sql("select expired_on from pt_tickets where id = :id").param("id", ticketA).query().singleRow().get("expired_on"));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(43)), jdbc.sql("select expired_on from pt_tickets where id = :id").param("id", ticketB).query().singleRow().get("expired_on"));
+        // 조기 해제하면 모두 되돌아온다
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(5)), jdbc.sql("select ended_on from memberships where id = :id").param("id", first).query().singleRow().get("ended_on"));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(6)), jdbc.sql("select started_on from memberships where id = :id").param("id", second).query().singleRow().get("started_on"));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(35)), jdbc.sql("select ended_on from memberships where id = :id").param("id", second).query().singleRow().get("ended_on"));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(20)), jdbc.sql("select expired_on from pt_tickets where id = :id").param("id", ticketA).query().singleRow().get("expired_on"));
+    }
+
+    @Test
+    void extendRuleStillRefusesWhenNothingIsInUse() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long cu = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '대기', '01077785555', '" + today + "', '" + now + "', '" + now + "')");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cu + ", '다음 것', 1, 0, '" + today.plusDays(6) + "', '" + today.plusDays(35) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        Map<String, Object> refused = call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cu, 3)), 403);
+        assertTrue(String.valueOf(refused.get("message")).contains("이용 시작 전 날짜는 휴회할 수 없어요"), String.valueOf(refused));
+    }
+
+    @Test
+    void shiftedMembershipIsNotCountedAsPaused() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long cu = cuWithTwoMemberships();
+        long second = num(memberships(cu).get(1).get("id"));
+        jdbc.sql("update memberships set pause_rule = '{\"is_allowed\":1,\"count\":1}' where id = :id").param("id", second).update();
+        // 첫 휴회는 다음 회원권의 날짜만 뒤로 밀었다. 그 회원권이 시작된 뒤의 첫 휴회는 횟수 1회 안이어야 한다
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cu, 3)), 200);
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cu + ",\"started_on\":\"" + today.plusDays(20) + "\",\"ended_on\":\"" + today.plusDays(22) + "\"}"), 200);
+    }
+
+    @Test
+    void shiftedBundleDoesNotBlockTheOtherCentersCheckIn() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long user = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '01077790000', '" + now + "', '" + now + "')");
+        long cuA = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + centerA + ", " + user + ", '연동', '01077790001', '" + today + "', '" + now + "', '" + now + "', '" + now + "')");
+        long cuB = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + centerB + ", " + user + ", '연동', '01077790002', '" + today + "', '" + now + "', '" + now + "', '" + now + "')");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cuA + ", '지금 것', 1, 0, '" + today.minusDays(5) + "', '" + today.plusDays(5) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerB + ", " + cuB + ", '제휴 지점 것', 1, 0, '" + today.minusDays(5) + "', '" + today.plusDays(20) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        // 통합 회원권은 두 지점의 다음 시작일 중 늦은 날(오늘+21)부터 시작한다 = 아직 시작 전
+        call(asOwner(patch("/api/owner/center-users/" + cuA), centerA, saleBody("연동", "01077790001", productBundle, true)), 200);
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cuA, 3)), 200);
+        assertEquals(java.sql.Date.valueOf(today.plusDays(24)), jdbc.sql("select started_on from memberships where center_user_id = :c and bundle_id is not null and center_id = :a").param("c", cuA).param("a", centerA).query().singleRow().get("started_on"), "통합권은 날짜만 밀렸다");
+        String code = jdbc.sql("select check_in_code from centers where id = :id").param("id", centerB).query(String.class).single();
+        call(post("/api/check-ins").header("Authorization", "Bearer " + jwt.issue(AccountType.USER, user, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement())
+                .header("X-Center-Id", String.valueOf(centerB)).contentType("application/json").content("{\"check_in_code\":\"" + code + "\"}"), 200);
+    }
+
+    @Test
+    void partnerCheckInsCountForRetroactivePauseOnlyInsideTheBundlePeriod() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long cuA = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '소급', '01077790003', '" + today + "', '" + now + "', '" + now + "')");
+        long cuB = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerB + ", '소급', '01077790003', '" + today + "', '" + now + "', '" + now + "')");
+        long sale = insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cuA + ", '통합', 1, 100000, '" + today.minusDays(100) + "', '" + today.plusDays(20) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        jdbc.sql("update memberships set bundle_id = id where id = :id").param("id", sale).update();
+        long usage = insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, bundle_id, created_at, updated_at) values (" + centerB + ", " + cuB + ", '통합', 1, 0, '" + today.minusDays(100) + "', '" + today.plusDays(20) + "', '" + ALLOWED + "', " + sale + ", '" + now + "', '" + now + "')");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cuA + ", '일반', 1, 0, '" + today.minusDays(30) + "', '" + today.plusDays(30) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        String at = today.minusDays(10) + " 10:00:00";
+        insert("insert into check_ins (center_id, center_user_id, method, checked_in_at, checked_in_on, created_at, updated_at) values (" + centerB + ", " + cuB + ", 'QR', '" + at + "', '" + today.minusDays(10) + "', '" + at + "', '" + at + "')");
+        String body = "{\"center_user_id\":" + cuA + ",\"started_on\":\"" + today.minusDays(12) + "\",\"ended_on\":\"" + today.minusDays(8) + "\",\"retro_reason\":\"사유\"}";
+        // 통합권을 쓰던 기간의 제휴 지점 출석은 이용 기록이라 소급 휴회를 막는다
+        Map<String, Object> refused = call(asOwner(post("/api/owner/membership-pauses"), centerA, body), 403);
+        assertTrue(String.valueOf(refused.get("message")).contains("이용 기록이 있어 보류했어요"), String.valueOf(refused));
+        // 통합권이 그 출석 전에 끝났으면 상관없다
+        jdbc.sql("update memberships set ended_on = :e where id in (:a, :b)").param("e", today.minusDays(80)).param("a", sale).param("b", usage).update();
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, body), 200);
+    }
+
+    @Test
+    void sellerMustHaveAskedConsentForTheCurrentPartner() throws Exception {
+        String stale = saleBody("홍길동", "01077790004", productBundle, true).replaceAll("}$", ",\"partner_center_id\":" + centerX + "}");
+        Map<String, Object> refused = call(asOwner(post("/api/owner/center-users"), centerA, stale), 403);
+        assertTrue(String.valueOf(refused.get("message")).contains("이용 지점이 바뀌었어요"), String.valueOf(refused));
+        assertEquals(0L, jdbc.sql("select count(*) from center_users where contact = '01077790004'").query(Long.class).single());
+        // 상품에 이용 지점이 없어졌는데 화면이 예전 이용 지점으로 동의를 받았어도 막는다
+        String plain = saleBody("홍길동", "01077790004", productPlain, false).replaceAll("}$", ",\"partner_center_id\":" + centerB + "}");
+        call(asOwner(post("/api/owner/center-users"), centerA, plain), 403);
+        // 같은 이용 지점이면 되고, 보내지 않아도 지금처럼 된다
+        call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01077790004", productBundle, true).replaceAll("}$", ",\"partner_center_id\":" + centerB + "}")), 200);
+        call(asOwner(post("/api/owner/center-users"), centerA, saleBody("김철수", "01077790005", productBundle, true)), 200);
+    }
+
+    // ---- 해지, 환불 진행 기록 ----
+
+    private long payment(long center, long cu) {
+        return insert("insert into payments (center_id, center_user_id, product_name, amount, method, status, paid_at, created_at, updated_at) values (" + center + ", " + cu + ", '상품', 30000, 'CARD', 'PAID', '" + now + "', '" + now + "', '" + now + "')");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void refundRecordsPileUpInOrderAndLeaveThePaymentAlone() throws Exception {
+        long cu = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '환불', '01077786666', '" + today + "', '" + now + "', '" + now + "')");
+        long pay = payment(centerA, cu);
+        long quiet = payment(centerA, cu);
+        String url = "/api/owner/payments/" + pay + "/refund-records";
+        assertEquals(List.of(), call(asOwner(get(url), centerA, null), 200).get("data"));
+        // 입력 검사
+        for (String bad : new String[] {"{\"memo\":\"접수\"}", "{\"status\":\"FOO\",\"memo\":\"접수\"}", "{\"status\":\"RECEIVED\"}", "{\"status\":\"RECEIVED\",\"memo\":\"" + "가".repeat(1001) + "\"}",
+                "{\"status\":\"RECEIVED\",\"memo\":\"접수\",\"used_center_id\":" + centerX + "}", "{\"status\":\"RECEIVED\",\"memo\":\"접수\",\"used_center_id\":\"abc\"}"}) {
+            call(asOwner(post(url), centerA, bad), 422);
+        }
+        Map<String, Object> first = data(call(asOwner(post(url), centerA, "{\"status\":\"RECEIVED\",\"memo\":\"전화로 접수\",\"used_center_id\":" + centerB + "}"), 200));
+        assertEquals("RECEIVED", first.get("status"));
+        assertEquals(centerB, num(((Map<String, Object>) first.get("used_center")).get("id")));
+        assertEquals(TAG, ((Map<String, Object>) first.get("used_center")).get("name"));
+        Map<String, Object> second = data(call(asOwner(post(url), centerA, "{\"status\":\"DONE\",\"memo\":\"처리 끝\"}"), 200));
+        assertNull(second.get("used_center"));
+        List<Map<String, Object>> list = (List<Map<String, Object>>) call(asOwner(get(url), centerA, null), 200).get("data");
+        assertEquals(List.of("RECEIVED", "DONE"), list.stream().map(m -> m.get("status")).toList(), "오래된 순");
+        assertEquals("PAID", jdbc.sql("select status from payments where id = :id").param("id", pay).query(String.class).single(), "결제는 바뀌지 않는다");
+        // 결제 목록에 건수가 실린다
+        List<Map<String, Object>> payments = (List<Map<String, Object>>) call(asOwner(get("/api/owner/payments?per_page=50"), centerA, null), 200).get("data");
+        assertEquals(2L, num(payments.stream().filter(m -> num(m.get("id")) == pay).findFirst().orElseThrow().get("refund_record_count")));
+        assertEquals(0L, num(payments.stream().filter(m -> num(m.get("id")) == quiet).findFirst().orElseThrow().get("refund_record_count")));
+    }
+
+    @Test
+    void refundRecordsAreOnlyForTheCurrentCentersPayments() throws Exception {
+        long cuB = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerB + ", '다른 지점', '01077787777', '" + today + "', '" + now + "', '" + now + "')");
+        long payB = payment(centerB, cuB);
+        String url = "/api/owner/payments/" + payB + "/refund-records";
+        call(asOwner(get(url), centerA, null), 403);
+        call(asOwner(post(url), centerA, "{\"status\":\"RECEIVED\",\"memo\":\"접수\"}"), 403);
+        call(asOwner(post(url), centerB, "{\"status\":\"RECEIVED\",\"memo\":\"접수\"}"), 200);
+        // 다른 대표는 이 센터를 쓸 수 없다
+        call(asOwner(get(url), other, centerB, null), 403);
+        call(asOwner(get("/api/owner/payments/999999999/refund-records"), centerA, null), 404);
+    }
+
+    // ---- 지점 규정 ----
+
+    @Test
+    void branchRulesAreSavedAndShownOnTheCenter() throws Exception {
+        for (String bad : new String[] {"{}", "{\"multi_pause_rule\":\"FOO\"}", "{\"multi_pause_rule\":1}", "{\"multi_pause_rule\":\"BLOCK\",\"refund_policy\":" + "[1]" + "}",
+                "{\"multi_pause_rule\":\"BLOCK\",\"refund_policy\":\"" + "가".repeat(2001) + "\"}"}) {
+            call(asOwner(patch("/api/owner/center/branch-rules"), centerA, bad), 422);
+        }
+        Map<String, Object> saved = data(call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\",\"refund_policy\":\"이용 7일 안에는 전액 환불\"}"), 200));
+        assertEquals("EXTEND", saved.get("multi_pause_rule"));
+        assertEquals("이용 7일 안에는 전액 환불", saved.get("refund_policy"));
+        Map<String, Object> shown = data(call(asOwner(get("/api/owner/center"), centerA, null), 200));
+        assertEquals("EXTEND", shown.get("multi_pause_rule"));
+        assertEquals("이용 7일 안에는 전액 환불", shown.get("refund_policy"));
+        // 한 칸만 보내면 그 칸만 바꾼다
+        Map<String, Object> onlyPolicy = data(call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"refund_policy\":\"7일 안 전액 환불\"}"), 200));
+        assertEquals("EXTEND", onlyPolicy.get("multi_pause_rule"));
+        assertEquals("7일 안 전액 환불", onlyPolicy.get("refund_policy"));
+        Map<String, Object> onlyRule = data(call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200));
+        assertEquals("7일 안 전액 환불", onlyRule.get("refund_policy"));
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":null}"), 422);
+        // 환불 규정을 보내지 않으면 그대로, null 을 보내면 비운다
+        assertEquals("7일 안 전액 환불", data(call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"BLOCK\"}"), 200)).get("refund_policy"));
+        assertEquals("BLOCK", jdbc.sql("select multi_pause_rule from centers where id = :id").param("id", centerA).query(String.class).single());
+        assertNull(data(call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"BLOCK\",\"refund_policy\":null}"), 200)).get("refund_policy"));
+        // 다른 지점은 건드리지 않는다
+        assertEquals("BLOCK", jdbc.sql("select multi_pause_rule from centers where id = :id").param("id", centerB).query(String.class).single());
+        assertFalse(jdbc.sql("select refund_policy from centers where id = :id").param("id", centerA).query().singleRow().get("refund_policy") != null);
+    }
+}

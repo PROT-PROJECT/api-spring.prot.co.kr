@@ -34,6 +34,9 @@ public class OwnerMemberWriteController {
     private static final String SUSPENDED_TRAINER = "이용이 정지된 트레이너는 담당으로 선택할 수 없습니다.";
     private static final String DUPLICATE_CONTACT = "이미 등록된 연락처입니다.";
     private static final String CARD_ONLY = "할부는 카드 결제만 고를 수 있습니다.";
+    private static final String PARTNER_CONSENT = "두 지점 정보 제공 동의를 받았는지 확인해 주세요.";
+    private static final String PARTNER_CHANGED = "상품의 이용 지점이 바뀌었어요. 화면을 새로 고친 뒤 두 지점 정보 제공 동의를 다시 받아 주세요.";
+    private static final String PARTNER_GONE = "이용 지점이 같은 대표의 지점이 아니에요. 상품의 이용 지점을 다시 정해 주세요.";
     private static final List<String> METHODS = List.of("CARD", "CASH", "TRANSFER", "EASY_PAY");
     private static final List<String> INSTALLMENTS = List.of("0", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
     private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$");
@@ -132,6 +135,8 @@ public class OwnerMemberWriteController {
         }
         method(r, false);
         installment(r);
+        r.bool("partner_consent");
+        r.integerBetween("partner_center_id", 1, Long.MAX_VALUE);
     }
 
     // ---- 공통 ----
@@ -289,28 +294,107 @@ public class OwnerMemberWriteController {
         return keys.getKey().longValue();
     }
 
+    /** 통합 회원권 상품이면 이용 지점 id, 아니면 null */
+    private static Long partnerOf(Map<String, Object> membershipProduct) {
+        return membershipProduct == null || membershipProduct.get("partner_center_id") == null ? null : num(membershipProduct.get("partner_center_id"));
+    }
+
+    /** 통합 회원권을 팔려면 두 지점 정보 제공 동의를 받았다고 확인해야 한다 */
+    private static String partnerConsentRejected(Rules r, Map<String, Object> membershipProduct) {
+        Long partner = partnerOf(membershipProduct);
+        // 화면이 동의를 받은 이용 지점을 같이 보내면 지금 상품의 이용 지점과 같은지 본다 (판매 화면을 연 사이 상품이 바뀐 경우)
+        if (membershipProduct != null && r.filled("partner_center_id") && !java.util.Objects.equals(parseId(r.get("partner_center_id")), partner)) {
+            return PARTNER_CHANGED;
+        }
+        return partner != null && !r.isTrue("partner_consent") ? PARTNER_CONSENT : null;
+    }
+
+    /** 판매 지점, 이용 지점 행을 id 순으로 잠근다 (서로 반대 방향으로 파는 요청끼리 교착이 나지 않게). 판매 지점이 있으면 true */
+    private boolean lockCenters(long centerId, long partnerId) {
+        return jdbc.sql("select id from centers where id in (:a, :b) and deleted_at is null order by id for update").param("a", centerId).param("b", partnerId).query(Long.class).list().contains(centerId);
+    }
+
+    /** 이용 지점이 지금도 같은 대표의 지점인가 (센터 행을 잠근 뒤에 부른다) */
+    private String partnerRejected(long centerId, long partnerId) {
+        return jdbc.sql("select count(*) from centers p join centers c on c.owner_id = p.owner_id where p.id = :p and c.id = :c and p.id <> c.id and p.deleted_at is null and c.deleted_at is null")
+                .param("p", partnerId).param("c", centerId).query(Long.class).single() > 0 ? null : PARTNER_GONE;
+    }
+
+    /**
+     * 이용 지점의 명부 행. 앱 연동 코드(UserCenterSelectController)처럼 같은 번호의 행을 잠그고 읽는다. user_id 로 찾고, 없으면 같은 번호로 찾고, 없으면 만든다
+     * (지운 행은 되살리지 않는다. 이름, 번호, user_id, linked_at 만 넣고 이메일은 넘기지 않는다)
+     */
+    private long partnerCenterUser(long partnerId, Map<String, Object> saleCenterUser, LocalDate today, LocalDateTime now) {
+        Object userId = saleCenterUser.get("user_id");
+        String contact = (String) saleCenterUser.get("contact");
+        // user_id 가 없는 명부 행끼리는 번호로만 찾는다 (비어 있는 user_id 를 맞추면 다른 회원 행이 걸린다)
+        List<Map<String, Object>> rows = (userId == null
+                ? jdbc.sql("select * from center_users where center_id = :c and deleted_at is null and contact = :ct order by id for update")
+                : jdbc.sql("select * from center_users where center_id = :c and deleted_at is null and (contact = :ct or user_id = :u) order by id for update").param("u", userId))
+                .param("c", partnerId).param("ct", contact).query().listOfRows();
+        if (userId != null) {
+            for (Map<String, Object> row : rows) {
+                if (row.get("user_id") != null && num(row.get("user_id")) == num(userId)) {
+                    return num(row.get("id"));
+                }
+            }
+        }
+        if (!rows.isEmpty()) {
+            return num(rows.get(0).get("id"));
+        }
+        GeneratedKeyHolder keys = new GeneratedKeyHolder();
+        jdbc.sql("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (:c, :u, :name, :ct, :joined, :linked, :now, :now)")
+                .param("c", partnerId).param("u", userId, java.sql.Types.BIGINT).param("name", saleCenterUser.get("name")).param("ct", contact).param("joined", today)
+                .param("linked", userId == null ? null : now, java.sql.Types.TIMESTAMP).param("now", now).update(keys);
+        return keys.getKey().longValue();
+    }
+
+    /** 이 명부 행에게 다음 회원권이 시작할 날. 이용 중인 회원권이 있으면 그 종료일 다음 날, 없으면 오늘 */
+    private LocalDate nextStart(long centerUserId, LocalDate today) {
+        Object lastEndedRaw = jdbc.sql("select max(ended_on) as last_ended from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and ended_on > :d")
+                .param("cu", centerUserId).param("d", today.minusDays(1)).query().listOfRows().get(0).get("last_ended");
+        return lastEndedRaw == null ? today : ((java.sql.Date) lastEndedRaw).toLocalDate().plusDays(1);
+    }
+
     /** register — 회원권과 PT 이용권을 만들고 결제를 남긴다. PT 결제의 id 를 돌려준다 */
     private Long register(Map<String, Object> centerUser, String centerUserName, Rules r, Map<String, Object> membership, Map<String, Object> pt, Map<String, Object> trainer, LocalDate today, LocalDateTime now) {
         Long ptPayment = null;
         long centerId = num(centerUser.get("center_id"));
         long centerUserId = num(centerUser.get("id"));
         if (membership != null) {
-            Object lastEndedRaw = jdbc.sql("select max(ended_on) as last_ended from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and ended_on > :d")
-                    .param("cu", centerUserId).param("d", today.minusDays(1)).query().listOfRows().get(0).get("last_ended");
-            LocalDate lastEnded = lastEndedRaw == null ? null : ((java.sql.Date) lastEndedRaw).toLocalDate();
-            LocalDate startedOn = lastEnded == null ? today : lastEnded.plusDays(1);
+            LocalDate startedOn = nextStart(centerUserId, today);
+            // 통합 회원권: 이용 지점의 명부 행도 찾거나 만들고, 두 행의 다음 시작일 중 늦은 날부터 같은 기간으로 시작한다
+            Long partnerId = partnerOf(membership);
+            long partnerCenterUser = 0;
+            if (partnerId != null) {
+                // 이 요청에서 이름, 번호를 바꿨으면 바뀐 값으로 이용 지점 명부를 만든다
+                Map<String, Object> saleCenterUser = new LinkedHashMap<>(centerUser);
+                saleCenterUser.put("name", centerUserName);
+                saleCenterUser.put("contact", r.get("contact"));
+                partnerCenterUser = partnerCenterUser(partnerId, saleCenterUser, today, now);
+                LocalDate partnerStart = nextStart(partnerCenterUser, today);
+                startedOn = partnerStart.isAfter(startedOn) ? partnerStart : startedOn;
+            }
             long months = num(membership.get("months"));
             GeneratedKeyHolder keys = new GeneratedKeyHolder();
             Object pauseRule = membership.get("pause_rule");
             jdbc.sql("insert into memberships (center_id, center_user_id, membership_product_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (:c, :cu, :p, :name, :months, :price, :s, :e, :pr, :now, :now)")
                     .param("c", centerId).param("cu", centerUserId).param("p", membership.get("id")).param("name", membership.get("name")).param("months", months).param("price", membership.get("price"))
                     .param("s", startedOn).param("e", startedOn.plusMonths(months).minusDays(1)).param("pr", pauseRule == null ? null : pauseRule.toString(), java.sql.Types.VARCHAR).param("now", now).update(keys);
+            long membershipId = keys.getKey().longValue();
+            if (partnerId != null) {
+                // 판매 행은 묶음 id 가 자기 id, 이용 지점 행은 가격 0 으로 같은 기간 (결제는 판매 행에만 남는다)
+                jdbc.sql("update memberships set bundle_id = id where id = :id").param("id", membershipId).update();
+                jdbc.sql("insert into memberships (center_id, center_user_id, membership_product_id, name, months, price, started_on, ended_on, pause_rule, bundle_id, partner_consented_at, created_at, updated_at) values (:c, :cu, null, :name, :months, 0, :s, :e, :pr, :b, :now, :now, :now)")
+                        .param("c", partnerId).param("cu", partnerCenterUser).param("name", membership.get("name")).param("months", months)
+                        .param("s", startedOn).param("e", startedOn.plusMonths(months).minusDays(1)).param("pr", pauseRule == null ? null : pauseRule.toString(), java.sql.Types.VARCHAR).param("b", membershipId).param("now", now).update();
+            }
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("center_id", centerId);
             item.put("center_user_id", centerUserId);
             item.put("name", membership.get("name"));
             item.put("price", membership.get("price"));
-            createPaid("membership", item, keys.getKey().longValue(), r, now);
+            createPaid("membership", item, membershipId, r, now);
         }
         if (pt != null) {
             LocalDate expiredOn = today.plusMonths(num(pt.get("valid_months"))).minusDays(1);
@@ -371,6 +455,11 @@ public class OwnerMemberWriteController {
         if (payment != null) {
             throw new FailedException(payment);
         }
+        String consent = partnerConsentRejected(r, membership);
+        if (consent != null) {
+            throw new FailedException(consent);
+        }
+        Long partnerId = partnerOf(membership);
         LocalDate today = LocalDate.now(Dates.SEOUL);
         // lock-order-ok: 잠금(트레이너, 센터, 같은 번호 명부)을 모두 잡은 뒤에 읽는다. 뒤따르는 잠금 읽기는 이미 잡은 잠금을 다시 읽는 것이라 기다리지 않는다
         Object result = tx.execute(st -> {
@@ -383,7 +472,7 @@ public class OwnerMemberWriteController {
             String contact = r.get("contact");
             // 센터 행을 먼저 잠가 같은 번호 요청을 줄 세운다 (번호 범위를 먼저 잡으면 동시에 들어온 요청끼리 교착이 난다)
             // 잠금을 모두 잡은 뒤에 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡혀 오래된 값을 본다). 거절 문구의 우선순위는 그대로
-            boolean centerFound = centerExists(centerId);
+            boolean centerFound = partnerId == null ? centerExists(centerId) : lockCenters(centerId, partnerId);
             if (centerFound) {
                 lockSameContact(centerId, contact);
             }
@@ -398,6 +487,10 @@ public class OwnerMemberWriteController {
             }
             if (!sameContactLocked(centerId, contact).isEmpty()) {
                 return DUPLICATE_CONTACT;
+            }
+            String partnerGone = partnerId == null ? null : partnerRejected(centerId, partnerId);
+            if (partnerGone != null) {
+                return partnerGone;
             }
             GeneratedKeyHolder keys = new GeneratedKeyHolder();
             jdbc.sql("insert into center_users (center_id, user_id, name, contact, email, joined_on, linked_at, created_at, updated_at) values (:c, null, :name, :contact, :email, :joined, null, :now, :now)")
@@ -435,6 +528,11 @@ public class OwnerMemberWriteController {
         if (payment != null) {
             throw new FailedException(payment);
         }
+        String consent = partnerConsentRejected(r, membership);
+        if (consent != null) {
+            throw new FailedException(consent);
+        }
+        Long partnerId = partnerOf(membership);
         boolean isTrainerChange = r.filled("trainer_id") && pt == null;
         long id = num(found.get("id"));
         LocalDate today = LocalDate.now(Dates.SEOUL);
@@ -451,6 +549,13 @@ public class OwnerMemberWriteController {
                 return NOT_MY;
             }
             Map<String, Object> centerUser = locked.get(0);
+            if (partnerId != null) {
+                lockCenters(centerId, partnerId);
+                String partnerGone = partnerRejected(centerId, partnerId);
+                if (partnerGone != null) {
+                    return partnerGone;
+                }
+            }
             String contact = r.get("contact");
             boolean contactChanged = !contact.equals(centerUser.get("contact"));
             if (contactChanged && centerUser.get("user_id") != null) {
@@ -539,6 +644,7 @@ public class OwnerMemberWriteController {
         }
         long id = num(found.get("id"));
         LocalDate today = LocalDate.now(Dates.SEOUL);
+        // lock-order-ok: 잠금(트레이너, 명부 행)을 모두 잡은 뒤에 읽는다. 회원권이 없는 PT 판매라 register 가 통합 회원권의 이용 지점 잠금을 잡지 않는다
         Object result = tx.execute(st -> {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             // 잠그는 순서는 update() 와 같다 (트레이너, 명부 행)

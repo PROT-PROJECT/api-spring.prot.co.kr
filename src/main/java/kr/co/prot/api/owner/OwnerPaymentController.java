@@ -108,7 +108,19 @@ public class OwnerPaymentController {
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
         List<Map<String, Object>> rows = jdbc.sql("select p.*, b.status as booking_status" + where.replace(" from payments p ", " from payments p left join pt_bookings b on b.id = p.pt_booking_id ") + " order by p.paid_at desc, p.id desc limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
-        return Paginator.of(render(rows, false), total, page, perPage, request.getRequestURL().toString());
+        List<Map<String, Object>> items = render(rows, false);
+        // 해지, 환불 진행 기록이 몇 건 쌓였는지 (화면이 이 값이 있을 때 기록 메뉴를 보여 준다)
+        Map<Long, Long> recordCounts = new HashMap<>();
+        if (!items.isEmpty()) {
+            for (Map<String, Object> c : jdbc.sql("select payment_id, count(*) as n from refund_records where payment_id in (:ids) group by payment_id")
+                    .param("ids", items.stream().map(m -> ((Number) m.get("id")).longValue()).toList()).query().listOfRows()) {
+                recordCounts.put(((Number) c.get("payment_id")).longValue(), ((Number) c.get("n")).longValue());
+            }
+        }
+        for (Map<String, Object> item : items) {
+            item.put("refund_record_count", recordCounts.getOrDefault(((Number) item.get("id")).longValue(), 0L));
+        }
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
     }
 
     @GetMapping("/api/owner/payments/{id}")

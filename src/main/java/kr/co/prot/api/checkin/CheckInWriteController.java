@@ -20,6 +20,7 @@ import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.growth.GrowthController;
 import kr.co.prot.api.notification.Notifier;
+import kr.co.prot.api.pause.MembershipPauseService;
 import kr.co.prot.api.point.PointWallet;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -44,11 +45,13 @@ public class CheckInWriteController {
     private final TransactionTemplate tx;
     private final Notifier notifier;
     private final PointWallet wallet;
+    private final MembershipPauseService pauseService;
 
-    public CheckInWriteController(JdbcClient jdbc, CurrentCenter currentCenter, TransactionTemplate tx, Notifier notifier, PointWallet wallet) {
+    public CheckInWriteController(JdbcClient jdbc, CurrentCenter currentCenter, TransactionTemplate tx, Notifier notifier, PointWallet wallet, MembershipPauseService pauseService) {
         this.jdbc = jdbc;
         this.currentCenter = currentCenter;
         this.tx = tx;
+        this.pauseService = pauseService;
         this.notifier = notifier;
         this.wallet = wallet;
     }
@@ -130,6 +133,17 @@ public class CheckInWriteController {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         if (jdbc.sql("select count(*) from membership_pauses where center_user_id = :cu and status = 'APPROVED' and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0) {
             throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
+        }
+        // 통합 회원권: 구매한 지점에서 승인된 휴회가 이 회원권을 멈추고 있으면 이용 지점도 체크인할 수 없다 (날짜만 밀린 항목은 멈춘 것이 아니다)
+        for (Map<String, Object> sold : jdbc.sql("""
+                select s.id sale_id, mp.items from memberships u join memberships s on s.id = u.bundle_id and s.id <> u.id
+                join membership_pauses mp on mp.center_user_id = s.center_user_id and mp.status = 'APPROVED' and mp.started_on <= :t and mp.ended_on >= :t
+                where u.center_user_id = :cu and u.deleted_at is null and u.refunded_at is null""").param("cu", centerUserId).param("t", today).query().listOfRows()) {
+            for (Map<String, Object> item : pauseService.items(sold)) {
+                if ("membership".equals(item.get("kind")) && item.get("id") instanceof Number n && n.longValue() == ((Number) sold.get("sale_id")).longValue() && item.get("new_started_on") == null) {
+                    throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
+                }
+            }
         }
         boolean alive = jdbc.sql("select count(*) from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0
                 || jdbc.sql("select count(*) from pt_tickets p where p.center_user_id = :cu and p.deleted_at is null and p.refunded_at is null and p.started_on <= :t and p.expired_on >= :t and (select count(*) from lessons l where l.pt_ticket_id = p.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < p.lesson_count").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0;
