@@ -210,6 +210,9 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                         return;
                     }
                 }
+                if (method.equals("DELETE")) {
+                    raw = mergeQuery(raw, req.getQueryString());
+                }
                 Cleaned cleaned = normalizeBody(raw);
                 body = cleaned.bytes();
                 if (method.equals("POST")) {
@@ -528,6 +531,34 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             return false;
         }
         return false;
+    }
+
+    /**
+     * DELETE 의 쿼리를 본문에 합친다. 웹 화면(axios)은 DELETE 의 값을 본문이 아니라 쿼리(?ids[]=1, ?withdraw_reason=PRICE)로 보내고,
+     * PHP 는 쿼리와 본문을 합쳐 읽는다 (최상위 키 기준, 같은 키는 본문이 이긴다). 컨트롤러는 본문만 읽으므로 여기서 한 번에 맞춘다.
+     * a[], a[0], a[b] 는 form 본문과 같은 방법(nest)으로 배열이 된다. 다른 메서드는 웹이 쿼리를 쓰지 않아 건드리지 않는다.
+     */
+    @SuppressWarnings("unchecked")
+    static byte[] mergeQuery(byte[] raw, String qs) {
+        if (qs == null || qs.isEmpty()) {
+            return raw;
+        }
+        Map<String, Object> query = nest(formPairs(qs.getBytes(StandardCharsets.UTF_8)));
+        if (query.isEmpty()) {
+            return raw;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>();
+        if (raw.length > 0) {
+            try {
+                if (JSON.readValue(raw, Object.class) instanceof Map<?, ?> m) {
+                    merged.putAll((Map<String, Object>) m);
+                }
+            } catch (RuntimeException e) {
+                // 객체가 아닌 본문은 빈 입력으로 본다 (normalize 가 이미 그렇게 바꿔 둔다)
+            }
+        }
+        query.forEach(merged::putIfAbsent);
+        return serialize(merged);
     }
 
     private static byte[] normalize(byte[] raw, String type) {
