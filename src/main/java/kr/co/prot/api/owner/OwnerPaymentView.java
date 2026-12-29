@@ -32,9 +32,9 @@ public class OwnerPaymentView {
     }
 
     public static Map<String, Object> of(Map<String, Object> r) {
-        int amount = ((Number) r.get("amount")).intValue();
-        Integer refund = r.get("refund_amount") == null ? null : ((Number) r.get("refund_amount")).intValue();
-        Integer refundTax = refund == null ? null : tax(amount) - tax(amount - refund);
+        long amount = ((Number) r.get("amount")).longValue();
+        Long refund = r.get("refund_amount") == null ? null : ((Number) r.get("refund_amount")).longValue();
+        Long refundTax = refund == null ? null : tax(amount) - tax(amount - refund);
         boolean refundable = !"REFUNDED".equals(r.get("status")) && !(r.get("pt_booking_id") != null && "PENDING".equals(r.get("booking_status")));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", ((Number) r.get("id")).longValue());
@@ -60,8 +60,8 @@ public class OwnerPaymentView {
         return m;
     }
 
-    private static int tax(int price) {
-        return (int) Math.round(price / 11.0);
+    private static long tax(long price) {
+        return Math.round(price / 11.0);
     }
 
     private static Object num(Object v) {
