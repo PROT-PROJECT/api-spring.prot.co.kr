@@ -100,7 +100,7 @@ public class MembershipPauseController {
         if (ended != null) {
             LocalDate e = lenient(ended);
             if (started != null && (e == null || lenient(started) == null || e.isBefore(lenient(started)))) {
-                r.addErrorAlso("ended_on", "ended on", ":attribute(은)는 started on보다 이후거나 같아야 합니다.");
+                r.addErrorAlso("ended_on", "ended on", ":attribute(은)는 " + r.name("started_on") + "보다 이후거나 같아야 합니다.");
             }
             if (e == null || e.isAfter(today.plusYears(1))) {
                 r.addErrorAlso("ended_on", "ended on", ":attribute(은)는 +1 year보다 이전이어야 합니다.");

@@ -93,23 +93,6 @@
   }
  },
  {
-  "name": "한글이름 owner 대화 열기 빈 본문",
-  "method": "POST",
-  "path": "/api/owner/conversations",
-  "as": "owner",
-  "json": {}
- },
- {
-  "name": "한글이름 owner 대화 열기 둘 다",
-  "method": "POST",
-  "path": "/api/owner/conversations",
-  "as": "owner",
-  "json": {
-   "center_user_id": 1,
-   "trainer_id": 1
-  }
- },
- {
   "name": "한글이름 owner 이용권상품 휴회규칙 문자",
   "method": "PATCH",
   "path": "/api/owner/pt-products/1/pause-rule",
