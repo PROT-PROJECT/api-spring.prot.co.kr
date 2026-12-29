@@ -17,7 +17,7 @@ RUN addgroup -S prot && adduser -S -G prot -H -s /sbin/nologin prot
 WORKDIR /app
 COPY --from=build /app.jar /app/app.jar
 USER prot
-# 컨테이너 메모리의 50% 를 힙 상한으로 (힙 밖 메모리가 약 200MiB 라 512MiB 컨테이너에 맞춘 값), 메모리가 모자라 죽으면 재시작되게 바로 종료한다. 값은 환경 변수 JAVA_OPTS 로 바꾼다 (deploy/README.md 의 권장값 참고)
+# 컨테이너 메모리의 50% 를 힙 상한으로 (힙 밖 메모리가 약 200MiB 라 1GiB 컨테이너 기준 값. 512MiB 는 부하를 오래 주면 OOM 킬이 나 권장하지 않는다), 메모리가 모자라 죽으면 재시작되게 바로 종료한다. 값은 환경 변수 JAVA_OPTS 로 바꾼다 (deploy/README.md 의 권장값 참고)
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul" \
     SERVER_PORT=8080
 EXPOSE 8080

@@ -13,7 +13,7 @@
 
 ## 2. 서버 준비 (앱 심사가 끝나고, 이용이 적은 시간)
 6. Spring 을 띄울 곳과 크기를 정한다 (`deploy/README.md`). `java -jar` 로 띄운다 (`bootRun` 금지).
-   - **컨테이너 메모리 1GiB 권장.** 사진 올리기가 경량본(WebP) 변환을 하며 변환 하나가 힙 수십 MB 와 `cwebp` 최대 약 170MB 를 쓴다. 512MiB 로 시작하면 `PROT_MEDIA_CONVERT_CONCURRENCY=1` 로 줄인다 (기본 2).
+   - **컨테이너 메모리 1GiB 권장.** 사진 올리기가 경량본(WebP) 변환을 하며 변환 하나가 힙 수십 MB 와 `cwebp` 최대 약 170MB 를 쓴다. 512MiB 는 부하를 오래 준 뒤 8MB 본문 32개 동시에서 OOM 킬이 두 번 재현되어 권장하지 않는다. 그래도 쓰면 `JAVA_OPTS` 의 `MaxRAMPercentage` 를 35~40 으로 낮추고(한 번 시험) 사진 라우트를 열 때 `PROT_MEDIA_CONVERT_CONCURRENCY=1` (기본 2) 로 둔다 (`deploy/README.md`).
    - systemd 로 띄우면 서비스에 `MemoryMax=` 를 같은 크기로 둔다 (`cwebp` 같은 자식 프로세스도 이 한도에 들어간다).
 7. **Spring 포트는 같은 서버 안(nginx)에서만 받게 한다.** 직접 실행, systemd 는 환경 변수 `SERVER_ADDRESS` 를 `127.0.0.1` 로 둔다. 컨테이너는 컨테이너 안이 아니라 바깥 쪽 주소를 막는다 (`-p 127.0.0.1:8080:8080` 꼴로 호스트 주소를 지정). 컨테이너 안에서 `SERVER_ADDRESS` 를 바꾸면 밖에서 닿지 않는다.
 8. **서버에 `cwebp` 를 설치한다** (배포판 패키지 이름은 `libwebp-tools` 또는 `webp`). 컨테이너 이미지(`Dockerfile`)에는 이미 들어 있다. 없으면 사진 경량본이 만들어지지 않고 원본만 나간다 (`preflight.sh` 가 경고한다). 실행 파일이 PATH 에 없으면 `PROT_MEDIA_CWEBP` 에 경로를 준다.
@@ -30,7 +30,7 @@
     `select disk, conversions_disk, count(*) from media group by 1, 2;`
     값이 `MEDIA_DISK`(보통 `s3`) 한 가지로만 나오면 된다. 다른 값이 섞이면 결과(값 없이 종류와 개수)를 AI 에게 알린다. Spring 은 행의 disk 가 자기 `MEDIA_DISK` 와 다르면 그 파일을 지우지 않고 행도 남긴다.
 12. `sh deploy/preflight.sh` 가 필수를 모두 "있음" 으로 보여 주는지 확인한다 (선택 항목은 따로 표시되고, `cwebp` 와 `PROT_MEDIA_STORAGE` 경고가 없어야 한다).
-13. nginx 에 `deploy/nginx` 파일을 놓고 서버 블록에 `server_tokens off;`, `recursive_error_pages on;`, **`client_max_body_size 64m;`** 를 넣는다 (사진 올리기. 사진 한 장은 10MB 까지, 요청 전체는 Spring 한도와 같은 64MB). `nginx -t` 후 reload (이때는 아직 전부 PHP).
+13. nginx 에 `deploy/nginx` 파일을 놓고 서버 블록에 `server_tokens off;`, `recursive_error_pages on;`, **`client_max_body_size 64m;`** 를 넣는다 (사진 올리기. 사진 한 장은 10MB 까지, 요청 전체는 Spring 한도와 같은 64MB). `proxy_request_buffering` 은 기본값(on) 그대로 둔다(끄면 로그인 없이 느린 연결 20개로 JSON, form 요청이 약 60초 503 이 될 수 있다, `deploy/README.md`). `nginx -t` 후 reload (이때는 아직 전부 PHP).
 14. Spring 을 시작하고 서버 안에서 `/actuator/health` 가 UP, `/api/centers` 가 200 인지 본다.
 
 ## 3. 확인 (같이)
@@ -56,6 +56,7 @@
 1. **`APP_KEY` 를 Spring 서버에 둘지.** 두면 PT 건강정보 4개 라우트를 Spring 이 처리하고(나중에 토스 키 암호화에도 필요), 안 두면 그 4개는 PHP 로 넘어간다. 키가 한 곳 더 있게 되는 것이 단점이다. (기본: 두지 않고 PHP 로 넘김)
 2. **트레이너 탈퇴 사유 통계가 빈 값으로 쌓이는 PHP 동작을 고칠지.** PHP 는 트레이너의 탈퇴 사유를 먼저 지운 뒤 통계(`withdraw_stats`)에 세서 트레이너 쪽 사유 칸이 늘 빈 글자다. Spring 은 PHP 와 같게 옮겼다. 고치려면 PHP 와 Spring 을 같이 바꾼다. (기본: 그대로)
 3. **채팅을 어떻게 옮길지.** 채팅 13개 가운데 읽음·신고 4개를 먼저 옮기고 나머지(대화 열기, 메시지 보내기, 접속 인증)를 나중에 할지, 13개를 한꺼번에 옮길지. (기본: 출시 뒤, 나중에 정함)
+4. **느린 연결 방어를 nginx 에만 맡길지, 코드에도 넣을지.** 지금은 nginx 가 본문을 다 받은 뒤 Spring 에 넘기는 기본 동작(`proxy_request_buffering on`)과 Spring 포트 127.0.0.1 바인딩에 맡긴다. 코드에도 넣는 일은 약 1시간과 재시험이 든다. (선택, 기본: nginx 에만 맡김)
 
 정해진 것:
 - 요청 횟수 제한(로그인 5회/5분, 인증번호, 전체 분당 500)은 서버 메모리에 둔다 (2026-12-28, Redis 는 붙이지 않는다). 재시작하면 초기화되고 PHP 와 합쳐지지 않는다.

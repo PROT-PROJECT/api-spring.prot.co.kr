@@ -27,7 +27,7 @@
 
 ## 2. 사전 점검
 
-1. **[사용자]** 새 Spring 인스턴스를 띄울 곳을 정한다(같은 서버의 컨테이너 또는 systemd. `deploy/README.md` 의 "컨테이너 / systemd" 참고). 메모리는 컨테이너 512MiB 이상(사진 올리기 라우트를 열면 1GiB 또는 `PROT_MEDIA_CONVERT_CONCURRENCY=1`, 이유는 README), `JAVA_OPTS` 기본값 그대로(측정표는 README).
+1. **[사용자]** 새 Spring 인스턴스를 띄울 곳을 정한다(같은 서버의 컨테이너 또는 systemd. `deploy/README.md` 의 "컨테이너 / systemd" 참고). 메모리는 컨테이너 1GiB 이상 권장(512MiB 는 부하를 오래 주면 OOM 킬이 나 권장하지 않는다), `JAVA_OPTS` 기본값 그대로(측정표와 이유는 README).
 2. **[사용자]** 환경 변수를 PHP `.env` 와 같은 값으로 새 인스턴스에 넣는다. 이름 목록과 확인은 `deploy/preflight.sh` (값은 출력하지 않고 있음/없음만 보여 준다). 반드시 같아야 하는 것:
    - `JWT_SECRET` (PHP 가 발급한 토큰을 Spring 이, 그 반대도 받아야 한다)
    - `PROT_ENVIRONMENT=prod` (아니면 인증번호가 123456 으로 고정된다. `EnvironmentGuard` 가 시작을 막기도 한다)
