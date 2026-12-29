@@ -53,10 +53,11 @@ public class Settlement {
     /** 그 달의 정산 줄. 확정한 수업은 확정할 때의 값, 나머지는 지금 값이다. trainerId 가 null 이면 지점 전체 */
     public List<Line> lines(long centerId, YearMonth month, Long trainerId) {
         List<Line> lines = new ArrayList<>();
-        var query = jdbc.sql("""
+        // 확정 안 한 수업은 그 달 날짜 범위로, 확정한 수업은 확정한 달로 찾는다 (OR 한 줄로 쓰면 날짜 색인을 쓰기 어려워 둘로 나눈다)
+        String select = """
                 select l.id, l.trainer_id, l.status, l.is_late_canceled, l.is_no_show, l.member_confirm_status, l.scheduled_started_at,
                        tr.name as trainer_name, cu.name as member_name, t.price, t.lesson_count, p.pay_rate, h.reason as hold_reason,
-                       s.trainer_id as s_trainer_id, s.price as s_price, s.lesson_count as s_lesson_count, s.pay_rate as s_pay_rate, s.closed_at
+                       s.trainer_id as s_trainer_id, s.price as s_price, s.lesson_count as s_lesson_count, s.pay_rate as s_pay_rate, s.closed_at, s.month as s_month
                 from lessons l
                 join pt_tickets t on t.id = l.pt_ticket_id
                 join center_users cu on cu.id = l.center_user_id
@@ -64,8 +65,10 @@ public class Settlement {
                 left join trainer_pay_settings p on p.center_id = l.center_id and p.trainer_id = l.trainer_id
                 left join settlement_holds h on h.lesson_id = l.id
                 left join settlement_items s on s.lesson_id = l.id
-                where l.center_id = :c and ((s.lesson_id is null and l.scheduled_started_at >= :from and l.scheduled_started_at < :to) or s.month = :m)
-                """ + (trainerId == null ? "" : " and l.trainer_id = :t") + " order by l.scheduled_started_at, l.id")
+                where l.center_id = :c and """;
+        String own = trainerId == null ? "" : " and l.trainer_id = :t";
+        var query = jdbc.sql(select + " s.lesson_id is null and l.scheduled_started_at >= :from and l.scheduled_started_at < :to" + own
+                + " union all " + select + " s.month = :m" + own + " order by scheduled_started_at, id")
                 .param("c", centerId).param("from", month.atDay(1).atStartOfDay()).param("to", month.plusMonths(1).atDay(1).atStartOfDay()).param("m", month.toString());
         if (trainerId != null) {
             query = query.param("t", trainerId);
@@ -95,9 +98,15 @@ public class Settlement {
             Object rate = r.get(confirmed ? "s_pay_rate" : "pay_rate");
             lines.add(new Line(number(r.get("id")), number(r.get(confirmed ? "s_trainer_id" : "trainer_id")), (String) r.get("trainer_name"), (String) r.get("member_name"),
                     (LocalDateTime) r.get("scheduled_started_at"), type, state, number(r.get(confirmed ? "s_price" : "price")), number(r.get(confirmed ? "s_lesson_count" : "lesson_count")),
-                    rate == null ? null : (int) number(rate), holdReason, confirmed && !deducted, (LocalDateTime) r.get("closed_at")));
+                    rate == null ? null : (int) number(rate), holdReason, confirmed && (!deducted || movedOut(r)), (LocalDateTime) r.get("closed_at")));
         }
         return lines;
+    }
+
+    /** 확정한 뒤 수업 날짜가 다른 달로 옮겨졌는가 (정산은 확정한 달에 남으므로 바뀐 것으로 보여 준다) */
+    private static boolean movedOut(Map<String, Object> r) {
+        LocalDateTime at = (LocalDateTime) r.get("scheduled_started_at");
+        return !YearMonth.of(at.getYear(), at.getMonthValue()).toString().equals(r.get("s_month"));
     }
 
     private static long number(Object v) {

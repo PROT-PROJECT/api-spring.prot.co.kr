@@ -1,16 +1,24 @@
 package kr.co.prot.api.owner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +28,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 회원 엑셀 일괄 등록. 스키마는 contract/ci/schema.sql 을 넣은 MySQL */
@@ -36,6 +45,8 @@ class MemberImportTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired TransactionTemplate tx;
+    @Autowired MemberImporter importer;
 
     long owner;
     long center;
@@ -68,6 +79,7 @@ class MemberImportTest {
         for (String t : List.of("payments", "memberships", "pt_tickets", "center_users", "center_trainers", "pt_products", "consent_records", "center_subscriptions")) {
             jdbc.sql("delete from " + t + " where center_id in " + centers).update();
         }
+        jdbc.sql("delete from users where name = '" + TAG + "'").update();
         jdbc.sql("update owners set center_id = null where name = '" + TAG + "'").update();
         jdbc.sql("delete from centers where name = '" + TAG + "'").update();
         jdbc.sql("delete from owners where name = '" + TAG + "'").update();
@@ -190,5 +202,73 @@ class MemberImportTest {
         assertEquals(1, count("center_users"));
         call(post("/api/owner/member-import-consent"), AccountType.OWNER, owner, Map.of("agreed", false), 200);
         call(post(path), AccountType.ADMIN, admin, body, 403);
+    }
+
+    long user(String contact, boolean withdrawn) {
+        return insert("insert into users (name, contact, deleted_at, created_at, updated_at) values ('" + TAG + "', '" + contact + "', " + (withdrawn ? "now()" : "null") + ", now(), now())");
+    }
+
+    @Test
+    void rowsOfWithdrawnAccountsAreNotUsedSoTheNewAccountKeepsTheTickets() throws Exception {
+        long stale = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + center + ", " + user("01011112222", true) + ", '김회원', '01011112222', curdate(), now(), now(), now())");
+        importRows(false, List.of(full()));
+        assertEquals(2, count("center_users"));
+        assertEquals(0L, jdbc.sql("select count(*) from memberships where center_user_id = :c").param("c", stale).query(Long.class).single(), "탈퇴한 계정의 명부에는 붙이지 않는다");
+        // 그 회원이 새 계정으로 지점을 고르면 새 명부에 이어지고, 방금 올린 이용권은 그대로 남는다
+        long fresh = user("01011112222", false);
+        call(post("/api/center-users"), AccountType.USER, fresh, Map.of("center_id", center, "agrees", Map.of("third_party", true)), 200);
+        assertEquals(1L, jdbc.sql("select count(*) from memberships m join center_users cu on cu.id = m.center_user_id where cu.user_id = :u and cu.deleted_at is null and m.deleted_at is null").param("u", fresh).query(Long.class).single());
+        assertEquals(1L, jdbc.sql("select count(*) from pt_tickets t join center_users cu on cu.id = t.center_user_id where cu.user_id = :u and cu.deleted_at is null and t.deleted_at is null").param("u", fresh).query(Long.class).single());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void rowsDifferingOnlyInCaseCountTheSameInPreviewAndSave() throws Exception {
+        Map<String, Object> a = Map.of("name", "김회원", "contact", "01033334444", "started_on", "2026-01-05", "membership_days", "30", "membership_name", "Gym");
+        Map<String, Object> b = Map.of("name", "김회원", "contact", "01033334444", "started_on", "2026-01-05", "membership_days", "30", "membership_name", "gym");
+        Map<String, Object> preview = importRows(true, List.of(a, b));
+        assertEquals(List.of("NEW", "SKIP"), statuses(preview));
+        Map<String, Object> saved = importRows(false, List.of(a, b));
+        assertEquals(((Map<String, Object>) preview.get("counts")), ((Map<String, Object>) saved.get("counts")), "미리보기와 저장의 숫자가 같다");
+        assertEquals(1, count("memberships"));
+    }
+
+    @Test
+    void previewDoesNotWaitForLocksOnTheCenter() throws Exception {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            tx.executeWithoutResult(st -> {
+                jdbc.sql("select id from centers where id = :c for update").param("c", center).query().listOfRows();
+                Future<Map<String, Object>> preview = pool.submit(() -> importRows(true, List.of(full())));
+                try {
+                    preview.get(8, TimeUnit.SECONDS);
+                } catch (TimeoutException e) {
+                    fail("미리보기가 지점 잠금을 기다린다");
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void guardRunsInsideTheSavingTransaction() {
+        assertThrows(FailedException.class, () -> importer.run(center, Map.of("rows", List.of(full()), "dry_run", false), () -> {
+            throw new FailedException("동의가 없어요");
+        }));
+        assertEquals(0, count("center_users"));
+        assertEquals(0, count("memberships"));
+    }
+
+    @Test
+    void consentCanBeWithdrawnButNotGivenOnceTheFeesLapse() throws Exception {
+        String path = "/api/owner/member-import-consent";
+        call(post(path), AccountType.OWNER, owner, Map.of("agreed", true), 200);
+        jdbc.sql("update center_subscriptions set is_exempt = 0, status = 'ENDED', ended_at = :d where center_id = :c").param("d", LocalDate.now(Dates.SEOUL).minusDays(40)).param("c", center).update();
+        call(post(path), AccountType.OWNER, owner, Map.of("agreed", false), 200);
+        assertEquals(0L, jdbc.sql("select count(*) from consent_records where center_id = :c and withdrawn_at is null").param("c", center).query(Long.class).single());
+        call(post(path), AccountType.OWNER, owner, Map.of("agreed", true), 403);
     }
 }

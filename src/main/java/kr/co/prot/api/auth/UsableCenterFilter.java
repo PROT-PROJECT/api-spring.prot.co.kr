@@ -22,7 +22,9 @@ public class UsableCenterFilter extends OncePerRequestFilter {
             "/api/owner/hq-notices", "/api/owner/notifications", "/api/owner/notifications/summary", "/api/owner/notifications/read-all",
             "/api/owner/subscription", "/api/owner/subscription/card", "/api/owner/subscription/pay", "/api/owner/subscription/payments", "/api/owner/subscription/cancel",
             // 이용 종료 뒤 30일 자료 내려받기 (Spring 전용, 기간은 CenterExportController 가 본다)
-            "/api/owner/center-export");
+            "/api/owner/center-export",
+            // 처리위탁 동의는 이용요금이 끊긴 지점도 거둘 수 있어야 한다 (동의하기는 컨트롤러가 이용할 수 있는 지점만 받는다)
+            "/api/owner/member-import-consent");
     private static final Pattern EXEMPT_PATCH = Pattern.compile("^/api/owner/(centers/[^/]+/select|notifications/[^/]+/read)$");
     private static final String BODY = "{\"message\":\"이용요금을 결제한 뒤 이용하실 수 있습니다.\",\"status_code\":403}";
 
