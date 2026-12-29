@@ -69,6 +69,11 @@ public class MemberImporter {
      * body: {rows: [...] 또는 그 JSON 글자, dry_run: true|false}. 웹은 multipart 로 보내는데 칸이 1000개까지라 rows 를 글자 한 칸으로 보낸다.
      * dry_run 이면 저장하지 않고 행마다 결과만 돌려준다 */
     public Map<String, Object> run(long centerId, Map<String, Object> body) {
+        return run(centerId, body, () -> { });
+    }
+
+    /** guard 는 저장 트랜잭션 안에서 다른 잠금보다 먼저 한 번 실행한다 (예: 관리자 대행 등록이 대표의 동의를 그 자리에서 다시 확인) */
+    public Map<String, Object> run(long centerId, Map<String, Object> body, Runnable guard) {
         Map<String, Object> in = body == null ? Map.of() : body;
         if (!(rows(in.get("rows")) instanceof List<?> list) || list.isEmpty()) {
             throw invalid("rows", "올릴 회원이 없어요. 양식에 회원을 입력해 주세요.");
@@ -85,7 +90,10 @@ public class MemberImporter {
             lines.add(parse(i + 1, list.get(i) instanceof Map<?, ?> m ? m : Map.of()));
         }
         rejectMixedNames(lines);
-        return tx.execute(st -> apply(centerId, lines, dryRun));
+        return tx.execute(st -> {
+            guard.run();
+            return apply(centerId, lines, dryRun);
+        });
     }
 
     private static Object rows(Object v) {
@@ -223,6 +231,9 @@ public class MemberImporter {
         return ((Number) v).longValue();
     }
 
+    // 탈퇴한 계정에 연결된 명부는 쓰지 않는다. 그 회원이 새 계정으로 지점을 고르면 옛 명부가 삭제되어 방금 올린 이용권도 같이 사라진다 (UserCenterSelectController)
+    private static final String LIVE_ROW = "not exists (select 1 from users w where w.id = cu.user_id and w.deleted_at is not null)";
+
     private Map<String, Object> apply(long centerId, List<Line> lines, boolean dryRun) {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
@@ -237,12 +248,13 @@ public class MemberImporter {
             }
         }
         // 회원 추가(OwnerMemberWriteController)와 같은 순서로 먼저 잠근다 (트레이너, 센터, 같은 번호 명부). 일반 SELECT 는 그 뒤에 한다
-        if (!trainerContacts.isEmpty()) {
+        // 미리보기는 아무것도 저장하지 않으니 잠그지 않는다 (같은 지점의 회원 추가, 연동을 기다리게 하지 않는다)
+        if (!dryRun && !trainerContacts.isEmpty()) {
             jdbc.sql("select id from trainers where contact in (:c) order by id lock in share mode").param("c", trainerContacts).query().listOfRows();
         }
-        Map<String, Object> center = jdbc.sql("select * from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows()
+        Map<String, Object> center = jdbc.sql("select * from centers where id = :id and deleted_at is null" + (dryRun ? "" : " for update")).param("id", centerId).query().listOfRows()
                 .stream().findFirst().orElseThrow(() -> invalid("rows", OwnerCenter.NOT_SELECTED));
-        if (!contacts.isEmpty()) {
+        if (!dryRun && !contacts.isEmpty()) {
             jdbc.sql("select id from center_users where center_id = :c and contact in (:p) and deleted_at is null order by id for update").param("c", centerId).param("p", contacts).query().listOfRows();
         }
         Map<String, Object> cancelRule = new LinkedHashMap<>();
@@ -255,7 +267,7 @@ public class MemberImporter {
         int failed = 0;
         for (Line l : lines) {
             List<Map<String, Object>> members = l.contact == null ? List.of()
-                    : jdbc.sql("select id, name from center_users where center_id = :c and contact = :p and deleted_at is null order by id").param("c", centerId).param("p", l.contact).query().listOfRows();
+                    : jdbc.sql("select id, name from center_users cu where cu.center_id = :c and cu.contact = :p and cu.deleted_at is null and " + LIVE_ROW + " order by cu.id").param("c", centerId).param("p", l.contact).query().listOfRows();
             if (l.name != null && members.stream().anyMatch(m -> !Objects.equals(m.get("name"), l.name))) {
                 l.errors.add("같은 휴대폰 번호의 회원이 다른 이름으로 등록되어 있어요.");
             }
@@ -280,10 +292,10 @@ public class MemberImporter {
             String membershipName = l.membershipName == null ? MEMBERSHIP_NAME : l.membershipName;
             String ptName = l.ptName == null ? PT_NAME : l.ptName;
             boolean newMembership = l.membershipDays != null
-                    && seen.add(String.join("|", "M", l.contact, membershipName, l.startedOn.toString()))
+                    && seen.add(String.join("|", "M", l.contact, membershipName.toLowerCase(java.util.Locale.ROOT), l.startedOn.toString()))
                     && !exists("memberships", l.contact, centerId, membershipName, l.startedOn, null);
             boolean newTicket = trainerId != null
-                    && seen.add(String.join("|", "P", l.contact, String.valueOf(trainerId), ptName, l.startedOn.toString()))
+                    && seen.add(String.join("|", "P", l.contact, String.valueOf(trainerId), ptName.toLowerCase(java.util.Locale.ROOT), l.startedOn.toString()))
                     && !exists("pt_tickets", l.contact, centerId, ptName, l.startedOn, trainerId);
             if (!newMembership && !newTicket) {
                 results.add(result(l, "SKIP", "번호, 상품, 시작일이 같은 이용권이 있어 건너뛰어요."));
@@ -342,7 +354,7 @@ public class MemberImporter {
     // 같은 번호 회원의 이용권 가운데 이름(상품), 시작일(PT 는 트레이너까지)이 같은 것. 환불한 이용권도 있는 것으로 본다
     private boolean exists(String table, String contact, long centerId, String name, LocalDate startedOn, Long trainerId) {
         String sql = "select count(*) from " + table + " t join center_users cu on cu.id = t.center_user_id "
-                + "where cu.center_id = :c and cu.contact = :p and cu.deleted_at is null and t.deleted_at is null and t.name = :n and t.started_on = :s"
+                + "where cu.center_id = :c and cu.contact = :p and cu.deleted_at is null and " + LIVE_ROW + " and t.deleted_at is null and t.name = :n and t.started_on = :s"
                 + (trainerId == null ? "" : " and t.trainer_id = :tr");
         JdbcClient.StatementSpec spec = jdbc.sql(sql).param("c", centerId).param("p", contact).param("n", name).param("s", startedOn);
         return (trainerId == null ? spec : spec.param("tr", trainerId)).query(Long.class).single() > 0;

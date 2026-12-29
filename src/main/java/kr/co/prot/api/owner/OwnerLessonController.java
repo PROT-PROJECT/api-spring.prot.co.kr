@@ -11,6 +11,7 @@ import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.lesson.LessonController;
+import kr.co.prot.api.notification.Notifier;
 import kr.co.prot.api.trainer.TrainerSummaries;
 import kr.co.prot.api.trainerapp.TrainerLessonController;
 import kr.co.prot.api.trainerapp.TrainerLessonView;
@@ -30,10 +31,12 @@ public class OwnerLessonController {
     private final LessonController lessons;
 
     private final org.springframework.transaction.support.TransactionTemplate tx;
+    private final Notifier notifier;
 
     public OwnerLessonController(JdbcClient jdbc, OwnerCenter ownerCenter, OwnerMemberView members, TrainerSummaries trainers, LessonController lessons,
-                                 org.springframework.transaction.support.TransactionTemplate tx) {
+                                 org.springframework.transaction.support.TransactionTemplate tx, Notifier notifier) {
         this.tx = tx;
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.members = members;
@@ -143,7 +146,23 @@ public class OwnerLessonController {
         if (rejected != null) {
             throw new FailedException(rejected);
         }
+        notifyDecision(id, deducted);
         return ok(confirmItem(jdbc.sql("select * from lessons where id = :id").param("id", id).query().listOfRows().get(0)));
+    }
+
+    // 판정 결과를 회원과 트레이너에게 알린다 (PHP 에는 없는 알림). PHP 도 같은 알림 목록을 읽고 모르는 종류에서 오류가 나므로 있는 종류를 쓴다
+    private void notifyDecision(long lessonId, boolean deducted) {
+        Map<String, Object> l = jdbc.sql("""
+                select l.trainer_id, l.pt_ticket_id, t.name trainer_name, cu.user_id, cu.name member_name, date_format(l.scheduled_started_at, '%c월 %e일') day
+                from lessons l join center_users cu on cu.id = l.center_user_id join trainers t on t.id = l.trainer_id where l.id = :id""")
+                .param("id", lessonId).query().singleRow();
+        String round = l.get("pt_ticket_id") == null ? "" : deducted ? " (PT 1회 차감)" : " (PT 1회 복구)";
+        // 알림 카드는 한 줄이라 뒤가 잘릴 수 있으니 결과(와 PT 회차)를 앞에 두고 날짜를 뒤에 둔다
+        String message = (deducted ? "완료로" : "미진행으로") + " 처리됐어요" + round + " · " + l.get("day") + " 수업";
+        if (l.get("user_id") != null) {
+            notifier.send("user", List.of(((Number) l.get("user_id")).longValue()), deducted ? "LESSON_ENDED" : "LESSON_RESTORED", (String) l.get("trainer_name"), message, "lesson", lessonId);
+        }
+        notifier.send("trainer", List.of(((Number) l.get("trainer_id")).longValue()), "LESSON_CONFIRM_DISPUTED", (String) l.get("member_name"), message, "lesson", lessonId);
     }
 
     @GetMapping("/api/owner/center/app-stats")
