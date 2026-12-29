@@ -84,7 +84,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 ## 알아 둘 것
 
 - nginx 는 설정 값 하나가 4096 자를 넘으면 읽지 못해 정규식을 여러 줄로 나눴다.
-- 옮기지 않은 GET: `/api/lessons/*/link-preview`, `/api/trainer/link-previews`, `/api/owner/lessons/*/link-preview`, `/api/owner/subscription`, `/api/owner/payments/*/receipt`, `/log-viewer/*`.
+- 옮기지 않은 GET: `/log-viewer/*` 뿐이다 (링크 미리보기 3개와 구독 조회, 영수증은 Spring 이 먼저 받고 토스가 필요할 때만 501 로 PHP 에 넘긴다. 사진 올리기도 Spring 이 처리한다).
 
 ## 운영 띄우기 주의
 
@@ -97,7 +97,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 
 ## 컨테이너와 systemd 로 띄우기
 
-- 이미지: 저장소 루트에서 `docker build -t prot-spring .` (멀티 스테이지, JRE 21 alpine, 비루트 사용자 `prot`, 빌드 약 1분 30초). 실행은 `docker run --env-file <환경 파일> -p 8080:8080 prot-spring`. 환경 변수는 위 "운영 환경 변수"와 `sh deploy/preflight.sh` 가 보는 목록이다 (`JWT_SECRET`, `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, `PROT_ENVIRONMENT=prod` 등). 값은 이미지와 저장소에 넣지 않는다.
+- 이미지: 저장소 루트에서 `docker build -t prot-spring .` (멀티 스테이지, JRE 21 alpine, 비루트 사용자 `prot`, 빌드 약 1분 30초). 실행은 `docker run --env-file <환경 파일> -p 127.0.0.1:8080:8080 prot-spring` (호스트 주소를 안 적으면 모든 주소로 열려 위 "같은 서버 안에서만" 이 깨진다). DB 가 서버의 `127.0.0.1` 에서만 받는 구성이면 기본(bridge) 컨테이너는 DB 에 닿지 못한다. 그때는 jar(systemd) + `SERVER_ADDRESS=127.0.0.1` 로 띄우거나 `--network host` 에 `SERVER_ADDRESS=127.0.0.1` 을 준다. 띄우기 전에 `ss -ltn` 으로 8080 을 다른 프로세스(개발 서버 Reverb 등)가 쓰지 않는지 보고, 겹치면 `SERVER_PORT`(컨테이너는 `-p` 의 호스트 쪽 번호)와 nginx `upstream` 의 포트를 같이 바꾼다. 환경 변수는 위 "운영 환경 변수"와 `sh deploy/preflight.sh` 가 보는 목록이다 (`JWT_SECRET`, `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, `PROT_ENVIRONMENT=prod` 등). 값은 이미지와 저장소에 넣지 않는다.
 - 헬스체크는 이미지에 들어 있다 (`/actuator/health` 가 `UP`, 기동 60초 유예). `docker ps` 에 `healthy` 로 보인다.
 - systemd: `deploy/prot-spring.service` 를 `/etc/systemd/system/` 에 두고, 환경 변수는 `EnvironmentFile=/etc/prot/spring.env` (권한 600)에 적는다. `java -jar` 로 띄운다 (`bootRun` 금지).
 - 2026-12-28 시험(컨테이너, 로컬 MySQL):

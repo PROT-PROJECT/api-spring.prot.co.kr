@@ -5,13 +5,24 @@ need="PROT_ENVIRONMENT MAIL_HOST MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS A
 bad=0
 # 시간대: JAVA_OPTS 의 -Duser.timezone 이 없어도 ProtApiApplication.main 이 JVM 시간대를 서울로 고정한다 (시작 로그 "JVM 기본 시간대를 Asia/Seoul 로 고정함"). 확인할 환경 변수는 없다
 # 선택 항목: 비어 있으면 해당 소셜 로그인은 모두 거절한다 (닫힘). KAKAO_API_BASE, KAKAO_AUTH_BASE, APPLE_AUTH_BASE, APPLE_KEYS_URL 은 시험용이라 보지 않는다
-for v in KAKAO_APP_ID KAKAO_REST_API_KEY KAKAO_CLIENT_SECRET KAKAO_REDIRECT_URIS APPLE_CLIENT_ID APPLE_TEAM_ID APPLE_KEY_ID APPLE_PRIVATE_KEY APPLE_REDIRECT_URIS SOCIAL_TOKEN_KEY; do
+for v in KAKAO_APP_ID KAKAO_REST_API_KEY KAKAO_CLIENT_SECRET KAKAO_REDIRECT_URIS APPLE_CLIENT_ID APPLE_TEAM_ID APPLE_KEY_ID APPLE_PRIVATE_KEY APPLE_REDIRECT_URIS; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "선택  $v 없음 (해당 소셜 로그인 꺼짐)"; else echo "있음  $v"; fi
 done
 # 카카오 연결 끊기(탈퇴, 연결 해제)용 어드민 키. 없으면 그 호출만 건너뛴다 (로그인은 그대로)
 eval "val=\${KAKAO_ADMIN_KEY-}"
 if [ -z "$val" ]; then echo "선택  KAKAO_ADMIN_KEY 없음 (카카오 연결 끊기 건너뜀)"; else echo "있음  KAKAO_ADMIN_KEY"; fi
+# SOCIAL_TOKEN_KEY(base64 32바이트): Apple 탈퇴 때 토큰 철회(스토어 심사 요건)에 쓴다. 없거나 길이가 틀려도 로그인은 되고 토큰 저장과 철회만 조용히 빠진다(로그에도 안 남는다). Apple 을 쓰면 필수
+eval "val=\${SOCIAL_TOKEN_KEY-}"
+if [ -z "$val" ]; then
+  if [ -n "${APPLE_CLIENT_ID-}" ]; then echo "경고  SOCIAL_TOKEN_KEY 없음: Apple 로그인은 되지만 탈퇴 때 Apple 토큰 철회가 빠진다"; bad=1; else echo "선택  SOCIAL_TOKEN_KEY 없음 (Apple 로그인을 쓰지 않으면 괜찮다)"; fi
+elif [ "$(printf %s "$val" | base64 -d 2>/dev/null | wc -c | tr -d ' ')" != 32 ]; then echo "경고  SOCIAL_TOKEN_KEY 가 base64 32바이트가 아니다 (없는 것과 같다)"; bad=1
+else echo "있음  SOCIAL_TOKEN_KEY"; fi
+# 정기 작업 스위치: 기본은 꺼짐(정기 작업은 PHP 크론이 돈다). 켜면 PHP 크론이 옮긴 18개를 끈 뒤여야 한다 (deploy/YOUR-TODO.md 5장)
+case "${PROT_SCHEDULER_ENABLED-}" in
+  true|TRUE|True) echo "경고  PROT_SCHEDULER_ENABLED 켜짐: PHP 크론이 옮긴 작업을 끄지 않았으면 알림이 두 번 간다" ;;
+  *) echo "있음  PROT_SCHEDULER_ENABLED 꺼짐 (정기 작업은 PHP 크론)" ;;
+esac
 # 사진 저장소(PROT_MEDIA_STORAGE 를 비우면 prod 는 s3). 키와 리전은 서버의 IAM 역할로 받을 수도 있어 선택이다. cwebp 가 없으면 경량본 없이 원본만 나간다
 for v in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION AWS_ENDPOINT; do
   eval "val=\${$v-}"
