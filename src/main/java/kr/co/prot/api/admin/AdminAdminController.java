@@ -1,6 +1,5 @@
 package kr.co.prot.api.admin;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,6 +10,7 @@ import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.common.PasswordRule;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -29,8 +29,6 @@ public class AdminAdminController {
 
     private static final List<String> ROLES = List.of("SUPER", "GENERAL", "SETTLEMENT");
     private static final Map<String, String> ATTRS = Map.of("name", "이름", "email", "이메일", "password", "비밀번호", "role", "역할");
-    // PHP Regex::PASSWORD_RULE. PCRE 는 글자가 아니라 바이트로 세므로 UTF-8 바이트를 한 글자씩으로 보고 견준다
-    private static final Pattern PASSWORD = Pattern.compile("^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)|(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_])|(?=.*[a-z])(?=.*\\d)(?=.*[\\W_])|(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_])).{8,16}$");
     private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$");
     private static final BCryptPasswordEncoder ENCODER = new BCryptPasswordEncoder(10);
 
@@ -62,10 +60,15 @@ public class AdminAdminController {
     }
 
     private void passwordRule(Rules r, Map<String, Object> in) {
-        if (in.get("password") != null && !(in.get("password") instanceof String)) {
+        Object raw = in.get("password");
+        if (raw != null && !(raw instanceof String)) {
             r.addError("password", "비밀번호", ":attribute(은)는 문자열이어야 합니다.");
+            // regex 규칙은 문자열이나 숫자가 아니면 바로 실패하고, 숫자는 글자로 바꿔 견준다 (string 규칙과 따로 실패한다)
+            if (!(raw instanceof Number) || !PasswordRule.matches(raw.toString())) {
+                r.addErrorAlso("password", "비밀번호", ":attribute 형식이 올바르지 않습니다.");
+            }
         } else if (r.filled("password") && !r.get("password").isEmpty()
-                && !PASSWORD.matcher(new String(r.get("password").getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1)).matches()) {
+                && !PasswordRule.matches(r.get("password"))) {
             r.addErrorAlso("password", "비밀번호", ":attribute 형식이 올바르지 않습니다.");
         }
     }

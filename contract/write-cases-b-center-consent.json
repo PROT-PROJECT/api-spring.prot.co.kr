@@ -10,7 +10,7 @@
     "third_party": true
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 동의 문자 TRUE",
@@ -23,7 +23,7 @@
     "third_party": "TRUE"
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 동의 문자 on",
@@ -36,7 +36,7 @@
     "third_party": "on"
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 동의 1",
@@ -49,7 +49,7 @@
     "third_party": 1
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 동의 없음",
@@ -59,7 +59,7 @@
   "json": {
    "code": "KJRWJ"
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 agrees 빈 배열",
@@ -70,7 +70,7 @@
    "code": "KJRWJ",
    "agrees": []
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 false",
@@ -83,7 +83,7 @@
     "third_party": false
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 0",
@@ -96,7 +96,7 @@
     "third_party": "0"
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 no",
@@ -109,7 +109,7 @@
     "third_party": "no"
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 빈 문자",
@@ -122,7 +122,7 @@
     "third_party": ""
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 다른 키만",
@@ -135,7 +135,7 @@
     "terms": true
    }
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 agrees 문자",
@@ -146,7 +146,7 @@
    "code": "KJRWJ",
    "agrees": "x"
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; "
  },
  {
   "name": "트레이너 소속 동의 이미 근무 중 동의 없음",
@@ -179,7 +179,7 @@
   "json": {
    "code": "KJRWJ"
   },
-  "before": "delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; insert into center_trainers (center_id,trainer_id,status,joined_on,created_at,updated_at) values (4,1,'RESIGNED',curdate(),now(),now());"
+  "before": "update centers set code='KJRWJ' where id=4; delete from center_trainers where center_id=4 and trainer_id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; insert into center_trainers (center_id,trainer_id,status,joined_on,created_at,updated_at) values (4,1,'RESIGNED',curdate(),now(),now());"
  },
  {
   "name": "트레이너 소속 동의 없는 코드 동의 없음",

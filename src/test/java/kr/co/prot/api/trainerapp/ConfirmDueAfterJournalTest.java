@@ -30,6 +30,7 @@ class ConfirmDueAfterJournalTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired kr.co.prot.api.scheduler.ScheduledCommands commands;
 
     long owner, center, trainer, member, user, ticket;
     String token;
@@ -150,5 +151,22 @@ class ConfirmDueAfterJournalTest {
             send(l);
             assertNull(due(l), String.valueOf(cs));
         }
+    }
+
+    // PHP lessons:auto-confirm (api#41): 자동 완료 때 auto_confirmed_at 도 채운다 (이의 제기가 이 시각을 기준으로 한다)
+    @Test
+    void autoConfirmFillsAutoConfirmedAt() {
+        long due = lesson("COMPLETED", "PENDING");
+        long notDue = lesson("COMPLETED", "PENDING");
+        jdbc.sql("update lessons set member_confirm_due_at = date_sub(:n, interval 1 minute) where id = :l").param("n", now).param("l", due).update();
+        jdbc.sql("update lessons set member_confirm_due_at = date_add(:n, interval 1 hour) where id = :l").param("n", now).param("l", notDue).update();
+        commands.autoConfirmLessons();
+        Map<String, Object> row = jdbc.sql("select member_confirm_status s, auto_confirmed_at a, member_confirm_resolved_at r from lessons where id = :l").param("l", due).query().singleRow();
+        assertEquals("AUTO_CONFIRMED", row.get("s"));
+        assertNotNull(row.get("a"));
+        assertEquals(row.get("r"), row.get("a"));
+        Map<String, Object> other = jdbc.sql("select member_confirm_status s, auto_confirmed_at a from lessons where id = :l").param("l", notDue).query().singleRow();
+        assertEquals("PENDING", other.get("s"));
+        assertNull(other.get("a"));
     }
 }
