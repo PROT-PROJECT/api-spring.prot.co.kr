@@ -11,6 +11,7 @@ import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.membership.MembershipBundles;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -37,13 +38,15 @@ public class OwnerPaymentWriteController {
     private final OwnerCenter ownerCenter;
     private final OwnerPaymentController payments;
     private final OwnerCenterView centerView;
+    private final MembershipBundles bundles;
 
-    public OwnerPaymentWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerPaymentController payments, OwnerCenterView centerView) {
+    public OwnerPaymentWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerPaymentController payments, OwnerCenterView centerView, MembershipBundles bundles) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.ownerCenter = ownerCenter;
         this.payments = payments;
         this.centerView = centerView;
+        this.bundles = bundles;
     }
 
     private static Map<String, Object> ok(Object data) {
@@ -175,6 +178,8 @@ public class OwnerPaymentWriteController {
             }
             if (p.get("membership_id") != null) {
                 jdbc.sql("update memberships set refunded_at = :now, updated_at = :now where id = :id").param("now", now).param("id", lng(p.get("membership_id"))).update();
+                // 통합 회원권이면 이용 지점의 회원권도 같이 환불된다
+                bundles.copyRefund(lng(p.get("membership_id")), now, now);
             }
             if (p.get("user_coupon_id") != null && amount == lng(p.get("amount"))) {
                 List<Map<String, Object>> coupon = jdbc.sql("select * from user_coupons where id = :id for update").param("id", lng(p.get("user_coupon_id"))).query().listOfRows();
