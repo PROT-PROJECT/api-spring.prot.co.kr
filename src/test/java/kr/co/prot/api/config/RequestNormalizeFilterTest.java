@@ -325,4 +325,60 @@ class RequestNormalizeFilterTest {
         }
         assertEquals(0, filter.bufferedBytes());
     }
+
+    // 칸 이름의 [] 로 만드는 맵의 총수도 JSON 본문과 같은 한도(1만)가 있다. 한도를 넘으면 맵을 더 만들지 않고 422 로 끝낸다
+    @Test
+    void nestedFieldNamesAreCappedLikeJson() throws Exception {
+        StringBuilder over = new StringBuilder();
+        for (int i = 0; i < RequestNormalizeFilter.MAX_INPUT_VARS; i++) {
+            over.append(i == 0 ? "" : "&").append("a").append(i).append("[]".repeat(RequestNormalizeFilter.MAX_INPUT_NESTING - 1)).append("=1");
+        }
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        req.setContentType(FORM);
+        req.setContent(over.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean[] passed = {false};
+        new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> passed[0] = true);
+        assertFalse(passed[0]);
+        assertEquals(422, res.getStatus());
+        assertTrue(res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("\"errors\":{\"request\""));
+
+        // 한도 안(화면이 보내는 만큼)은 그대로 지나간다
+        StringBuilder ok = new StringBuilder();
+        for (int i = 0; i < RequestNormalizeFilter.MAX_INPUT_VARS; i++) {
+            ok.append(i == 0 ? "" : "&").append("items[").append(i / 3).append("][f").append(i % 3).append("]=1");
+        }
+        assertTrue(passedBody(FORM, ok.toString().getBytes()).startsWith("{\"items\":["));
+    }
+
+    @Test
+    void nestCountsOnlyWhatItBuilds() {
+        // 같은 가지를 공유하는 칸은 중간 맵을 한 번만 센다: 3단 칸 5000개(가지 1개 공유)는 5001 + 1 개
+        java.util.List<String[]> shared = new java.util.ArrayList<>();
+        for (int i = 0; i < 5000; i++) {
+            shared.add(new String[] {"a[b][c" + i + "]", "1"});
+        }
+        assertEquals(1, RequestNormalizeFilter.nest(shared).size());
+        java.util.List<String[]> distinct = new java.util.ArrayList<>();
+        for (int i = 0; i < 5000; i++) {
+            distinct.add(new String[] {"a" + i + "[b][c]", "1"});   // 가지마다 맵 2개 + 값 1개 = 3개씩, 합 15000
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(RequestNormalizeFilter.TooManyItemsException.class, () -> RequestNormalizeFilter.nest(distinct));
+    }
+
+    @Test
+    void multipartFieldNamesAreCappedAndNotSwallowedAsEmptyBody() throws Exception {
+        var req = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+        req.setMethod("POST");
+        req.setRequestURI("/api/x");
+        req.setContentType("multipart/form-data; boundary=x");
+        for (int i = 0; i < 999; i++) {
+            req.addPart(new org.springframework.mock.web.MockPart("a" + i + "[]".repeat(RequestNormalizeFilter.MAX_INPUT_NESTING - 1), "1".getBytes()));
+        }
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        boolean[] passed = {false};
+        new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> passed[0] = true);
+        assertFalse(passed[0]);
+        assertEquals(422, res.getStatus());
+    }
 }

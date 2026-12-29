@@ -77,6 +77,20 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         return buffered.get();
     }
 
+    /** 칸 이름을 풀어 만든 맵과 값의 총수가 MAX_JSON_ITEMS 를 넘었다 (JSON 본문의 한도와 같다). 맵을 더 만들지 않고 422 로 끝낸다 */
+    static final class TooManyItemsException extends RuntimeException {
+        TooManyItemsException() {
+            super("요청 항목이 너무 많습니다.", null, false, false);
+        }
+    }
+
+    private static void refuseTooManyItems(HttpServletResponse res) throws IOException {
+        res.setStatus(422);
+        res.setContentType("application/json;charset=UTF-8");
+        String message = "요청 항목이 너무 많습니다. (최대 " + MAX_JSON_ITEMS + "개)";
+        res.getWriter().write("{\"message\":\"" + message + "\",\"errors\":{\"request\":[\"" + message + "\"]}}");
+    }
+
     private static void refuse(HttpServletResponse res, int status, String message) throws IOException {
         res.setStatus(status);
         res.setContentType("application/json;charset=UTF-8");
@@ -107,7 +121,12 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             byte[] raw;
             if (type.startsWith("multipart/")) {
                 // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 요청 속성에 모은다)
-                raw = multipartToJson(req, held);
+                try {
+                    raw = multipartToJson(req, held);
+                } catch (TooManyItemsException e) {
+                    refuseTooManyItems(res);
+                    return;
+                }
                 if (raw == null) {
                     refuse(res, 503, "서버가 바빠 요청을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
                     return;
@@ -130,13 +149,15 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                     return;
                 }
                 if (raw.length > 0 && isJson(type) && tooManyItems(raw)) {
-                    res.setStatus(422);
-                    res.setContentType("application/json;charset=UTF-8");
-                    String message = "요청 항목이 너무 많습니다. (최대 " + MAX_JSON_ITEMS + "개)";
-                    res.getWriter().write("{\"message\":\"" + message + "\",\"errors\":{\"request\":[\"" + message + "\"]}}");
+                    refuseTooManyItems(res);
                     return;
                 }
-                raw = raw.length == 0 ? raw : normalize(raw, type);
+                try {
+                    raw = raw.length == 0 ? raw : normalize(raw, type);
+                } catch (TooManyItemsException e) {
+                    refuseTooManyItems(res);
+                    return;
+                }
             }
             raw = normalizeLineEndings(raw);
             body = trimAndNullEmpty(raw);
@@ -290,10 +311,13 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 }
                 pairs.add(new String[] {part.getName(), new String(part.getInputStream().readAllBytes(), StandardCharsets.UTF_8)});
             }
+            byte[] json = JSON.writeValueAsBytes(nest(pairs));
             if (!files.isEmpty()) {
                 req.setAttribute(kr.co.prot.api.media.Uploads.ATTR, new kr.co.prot.api.media.Uploads(files, nonce));
             }
-            return JSON.writeValueAsBytes(nest(pairs));
+            return json;
+        } catch (TooManyItemsException e) {
+            throw e;
         } catch (IOException | ServletException | RuntimeException e) {
             // 한도(칸 수, 글 합계, 요청 크기)를 넘으면 여기로 온다. 값은 남기지 않고 종류만 기록해 "입력해주세요" 의 원인을 찾을 수 있게 한다
             org.slf4j.LoggerFactory.getLogger(RequestNormalizeFilter.class).warn("multipart 본문을 읽지 못해 빈 본문으로 처리함: {}", e.getClass().getSimpleName());
@@ -334,6 +358,8 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     @SuppressWarnings("unchecked")
     static Map<String, Object> nest(List<String[]> pairs) {
         Map<String, Object> root = new LinkedHashMap<>();
+        // 만든 맵과 값의 총수. 작은 본문이 칸 이름의 대괄호로 수만 개의 맵을 만들게 하지 못하도록 한도(MAX_JSON_ITEMS)를 넘기 전에 멈춘다
+        int items = 1;
         for (String[] kv : pairs) {
             List<String> path = kv[0].length() > MAX_KEY_LENGTH ? null : keyPath(kv[0]);
             if (path == null) {
@@ -343,10 +369,16 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             for (int i = 0; i < path.size(); i++) {
                 String k = path.get(i).isEmpty() ? String.valueOf(nextIndex(cur)) : path.get(i);
                 if (i == path.size() - 1) {
+                    if (++items > MAX_JSON_ITEMS) {
+                        throw new TooManyItemsException();
+                    }
                     cur.put(k, kv[1]);
                 } else {
                     Object child = cur.get(k);
                     if (!(child instanceof Map)) {
+                        if (++items > MAX_JSON_ITEMS) {
+                            throw new TooManyItemsException();
+                        }
                         child = new LinkedHashMap<String, Object>();
                         cur.put(k, child);
                     }
