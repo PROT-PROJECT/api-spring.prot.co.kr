@@ -189,6 +189,37 @@ class SettlementTest {
                 .andExpect(jsonPath("$.data.trainers[0].lessons[?(@.id == " + lateCancel + ")].is_changed").value(true));
     }
 
+    ResultActions closeExpecting(YearMonth month, String expectedAmount, String expectedCount) throws Exception {
+        return call(post("/api/owner/settlements/close"), AccountType.OWNER, owner, "{\"month\":\"" + month + "\",\"expected_amount\":\"" + expectedAmount + "\",\"expected_count\":\"" + expectedCount + "\"}");
+    }
+
+    @Test
+    void closeRefusesWhenTheLessonsChangedSinceTheOwnerLooked() throws Exception {
+        rate(active, 50);
+        lesson(active, ticket, day(2), "COMPLETED", null);
+        lesson(active, ticket, day(3), "COMPLETED", null);
+        month(prev).andExpect(jsonPath("$.data.ready_amount").value(33333)).andExpect(jsonPath("$.data.trainers[0].ready_count").value(2));
+        // 창을 연 사이 수업이 하나 늘었다
+        lesson(active, ticket, day(4), "COMPLETED", null);
+        closeExpecting(prev, "33333", "2").andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("그 사이 수업이 바뀌었어요. 금액을 다시 확인해 주세요."));
+        month(prev).andExpect(jsonPath("$.data.confirmed_amount").value(0)).andExpect(jsonPath("$.data.trainers[0].confirmed_count").value(0));
+        // 수 하나만 달라도, 금액 하나만 달라도 거절한다
+        closeExpecting(prev, "50000", "2").andExpect(status().isForbidden());
+        closeExpecting(prev, "50000", "3").andExpect(status().isOk());
+    }
+
+    @Test
+    void movingAConfirmedLessonToAnotherMonthShowsItAsChanged() throws Exception {
+        rate(active, 100);
+        long lessonId = lesson(active, ticket, day(2), "COMPLETED", null);
+        close(prev).andExpect(status().isOk());
+        month(prev).andExpect(jsonPath("$.data.trainers[0].lessons[0].is_changed").value(false));
+        jdbc.sql("update lessons set scheduled_started_at = :at, scheduled_ended_at = :at where id = :id").param("at", now.atDay(3).atTime(10, 0)).param("id", lessonId).update();
+        // 정산은 확정한 달에 남고, 수업 날짜가 달라졌다는 표시가 붙는다
+        month(prev).andExpect(jsonPath("$.data.trainers[0].lessons.length()").value(1)).andExpect(jsonPath("$.data.trainers[0].lessons[0].is_changed").value(true));
+        month(now).andExpect(jsonPath("$.data.trainers.length()").value(0));
+    }
+
     @Test
     void savesBranchSettingAndRefusesOtherOwners() throws Exception {
         long mine = lesson(active, ticket, day(2), "COMPLETED", null);
