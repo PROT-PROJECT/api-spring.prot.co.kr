@@ -129,6 +129,26 @@ class CenterTransferTest {
         assertEquals(403, call(patch("/api/owner/center-transfers/" + id + "/accept"), to, null).getStatus());
     }
 
+    void end(long ownerId) {
+        jdbc.sql("update center_subscriptions s join centers c on c.id = s.center_id set s.is_exempt = 0, s.status = 'ENDED' where c.owner_id = :o").param("o", ownerId).update();
+    }
+
+    @Test
+    void unpaidCentersCanReceiveButNotSend() throws Exception {
+        end(from);
+        assertEquals(403, request("to").getStatus());
+        assertEquals(0, jdbc.sql("select count(*) from center_transfers where center_id = :c").param("c", moved).query(Long.class).single());
+        jdbc.sql("update center_subscriptions set is_exempt = 1 where center_id = :c").param("c", moved).update();
+        assertEquals(200, request("to").getStatus());
+        // 받는 대표의 지점이 결제 전이어도 요청을 보고 확인한다
+        end(to);
+        jdbc.sql("update owners set center_id = (select min(id) from centers where owner_id = :o) where id = :o").param("o", to).update();
+        assertEquals(403, call(get("/api/owner/dashboard"), to, null).getStatus());
+        assertEquals(200, call(get("/api/owner/center-transfers"), to, null).getStatus());
+        MockHttpServletResponse accepted = call(patch("/api/owner/center-transfers/" + pending() + "/accept"), to, null);
+        assertEquals(200, accepted.getStatus(), body(accepted));
+    }
+
     @Test
     void acceptMovesOneCenterOnly() throws Exception {
         assertTrue(body(call(get("/api/owner/center-trainers/satisfaction"), from, moved)).contains("이전 대표에게만"));
