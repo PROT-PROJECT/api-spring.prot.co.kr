@@ -170,6 +170,15 @@ class MemberImportTest {
         assertEquals(1, count("center_users"));
     }
 
+    // 받는 범위의 끝 값이 DB 열에 들어가는지 (미리보기는 저장을 하지 않아 여기서만 걸린다)
+    @Test
+    void savesTheLargestAcceptedValues() throws Exception {
+        Map<String, Object> row = Map.of("name", "가".repeat(50), "contact", "01022223333", "started_on", "2000-01-01", "membership_days", "3650",
+                "trainer_contact", TRAINER_PHONE, "pt_count", "1000", "pt_days", "3650", "pt_name", "나".repeat(50), "pt_unit_price", "10000000");
+        assertEquals(List.of("NEW"), statuses(importRows(false, List.of(row))));
+        assertEquals(1, count("pt_tickets"));
+    }
+
     @Test
     void adminNeedsOwnerConsent() throws Exception {
         String path = "/api/admin/centers/" + center + "/member-imports";
