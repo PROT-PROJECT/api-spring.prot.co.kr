@@ -34,6 +34,7 @@ class EncodedPathFilterTest {
 
     static final AtomicInteger IP = new AtomicInteger(1);
     static final String TAG = "encpath-test";
+    static final String SEEN = TAG + "-seen";
     static final DateTimeFormatter F = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Autowired MockMvc mvc;
@@ -43,6 +44,7 @@ class EncodedPathFilterTest {
     long general;
     long owner;
     long center;
+    long notification;
 
     static String now() {
         return F.format(LocalDateTime.now(Dates.SEOUL).withNano(0));
@@ -59,14 +61,20 @@ class EncodedPathFilterTest {
         String t = now();
         general = insert("insert into admins (email, name, password, role, created_at, updated_at) values ('" + TAG + System.nanoTime() + "@t.kr', '" + TAG + "', 'x', 'GENERAL', '" + t + "', '" + t + "')");
         owner = insert("insert into owners (contact, email, name, password, created_at, updated_at) values ('0100000" + (int) (Math.random() * 9000 + 1000) + "', '" + TAG + System.nanoTime() + "@t.kr', '" + TAG + "', 'x', '" + t + "', '" + t + "')");
-        // 구독이 없는 센터라 이용할 수 없다
+        // 구독이 끝난 센터라 이용할 수 없다
         center = insert("insert into centers (address, business_number, code, name, owner_id, created_at, updated_at) values ('주소', '1', 'E" + (int) (Math.random() * 9000 + 1000) + "', '" + TAG + "', " + owner + ", '" + t + "', '" + t + "')");
         jdbc.sql("update owners set center_id = :c where id = :o").param("c", center).param("o", owner).update();
+        insert("insert into center_subscriptions (center_id, status, customer_key, created_at, updated_at) values (" + center + ", 'ENDED', '" + TAG + System.nanoTime() + "', '" + t + "', '" + t + "')");
+        // 보여야 하는 본사 공지(모든 지점 대상)와 읽음 처리할 알림
+        insert("insert into hq_notices (title, body, created_at, updated_at) values ('" + SEEN + "', '모든 지점', '" + t + "', '" + t + "')");
+        notification = insert("insert into notifications (account_type, account_id, type, title, message, created_at, updated_at) values ('owner', " + owner + ", 'TEST', '" + TAG + "', '알림', '" + t + "', '" + t + "')");
     }
 
     @AfterEach
     void clean() {
-        jdbc.sql("delete from hq_notices where title = '" + TAG + "'").update();
+        jdbc.sql("delete from hq_notices where title in ('" + TAG + "', '" + SEEN + "')").update();
+        jdbc.sql("delete from notifications where title = '" + TAG + "'").update();
+        jdbc.sql("delete from center_subscriptions where center_id in (select id from centers where name = '" + TAG + "')").update();
         jdbc.sql("update owners set center_id = null where name = '" + TAG + "'").update();
         jdbc.sql("delete from centers where name = '" + TAG + "'").update();
         jdbc.sql("delete from owners where name = '" + TAG + "'").update();
@@ -103,16 +111,21 @@ class EncodedPathFilterTest {
 
     @Test
     void paymentScreenAndNotificationPathsStayOpenForUnusableCenter() throws Exception {
-        String message = "이용요금을 결제한 뒤 이용하실 수 있습니다.";
+        // 이용할 수 없는 센터에서도 이 경로들은 정상 응답(200)이어야 한다. 막히면 403, 다른 오류면 500 이라 문구만 보지 않고 상태를 본다
         for (String path : new String[] {"/api/owner/owners/me", "/api/owner/centers", "/api/owner/center", "/api/owner/subscription", "/api/owner/subscription/payments",
                 "/api/owner/hq-notices", "/api/owner/notifications", "/api/owner/notifications/summary", "/api/%6Fwner/notifications/summary"}) {
-            assertFalse(body(as(get(URI.create(path)), AccountType.OWNER, owner)).contains(message), path);
+            assertEquals(200, status(as(get(URI.create(path)), AccountType.OWNER, owner)), path);
         }
-        for (String path : new String[] {"/api/owner/centers/" + center + "/select", "/api/owner/notifications/read-all", "/api/owner/notifications/1/read", "/api/owner/%63enters/" + center + "/select"}) {
-            assertFalse(body(as(patch(URI.create(path)), AccountType.OWNER, owner)).contains(message), path);
+        assertTrue(body(as(get(URI.create("/api/owner/hq-notices")), AccountType.OWNER, owner)).contains(SEEN), "보여야 하는 본사 공지");
+        assertTrue(body(as(get(URI.create("/api/owner/notifications")), AccountType.OWNER, owner)).contains(TAG), "보여야 하는 알림");
+        for (String path : new String[] {"/api/owner/centers/" + center + "/select", "/api/owner/notifications/read-all", "/api/owner/notifications/" + notification + "/read",
+                "/api/owner/%63enters/" + center + "/select"}) {
+            assertEquals(200, status(as(patch(URI.create(path)), AccountType.OWNER, owner)), path);
         }
         // 센터 저장은 이용할 수 있는 센터만 한다
-        assertTrue(body(as(patch(URI.create("/api/owner/center")), AccountType.OWNER, owner)).contains(message));
+        var blocked = as(patch(URI.create("/api/owner/center")), AccountType.OWNER, owner);
+        assertEquals(403, status(blocked));
+        assertTrue(body(as(patch(URI.create("/api/owner/center")), AccountType.OWNER, owner)).contains("이용요금을 결제한 뒤 이용하실 수 있습니다."));
     }
 
     @Test

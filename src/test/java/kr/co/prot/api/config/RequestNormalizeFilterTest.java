@@ -511,4 +511,85 @@ class RequestNormalizeFilterTest {
             }
         }
     }
+
+    // 풀어 쓴 JSON 이 원본보다 커질 수 있다(제어문자 1바이트가 6바이트). 결과도 본문 한도(1MB)를 넘으면 422
+    @Test
+    void serializedOutputIsCappedToo() throws Exception {
+        for (int pieces : new int[] {100_000, 200_000}) {
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+            req.setContentType(FORM);
+            req.setContent(("a=" + "%01".repeat(pieces)).getBytes(java.nio.charset.StandardCharsets.UTF_8));   // 원본 300KB / 600KB, 풀어 쓰면 600KB / 1.2MB
+            boolean[] passed = {false};
+            new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> passed[0] = true);
+            assertEquals(pieces < 150_000, passed[0], "form " + pieces);
+            if (!passed[0]) {
+                assertEquals(422, res.getStatus());
+                assertTrue(res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("\"errors\""));
+            }
+        }
+        for (int chars : new int[] {100_000, 200_000}) {   // multipart 는 제어문자 한 글자가 1바이트
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            var mp = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+            mp.setMethod("POST");
+            mp.setRequestURI("/api/x");
+            mp.setContentType("multipart/form-data; boundary=x");
+            mp.addPart(new org.springframework.mock.web.MockPart("a", "\u0001".repeat(chars).getBytes()));
+            boolean[] passed = {false};
+            new RequestNormalizeFilter().doFilter(mp, res, (rq, rs) -> passed[0] = true);
+            assertEquals(chars < 150_000, passed[0], "multipart " + chars);
+            if (!passed[0]) {
+                assertEquals(422, res.getStatus());
+            }
+        }
+    }
+
+    // 줄바꿈 정리, 공백 정리, _method 읽기를 한 번의 파싱으로 하되 결과는 예전과 같다
+    @Test
+    void onePassCleaningKeepsEachStepsMeaning() {
+        var c = RequestNormalizeFilter.normalizeBody("{\"_method\":\" patch\\r\\n\",\"a\":\" x\\r\\ny \",\"password\":\" p\\r\\n\",\"e\":\"  \",\"n\":[\" 1 \",{\"k\":\"\\r\\n\"}]}"
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var out = new tools.jackson.databind.json.JsonMapper().readTree(c.bytes());
+        assertEquals("x\ny", out.get("a").asString());              // CRLF → LF 한 뒤 앞뒤 공백 제거
+        assertEquals(" p\r\n", out.get("password").asString());     // 비밀번호는 둘 다 그대로
+        assertTrue(out.get("e").isNull());                            // 공백뿐이면 null
+        assertEquals("1", out.get("n").get(0).asString());
+        assertTrue(out.get("n").get(1).get("k").isNull());            // CRLF → LF 한 뒤 공백뿐이라 null
+        assertEquals(" patch\n", c.method());                         // 줄바꿈은 정리하고 공백은 정리하기 전 값 (예전 methodOverride 가 보던 값)
+        // 바뀐 게 없으면 받은 바이트 그대로
+        byte[] same = "{\"a\":1.10,\"b\":\"x\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(same, RequestNormalizeFilter.normalizeBody(same).bytes());
+        assertEquals(null, RequestNormalizeFilter.normalizeBody(same).method());
+    }
+
+    // 웹은 PATCH 를 POST + _method=patch 로 보낸다 (multipart, form, JSON 모두). 한 번의 파싱으로 바꿔도 메서드는 그대로 덮어쓴다
+    @Test
+    void methodOverrideStillWorksOnEveryBodyType() throws Exception {
+        String[] seen = new String[1];
+        jakarta.servlet.FilterChain grab = (rq, rs) -> seen[0] = ((jakarta.servlet.http.HttpServletRequest) rq).getMethod();
+
+        var mp = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+        mp.setMethod("POST");
+        mp.setRequestURI("/api/x");
+        mp.setContentType("multipart/form-data; boundary=x");
+        mp.addPart(new org.springframework.mock.web.MockPart("_method", "patch".getBytes()));
+        mp.addPart(new org.springframework.mock.web.MockPart("a", "1".getBytes()));
+        new RequestNormalizeFilter().doFilter(mp, new org.springframework.mock.web.MockHttpServletResponse(), grab);
+        assertEquals("PATCH", seen[0]);
+
+        for (String[] c : new String[][] {{FORM, "_method=delete&a=1"}, {"application/json", "{\"_method\":\"put\",\"a\":1}"}}) {
+            var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+            req.setContentType(c[0]);
+            req.setContent(c[1].getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            new RequestNormalizeFilter().doFilter(req, new org.springframework.mock.web.MockHttpServletResponse(), grab);
+            assertEquals(c[1].contains("delete") ? "DELETE" : "PUT", seen[0], c[0]);
+        }
+        // 허용하지 않는 메서드는 400
+        var bad = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        bad.setContentType(FORM);
+        bad.setContent("_method=bogus".getBytes());
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        new RequestNormalizeFilter().doFilter(bad, res, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+        assertEquals(400, res.getStatus());
+    }
 }

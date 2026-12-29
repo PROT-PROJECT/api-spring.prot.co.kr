@@ -113,6 +113,15 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         res.getWriter().write("{\"message\":\"" + message + "\",\"errors\":{\"request\":[\"" + message + "\"]}}");
     }
 
+    /** 칸 이름을 풀어 만든 맵을 JSON 으로 쓴다. 제어문자 한 글자가 6바이트(\\u00XX)가 되는 등 원본보다 커질 수 있어 결과도 본문 한도(MAX_BODY)를 넘으면 받지 않는다 */
+    private static byte[] serialize(Map<String, Object> nested) {
+        byte[] json = JSON.writeValueAsBytes(nested);
+        if (json.length > MAX_BODY) {
+            throw new PayloadLimitException();
+        }
+        return json;
+    }
+
     /** multipart 가 Tomcat 한도(글 합계 1MB, 칸 1000개, 파일 32MB, 요청 64MB)를 넘었다 */
     static final class PayloadLimitException extends RuntimeException {
         PayloadLimitException() {
@@ -196,12 +205,15 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                     } catch (TooManyItemsException e) {
                         refuseTooManyItems(res);
                         return;
+                    } catch (PayloadLimitException e) {
+                        refuseInvalid(res, "요청 내용이 너무 큽니다. (최대 1MB)");
+                        return;
                     }
                 }
-                raw = normalizeLineEndings(raw);
-                body = trimAndNullEmpty(raw);
+                Cleaned cleaned = normalizeBody(raw);
+                body = cleaned.bytes();
                 if (method.equals("POST")) {
-                    override = methodOverride(req, raw, query);
+                    override = methodOverride(req, cleaned.method(), query);
                     if (override != null && !ALLOWED_OVERRIDE.contains(override)) {
                         res.setStatus(400);
                         res.setContentType("application/json;charset=UTF-8");
@@ -239,20 +251,10 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     // Symfony Request::getMethod: POST 일 때만, 헤더 X-HTTP-Method-Override, 본문(JSON 이든 form 이든)의 _method, 쿼리의 _method 순서
     private static final java.util.Set<String> ALLOWED_OVERRIDE = java.util.Set.of("HEAD", "GET", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "PATCH", "PURGE", "TRACE");
 
-    private static String methodOverride(HttpServletRequest req, byte[] body, Map<String, String[]> query) {
+    private static String methodOverride(HttpServletRequest req, String bodyMethod, Map<String, String[]> query) {
         String o = req.getHeader("X-HTTP-Method-Override");
         if (o == null || o.isEmpty()) {
-            o = null;
-            if (body.length > 0) {
-                try {
-                    JsonNode n = JSON.readTree(body).get("_method");
-                    if (n != null && n.isString()) {
-                        o = n.asString();
-                    }
-                } catch (RuntimeException e) {
-                    // 본문이 JSON 이 아니면 입력이 없는 것과 같다
-                }
-            }
+            o = bodyMethod;
             if (o == null && query.containsKey("_method")) {
                 o = query.get("_method")[0];
             }
@@ -262,45 +264,54 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
 
     // NormalizeLineEndings 미들웨어: 글자 값의 CRLF 를 LF 로 (브라우저는 multipart 글 필드의 줄바꿈을 CRLF 로 보낸다). 최상위 비밀번호 칸은 그대로 둔다
     private static final java.util.Set<String> KEEP_LINE_ENDINGS = java.util.Set.of("current_password", "password", "password_confirmation");
-
-    @SuppressWarnings("unchecked")
-    private static byte[] normalizeLineEndings(byte[] raw) {
-        if (raw.length == 0 || !new String(raw, StandardCharsets.UTF_8).contains("\\r")) {
-            return raw;
-        }
-        try {
-            Object tree = JSON.readValue(raw, Object.class);
-            if (!(tree instanceof Map)) {
-                return raw;
-            }
-            Map<String, Object> m = (Map<String, Object>) tree;
-            m.replaceAll((k, v) -> KEEP_LINE_ENDINGS.contains(k) ? v : lf(v));
-            return JSON.writeValueAsBytes(m);
-        } catch (RuntimeException e) {
-            return raw;
-        }
-    }
-
     // TrimStrings, ConvertEmptyStringsToNull 미들웨어: 모든 글자 값(중첩 배열 안까지)의 앞뒤 공백을 지우고 빈 문자열은 null 로. 최상위 비밀번호, description 칸은 trim 하지 않는다 (빈 값은 null)
     private static final java.util.Set<String> KEEP_TRIM = java.util.Set.of("current_password", "password", "password_confirmation", "description");
 
+    /** 정리한 본문과, 줄바꿈을 정리한 뒤 공백을 정리하기 전의 _method 글자 (메서드 덮어쓰기가 보는 값) */
+    record Cleaned(byte[] bytes, String method) {
+    }
+
+    /** JSON 본문에 줄바꿈 \\r 이스케이프가 있는가. 본문을 글자로 한 번 더 복사하지 않고 바이트로 찾는다 */
+    private static boolean hasEscapedCr(byte[] raw) {
+        for (int i = 0; i + 1 < raw.length; i++) {
+            if (raw[i] == '\\' && raw[i + 1] == 'r') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 줄바꿈 정리와 공백 정리를 한 번의 파싱으로 한다 (본문을 두 번 읽고 두 번 쓰지 않는다). 바뀐 게 없으면 받은 바이트를 그대로 돌려준다.
+     * 이 단계의 본문은 앞 단계가 만든 JSON 객체라 파싱에 실패하거나 객체가 아니면 그대로 둔다
+     */
     @SuppressWarnings("unchecked")
-    static byte[] trimAndNullEmpty(byte[] raw) {
+    static Cleaned normalizeBody(byte[] raw) {
         if (raw.length == 0) {
-            return raw;
+            return new Cleaned(raw, null);
         }
         try {
             Object tree = JSON.readValue(raw, Object.class);
             if (!(tree instanceof Map)) {
-                return raw;
+                return new Cleaned(raw, null);
             }
             Map<String, Object> m = (Map<String, Object>) tree;
-            boolean[] changed = {false};
+            boolean crlf = hasEscapedCr(raw);
+            if (crlf) {
+                m.replaceAll((k, v) -> KEEP_LINE_ENDINGS.contains(k) ? v : lf(v));
+            }
+            String method = m.get("_method") instanceof String str ? str : null;
+            boolean[] changed = {crlf};
             m.replaceAll((k, v) -> v instanceof String str && KEEP_TRIM.contains(k) ? (str.isEmpty() ? mark(changed) : str) : clean(v, changed));
-            return changed[0] ? JSON.writeValueAsBytes(m) : raw;
+            return new Cleaned(changed[0] ? JSON.writeValueAsBytes(m) : raw, method);
         } catch (RuntimeException e) {
-            return raw;
+            return new Cleaned(raw, null);
         }
+    }
+
+    /** 공백과 빈 문자열만 정리한다 (시험용) */
+    static byte[] trimAndNullEmpty(byte[] raw) {
+        return normalizeBody(raw).bytes();
     }
 
     private static Object mark(boolean[] changed) {
@@ -380,7 +391,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 }
                 pairs.add(new String[] {part.getName(), new String(part.getInputStream().readAllBytes(), StandardCharsets.UTF_8)});
             }
-            byte[] json = JSON.writeValueAsBytes(nest(pairs));
+            byte[] json = serialize(nest(pairs));
             if (!files.isEmpty()) {
                 req.setAttribute(kr.co.prot.api.media.Uploads.ATTR, new kr.co.prot.api.media.Uploads(files, nonce));
             }
@@ -528,7 +539,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
             }
         }
         if (type.startsWith("application/x-www-form-urlencoded")) {
-            return JSON.writeValueAsBytes(nest(formPairs(raw)));
+            return serialize(nest(formPairs(raw)));
         }
         return EMPTY_OBJECT;
     }
