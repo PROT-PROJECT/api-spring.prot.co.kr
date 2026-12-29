@@ -976,7 +976,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=128 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=129 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1686,6 +1686,20 @@ CREATE TABLE `trainers` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `trainers_trainer_code_unique` (`trainer_code`),
   KEY `trainers_contact_index` (`contact`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `urgent_report_alerts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `urgent_report_alerts` (
+  `report_id` bigint unsigned NOT NULL,
+  `assigned_admin_id` bigint unsigned DEFAULT NULL,
+  `admin_sent_at` datetime DEFAULT NULL,
+  `owner_sent_at` datetime DEFAULT NULL,
+  `reminded_at` datetime DEFAULT NULL,
+  `attempts` tinyint unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`report_id`),
+  CONSTRAINT `urgent_report_alerts_report_id_foreign` FOREIGN KEY (`report_id`) REFERENCES `conversation_reports` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `user_coupons`;
