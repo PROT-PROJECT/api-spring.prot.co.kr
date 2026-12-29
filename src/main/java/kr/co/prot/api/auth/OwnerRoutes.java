@@ -11,6 +11,7 @@ public final class OwnerRoutes {
             "/api/owner/centers",
             "/api/owner/centers/*/select",
             "/api/owner/center",
+            "/api/owner/center-export",
             "/api/owner/center-transfers",
             "/api/owner/center-transfers/*/accept",
             "/api/owner/center-transfers/*/close",
@@ -79,8 +80,11 @@ public final class OwnerRoutes {
             "/api/owner/logout",
             "/api/owner/center-users/link-requests",
             "/api/owner/center-users/*/pt-sales",
-            "/api/owner/payments/*/refund", "/api/owner/payments/*/receipt", "/api/owner/subscription",
+            "/api/owner/payments/*/refund", "/api/owner/payments/*/receipt", "/api/owner/payments/*/refund-records", "/api/owner/center/branch-rules", "/api/owner/subscription",
             "/api/owner/lessons/*/link-preview",
             "/api/owner/subscription/cancel",
+            "/api/owner/member-import-consent",
+            "/api/owner/settlements", "/api/owner/settlements/close", "/api/owner/settlements/lessons/*/hold",
+            "/api/owner/settlement-setting", "/api/owner/settlement-setting/trainers/*",
     };
 }

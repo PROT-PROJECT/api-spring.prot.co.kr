@@ -21,6 +21,8 @@ public class UsableCenterFilter extends OncePerRequestFilter {
     private static final Set<String> EXEMPT = Set.of("/api/owner/owners/me", "/api/owner/logout", "/api/owner/broadcasting/auth", "/api/owner/centers", "/api/owner/center",
             "/api/owner/hq-notices", "/api/owner/notifications", "/api/owner/notifications/summary", "/api/owner/notifications/read-all",
             "/api/owner/subscription", "/api/owner/subscription/card", "/api/owner/subscription/pay", "/api/owner/subscription/payments", "/api/owner/subscription/cancel",
+            // 이용 종료 뒤 30일 자료 내려받기 (Spring 전용, 기간은 CenterExportController 가 본다)
+            "/api/owner/center-export",
             // 대표 이관 (Spring 전용). 받는 대표의 지금 지점이 결제 전이어도 확인할 수 있어야 한다. 요청을 만들 때는 CenterTransferController 가 확인한다
             "/api/owner/center-transfers");
     private static final Pattern EXEMPT_PATCH = Pattern.compile("^/api/owner/(centers/[^/]+/select|notifications/[^/]+/read|center-transfers/[^/]+/(accept|close))$");

@@ -62,6 +62,8 @@ public class OwnerCenterView {
         m.put("beacon_uuid", row.get("beacon_uuid"));
         m.put("beacon_major", row.get("beacon_major"));
         m.put("check_in_code", row.get("check_in_code"));
+        m.put("multi_pause_rule", row.get("multi_pause_rule"));
+        m.put("refund_policy", row.get("refund_policy"));
         m.put("created_at", Dates.isoUtc(Dates.plain(row.get("created_at") instanceof java.sql.Timestamp t ? t.toLocalDateTime() : row.get("created_at"))));
         if (detail) {
             m.put("toss_client_key", tossKey == null ? null : tossKey.get("client_key"));
