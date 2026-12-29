@@ -117,11 +117,26 @@ public class SubscriptionBilling {
 
     // ---- 해지, 해지 취소 ----
 
-    /** 해지 신청. 신청할 수 없으면 거절 문구, 됐으면 null */
+    /**
+     * 구독 행을 잠근 뒤 지점이 아직 이 대표의 것인지 다시 본다. 화면이 지점을 확인한 뒤 잠금을 기다리는 사이 지점 대표 이관이 끝났으면 새 대표의 구독을 건드리지 않는다.
+     * 이관은 구독 행을 먼저 잠그므로 여기서 잠근 뒤에는 이관이 끝났거나 아직 시작하지 않은 것이다. 이 트랜잭션은 잠금 전에 읽은 것이 있어 그 읽기로 보지 않고 잠그며 읽는다
+     */
+    private boolean isOwnedBy(Map<String, Object> s, Long ownerId) {
+        return ownerId == null || jdbc.sql("select count(*) from centers where id = :c and owner_id = :o and deleted_at is null lock in share mode")
+                .param("c", num(s.get("center_id"))).param("o", ownerId).query(Long.class).single() > 0;
+    }
+
     public String cancel(long subscriptionId, boolean isByAdmin) {
+        return cancel(subscriptionId, isByAdmin, null);
+    }
+
+    /** 해지 신청. 신청할 수 없으면 거절 문구, 됐으면 null. ownerId 는 대표가 누른 해지일 때 그 대표 (관리자는 null) */
+    public String cancel(long subscriptionId, boolean isByAdmin, Long ownerId) {
         Map<String, Object> s = lock(subscriptionId);
         String rejected;
-        if (hasConfirmingPayment(subscriptionId)) {
+        if (!isOwnedBy(s, ownerId)) {
+            rejected = OwnerCenter.NOT_SELECTED;
+        } else if (hasConfirmingPayment(subscriptionId)) {
             rejected = CONFIRMING_MESSAGE;
         } else if ("CANCEL_RESERVED".equals(s.get("status"))) {
             rejected = ALREADY_CANCELED_MESSAGE;
@@ -152,9 +167,16 @@ public class SubscriptionBilling {
         return null;
     }
 
-    /** 해지 취소. 이용 기간이 남았을 때만 된다 */
     public String undoCancel(long subscriptionId) {
+        return undoCancel(subscriptionId, null);
+    }
+
+    /** 해지 취소. 이용 기간이 남았을 때만 된다. ownerId 는 대표가 누른 취소일 때 그 대표 */
+    public String undoCancel(long subscriptionId, Long ownerId) {
         Map<String, Object> s = lock(subscriptionId);
+        if (!isOwnedBy(s, ownerId)) {
+            return OwnerCenter.NOT_SELECTED;
+        }
         if (!"CANCEL_RESERVED".equals(s.get("status")) || isPeriodEnded(s)) {
             return CANCEL_NOT_UNDOABLE_MESSAGE;
         }

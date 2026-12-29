@@ -35,6 +35,8 @@ class CenterTransferTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired SubscriptionBilling billing;
+    @Autowired org.springframework.transaction.support.TransactionTemplate tx;
 
     final List<Long> owners = new ArrayList<>();
     final List<Long> centers = new ArrayList<>();
@@ -52,7 +54,10 @@ class CenterTransferTest {
     }
 
     long center(long ownerId, String businessNumber) {
-        String code = "Z" + String.format("%04d", System.nanoTime() % 10000);
+        String code;
+        do {
+            code = "Z" + String.format("%04d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10000));
+        } while (jdbc.sql("select count(*) from centers where code = :c").param("c", code).query(Long.class).single() > 0);
         long id = insert("insert into centers (owner_id, name, code, business_number, address) values (" + ownerId + ", '" + TAG + "', '" + code + "', '" + businessNumber + "', '서울')");
         centers.add(id);
         jdbc.sql("insert into center_subscriptions (center_id, customer_key, is_exempt, status) values (:c, :k, 1, 'PENDING')").param("c", id).param("k", TAG + System.nanoTime()).update();
@@ -271,5 +276,35 @@ class CenterTransferTest {
                 .param("o", from).param("c", kept).update();
         String mine = body(call(get("/api/owner/notifications"), from, kept));
         assertTrue(mine.contains("내 알림"), mine);
+    }
+
+    long subscriptionOf(long centerId) {
+        return jdbc.sql("select id from center_subscriptions where center_id = :c").param("c", centerId).query(Long.class).single();
+    }
+
+    String status(long centerId) {
+        return jdbc.sql("select status from center_subscriptions where center_id = :c").param("c", centerId).query(String.class).single();
+    }
+
+    @Test
+    void cancelAndUndoCancelPressedBeforeTheTransferDoNotTouchTheNewOwnersSubscription() throws Exception {
+        paying(moved);
+        long sub = subscriptionOf(moved);
+        // 대표 화면이 지점을 확인한 뒤 잠금을 기다리는 사이 이관이 끝났다
+        jdbc.sql("update centers set owner_id = :t where id = :c").param("t", to).param("c", moved).update();
+
+        assertEquals(OwnerCenter.NOT_SELECTED, tx.execute(st -> billing.cancel(sub, false, from)));
+        assertEquals("ACTIVE", status(moved));
+        assertEquals(null, jdbc.sql("select cancel_requested_at from center_subscriptions where id = :s").param("s", sub).query().singleRow().get("cancel_requested_at"));
+
+        jdbc.sql("update center_subscriptions set status = 'CANCEL_RESERVED', cancel_requested_at = now(), next_charge_on = null where id = :s").param("s", sub).update();
+        assertEquals(OwnerCenter.NOT_SELECTED, tx.execute(st -> billing.undoCancel(sub, from)));
+        assertEquals("CANCEL_RESERVED", status(moved));
+
+        // 새 대표가 누르면 된다. 관리자(대표 지정 없음)도 그대로 된다
+        org.junit.jupiter.api.Assertions.assertNull(tx.execute(st -> billing.undoCancel(sub, to)));
+        assertEquals("ACTIVE", status(moved));
+        org.junit.jupiter.api.Assertions.assertNull(tx.execute(st -> billing.cancel(sub, true)));
+        assertEquals("CANCEL_RESERVED", status(moved));
     }
 }

@@ -3,6 +3,7 @@ package kr.co.prot.api.owner;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.FailedException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -32,15 +33,17 @@ public class OwnerSubscriptionController {
     /** 해지 신청 */
     @PostMapping("/api/owner/subscription/cancel")
     Map<String, Object> cancel(HttpServletRequest request) {
-        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
-        return respond(centerId, tx.execute(st -> billing.cancel(subscriptionOf(centerId), false)));
+        Account owner = CurrentAccount.get().orElseThrow();
+        long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
+        return respond(centerId, tx.execute(st -> billing.cancel(subscriptionOf(centerId), false, owner.id())));
     }
 
     /** 해지 취소 */
     @DeleteMapping("/api/owner/subscription/cancel")
     Map<String, Object> undoCancel(HttpServletRequest request) {
-        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
-        return respond(centerId, tx.execute(st -> billing.undoCancel(subscriptionOf(centerId))));
+        Account owner = CurrentAccount.get().orElseThrow();
+        long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
+        return respond(centerId, tx.execute(st -> billing.undoCancel(subscriptionOf(centerId), owner.id())));
     }
 
     private long subscriptionOf(long centerId) {
