@@ -251,7 +251,7 @@ public class ScheduledCommands {
     @Scheduled(cron = "0 */10 * * * *", zone = ZONE)
     public void autoConfirmLessons() {
         LocalDateTime now = now();
-        jdbc.sql("update lessons set member_confirm_status = 'AUTO_CONFIRMED', member_confirm_resolved_at = :now, updated_at = :now where member_confirm_status = 'PENDING' and member_confirm_due_at <= :now")
+        jdbc.sql("update lessons set member_confirm_status = 'AUTO_CONFIRMED', member_confirm_resolved_at = :now, auto_confirmed_at = :now, updated_at = :now where member_confirm_status = 'PENDING' and member_confirm_due_at <= :now")
                 .param("now", now).update();
     }
 
