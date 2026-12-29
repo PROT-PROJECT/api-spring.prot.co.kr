@@ -211,7 +211,7 @@ public class AdminBoardController {
     private List<Map<String, Object>> inquiryList(List<Map<String, Object>> rows, boolean withCenter, boolean nameMasked, boolean contactMasked, boolean showContent) {
         Map<Long, Map<String, Object>> cu = members.membersOf(rows.stream().map(r -> id(r.get("center_user_id"))).distinct().toList(), nameMasked, contactMasked);
         Map<Long, Map<String, Object>> admins = admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
-        Map<Long, List<Map<String, Object>>> photos = media.forModels("INQUIRY", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
+        Map<Long, List<Map<String, Object>>> photos = media.forModels("inquiry", "photo_imgs", rows.stream().map(r -> id(r.get("id"))).toList());
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         long me = CurrentAccount.get().orElseThrow().id();
         List<Map<String, Object>> out = new ArrayList<>();
