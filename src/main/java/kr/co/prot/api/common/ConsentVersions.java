@@ -15,8 +15,8 @@ public final class ConsentVersions {
             "MARKETING", "2027-01-06",
             "LOCATION_TERMS", "2027-01-06",
             "TRAINER_GENDER", "2027-01-06",
-            "CENTER_THIRD_PARTY", "2027-01-01",
-            "PT_CANCEL_RULE", "2027-01-01");
+            "CENTER_THIRD_PARTY", "2027-01-06",
+            "PT_CANCEL_RULE", "2027-01-06");
 
     private ConsentVersions() {
     }
