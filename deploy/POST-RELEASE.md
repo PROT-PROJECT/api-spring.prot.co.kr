@@ -99,6 +99,7 @@ PHP 가 전부 처리하는 17개를 컨트롤러별로 보면:
 - 의존성, 설정 없음(HMAC 은 JDK). `POST /api/broadcasting/auth`(3 가드): 요청의 계정이 채널 주인인지 확인(채널 이름의 id 는 글자로 비교)하고 `{"auth": "<앱키>:<서명>"}` 을 돌려준다.
 - 쓰기 4종: 대화 열기(상대가 센터 소속 활동 트레이너인지, 이미 있으면 그 대화), 읽음, 신고, 메시지 보내기(글, **사진은 미디어 묶음 뒤**, 차단 여부, 푸시 알림). 메시지 저장이 **커밋된 뒤에** `message.sent` 를 `{conversation_id, message_id}` 만 담아 상대 계정 채널에 발행하고, 발행이 실패해도 저장 응답은 성공으로 둔다(PHP `ShouldRescue`).
 - **메시지 보내기 제한 (PHP api#46)**: 계정마다 10초에 10개(첫 요청부터 10초 창, 회원·트레이너·대표 계정은 따로 셈). 넘으면 HTTP 403 과 본문 `{"message":"메시지를 너무 빠르게 보내고 있어요. 잠시 후 다시 시도해주세요.","status_code":403}` (웹과 설치된 앱이 403 의 message 를 알림으로 띄운다). 대상은 `POST /api/conversations/{}/messages`, `/api/trainer/conversations/{}/messages`, `/api/owner/conversations/{}/messages`. 서버 메모리 `RateCounter` 로 넣고, 메시지 저장이 Spring 으로 넘어가기 전에 들어가야 한다(없으면 전환 때 제한이 조용히 사라진다).
+- **메시지 푸시 본문 (PHP api#47)**: 메시지 푸시 본문은 글, 사진, 파일 모두 "새 메시지가 도착했어요" 로 보낸다(대화 원문을 싣지 않는다). 제목(보낸 사람)과 여는 주소는 그대로이고, 메시지 푸시는 앱 알림 목록에 저장하지 않는다. 채팅 쓰기를 옮길 때 같은 문구와 같은 규칙으로 푸시를 만든다(PHP 에서 `Message::getPreview()` 는 지워졌다).
 - DB 변경 없음(`conversations`, `messages`, `conversation_reports`, `blocks` 가 있음).
 
 **비교 시험**: Reverb 는 가짜 서버로 대신할 수 있다(Pusher 호환 발행을 받는 작은 HTTP 서버가 발행 본문, 서명 헤더를 기록). PHP 도 같은 가짜 서버를 보게 `REVERB_*` 를 준다. 응답과 DB 는 `write_compare.py`, 발행 본문은 가짜 서버 기록으로 비교한다. 서명(`auth_signature`, `body_md5`)은 시각이 들어가 값이 달라 형식만 비교하고, 서명 계산은 고정 시각의 단위 시험으로 확인한다. 실제 Reverb 와 앱 접속은 운영과 같은 키로 한 번 직접 확인(사용자 단계).
