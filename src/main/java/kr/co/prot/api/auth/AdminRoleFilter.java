@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import kr.co.prot.api.common.RequestPaths;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -68,7 +69,7 @@ public class AdminRoleFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        String path = RequestPaths.of(request);
         // 로그인 전 경로(로그인, 비밀번호 찾기)에는 PHP 도 역할 검사가 없다 (정산 관리자 토큰이 남은 브라우저에서도 로그인할 수 있게)
         return !path.startsWith("/api/admin/") || path.equals("/api/admin/login") || path.equals("/api/admin/password-reset") || path.equals("/api/admin/password-reset/code");
     }
@@ -76,8 +77,9 @@ public class AdminRoleFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        List<String> roles = rolesFor(request.getRequestURI(), request.getMethod());
-        if (roles != null && !bindingMissing(request.getRequestURI()) && auth != null && auth.getPrincipal() instanceof Account a && a.type() == AccountType.ADMIN) {
+        String path = RequestPaths.of(request);
+        List<String> roles = rolesFor(path, request.getMethod());
+        if (roles != null && !bindingMissing(path) && auth != null && auth.getPrincipal() instanceof Account a && a.type() == AccountType.ADMIN) {
             String role = jdbc.sql("select role from admins where id = :id").param("id", a.id()).query(String.class).optional().orElse(null);
             if (role == null || !roles.contains(role)) {
                 response.setStatus(403);

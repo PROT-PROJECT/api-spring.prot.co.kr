@@ -6,7 +6,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
+import java.util.regex.Pattern;
 import kr.co.prot.api.center.CenterService;
+import kr.co.prot.api.common.RequestPaths;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -15,8 +17,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** PHP UsableCenterMiddleware: 이용요금을 결제하지 않아 이용할 수 없는 센터에서는 대표 API 를 403 으로 막는다 (요금 결제 화면이 쓰는 경로만 뺀다) */
 public class UsableCenterFilter extends OncePerRequestFilter {
 
-    private static final Set<String> EXEMPT = Set.of("/api/owner/owners/me", "/api/owner/logout", "/api/owner/centers", "/api/owner/center",
-            "/api/owner/subscription", "/api/owner/subscription/payments", "/api/owner/subscription/cancel");
+    // PHP routes/api.php 의 withoutMiddleware('usable-center') 묶음. 요금 결제 화면, 센터 고르기, 알림이 쓴다
+    private static final Set<String> EXEMPT = Set.of("/api/owner/owners/me", "/api/owner/logout", "/api/owner/broadcasting/auth", "/api/owner/centers", "/api/owner/center",
+            "/api/owner/hq-notices", "/api/owner/notifications", "/api/owner/notifications/summary", "/api/owner/notifications/read-all",
+            "/api/owner/subscription", "/api/owner/subscription/card", "/api/owner/subscription/pay", "/api/owner/subscription/payments", "/api/owner/subscription/cancel");
+    private static final Pattern EXEMPT_PATCH = Pattern.compile("^/api/owner/(centers/[^/]+/select|notifications/[^/]+/read)$");
     private static final String BODY = "{\"message\":\"이용요금을 결제한 뒤 이용하실 수 있습니다.\",\"status_code\":403}";
 
     private final JdbcClient jdbc;
@@ -29,9 +34,10 @@ public class UsableCenterFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        String path = RequestPaths.of(request);
         // 센터 정보 조회(GET)는 이용요금 화면이 쓰지만 저장(PATCH)은 이용할 수 있는 센터만 한다
-        boolean exempt = EXEMPT.contains(path) && !("/api/owner/center".equals(path) && !"GET".equals(request.getMethod()));
+        boolean exempt = (EXEMPT.contains(path) && !("/api/owner/center".equals(path) && !"GET".equals(request.getMethod())))
+                || ("PATCH".equals(request.getMethod()) && EXEMPT_PATCH.matcher(path).matches());
         return !path.startsWith("/api/owner/") || exempt;
     }
 

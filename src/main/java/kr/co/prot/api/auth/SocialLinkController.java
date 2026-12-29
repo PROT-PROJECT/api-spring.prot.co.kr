@@ -43,7 +43,7 @@ public class SocialLinkController {
 
     @DeleteMapping({"/api/social/kakao/link", "/api/social/apple/link"})
     Map<String, Object> unlink(HttpServletRequest request) {
-        String provider = request.getRequestURI().contains("/kakao/") ? "KAKAO" : "APPLE";
+        String provider = kr.co.prot.api.common.RequestPaths.of(request).contains("/kakao/") ? "KAKAO" : "APPLE";
         long userId = CurrentAccount.get().orElseThrow().id();
         Map<String, Object> removed = tx.execute(status -> {
             Map<String, Object> user = jdbc.sql("select contact from users where id = :id for update").param("id", userId).query().listOfRows().stream().findFirst().orElse(null);
