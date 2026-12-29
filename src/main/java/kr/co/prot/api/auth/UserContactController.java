@@ -60,7 +60,7 @@ public class UserContactController {
                 throw new FailedException("이미 휴대폰 번호가 등록되어 있습니다.");
             }
             // 잠금(번호 주인 행, 인증 기록)을 모두 잡은 뒤에 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡힌다). 거절 문구의 우선순위는 그대로: 이미 가입된 번호가 인증 확인보다 먼저다
-            List<Map<String, Object>> other = jdbc.sql("select id from users where contact = :c and id <> :id and deleted_at is null order by id limit 1 for update").param("c", contact).param("id", account.id()).query().listOfRows();
+            List<Map<String, Object>> other = jdbc.sql("select id, name from users where contact = :c and id <> :id and deleted_at is null order by id limit 1 for update").param("c", contact).param("id", account.id()).query().listOfRows();
             boolean verified = verifier.consume(AccountType.USER, contact);
             LocalDateTime since = LocalDateTime.now(Dates.SEOUL).minusDays(7);
             if (jdbc.sql("select count(*) from users where contact = :c and id <> :id and (suspended_at is not null or deleted_at > :since)")
@@ -77,6 +77,8 @@ public class UserContactController {
                 Map<String, Object> out = new LinkedHashMap<>();
                 out.put("result", "link_required");
                 out.put("masked_contact", mask(contact));
+                // 번호 주인의 이름 (번호 인증을 통과한 뒤에만 여기까지 온다). 화면이 "누구 계정과 합칠지" 보여 주는 데 쓴다
+                out.put("name", other.get(0).get("name"));
                 out.put("providers", providers);
                 out.put("link_ticket", tickets.issueFor(AUD, 600_000, Map.of("contact", contact, "cur", account.id(), "target", target)));
                 return out;

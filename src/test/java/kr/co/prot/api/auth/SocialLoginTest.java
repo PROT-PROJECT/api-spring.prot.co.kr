@@ -522,6 +522,7 @@ class SocialLoginTest {
         Map<String, Object> d = data(call("/api/users/me/contact", "{\"contact\":\"01077770005\",\"name\":\"새이름\"}", tc, 200));
         assertEquals("link_required", d.get("result"));
         assertEquals("010-****-0005", d.get("masked_contact"));
+        assertEquals("테스트소셜", d.get("name"));   // 번호 주인 계정의 이름 (현재 계정의 새 이름이 아니다)
         assertEquals(List.of("KAKAO", "PHONE"), d.get("providers"));
         String ticket = (String) d.get("link_ticket");
         assertEquals(0, jdbc.sql("select count(*) from contact_verifications where contact = '01077770005'").query(Long.class).single());
