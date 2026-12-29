@@ -235,4 +235,58 @@ class UrgentReportAlertTest {
 
         org.junit.jupiter.api.Assertions.assertTrue(finished.get());
     }
+
+    @Test
+    void stopInterruptsALongSendAndWaitsForTheCleanup() throws Exception {
+        var alert = alert("prod", "");
+        alert.stopWaitSeconds = 1;
+        var cleaned = new java.util.concurrent.atomic.AtomicBoolean();
+        alert.timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        alert.timer.execute(() -> {
+            try {
+                Thread.sleep(60_000);
+            } catch (InterruptedException e) {
+                try {
+                    Thread.sleep(1500);   // 끊긴 뒤 표시를 푸는 정리
+                } catch (InterruptedException ignored) {
+                    return;
+                }
+                cleaned.set(true);
+            }
+        });
+
+        alert.stop();
+
+        org.junit.jupiter.api.Assertions.assertTrue(cleaned.get());
+        org.junit.jupiter.api.Assertions.assertTrue(alert.timer.isTerminated());
+    }
+
+    @Test
+    void interruptedSendReleasesItsMarkAndStopsTheRest() {
+        long first = report("USER_TRAINER", "SEXUAL", now);
+        long second = report("USER_TRAINER", "SEXUAL", now);
+        // 종료 때 끊긴 발송: 인터럽트가 걸리고 실패로 돌아온다
+        org.mockito.Mockito.doAnswer(invocation -> {
+            Thread.currentThread().interrupt();
+            throw new SmsSender.SmsException("끊김");
+        }).when(sms).send(any(), any());
+
+        try {
+            alert("prod", "").run(now);
+        } finally {
+            Thread.interrupted();
+        }
+
+        verify(sms, times(1)).send(List.of(adminContact), ADMIN_MESSAGE);   // 이 뒤의 대표 문자, 다음 신고는 보내지 않는다
+        verifyNoMoreInteractions(sms);
+        var marks = jdbc.sql("select admin_sent_at, owner_sent_at, attempts from urgent_report_alerts where report_id in (select r.id from conversation_reports r where r.conversation_id = :c)")
+                .param("c", first).query().listOfRows();
+        org.junit.jupiter.api.Assertions.assertEquals(1, marks.size());
+        org.junit.jupiter.api.Assertions.assertNull(marks.get(0).get("admin_sent_at"));   // 표시가 풀려 다음 서버가 다시 보낸다
+        org.junit.jupiter.api.Assertions.assertNull(marks.get(0).get("owner_sent_at"));
+        org.junit.jupiter.api.Assertions.assertEquals(0, ((Number) marks.get(0).get("attempts")).intValue());
+        // 끊긴 뒤의 신고는 건드리지 않는다
+        org.junit.jupiter.api.Assertions.assertEquals(0, jdbc.sql("select count(*) from urgent_report_alerts where report_id in (select r.id from conversation_reports r where r.conversation_id = :c)")
+                .param("c", second).query(Long.class).single());
+    }
 }

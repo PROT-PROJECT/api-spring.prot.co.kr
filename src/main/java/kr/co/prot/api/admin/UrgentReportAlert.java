@@ -40,6 +40,7 @@ public class UrgentReportAlert {
     private static final int REMINDER_MINUTES = 30;
     private static final int MAX_OWNER_FAILURES = 30;
     private static final int STOP_WAIT_SECONDS = 15;
+    private static final int STOP_FORCE_WAIT_SECONDS = 5;
     // 처음 켠 날 밀린 옛 신고까지 한꺼번에 보내지 않는다
     private static final int LOOKBACK_HOURS = 24;
 
@@ -49,6 +50,7 @@ public class UrgentReportAlert {
     private final boolean prod;
     private final List<String> testContacts;
     ScheduledExecutorService timer;
+    int stopWaitSeconds = STOP_WAIT_SECONDS;
 
     public UrgentReportAlert(JdbcClient jdbc, SmsSender sms, @Value("${prot.urgent-report.admin-contacts:}") String adminContacts,
                              @Value("${prot.environment}") String environment, @Value("${prot.sms.test-contacts:}") String testContacts) {
@@ -85,7 +87,7 @@ public class UrgentReportAlert {
         }, 30, 60, TimeUnit.SECONDS);
     }
 
-    // 돌고 있는 발송이 끝나길 기다린다. 표시만 남고 문자가 안 나간 채 끊기지 않게 하고, 오래 걸리면 끊는다(발송은 실패로 돌아가 표시가 풀린다)
+    // 돌고 있는 발송이 끝나길 기다린다. 표시만 남고 문자가 안 나간 채 끊기지 않게 하고, 오래 걸리면 끊고(발송은 실패로 돌아가 표시가 풀리고, 남은 신고는 처리하지 않는다) 끊긴 뒤 정리를 한 번 더 기다린다
     @PreDestroy
     void stop() {
         if (timer == null) {
@@ -93,8 +95,11 @@ public class UrgentReportAlert {
         }
         timer.shutdown();
         try {
-            if (!timer.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
+            if (!timer.awaitTermination(stopWaitSeconds, TimeUnit.SECONDS)) {
                 timer.shutdownNow();
+                if (!timer.awaitTermination(STOP_FORCE_WAIT_SECONDS, TimeUnit.SECONDS)) {
+                    LOG.warn("긴급 신고 문자 알림이 종료를 기다려도 끝나지 않음");
+                }
             }
         } catch (InterruptedException e) {
             timer.shutdownNow();
@@ -119,7 +124,13 @@ public class UrgentReportAlert {
                         where r.handled_at is null and r.created_at >= :since and r.reason in\s""" + ReportUrgency.SQL_IN + " order by r.id")
                 .param("since", now.minusHours(LOOKBACK_HOURS))
                 .query().listOfRows();
-        reports.forEach(report -> alert(report, now));
+        for (Map<String, Object> report : reports) {
+            // 종료 때 끊겼으면(shutdownNow) 남은 신고는 다음 서버가 처리한다
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
+            alert(report, now);
+        }
     }
 
     private void alert(Map<String, Object> report, LocalDateTime now) {
@@ -156,6 +167,9 @@ public class UrgentReportAlert {
 
     // column 은 위에서 넘기는 세 이름뿐이다
     private void send(long reportId, String column, List<String> contacts, String message, LocalDateTime now) {
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
         // 대표 발송만 실패 횟수를 센다. 대표 번호가 계속 실패해도 관리자 알림과 재알림은 24시간 안에서 계속 다시 보낸다
         boolean capped = "owner_sent_at".equals(column);
         // 먼저 표시해 여러 대가 떠 있어도 한 곳만 보낸다
