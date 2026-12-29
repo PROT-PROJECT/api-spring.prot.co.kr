@@ -3,6 +3,7 @@ package kr.co.prot.api.config;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,5 +38,291 @@ class RequestNormalizeFilterTest {
         new RequestNormalizeFilter().doFilter(req, new org.springframework.mock.web.MockHttpServletResponse(),
                 (rq, rs) -> seen[0] = new String(rq.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         assertEquals("{\"a\":null,\"b\":\"x\"}", seen[0]);
+    }
+
+    // 파싱하기 전에 값 개수를 센다: 한도(1만 개)를 넘는 JSON 은 422 로 막고, 한도 안은 지나간다
+    @Test
+    void jsonWithTooManyItemsIsRefusedBeforeItIsParsed() throws Exception {
+        for (int n : new int[] {RequestNormalizeFilter.MAX_JSON_ITEMS - 1, RequestNormalizeFilter.MAX_JSON_ITEMS + 1}) {
+            StringBuilder sb = new StringBuilder("{\"ids\":[");
+            for (int i = 0; i < n; i++) {
+                sb.append(i == 0 ? "" : ",").append(i);
+            }
+            sb.append("]}");
+            var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+            req.setContentType("application/json");
+            req.setContent(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            boolean[] passed = {false};
+            new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> passed[0] = true);
+            // 값은 배열 하나(1) + 항목 n개 + 가장 바깥 객체(1) 이다
+            assertEquals(n + 2 <= RequestNormalizeFilter.MAX_JSON_ITEMS, passed[0], "n=" + n);
+            if (!passed[0]) {
+                assertEquals(422, res.getStatus());
+                assertTrue(res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).startsWith("{\"message\":\"요청 항목이 너무 많습니다."));
+            }
+        }
+    }
+
+    private static String passedBody(String type, byte[] body) throws Exception {
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        req.setContentType(type);
+        req.setContent(body);
+        String[] seen = new String[1];
+        new RequestNormalizeFilter().doFilter(req, new org.springframework.mock.web.MockHttpServletResponse(),
+                (rq, rs) -> seen[0] = new String(rq.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        return seen[0];
+    }
+
+    private static final String FORM = "application/x-www-form-urlencoded";
+
+    // PHP 8.5 로 확인: form 본문은 & 로 나눈 조각을 앞에서부터 1001개(빈 조각, 빈 이름 조각도 센다)까지만 읽는다
+    @Test
+    void formBodyKeepsTheFirstThousandAndOnePieces() throws Exception {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 5000; i++) {
+            sb.append(i == 0 ? "" : "&").append("a[]=").append(i);
+        }
+        var list = new tools.jackson.databind.json.JsonMapper().readTree(passedBody(FORM, sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8))).get("a");
+        assertEquals(RequestNormalizeFilter.MAX_INPUT_VARS + 1, list.size());
+        assertEquals("1000", list.get(1000).asString());
+    }
+
+    @Test
+    void emptyPiecesCountTowardTheFormLimitLikePhp() throws Exception {
+        // 앞에 & 가 1000개면 그 뒤 a=1 은 1001번째 조각이라 남고, 1001개면 버려진다 (PHP 와 같음)
+        assertEquals("{\"a\":\"1\"}", passedBody(FORM, ("&".repeat(1000) + "a=1").getBytes()));
+        assertEquals("{}", passedBody(FORM, ("&".repeat(1001) + "a=1").getBytes()));
+        // 이름 없는 조각(=x)도 센다: =x 1000개 뒤 b=2 는 1001번째라 남고, 1001개 뒤는 버려진다
+        assertEquals("{\"b\":\"2\"}", passedBody(FORM, ("=x&".repeat(1000) + "b=2").getBytes()));
+        assertEquals("{}", passedBody(FORM, ("=x&".repeat(1001) + "b=2").getBytes()));
+    }
+
+    @Test
+    void hugeFormBodiesAreReadPieceByPieceNotSplitWhole() throws Exception {
+        // & 만 가득한 본문(한도 1MB 근처), 한 줄로 긴 값, 아주 긴 이름: 조각을 1001개만 읽으므로 빠르고 가볍다
+        byte[] amps = new byte[RequestNormalizeFilter.MAX_BODY - 100];
+        java.util.Arrays.fill(amps, (byte) '&');
+        long t = System.nanoTime();
+        assertEquals("{}", passedBody(FORM, amps));
+        String longValue = "a=" + "x".repeat(RequestNormalizeFilter.MAX_BODY - 100);
+        assertEquals(longValue.length() - 2, new tools.jackson.databind.json.JsonMapper().readTree(passedBody(FORM, longValue.getBytes())).get("a").asString().length());
+        assertEquals("{}", passedBody(FORM, ("k".repeat(RequestNormalizeFilter.MAX_KEY_LENGTH + 1) + "=1").getBytes()));
+        assertEquals(1, new tools.jackson.databind.json.JsonMapper().readTree(passedBody(FORM, ("k".repeat(RequestNormalizeFilter.MAX_KEY_LENGTH) + "=1").getBytes())).size());
+        assertTrue((System.nanoTime() - t) / 1_000_000 < 5000);
+    }
+
+    // PHP 8.5 로 확인: 대괄호가 64개 겹친 칸은 남고 65개부터는 그 칸만 버려진다 (같은 이름의 다른 칸은 그대로)
+    @Test
+    void nestingLevelFollowsPhp() throws Exception {
+        var mapper = new tools.jackson.databind.json.JsonMapper();
+        for (int brackets : new int[] {63, 64, 65, 66}) {
+            var json = mapper.readTree(passedBody(FORM, ("a" + "[b]".repeat(brackets) + "=1").getBytes()));
+            int depth = 0;
+            for (var n = json.get("a"); n != null && n.isObject(); n = n.get("b")) {
+                depth++;
+            }
+            assertEquals(brackets <= RequestNormalizeFilter.MAX_INPUT_NESTING ? 1 : 0, json.size(), "대괄호 " + brackets);
+            if (brackets <= RequestNormalizeFilter.MAX_INPUT_NESTING) {
+                assertEquals(brackets, depth, "대괄호 " + brackets);
+            }
+        }
+        assertEquals("{\"a\":{\"x\":\"1\",\"y\":\"3\"}}", passedBody(FORM, ("a[x]=1&a" + "[b]".repeat(70) + "=2&a[y]=3").getBytes()));
+        assertEquals("{\"c\":\"1\"}", passedBody(FORM, ("a" + "[b]".repeat(70) + "=2&c=1").getBytes()));
+    }
+
+    @Test
+    void absurdlyDeepOrUnclosedKeysNeitherOverflowNorEat() throws Exception {
+        // 대괄호 30만 개(예전 정규식은 스택이 넘쳐 서버 오류), 닫히지 않은 [ 가 본문 한도까지
+        assertEquals("{}", passedBody(FORM, ("a" + "[b]".repeat(300_000) + "=1").getBytes()));
+        assertEquals("{}", passedBody(FORM, ("a" + "[".repeat(RequestNormalizeFilter.MAX_BODY - 100) + "=1").getBytes()));
+        assertEquals(java.util.List.of("a", "b", "", "c"), RequestNormalizeFilter.keyPath("a[b][][c]"));
+        assertEquals(java.util.List.of("a[b"), RequestNormalizeFilter.keyPath("a[b"));
+        assertEquals(java.util.List.of("[a]"), RequestNormalizeFilter.keyPath("[a]"));
+        assertEquals(java.util.List.of("a[b]c"), RequestNormalizeFilter.keyPath("a[b]c"));
+        assertEquals(java.util.List.of("a", "[b"), RequestNormalizeFilter.keyPath("a[[b]"));
+    }
+
+    // 예전 정규식(KEY, SEG)과 같은 결과인가: 여러 모양의 칸 이름을 맞대어 본다
+    @Test
+    void keyPathMatchesTheOldRegex() {
+        var key = java.util.regex.Pattern.compile("^([^\\[]+)((?:\\[[^\\]]*\\])*)$");
+        var seg = java.util.regex.Pattern.compile("\\[([^\\]]*)\\]");
+        String[] parts = {"a", "bc", "[", "]", "[x]", "[]", "1", " ", "%", "한"};
+        var rnd = new java.util.Random(7);
+        for (int i = 0; i < 20000; i++) {
+            StringBuilder sb = new StringBuilder();
+            for (int n = 1 + rnd.nextInt(6); n > 0; n--) {
+                sb.append(parts[rnd.nextInt(parts.length)]);
+            }
+            String k = sb.toString();
+            var m = key.matcher(k);
+            java.util.List<String> expect = new java.util.ArrayList<>();
+            if (m.matches()) {
+                expect.add(m.group(1));
+                var sm = seg.matcher(m.group(2));
+                while (sm.find()) {
+                    expect.add(sm.group(1));
+                }
+            } else {
+                expect.add(k);
+            }
+            assertEquals(expect, RequestNormalizeFilter.keyPath(k), "key=" + k);
+        }
+    }
+
+    // multipart 의 칸 이름도 같은 길을 지난다 (a[b]… 65단은 버리고, 5만 글자를 넘는 이름도 서버 오류 없이 버린다)
+    @Test
+    void multipartFieldNamesGoThroughTheSameNesting() throws Exception {
+        for (String name : new String[] {"a" + "[b]".repeat(65), "k".repeat(RequestNormalizeFilter.MAX_KEY_LENGTH + 1)}) {
+            var req = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+            req.setMethod("POST");
+            req.setRequestURI("/api/x");
+            req.setContentType("multipart/form-data; boundary=x");
+            req.addPart(new org.springframework.mock.web.MockPart(name, "1".getBytes()));
+            req.addPart(new org.springframework.mock.web.MockPart("ok", "2".getBytes()));
+            String[] seen = new String[1];
+            new RequestNormalizeFilter().doFilter(req, new org.springframework.mock.web.MockHttpServletResponse(),
+                    (rq, rs) -> seen[0] = new String(rq.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals("{\"ok\":\"2\"}", seen[0]);
+        }
+    }
+
+    // JSON 중첩: 깊은 본문은 읽다가 멈추고 빈 본문으로 넘어가며 서버가 죽지 않는다 (Jackson 한도 500단)
+    @Test
+    void deepJsonDoesNotOverflow() throws Exception {
+        assertEquals("{\"a\":{\"a\":1}}", passedBody("application/json", "{\"a\":{\"a\":1}}".getBytes()));
+        for (int depth : new int[] {2000, 150_000}) {   // 본문 한도(1MB) 안에서 가장 깊게
+            String body = "{\"a\":".repeat(depth) + "1" + "}".repeat(depth);
+            assertEquals("{}", passedBody("application/json", body.getBytes()), "깊이 " + depth);
+        }
+        assertEquals("{}", passedBody("application/json", "[".repeat(RequestNormalizeFilter.MAX_BODY - 100).getBytes()));
+    }
+
+    // ---- 본문 메모리 한도(1MB)와 동시 예산(16MB) ----
+
+    private static org.springframework.mock.web.MockHttpServletRequest jsonRequest(int bytes) {
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        req.setContentType("application/json");
+        // {"a":"xxx…"} 모양으로 정확히 bytes 바이트
+        req.setContent(("{\"a\":\"" + "x".repeat(bytes - 8) + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return req;
+    }
+
+    @Test
+    void bodyOverTheLimitIsRefusedWithoutReading() throws Exception {
+        for (String type : new String[] {"application/json", FORM}) {
+            var req = jsonRequest(RequestNormalizeFilter.MAX_BODY + 1);
+            req.setContentType(type);
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            boolean[] passed = {false};
+            var filter = new RequestNormalizeFilter();
+            filter.doFilter(req, res, (rq, rs) -> passed[0] = true);
+            assertEquals(413, res.getStatus(), type);
+            assertFalse(passed[0]);
+            assertEquals(0, filter.bufferedBytes());
+        }
+        // 한도 바로 아래는 지나간다
+        var ok = new org.springframework.mock.web.MockHttpServletResponse();
+        boolean[] passed = {false};
+        new RequestNormalizeFilter().doFilter(jsonRequest(RequestNormalizeFilter.MAX_BODY), ok, (rq, rs) -> passed[0] = true);
+        assertTrue(passed[0]);
+    }
+
+    @Test
+    void chunkedBodyOverTheLimitIsRefusedWhileReading() throws Exception {
+        // Content-Length 가 없는(-1) 요청은 읽다가 한도를 넘으면 멈춘다
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x") {
+            @Override
+            public long getContentLengthLong() {
+                return -1;
+            }
+        };
+        req.setContentType("application/json");
+        req.setContent(("{\"a\":\"" + "x".repeat(RequestNormalizeFilter.MAX_BODY) + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        var filter = new RequestNormalizeFilter();
+        filter.doFilter(req, res, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+        assertEquals(413, res.getStatus());
+        assertEquals(0, filter.bufferedBytes());
+    }
+
+    @Test
+    void bufferBudgetRefusesWithRetryAfterAndGivesBackWhenDone() throws Exception {
+        var filter = new RequestNormalizeFilter();
+        int each = RequestNormalizeFilter.MAX_BODY - 100;
+        int fit = (int) (RequestNormalizeFilter.BUFFER_BUDGET / each);   // 예산 안에 동시에 들어가는 요청 수
+        var inside = new java.util.concurrent.CountDownLatch(fit);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(fit);
+        try {
+            var done = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for (int i = 0; i < fit; i++) {
+                done.add(pool.submit(() -> {
+                    var res = new org.springframework.mock.web.MockHttpServletResponse();
+                    filter.doFilter(jsonRequest(each), res, (rq, rs) -> {
+                        inside.countDown();
+                        try {
+                            release.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
+                    return res.getStatus();
+                }));
+            }
+            assertTrue(inside.await(20, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals((long) fit * each, filter.bufferedBytes());
+            // 예산이 찼으니 하나 더는 읽지 않고 503
+            var busy = new org.springframework.mock.web.MockHttpServletResponse();
+            boolean[] passed = {false};
+            filter.doFilter(jsonRequest(each), busy, (rq, rs) -> passed[0] = true);
+            assertEquals(503, busy.getStatus());
+            assertEquals("1", busy.getHeader("Retry-After"));
+            assertFalse(passed[0]);
+            // 작은 요청도 남은 예산(예산 - fit*each, 1MB 미만)보다 크면 막히고, 그 안이면 지나간다
+            long left = RequestNormalizeFilter.BUFFER_BUDGET - (long) fit * each;
+            assertEquals(503, sendJson((int) left + 100, filter));
+            assertEquals(200, sendJson((int) left - 100, filter));
+            // 글 칸이 남은 예산보다 큰 multipart 도 막는다
+            var mp = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+            mp.setMethod("POST");
+            mp.setRequestURI("/api/x");
+            mp.setContentType("multipart/form-data; boundary=x");
+            mp.addPart(new org.springframework.mock.web.MockPart("a", "x".repeat((int) left + 100).getBytes()));
+            var mres = new org.springframework.mock.web.MockHttpServletResponse();
+            filter.doFilter(mp, mres, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+            assertEquals(503, mres.getStatus());
+            release.countDown();
+            for (var f : done) {
+                assertEquals(200, f.get(20, java.util.concurrent.TimeUnit.SECONDS));
+            }
+            // 모두 끝나면 예약이 0 으로 돌아오고 다시 받는다
+            assertEquals(0, filter.bufferedBytes());
+            assertEquals(200, sendJson(each, filter));
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    private static int sendJson(int bytes, RequestNormalizeFilter filter) throws Exception {
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        boolean[] passed = {false};
+        filter.doFilter(jsonRequest(Math.max(bytes, 20)), res, (rq, rs) -> passed[0] = true);
+        return passed[0] ? 200 : res.getStatus();
+    }
+
+    @Test
+    void reservationIsGivenBackWhenTheRequestFails() throws Exception {
+        var filter = new RequestNormalizeFilter();
+        try {
+            filter.doFilter(jsonRequest(500_000), new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> {
+                throw new IllegalStateException("컨트롤러 오류");
+            });
+        } catch (IllegalStateException expected) {
+            // 요청이 오류로 끝나도 예약은 돌아온다
+        }
+        assertEquals(0, filter.bufferedBytes());
     }
 }

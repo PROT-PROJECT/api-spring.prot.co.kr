@@ -56,7 +56,7 @@ server:
     # 웹은 모든 저장을 multipart 로 보낸다. Tomcat 기본값(칸 50개, 글 합계 2MB)을 넘으면 RequestNormalizeFilter 가 본문을 {} 로 읽어 "입력해주세요" 가 된다
     # (루틴 저장은 운동 3개 x 2세트면 52칸). PHP 는 max_input_vars 1000, post_max_size 로 막는다
     max-part-count: 1000
-    max-http-form-post-size: 8MB
+    max-http-form-post-size: 1MB   # multipart 글 칸의 합계 한도 (RequestNormalizeFilter.MAX_BODY 와 같다). 파일 파트는 세지 않는다
   shutdown: graceful          # SIGTERM 을 받으면 새 요청은 막고 처리 중인 요청을 끝낸 뒤 종료한다
   forward-headers-strategy: framework   # nginx 뒤에서 페이지 링크의 주소를 올바르게
 

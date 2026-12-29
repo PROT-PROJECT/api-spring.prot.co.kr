@@ -168,4 +168,29 @@ class NoticeWriteTest {
         assertTrue(ms < 5000, "4만 개 중복 검사가 " + ms + "ms 걸렸다 (제곱으로 느려지면 수 초)");
         assertEquals(0, count("select count(*) from notices where center_id = " + center));
     }
+
+    @Test
+    void bigAudienceArrayGetsSmallErrorResponseAndOverTheItemLimitIsRefused() throws Exception {
+        StringBuilder list = new StringBuilder("[");
+        for (int i = 0; i < 9000; i++) {
+            list.append(i == 0 ? "" : ",").append("\"X").append(i).append('"');
+        }
+        list.append("]");
+        var res = send(auth(post("/api/owner/notices"), body("PUBLISHED", "").replace("[\"ALL\"]", list.toString())));
+        String text = res.getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(422, res.getStatus());
+        assertTrue(text.length() < 60_000, "응답이 " + text.length() + "자");
+        assertTrue(text.startsWith("{\"message\":\"선택한 audiences.0이(가) 올바르지 않습니다. (외 8999건)\"") || text.contains("(외 8999건)"), text.substring(0, 120));
+        // 값이 1만 개를 넘으면 읽기 전에 막는다
+        list.setLength(0);
+        list.append("[");
+        for (int i = 0; i < 10001; i++) {
+            list.append(i == 0 ? "" : ",").append("\"ALL\"");
+        }
+        list.append("]");
+        var over = send(auth(post("/api/owner/notices"), body("PUBLISHED", "").replace("[\"ALL\"]", list.toString())));
+        assertEquals(422, over.getStatus());
+        assertTrue(over.getContentAsString(StandardCharsets.UTF_8).contains("요청 항목이 너무 많습니다."));
+        assertEquals(0, count("select count(*) from notices where center_id = " + center));
+    }
 }
