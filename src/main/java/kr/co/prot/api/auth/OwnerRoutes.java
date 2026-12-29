@@ -79,6 +79,7 @@ public final class OwnerRoutes {
             "/api/owner/payments/*/refund", "/api/owner/payments/*/receipt", "/api/owner/payments/*/refund-records", "/api/owner/center/branch-rules", "/api/owner/subscription",
             "/api/owner/lessons/*/link-preview",
             "/api/owner/subscription/cancel",
+            "/api/owner/member-import-consent",
             "/api/owner/settlements", "/api/owner/settlements/close", "/api/owner/settlements/lessons/*/hold",
             "/api/owner/settlement-setting", "/api/owner/settlement-setting/trainers/*",
     };
