@@ -34,7 +34,7 @@ class EncodedPathFilterTest {
 
     static final AtomicInteger IP = new AtomicInteger(1);
     static final String TAG = "encpath-test";
-    static final String SEEN = TAG + "-seen";
+    static final String SEEN = "encpath-visible";
     static final DateTimeFormatter F = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Autowired MockMvc mvc;
