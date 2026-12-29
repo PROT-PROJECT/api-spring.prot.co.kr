@@ -92,12 +92,17 @@ public final class Rules {
     }
 
     public String name(String field) {
-        return shown(field, attributes.get(field));
+        String given = attributes.get(field);
+        return isDefaultName(field, given) ? FieldNames.of(field) : given;
     }
 
-    /** 요청이 준 이름이 없거나 PHP 기본(필드명의 밑줄을 공백으로 바꾼 것)이면 PHP 가 쓰는 한국어 이름(FieldNames)으로 바꾼다. 따로 준 이름은 그대로 쓴다 */
-    private static String shown(String field, String given) {
-        return given == null || given.equals(field) || given.equals(field.replace('_', ' ')) ? FieldNames.of(field) : given;
+    /** 코드가 직접 적은 이름이 PHP 기본(필드명의 밑줄을 공백으로 바꾼 것)이면 이 요청의 이름, 없으면 PHP 가 쓰는 한국어 이름(FieldNames)으로 바꾼다. 따로 적은 이름은 그대로 쓴다 */
+    private String shown(String field, String given) {
+        return isDefaultName(field, given) ? name(field) : given;
+    }
+
+    private static boolean isDefaultName(String field, String name) {
+        return name == null || name.equals(field) || name.equals(field.replace('_', ' '));
     }
 
     // 한도를 넘는 새 칸이면 담지 않고 센다 (메시지를 만들기 전에 불러, 큰 배열에서 글자 만들기도 건너뛴다)

@@ -7,7 +7,7 @@
   "json": {
    "booking_cancel_policy": "PREVIOUS_DAY",
    "lesson_confirm_hours": "x",
-   "effective_on": "x"
+   "effective_on": "abc"
   }
  },
  {
@@ -39,8 +39,8 @@
   "as": "owner",
   "json": {
    "center_user_id": 1,
-   "started_on": "x",
-   "ended_on": "y"
+   "started_on": "abc",
+   "ended_on": "def"
   }
  },
  {
@@ -51,8 +51,7 @@
   "json": {
    "center_user_id": 1,
    "started_on": "2027-01-10",
-   "ended_on": "2027-01-01",
-   "retro_reason": 123
+   "ended_on": "2027-01-01"
   }
  },
  {

@@ -824,12 +824,12 @@ public class TrainerLessonController {
                     kr.co.prot.api.workout.WorkoutController.validateSet(sr, wk, rk);
                     sr.dropErrors(rk);
                     r.merge(sr);
-                    r.addErrorAlso(rk, rk, wk + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
+                    r.addErrorAlso(rk, rk, kr.co.prot.api.common.FieldNames.of(wk) + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
                 } else if (hasR) {
                     kr.co.prot.api.workout.WorkoutController.validateSet(sr, wk, rk);
                     sr.dropErrors(wk);
                     r.merge(sr);
-                    r.addErrorAlso(wk, wk, rk + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
+                    r.addErrorAlso(wk, wk, kr.co.prot.api.common.FieldNames.of(rk) + "(이)가 있을 때 :attribute(을)를 입력해주세요.");
                 }
             }
         }

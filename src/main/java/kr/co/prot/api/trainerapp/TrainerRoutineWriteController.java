@@ -138,7 +138,7 @@ public class TrainerRoutineWriteController {
         Object exRaw = in.get("routine_exercises");
         List<Map<String, Object>> exercises = new ArrayList<>();
         if (update && !in.containsKey("routine_exercises")) {
-            r.addError("routine_exercises", "routine exercises", ":attribute를 포함해야 합니다.");
+            r.addError("routine_exercises", "routine exercises", ":attribute(을)를 포함해야 합니다.");
         }
         if (exRaw != null && !(exRaw instanceof List) && !(exRaw instanceof String s0 && s0.isEmpty())) {
             r.addError("routine_exercises", "routine exercises", ":attribute(은)는 배열이어야 합니다.");

@@ -77,7 +77,7 @@ class ValidationErrorCapRouteTest {
         assertTrue(body.length() < 60_000, "응답이 " + body.length() + "자");
         var json = JSON.readTree(body);
         assertTrue(json.get("errors").size() <= Rules.MAX_ERROR_FIELDS);
-        assertTrue(json.get("message").asString().startsWith("pt_product_ids.0"), json.get("message").asString());
+        assertTrue(json.get("message").asString().startsWith("PT 상품은 정수여야"), json.get("message").asString());
         // 항목 오류 9000건(+ 다른 칸 오류가 있으면 그만큼 더)에서 첫 건을 뺀 수가 "(외 N건)" 에 그대로 들어간다
         var m = java.util.regex.Pattern.compile(" \\(외 (\\d+)건\\)$").matcher(json.get("message").asString());
         assertTrue(m.find() && Integer.parseInt(m.group(1)) >= 8999, json.get("message").asString());

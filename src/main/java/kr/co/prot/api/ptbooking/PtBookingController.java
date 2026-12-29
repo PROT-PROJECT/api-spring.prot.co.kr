@@ -283,7 +283,7 @@ public class PtBookingController {
         rules.required("date").dateYmd("date").required("start_time");
         if (rules.filled("start_time")) {
             if (!(body.get("start_time") instanceof String)) {
-                rules.addErrorAlso("start_time", rules.name("start_time"), ":attribute는 문자열이어야 합니다.");
+                rules.addErrorAlso("start_time", rules.name("start_time"), ":attribute(은)는 문자열이어야 합니다.");
             }
             if (!rules.get("start_time").matches("^([01]\\d|2[0-3]):[0-5]\\d$")) {
                 rules.addErrorAlso("start_time", rules.name("start_time"), ":attribute 형식이 올바르지 않습니다.");
