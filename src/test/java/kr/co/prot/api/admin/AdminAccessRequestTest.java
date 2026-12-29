@@ -104,6 +104,7 @@ class AdminAccessRequestTest {
         jdbc.sql("delete from messages where conversation_id in (select id from conversations where center_id in (select id from centers where name = '" + TAG + "'))").update();
         jdbc.sql("delete from conversation_reports where reason = '" + TAG + "'").update();
         jdbc.sql("delete from conversations where center_id in (select id from centers where name = '" + TAG + "')").update();
+        jdbc.sql("delete from media where model_type = 'inquiry' and uuid like 'aar-%'").update();
         jdbc.sql("delete from inquiries where title = '" + TAG + "'").update();
         jdbc.sql("delete from center_users where name = '" + TAG + "'").update();
         jdbc.sql("delete from centers where name = '" + TAG + "'").update();
@@ -373,5 +374,180 @@ class AdminAccessRequestTest {
             }
         }
         assertTrue(checked > 20, "점검한 경로 수 " + checked);
+    }
+
+    // ---- 열람 범위(항목, 메시지 구간) ----
+
+    static final String EARLY = "이른-메시지-ZQXA";
+    static final String LATE = "늦은-메시지-ZQXB";
+
+    String scoped(String type, long id, String extra) {
+        return "{\"target_type\":\"" + type + "\",\"target_id\":" + id + ",\"reason\":\"사유\",\"requested_until\":\"" + until(48) + "\"," + extra + "}";
+    }
+
+    @SuppressWarnings("unchecked")
+    Map<String, Object> data(Map<String, Object> res) {
+        return (Map<String, Object>) res.get("data");
+    }
+
+    Map<String, Object> original(String kind, long id, long adminId, int expected) throws Exception {
+        return call(as(post("/api/admin/" + kind + "/" + id + "/original"), adminId, "{\"reason\":\"점검\"}"), expected);
+    }
+
+    void photo(long inquiryId) {
+        jdbc.sql("insert into media (model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, created_at, updated_at)"
+                + " values ('inquiry', :i, :u, 'photo_imgs', 'p', 'p.jpg', 'image/jpeg', 'public', 'public', 1, '[]', '[]', '[]', '[]', :n, :n)")
+                .param("i", inquiryId).param("u", "aar-" + System.nanoTime()).param("n", now()).update();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void inquiryItemsDecideWhatOriginalOpens() throws Exception {
+        photo(inquiry);
+        // scope 없이 항목만 보내도 된다: 서버가 항목으로 채운다
+        Map<String, Object> created = data(call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, "\"items\":[\"PHOTOS\"]")), 200));
+        assertEquals(List.of("PHOTOS"), created.get("items"));
+        assertEquals("사진", created.get("scope"));
+        assertEquals("PENDING", created.get("state"));
+        assertNull(created.get("approved_items"));
+        long onlyPhotos = ((Number) created.get("id")).longValue();
+        // 항목을 줄이지 않고 승인하면 신청한 항목 그대로
+        Map<String, Object> approved = data(call(as(patch("/api/admin/access-requests/" + onlyPhotos), approver, "{\"is_approved\":true,\"decision_reason\":\"확인함\"}"), 200));
+        assertEquals(List.of("PHOTOS"), approved.get("approved_items"));
+        assertEquals("APPROVED", approved.get("state"));
+        Map<String, Object> d = data(original("inquiries", inquiry, applicant, 200));
+        assertEquals(1, ((List<?>) d.get("photo_imgs")).size(), "사진은 열린다");
+        assertFalse(JSON.writeValueAsString(d).contains(PHONE), "연락처는 계속 가린다");
+        assertEquals(false, d.get("is_full_access"));
+        // 연락처만 승인하면 사진은 계속 닫혀 있다
+        long both = data(call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, "\"scope\":\"둘 다\",\"items\":[\"CONTACT\",\"PHOTOS\"]")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        call(as(patch("/api/admin/access-requests/" + both), approver, "{\"is_approved\":true,\"decision_reason\":\"확인함\",\"items\":[\"CONTACT\"]}"), 200);
+        jdbc.sql("update admin_access_requests set expires_at = :n where id = :id").param("n", now().minusSeconds(1)).param("id", onlyPhotos).update();   // 앞 승인은 끝났다고 보고
+        d = data(original("inquiries", inquiry, applicant, 200));
+        assertTrue(JSON.writeValueAsString(d).contains(PHONE), "연락처는 열린다");
+        assertEquals(List.of(), d.get("photo_imgs"), "사진은 승인하지 않았다");
+        assertEquals(false, d.get("is_full_access"));
+        assertEquals(List.of("CONTACT"), itemsOf(both));
+        // 항목을 정하지 않은 신청(예전 모양)을 승인하면 전부 열린다
+        long old = create(applicant, "INQUIRY", inquiry, 2);
+        jdbc.sql("update admin_access_requests set expires_at = :n where id = :id").param("n", now().minusSeconds(1)).param("id", both).update();
+        decide(approver, old, true, 200);
+        d = data(original("inquiries", inquiry, applicant, 200));
+        assertEquals(true, d.get("is_full_access"));
+        assertEquals(1, ((List<?>) d.get("photo_imgs")).size());
+        assertTrue(JSON.writeValueAsString(d).contains(PHONE));
+    }
+
+    List<String> itemsOf(long requestId) throws Exception {
+        String stored = jdbc.sql("select approved_items from admin_access_requests where id = :id").param("id", requestId).query(String.class).single();
+        return JSON.readValue(stored, List.class);
+    }
+
+    @Test
+    void itemsAndRangeInputAreValidated() throws Exception {
+        String ok = "\"scope\":\"x\",";
+        for (String bad : List.of("\"items\":[]", "\"items\":\"PHOTOS\"", "\"items\":[\"EMAIL\"]", "\"items\":[\"PHOTOS\",\"PHOTOS\"]", "\"items\":[1]", "\"items\":{}")) {
+            call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, ok + bad)), 422);
+        }
+        // 항목도 구간도 scope 도 없으면 예전처럼 scope 가 필수
+        call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, "\"items\":null")), 422);
+        call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, "\"items\":[\"PHOTOS\"]")), 422);   // 대화에는 항목을 안 쓴다
+        for (String bad : List.of("\"message_from\":\"2027-01-08 10:00:00\"", "\"message_until\":\"2027-01-08 10:59:59\"",
+                "\"message_from\":\"2027-01-08 11:00:00\",\"message_until\":\"2027-01-08 10:59:59\"", "\"message_from\":\"어제\",\"message_until\":\"2027-01-08 10:59:59\"",
+                "\"message_from\":5,\"message_until\":\"2027-01-08 10:59:59\"")) {
+            call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, ok + bad)), 422);
+        }
+        Map<String, Object> res = call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, ok + "\"items\":[\"EMAIL\"]")), 422);
+        assertTrue(JSON.writeValueAsString(res).contains("items.0"), JSON.writeValueAsString(res));
+        // 유형에 맞지 않는 범위는 저장하지 않는다
+        Map<String, Object> inq = data(call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, ok + "\"message_from\":\"2027-01-08 10:00:00\",\"message_until\":\"2027-01-08 10:59:59\"")), 200));
+        assertNull(inq.get("message_from"));
+        assertEquals("x", inq.get("scope"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void approverCanOnlyNarrowTheRequest() throws Exception {
+        long id = data(call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, "\"items\":[\"CONTACT\"]")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        call(as(patch("/api/admin/access-requests/" + id), approver, "{\"is_approved\":true,\"decision_reason\":\"확인함\",\"items\":[\"CONTACT\",\"PHOTOS\"]}"), 422);   // 신청보다 넓다
+        call(as(patch("/api/admin/access-requests/" + id), approver, "{\"is_approved\":true,\"decision_reason\":\"확인함\",\"items\":[\"PHOTOS\"]}"), 422);
+        call(as(patch("/api/admin/access-requests/" + id), approver, "{\"is_approved\":true,\"decision_reason\":\"확인함\",\"items\":[]}"), 422);
+        assertEquals("PENDING", status(id));   // 거부된 승인은 아무것도 바꾸지 않는다
+        // 거절할 때 보낸 항목은 무시한다
+        call(as(patch("/api/admin/access-requests/" + id), approver, "{\"is_approved\":false,\"decision_reason\":\"안 됨\",\"items\":[\"EMAIL\"]}"), 200);
+        assertEquals("REJECTED", status(id));
+        // 대화: 신청한 구간 안에서만
+        long conv = data(call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, "\"message_from\":\"2027-01-08 10:00:00\",\"message_until\":\"2027-01-08 11:59:59\"")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        String base = "{\"is_approved\":true,\"decision_reason\":\"확인함\",";
+        call(as(patch("/api/admin/access-requests/" + conv), approver, base + "\"message_from\":\"2027-01-08 09:59:00\",\"message_until\":\"2027-01-08 11:00:00\"}"), 422);
+        call(as(patch("/api/admin/access-requests/" + conv), approver, base + "\"message_from\":\"2027-01-08 10:00:00\",\"message_until\":\"2027-01-08 12:00:00\"}"), 422);
+        call(as(patch("/api/admin/access-requests/" + conv), approver, base + "\"message_from\":\"2027-01-08 10:30:00\"}"), 422);   // 한쪽만
+        Map<String, Object> done = data(call(as(patch("/api/admin/access-requests/" + conv), approver, base + "\"message_from\":\"2027-01-08 10:30:00\",\"message_until\":\"2027-01-08 10:59:59\"}"), 200));
+        assertEquals("2027-01-08 10:30:00", done.get("approved_message_from"));
+        assertEquals("2027-01-08 10:59:59", done.get("approved_message_until"));
+        assertEquals("2027-01-08 10:00:00", done.get("message_from"), "신청한 구간은 그대로");
+    }
+
+    @Test
+    void conversationOriginalSendsOnlyApprovedRange() throws Exception {
+        String t = F.format(now());
+        jdbc.sql("insert into messages (conversation_id, sender_id, sender_type, type, body, created_at, updated_at) values (" + conversation + ", " + owner + ", 'owner', 'TEXT', '" + EARLY + "', '2027-01-08 10:30:00', '" + t + "')").update();
+        jdbc.sql("insert into messages (conversation_id, sender_id, sender_type, type, body, created_at, updated_at) values (" + conversation + ", " + owner + ", 'owner', 'TEXT', '" + LATE + "', '2027-01-08 11:30:00', '" + t + "')").update();
+        long id = data(call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, "\"message_from\":\"2027-01-08 10:00:00\",\"message_until\":\"2027-01-08 10:59:59\"")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        decide(approver, id, true, 200);
+        String s = JSON.writeValueAsString(original("conversations", conversation, applicant, 200));
+        assertTrue(s.contains(EARLY), "구간 안 메시지는 나온다");
+        assertFalse(s.contains(LATE), "구간 밖 메시지 내용은 나오지 않는다");
+        assertFalse(s.contains(SECRET), "구간 밖(지금 시각) 메시지 내용은 나오지 않는다");
+        // 구간을 정하지 않은 승인이 더해지면 전부 열린다 (승인은 합쳐서 본다)
+        jdbc.sql("update admin_access_requests set expires_at = :n where id = :id").param("n", now().minusSeconds(1)).param("id", id).update();
+        long all = create(applicant, "CONVERSATION", conversation, 2);
+        decide(approver, all, true, 200);
+        s = JSON.writeValueAsString(original("conversations", conversation, applicant, 200));
+        assertTrue(s.contains(EARLY) && s.contains(LATE) && s.contains(SECRET));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void stateTellsExpiredFromReassigned() throws Exception {
+        long pending = create(applicant, "INQUIRY", inquiry, 2);
+        assertEquals("PENDING", stateOf(pending));
+        decide(approver, pending, true, 200);
+        assertEquals("APPROVED", stateOf(pending));
+        // 승인 시간이 지나면 만료
+        jdbc.sql("update admin_access_requests set expires_at = :n where id = :id").param("n", now().minusSeconds(1)).param("id", pending).update();
+        assertEquals("EXPIRED", stateOf(pending));
+        // 사람이 거절하면 거절
+        long rejected = create(applicant, "INQUIRY", inquiry, 2);
+        decide(approver, rejected, false, 200);
+        assertEquals("REJECTED", stateOf(rejected));
+        // 담당이 바뀌면 승인도, 대기도 담당 변경
+        long approvedOne = create(applicant, "CONVERSATION", conversation, 2);
+        decide(approver, approvedOne, true, 200);
+        long waiting = create(applicant, "INQUIRY", inquiry, 2);
+        call(as(patch("/api/admin/conversations/" + conversation + "/assignee"), approver2, "{\"admin_id\":" + approver + "}"), 200);
+        call(as(patch("/api/admin/inquiries/" + inquiry + "/assignee"), approver2, "{\"admin_id\":" + approver + "}"), 200);
+        assertEquals("REASSIGNED", stateOf(approvedOne));
+        assertEquals("REASSIGNED", stateOf(waiting));
+        assertEquals("ASSIGNEE_CHANGED", jdbc.sql("select end_reason from admin_access_requests where id = :id").param("id", approvedOne).query(String.class).single());
+        // 처리가 끝나서 거둔 것은 만료
+        long forClose = create(approver, "CONVERSATION", conversation, 2);
+        decide(approver2, forClose, true, 200);
+        call(as(patch("/api/admin/conversations/" + conversation + "/reports/handle"), approver, "{\"last_report_id\":" + report + "}"), 200);
+        assertEquals("EXPIRED", stateOf(forClose));
+        // status 와 decision_reason 은 예전 그대로
+        Map<String, Object> row = data(call(as(get("/api/admin/access-requests?per_page=100&status=REJECTED"), approver2, null), 200).get("data") instanceof List<?> l && !l.isEmpty() ? Map.of("data", l.get(0)) : Map.of("data", Map.of()));
+        assertEquals("REJECTED", row.get("status"));
+    }
+
+    @SuppressWarnings("unchecked")
+    String stateOf(long requestId) throws Exception {
+        for (Object o : (List<Object>) call(as(get("/api/admin/access-requests?per_page=100"), approver2, null), 200).get("data")) {
+            Map<String, Object> row = (Map<String, Object>) o;
+            if (((Number) row.get("id")).longValue() == requestId) {
+                return (String) row.get("state");
+            }
+        }
+        return null;
     }
 }

@@ -371,7 +371,7 @@ public class AdminBoardController {
         }
         upd.update();
         if (hasAnswer && answeredAt != null) {
-            AdminAccessRequestController.revoke(jdbc, "INQUIRY", List.of(id), "답변이 끝나 자동으로 거절되었습니다.");
+            AdminAccessRequestController.revoke(jdbc, "INQUIRY", List.of(id), "답변이 끝나 자동으로 거절되었습니다.", AdminAccessRequestController.END_CASE_CLOSED);
         }
         return show("t.*", "inquiries", String.valueOf(id), "Inquiry", false, rows -> inquiryList(rows, true));
     }
@@ -380,7 +380,7 @@ public class AdminBoardController {
     Map<String, Object> inquiryDestroy(@RequestBody(required = false) Map<String, Object> body) {
         List<Long> ids = AdminCatalogController.validateIds(body);
         jdbc.sql("delete from inquiries where id in (:ids)").param("ids", ids).update();
-        AdminAccessRequestController.revoke(jdbc, "INQUIRY", ids, "문의가 삭제되어 자동으로 거절되었습니다.");
+        AdminAccessRequestController.revoke(jdbc, "INQUIRY", ids, "문의가 삭제되어 자동으로 거절되었습니다.", AdminAccessRequestController.END_CASE_DELETED);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("data", null);
@@ -413,7 +413,7 @@ public class AdminBoardController {
                     .param("a", adminId).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", caseId).update();
             // 담당이 바뀌면 앞 담당자의 승인과 대기 신청을 거둔다 (대상 행을 이미 잠갔다)
             if (!locked.isEmpty() && (locked.get(0).get("assigned_admin_id") == null || ((Number) locked.get(0).get("assigned_admin_id")).longValue() != adminId)) {
-                AdminAccessRequestController.revoke(jdbc, "inquiries".equals(table) ? "INQUIRY" : "CONVERSATION", List.of(caseId), "담당자가 바뀌어 자동으로 거절되었습니다.");
+                AdminAccessRequestController.revoke(jdbc, "inquiries".equals(table) ? "INQUIRY" : "CONVERSATION", List.of(caseId), "담당자가 바뀌어 자동으로 거절되었습니다.", AdminAccessRequestController.END_ASSIGNEE_CHANGED);
             }
             return null;
         });
@@ -442,14 +442,17 @@ public class AdminBoardController {
         }
         String reason = originalReason(body);
         Map<String, Object> row = found.get(0);
-        // 승인이 없으면 본문과 회원 이름은 주되 연락처를 가리고 사진을 빼고, 있으면 전체 (PHP MasksMemberInfo 도 /original 에서 연락처만 가린다)
-        Map<String, Object> data = originalAccess.open("INQUIRY", id(row.get("id")), false, reason, approved -> {
+        // 승인이 없으면 본문과 회원 이름은 주되 연락처를 가리고 사진을 빼고, 있으면 승인한 항목만 연다 (CONTACT 없으면 연락처를, PHOTOS 없으면 사진을 계속 가린다. 항목을 정하지 않은 승인은 둘 다 연다).
+        // PHP MasksMemberInfo 도 /original 에서 연락처만 가린다
+        Map<String, Object> data = originalAccess.open("INQUIRY", id(row.get("id")), false, reason, grants -> {
+            boolean contactOpen = grants.stream().anyMatch(g -> g.allows("CONTACT"));
+            boolean photosOpen = grants.stream().anyMatch(g -> g.allows("PHOTOS"));
             List<Map<String, Object>> fresh = jdbc.sql("select * from inquiries where id = :id").param("id", id(row.get("id"))).query().listOfRows();
-            Map<String, Object> item = inquiryList(fresh, true, false, !approved, true).get(0);
-            if (!approved) {
+            Map<String, Object> item = inquiryList(fresh, true, false, !contactOpen, true).get(0);
+            if (!photosOpen) {
                 item.put("photo_imgs", List.of());
             }
-            item.put("is_full_access", approved);
+            item.put("is_full_access", contactOpen && photosOpen);
             return item;
         });
         Map<String, Object> out = new LinkedHashMap<>();

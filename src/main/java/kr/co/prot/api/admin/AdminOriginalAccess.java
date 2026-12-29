@@ -36,10 +36,10 @@ public class AdminOriginalAccess {
     }
 
     /**
-     * type: inquiry | conversation. needApproval 이면 승인이 없을 때 403, 아니면 승인 여부를 reader 에 넘겨 읽는 범위를 고르게 한다.
+     * type: INQUIRY | CONVERSATION. needApproval 이면 승인이 없을 때 403, 아니면 유효한 승인들과 그 범위(없으면 빈 목록)를 reader 에 넘겨 읽는 범위를 고르게 한다.
      * reader 는 같은 트랜잭션 안에서 불리므로, 여기서 읽는 내용은 승인 판정과 같은 시점의 것이다
      */
-    public Map<String, Object> open(String type, long caseId, boolean needApproval, String reason, Function<Boolean, Map<String, Object>> reader) {
+    public Map<String, Object> open(String type, long caseId, boolean needApproval, String reason, Function<List<AdminAccessRequestController.Grant>, Map<String, Object>> reader) {
         long me = CurrentAccount.get().orElseThrow().id();
         return tx.execute(st -> {
             List<Map<String, Object>> target = jdbc.sql("select t.assigned_admin_id, (" + AdminAccessRequestController.openCondition(type) + ") as is_open from "
@@ -55,8 +55,8 @@ public class AdminOriginalAccess {
                 throw new FailedException("처리가 끝난 건은 원문을 열람할 수 없습니다.");
             }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-            boolean approved = AdminAccessRequestController.approvedForShare(jdbc, me, type, caseId, now);
-            if (needApproval && !approved) {
+            List<AdminAccessRequestController.Grant> grants = AdminAccessRequestController.grantsForShare(jdbc, me, type, caseId, now);
+            if (needApproval && grants.isEmpty()) {
                 throw new FailedException(APPROVAL_NEEDED);
             }
             try {
@@ -67,7 +67,7 @@ public class AdminOriginalAccess {
                 LOG.error("원문 열람 기록 실패 type={}", type);
                 throw new UnavailableException(UNAVAILABLE);
             }
-            return reader.apply(approved);
+            return reader.apply(grants);
         });
     }
 }
