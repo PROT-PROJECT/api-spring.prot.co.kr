@@ -37,15 +37,25 @@ public class HqNoticeController {
         this.tx = tx;
     }
 
-    @GetMapping({"/api/admin/hq-notices", "/api/owner/hq-notices"})
-    Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
+    @GetMapping("/api/admin/hq-notices")
+    Map<String, Object> adminIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        return index(params, request, null);
+    }
+
+    // 대표는 자기 센터가 대상이고 기간 안인 공지만 본다. 관리자와 경로 글자가 아니라 핸들러로 가른다
+    @GetMapping("/api/owner/hq-notices")
+    Map<String, Object> ownerIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        return index(params, request, centerId);
+    }
+
+    private Map<String, Object> index(Map<String, String> params, HttpServletRequest request, Long ownerCenterId) {
         int page = Paginator.pageOf(params.get("page"));
         String where = " from hq_notices where deleted_at is null";
         Map<String, Object> bind = new java.util.HashMap<>();
-        if (request.getRequestURI().startsWith("/api/owner/")) {
-            long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (ownerCenterId != null) {
             where += " and (center_ids is null or json_contains(center_ids, cast(:c as json))) and (starts_on is null or starts_on <= :today) and (ends_on is null or ends_on >= :today)";
-            bind.put("c", String.valueOf(centerId));
+            bind.put("c", String.valueOf(ownerCenterId));
             bind.put("today", today());
         }
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();

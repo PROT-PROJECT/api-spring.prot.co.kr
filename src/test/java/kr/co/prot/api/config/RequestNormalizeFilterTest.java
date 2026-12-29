@@ -325,4 +325,271 @@ class RequestNormalizeFilterTest {
         }
         assertEquals(0, filter.bufferedBytes());
     }
+
+    // 칸 이름의 [] 로 만드는 맵의 총수도 JSON 본문과 같은 한도(1만)가 있다. 한도를 넘으면 맵을 더 만들지 않고 422 로 끝낸다
+    @Test
+    void nestedFieldNamesAreCappedLikeJson() throws Exception {
+        StringBuilder over = new StringBuilder();
+        for (int i = 0; i < RequestNormalizeFilter.MAX_INPUT_VARS; i++) {
+            over.append(i == 0 ? "" : "&").append("a").append(i).append("[]".repeat(RequestNormalizeFilter.MAX_INPUT_NESTING - 1)).append("=1");
+        }
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        req.setContentType(FORM);
+        req.setContent(over.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean[] passed = {false};
+        new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> passed[0] = true);
+        assertFalse(passed[0]);
+        assertEquals(422, res.getStatus());
+        assertTrue(res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("\"errors\":{\"request\""));
+
+        // 한도 안(화면이 보내는 만큼)은 그대로 지나간다
+        StringBuilder ok = new StringBuilder();
+        for (int i = 0; i < RequestNormalizeFilter.MAX_INPUT_VARS; i++) {
+            ok.append(i == 0 ? "" : "&").append("items[").append(i / 3).append("][f").append(i % 3).append("]=1");
+        }
+        assertTrue(passedBody(FORM, ok.toString().getBytes()).startsWith("{\"items\":["));
+    }
+
+    @Test
+    void nestCountsOnlyWhatItBuilds() {
+        // 같은 가지를 공유하는 칸은 중간 맵을 한 번만 센다: 3단 칸 5000개(가지 1개 공유)는 5001 + 1 개
+        java.util.List<String[]> shared = new java.util.ArrayList<>();
+        for (int i = 0; i < 5000; i++) {
+            shared.add(new String[] {"a[b][c" + i + "]", "1"});
+        }
+        assertEquals(1, RequestNormalizeFilter.nest(shared).size());
+        java.util.List<String[]> distinct = new java.util.ArrayList<>();
+        for (int i = 0; i < 5000; i++) {
+            distinct.add(new String[] {"a" + i + "[b][c]", "1"});   // 가지마다 맵 2개 + 값 1개 = 3개씩, 합 15000
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(RequestNormalizeFilter.TooManyItemsException.class, () -> RequestNormalizeFilter.nest(distinct));
+    }
+
+    @Test
+    void multipartFieldNamesAreCappedAndNotSwallowedAsEmptyBody() throws Exception {
+        var req = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+        req.setMethod("POST");
+        req.setRequestURI("/api/x");
+        req.setContentType("multipart/form-data; boundary=x");
+        for (int i = 0; i < 999; i++) {
+            req.addPart(new org.springframework.mock.web.MockPart("a" + i + "[]".repeat(RequestNormalizeFilter.MAX_INPUT_NESTING - 1), "1".getBytes()));
+        }
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        boolean[] passed = {false};
+        new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> passed[0] = true);
+        assertFalse(passed[0]);
+        assertEquals(422, res.getStatus());
+    }
+
+    // ---- 본문을 읽고 푸는 동시 처리 수 ----
+
+    private static org.springframework.mock.web.MockHttpServletRequest slowBodyRequest(java.util.concurrent.CountDownLatch inside, java.util.concurrent.CountDownLatch release) {
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x") {
+            @Override
+            public jakarta.servlet.ServletInputStream getInputStream() {
+                inside.countDown();
+                try {
+                    release.await(20, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return super.getInputStream();
+            }
+        };
+        req.setContentType("application/json");
+        req.setContent("{\"a\":1}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return req;
+    }
+
+    @Test
+    void parsingSlotsAreLimitedAndGivenBack() throws Exception {
+        var filter = new RequestNormalizeFilter(2, 200);
+        var inside = new java.util.concurrent.CountDownLatch(2);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var done = new java.util.ArrayList<java.util.concurrent.Future<Boolean>>();
+            for (int i = 0; i < 2; i++) {
+                done.add(pool.submit(() -> {
+                    boolean[] passed = {false};
+                    filter.doFilter(slowBodyRequest(inside, release), new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> passed[0] = true);
+                    return passed[0];
+                }));
+            }
+            assertTrue(inside.await(20, java.util.concurrent.TimeUnit.SECONDS));
+            // 자리 2개가 읽는 중이라 세 번째는 기다리다 503
+            var busy = new org.springframework.mock.web.MockHttpServletResponse();
+            boolean[] passed = {false};
+            filter.doFilter(jsonRequest(100), busy, (rq, rs) -> passed[0] = true);
+            assertEquals(503, busy.getStatus());
+            assertEquals("1", busy.getHeader("Retry-After"));
+            assertFalse(passed[0]);
+            // GET 은 본문이 없어 자리를 쓰지 않는다
+            boolean[] get = {false};
+            filter.doFilter(new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/x"), new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> get[0] = true);
+            assertTrue(get[0]);
+            release.countDown();
+            for (var f : done) {
+                assertTrue(f.get(20, java.util.concurrent.TimeUnit.SECONDS));
+            }
+            assertEquals(200, sendJson(100, filter));
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void parsingSlotIsGivenBackOnEveryExit() throws Exception {
+        var filter = new RequestNormalizeFilter(1, 100);
+        // 한도 초과(422), 크기 초과(413), 컨트롤러 오류, 정상 어느 쪽으로 끝나도 자리가 돌아와야 다음 요청이 지나간다
+        StringBuilder over = new StringBuilder();
+        for (int i = 0; i < RequestNormalizeFilter.MAX_INPUT_VARS; i++) {
+            over.append(i == 0 ? "" : "&").append("a").append(i).append("[]".repeat(RequestNormalizeFilter.MAX_INPUT_NESTING - 1)).append("=1");
+        }
+        var tooMany = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        tooMany.setContentType(FORM);
+        tooMany.setContent(over.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var r1 = new org.springframework.mock.web.MockHttpServletResponse();
+        filter.doFilter(tooMany, r1, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+        assertEquals(422, r1.getStatus());
+        assertEquals(200, sendJson(100, filter));
+
+        var r2 = new org.springframework.mock.web.MockHttpServletResponse();
+        filter.doFilter(jsonRequest(RequestNormalizeFilter.MAX_BODY + 1), r2, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+        assertEquals(413, r2.getStatus());
+        assertEquals(200, sendJson(100, filter));
+
+        try {
+            filter.doFilter(jsonRequest(100), new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> {
+                throw new IllegalStateException("컨트롤러 오류");
+            });
+        } catch (IllegalStateException expected) {
+            // 컨트롤러가 던져도 자리는 이미 돌려줬다
+        }
+        assertEquals(200, sendJson(100, filter));
+    }
+
+    // 칸이 200개를 넘는 multipart 는 요청이 끝날 때까지 자리를 쥐고, 그 이하는 읽은 직후 돌려준다
+    @Test
+    void heavyMultipartHoldsItsSlotUntilTheRequestEnds() throws Exception {
+        for (int parts : new int[] {RequestNormalizeFilter.HOLD_PARTS, RequestNormalizeFilter.HOLD_PARTS + 1}) {
+            var filter = new RequestNormalizeFilter(1, 100);
+            var inside = new java.util.concurrent.CountDownLatch(1);
+            var release = new java.util.concurrent.CountDownLatch(1);
+            var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+            try {
+                var first = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+                first.setMethod("POST");
+                first.setRequestURI("/api/x");
+                first.setContentType("multipart/form-data; boundary=x");
+                for (int i = 0; i < parts; i++) {
+                    first.addPart(new org.springframework.mock.web.MockPart("a" + i, "1".getBytes()));
+                }
+                var done = pool.submit(() -> {
+                    filter.doFilter(first, new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> {
+                        inside.countDown();
+                        try {
+                            release.await(20, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
+                    return true;
+                });
+                assertTrue(inside.await(20, java.util.concurrent.TimeUnit.SECONDS));
+                // 첫 요청이 컨트롤러 안에 있는 동안 다른 요청이 지나가는가
+                int status = sendJson(100, filter);
+                assertEquals(parts > RequestNormalizeFilter.HOLD_PARTS ? 503 : 200, status, parts + "칸");
+                release.countDown();
+                assertTrue(done.get(20, java.util.concurrent.TimeUnit.SECONDS));
+                assertEquals(200, sendJson(100, filter));   // 끝나면 자리가 돌아온다
+            } finally {
+                release.countDown();
+                pool.shutdownNow();
+            }
+        }
+    }
+
+    // 풀어 쓴 JSON 이 원본보다 커질 수 있다(제어문자 1바이트가 6바이트). 결과도 본문 한도(1MB)를 넘으면 422
+    @Test
+    void serializedOutputIsCappedToo() throws Exception {
+        for (int pieces : new int[] {100_000, 200_000}) {
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+            req.setContentType(FORM);
+            req.setContent(("a=" + "%01".repeat(pieces)).getBytes(java.nio.charset.StandardCharsets.UTF_8));   // 원본 300KB / 600KB, 풀어 쓰면 600KB / 1.2MB
+            boolean[] passed = {false};
+            new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> passed[0] = true);
+            assertEquals(pieces < 150_000, passed[0], "form " + pieces);
+            if (!passed[0]) {
+                assertEquals(422, res.getStatus());
+                assertTrue(res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("\"errors\""));
+            }
+        }
+        for (int chars : new int[] {100_000, 200_000}) {   // multipart 는 제어문자 한 글자가 1바이트
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            var mp = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+            mp.setMethod("POST");
+            mp.setRequestURI("/api/x");
+            mp.setContentType("multipart/form-data; boundary=x");
+            mp.addPart(new org.springframework.mock.web.MockPart("a", "\u0001".repeat(chars).getBytes()));
+            boolean[] passed = {false};
+            new RequestNormalizeFilter().doFilter(mp, res, (rq, rs) -> passed[0] = true);
+            assertEquals(chars < 150_000, passed[0], "multipart " + chars);
+            if (!passed[0]) {
+                assertEquals(422, res.getStatus());
+            }
+        }
+    }
+
+    // 줄바꿈 정리, 공백 정리, _method 읽기를 한 번의 파싱으로 하되 결과는 예전과 같다
+    @Test
+    void onePassCleaningKeepsEachStepsMeaning() {
+        var c = RequestNormalizeFilter.normalizeBody("{\"_method\":\" patch\\r\\n\",\"a\":\" x\\r\\ny \",\"password\":\" p\\r\\n\",\"e\":\"  \",\"n\":[\" 1 \",{\"k\":\"\\r\\n\"}]}"
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var out = new tools.jackson.databind.json.JsonMapper().readTree(c.bytes());
+        assertEquals("x\ny", out.get("a").asString());              // CRLF → LF 한 뒤 앞뒤 공백 제거
+        assertEquals(" p\r\n", out.get("password").asString());     // 비밀번호는 둘 다 그대로
+        assertTrue(out.get("e").isNull());                            // 공백뿐이면 null
+        assertEquals("1", out.get("n").get(0).asString());
+        assertTrue(out.get("n").get(1).get("k").isNull());            // CRLF → LF 한 뒤 공백뿐이라 null
+        assertEquals(" patch\n", c.method());                         // 줄바꿈은 정리하고 공백은 정리하기 전 값 (예전 methodOverride 가 보던 값)
+        // 바뀐 게 없으면 받은 바이트 그대로
+        byte[] same = "{\"a\":1.10,\"b\":\"x\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(same, RequestNormalizeFilter.normalizeBody(same).bytes());
+        assertEquals(null, RequestNormalizeFilter.normalizeBody(same).method());
+    }
+
+    // 웹은 PATCH 를 POST + _method=patch 로 보낸다 (multipart, form, JSON 모두). 한 번의 파싱으로 바꿔도 메서드는 그대로 덮어쓴다
+    @Test
+    void methodOverrideStillWorksOnEveryBodyType() throws Exception {
+        String[] seen = new String[1];
+        jakarta.servlet.FilterChain grab = (rq, rs) -> seen[0] = ((jakarta.servlet.http.HttpServletRequest) rq).getMethod();
+
+        var mp = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+        mp.setMethod("POST");
+        mp.setRequestURI("/api/x");
+        mp.setContentType("multipart/form-data; boundary=x");
+        mp.addPart(new org.springframework.mock.web.MockPart("_method", "patch".getBytes()));
+        mp.addPart(new org.springframework.mock.web.MockPart("a", "1".getBytes()));
+        new RequestNormalizeFilter().doFilter(mp, new org.springframework.mock.web.MockHttpServletResponse(), grab);
+        assertEquals("PATCH", seen[0]);
+
+        for (String[] c : new String[][] {{FORM, "_method=delete&a=1"}, {"application/json", "{\"_method\":\"put\",\"a\":1}"}}) {
+            var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+            req.setContentType(c[0]);
+            req.setContent(c[1].getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            new RequestNormalizeFilter().doFilter(req, new org.springframework.mock.web.MockHttpServletResponse(), grab);
+            assertEquals(c[1].contains("delete") ? "DELETE" : "PUT", seen[0], c[0]);
+        }
+        // 허용하지 않는 메서드는 400
+        var bad = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/x");
+        bad.setContentType(FORM);
+        bad.setContent("_method=bogus".getBytes());
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        new RequestNormalizeFilter().doFilter(bad, res, (rq, rs) -> org.junit.jupiter.api.Assertions.fail("지나가면 안 된다"));
+        assertEquals(400, res.getStatus());
+    }
 }

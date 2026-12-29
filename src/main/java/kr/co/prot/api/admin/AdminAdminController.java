@@ -117,14 +117,24 @@ public class AdminAdminController {
         }
         r.required("role").in("role", ROLES);
         r.validate();
-        if (jdbc.sql("select count(*) from admins where email = :e").param("e", r.get("email")).query(Long.class).single() > 0) {
-            throw new FailedException("이미 등록된 이메일입니다.");
-        }
-        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-        org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
-        jdbc.sql("insert into admins (name, email, password, role, created_at, updated_at) values (:n, :e, :p, :r, :now, :now)")
-                .param("n", r.get("name")).param("e", r.get("email")).param("p", hash(r.get("password"))).param("r", r.get("role")).param("now", now).update(keys);
-        return adminBody(keys.getKey().longValue());
+        long actorId = CurrentAccount.get().orElseThrow().id();
+        String passwordHash = hash(r.get("password"));
+        // 수정, 삭제처럼 만드는 순간에도 이 관리자가 지금 SUPER 인지 행을 잠그고 다시 확인한다 (역할이 막 바뀐 토큰으로는 만들 수 없다)
+        long created = tx.execute(st -> {
+            String actorRole = jdbc.sql("select role from admins where id = :id and deleted_at is null for update").param("id", actorId).query(String.class).optional().orElse(null);
+            if (!"SUPER".equals(actorRole)) {
+                throw new FailedException("권한이 없습니다.");
+            }
+            if (jdbc.sql("select count(*) from admins where email = :e").param("e", r.get("email")).query(Long.class).single() > 0) {
+                throw new FailedException("이미 등록된 이메일입니다.");
+            }
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+            jdbc.sql("insert into admins (name, email, password, role, created_at, updated_at) values (:n, :e, :p, :r, :now, :now)")
+                    .param("n", r.get("name")).param("e", r.get("email")).param("p", passwordHash).param("r", r.get("role")).param("now", now).update(keys);
+            return keys.getKey().longValue();
+        });
+        return adminBody(created);
     }
 
     @PatchMapping("/api/admin/admins/{id}")
