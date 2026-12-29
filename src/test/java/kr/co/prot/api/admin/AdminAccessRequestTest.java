@@ -196,6 +196,26 @@ class AdminAccessRequestTest {
         assertNull(expires(rejected));
     }
 
+    /** 웹 화면은 PATCH 를 POST + _method=patch 로 보낸다 (nginx 지도도 이 POST 를 Spring 으로 연다, deploy/nginx/gen.py). RequestNormalizeFilter 가 PATCH 로 바꿔 같은 처리기에 닿아야 한다 */
+    @Test
+    void spoofedPatchReachesDecision() throws Exception {
+        long id = create(applicant, "CONVERSATION", conversation, 48);
+        call(as(post("/api/admin/access-requests/" + id), settlement, "{\"_method\":\"patch\",\"is_approved\":true,\"decision_reason\":\"x\"}"), 403);   // 권한 검사도 PATCH 로 본다
+        call(as(post("/api/admin/access-requests/" + id), approver, "{\"_method\":\"patch\",\"is_approved\":true}"), 422);   // 같은 검증
+        assertEquals("PENDING", status(id));
+        call(as(post("/api/admin/access-requests/" + id), approver, "{\"_method\":\"patch\",\"is_approved\":true,\"decision_reason\":\"확인함\"}"), 200);
+        assertEquals("APPROVED", status(id));
+        // 폼 본문(_method 필드)과 쿼리, 헤더로도 같다
+        long rejected = create(applicant, "CONVERSATION", conversation, 2);
+        call(as(post("/api/admin/access-requests/" + rejected), approver, null).contentType("application/x-www-form-urlencoded").content("_method=patch&is_approved=0&decision_reason=%ED%99%95%EC%9D%B8"), 200);
+        assertEquals("REJECTED", status(rejected));
+        long viaHeader = create(applicant, "INQUIRY", inquiry, 2);
+        call(as(post("/api/admin/access-requests/" + viaHeader), approver, "{\"is_approved\":false,\"decision_reason\":\"확인함\"}").header("X-HTTP-Method-Override", "PATCH"), 200);
+        assertEquals("REJECTED", status(viaHeader));
+        // _method 가 없는 진짜 POST 는 이 경로에 처리기가 없다 (웹은 이렇게 보내지 않는다)
+        call(as(post("/api/admin/access-requests/" + create(applicant, "CONVERSATION", conversation, 2)), approver, "{\"is_approved\":true,\"decision_reason\":\"x\"}"), 405);
+    }
+
     @Test
     void conversationOriginalNeedsApprovalAndLogs() throws Exception {
         call(as(post("/api/admin/conversations/" + conversation + "/original"), applicant, "{\"reason\":\"점검\"}"), 403);

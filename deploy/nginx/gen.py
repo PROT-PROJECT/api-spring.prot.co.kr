@@ -87,14 +87,17 @@ def php_routes():
 def post_for_spoofed_patch(sp):
     """웹 화면은 PATCH 를 POST + _method=patch 본문 필드로 보낸다. nginx 는 본문을 못 봐서 POST 와 PATCH 를 구분하지 못한다.
     같은 경로에서 PHP 가 가진 POST, PATCH 라우트를 모두 Spring 이 처리할 때만 POST 를 Spring 으로 보낸다 (하나라도 PHP 에 남으면 POST 는 PHP).
+    PHP 에 PATCH 라우트가 없는 Spring 전용 PATCH(예: /api/admin/access-requests/{id})도 웹은 POST + _method=patch 로 보내므로, Spring 이 PATCH 를 처리하면 그 POST 도 Spring 으로 보낸다.
+    (웹은 PATCH 만 이렇게 보낸다. PUT, DELETE 는 그대로 보낸다: prot.co.kr lib/util/axiosInstance.js)
     반환: (Spring 으로 보낼 POST 경로 집합, PHP 에 남길 POST 경로 집합)"""
     php = php_routes()
     if not php:
         return set(), set()
     served = set(sp)
+    spring_only = {p for m, p in served if m == "PATCH" and (m, p) not in php}
     on, off = set(), set()
-    for path in {p for m, p in php if m in ("POST", "PATCH")}:
-        want = {m for m in ("POST", "PATCH") if (m, path) in php}
+    for path in {p for m, p in php if m in ("POST", "PATCH")} | spring_only:
+        want = {m for m in ("POST", "PATCH") if (m, path) in php} | ({"PATCH"} if path in spring_only else set())
         if all((m, path) in served for m in want):
             on.add(path)
         else:

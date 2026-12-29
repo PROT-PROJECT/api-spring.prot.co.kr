@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """전환용 스위치(prot-switch-cutover.conf)의 그룹 줄(R1~R4, W1~W5)이 PHP 라우트와 Spring 핸들러를 어떻게 나누는지 센다.
- - 모든 라우트(PHP 라우트 + Spring 핸들러)는 정확히 한 줄에 걸려야 한다. 끝에 /를 붙인 요청도 같은 줄에 걸려야 한다(prot-routes.conf 는 `/?$` 로 받는다). 두 줄에 걸리면 한쪽만 지워도 PHP 로 가 그룹이 안 열리고,
+ - 모든 라우트(PHP 라우트 + Spring 핸들러)는 정확히 한 줄에 걸려야 한다. 끝에 /를 붙인 요청과, PATCH 를 POST + _method=patch 로 보낸 요청도 같은 줄에 걸려야 한다(prot-routes.conf 는 `/?$` 로 받는다). 두 줄에 걸리면 한쪽만 지워도 PHP 로 가 그룹이 안 열리고,
    한 줄에도 안 걸리면 전환 첫날부터 Spring 으로 간다.
  - prot-switch.conf 와 prot-switch-cutover.conf 의 끝 map($prot_backend)은 같아야 한다 (전환 때 파일을 통째로 바꾸므로).
  - 표는 그룹마다 PHP 라우트 수, 그중 Spring 이 처리하는 수, PHP 에 없는 Spring 전용 경로 수를 보여 준다. 라우트 수는 (메서드, 경로) 쌍이고 HEAD 는 세지 않는다.
@@ -31,19 +31,21 @@ def auto_rules():
             for m in re.finditer(r'"~\^\(([^)]*)\):\((.*)\)/\?\$" (spring_w|spring_x|spring);', conf)]
 
 
+def to_spring(m, p, rules=None):
+    """prot-routes.conf 가 이 요청(메서드, 경로 견본)을 Spring 으로 보내는가"""
+    return any(rx.fullmatch(f"{m}:{p}") for rx, _ in (rules if rules is not None else auto_rules()))
+
+
 def routes():
     """{(메서드, 경로 견본): 'php' | 'spring' | 'spring-only'}. 경로 견본은 {} 를 1 로 바꾼 것"""
     php, spring = gen.php_routes(), gen.handlers()
     rules = auto_rules()
-
-    def to_spring(m, p):
-        return any(rx.fullmatch(f"{m}:{p}") for rx, _ in rules)
     out = {}
     for m, p in php | spring:
         if m == "HEAD":
             continue
         sample = p.replace("{}", "1")
-        out[(m, sample)] = ("spring-only" if (m, p) not in php else "spring" if to_spring(m, sample) else "php")
+        out[(m, sample)] = ("spring-only" if (m, p) not in php else "spring" if to_spring(m, sample, rules) else "php")
     return out
 
 
@@ -70,6 +72,12 @@ def problems(rows=None):
             out.append(f"{m} {p} ({kind}): " + (f"{'+'.join(g)} 줄에 모두 걸립니다 (한 줄에만 걸려야 합니다)" if g else "어느 그룹 줄에도 걸리지 않습니다 (첫날부터 Spring 으로 갑니다)"))
         elif (g2 := groups_of(m, p + "/", ls)) != g:   # prot-routes.conf 는 끝 슬래시도 Spring 으로 보낸다 (`/?$`). 같은 그룹이어야 한다
             out.append(f"{m} {p} ({kind}): 끝에 / 를 붙이면 {'+'.join(g2) or '어느 줄에도 안 걸림'} 으로 갑니다 ({g[0]} 과 같아야 합니다)")
+    # 웹은 PATCH 를 POST + _method=patch 로 보낸다 (gen.py post_for_spoofed_patch). 그 POST 도 PATCH 와 같은 그룹 줄에 걸려야 한다
+    for (m, p), kind in sorted((rows or routes()).items()):
+        if m == "PATCH" and kind == "spring-only" and not to_spring("POST", p):
+            out.append(f"PATCH {p} (spring-only): 웹이 POST + _method=patch 로 보내는데 지도에서 그 POST 는 PHP 로 갑니다 (PHP 에 그 경로가 없어 404)")
+        if m == "PATCH" and groups_of("POST", p, ls) != groups_of("PATCH", p, ls):
+            out.append(f"PATCH {p} ({kind}): POST + _method=patch 로 보내면 {'+'.join(groups_of('POST', p, ls)) or '어느 줄에도 안 걸림'} 으로 갑니다 (PATCH 는 {'+'.join(groups_of('PATCH', p, ls))})")
     a, b = switch_tail("prot-switch.conf"), switch_tail("prot-switch-cutover.conf")
     if a is None or a != b:
         out.append("prot-switch.conf 와 prot-switch-cutover.conf 의 끝 map($prot_backend)이 다릅니다")
