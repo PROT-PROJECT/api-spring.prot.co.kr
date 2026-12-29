@@ -3,6 +3,7 @@ package kr.co.prot.api.common;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,21 @@ class RulesDateTimeTest {
         assertEquals(9 * 3600, Rules.parseDateTime("2027-01-01 10:00:00+0900").offsetSeconds());
         assertEquals(0, Rules.parseDateTime("2027-01-01 10:00:00Z").offsetSeconds());
         assertNotNull(Rules.parseDateTime("2027-01-01 10:00:00.123456789"));
+    }
+
+    // PHP date_format 의 Y 는 4자리라 5자리 연도나 부호가 붙은 연도는 받지 않는다 (받으면 DB 날짜 범위를 넘어 저장에서 500 이 났다)
+    @Test
+    void dateFormatsTakeFourDigitYearsOnly() {
+        for (String ok : new String[] {"2027-01-08", "0001-01-01", "9999-12-31"}) {
+            new Rules(java.util.Map.of("d", ok), java.util.Map.of()).dateYmd("d").validate();
+        }
+        for (String bad : new String[] {"+12345-01-01", "-0001-01-01", "12345-01-01", "+2027-01-08", "2027-1-8", "2027-02-30", "27-01-08"}) {
+            assertThrows(ValidationFailedException.class, () -> new Rules(java.util.Map.of("d", bad), java.util.Map.of()).dateYmd("d").validate(), bad);
+        }
+        new Rules(java.util.Map.of("m", "2027-01"), java.util.Map.of()).dateYm("m").validate();
+        for (String bad : new String[] {"+12345-01", "12345-01", "-0001-01", "2027-1", "2027-13"}) {
+            assertThrows(ValidationFailedException.class, () -> new Rules(java.util.Map.of("m", bad), java.util.Map.of()).dateYm("m").validate(), bad);
+        }
     }
 
     @Test

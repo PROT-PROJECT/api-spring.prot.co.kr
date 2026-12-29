@@ -269,13 +269,16 @@ public final class Rules {
         return this;
     }
 
-    /** date_format:Y-m-d — 실제 있는 날짜여야 한다 */
+    /** date_format:Y-m-d — 실제 있는 날짜여야 한다. PHP 의 Y 는 4자리라 +12345-01-01 같은 연도는 받지 않는다 (DB 날짜 범위를 넘어 저장에서 500 이 난다) */
     public Rules dateYmd(String field) {
         String v = params.get(field);
         if (v == null || failed(field)) {
             return this;
         }
         try {
+            if (!v.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                throw new java.time.format.DateTimeParseException("", v, 0);
+            }
             java.time.LocalDate.parse(v, java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(java.time.format.ResolverStyle.STRICT));
         } catch (java.time.format.DateTimeParseException e) {
             fail(field, ":attribute(은)는 Y-m-d 형식과 일치하지 않습니다.");
@@ -446,13 +449,16 @@ public final class Rules {
         return counts;
     }
 
-    /** date_format:Y-m */
+    /** date_format:Y-m (연도는 4자리) */
     public Rules dateYm(String field) {
         String v = params.get(field);
         if (v == null || failed(field)) {
             return this;
         }
         try {
+            if (!v.matches("\\d{4}-\\d{2}")) {
+                throw new java.time.format.DateTimeParseException("", v, 0);
+            }
             java.time.YearMonth.parse(v, java.time.format.DateTimeFormatter.ofPattern("uuuu-MM").withResolverStyle(java.time.format.ResolverStyle.STRICT));
         } catch (java.time.format.DateTimeParseException e) {
             fail(field, ":attribute(은)는 Y-m 형식과 일치하지 않습니다.");

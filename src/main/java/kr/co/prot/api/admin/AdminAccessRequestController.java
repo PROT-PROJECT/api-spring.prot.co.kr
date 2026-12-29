@@ -197,6 +197,10 @@ public class AdminAccessRequestController {
                 r.addError(names[i], labels[i], ":attribute(은)는 문자열이어야 합니다.");
             } else {
                 try {
+                    // 연도는 4자리만 (+10000-01-01 같은 값은 DB 날짜 범위를 넘어 저장에서 500 이 난다)
+                    if (!str.matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}")) {
+                        throw new DateTimeParseException("", str, 0);
+                    }
                     out[i] = LocalDateTime.parse(str, FMT);
                 } catch (DateTimeParseException e) {
                     r.addError(names[i], labels[i], ":attribute(은)는 Y-m-d H:i:s 형식과 일치하지 않습니다.");
@@ -369,6 +373,9 @@ public class AdminAccessRequestController {
             if (approve) {
                 if (target.isEmpty() || target.get(0).get("assigned_admin_id") == null || id(target.get(0).get("assigned_admin_id")) != id(req.get("admin_id")) || id(target.get(0).get("is_open")) == 0) {
                     why = "신청자가 더 이상 담당자가 아니거나 처리가 끝난 건이라 승인할 수 없습니다.";
+                    // 닫은 이유를 남겨 화면이 거절(사람이 한 것)과 구분한다
+                    endReason = target.isEmpty() ? END_CASE_DELETED
+                            : target.get(0).get("assigned_admin_id") == null || id(target.get(0).get("assigned_admin_id")) != id(req.get("admin_id")) ? END_ASSIGNEE_CHANGED : END_CASE_CLOSED;
                 } else if (!((LocalDateTime) ts(req.get("requested_until"))).isAfter(now)) {
                     why = "신청한 열람 종료 시각이 지나 승인할 수 없습니다.";
                     endReason = END_REQUEST_EXPIRED;

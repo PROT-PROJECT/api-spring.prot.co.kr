@@ -114,23 +114,13 @@ public class TrainerAvailabilityWriteController {
             }
         } else {
             r.dateYmd("ended_on");
-            fourDigitYear(r, "ended_on", "ended on");
         }
         r.required("notify_users").bool("notify_users");
         // 화면에서 고른 날짜(선택). 이 날짜가 든 주부터 시작한다
         r.dateYmd("date");
-        fourDigitYear(r, "date", "날짜");
         scopeRules(r, in);
         r.validate();
         return r;
-    }
-
-    // dateYmd 는 5자리 연도(+12345-01-01)도 받아 DB 날짜 범위를 넘고 저장에서 500 이 난다. 연도가 4자리인 Y-m-d 만 받는다
-    private static void fourDigitYear(Rules r, String field, String label) {
-        String v = r.get(field);
-        if (v != null && !v.matches("\\d{4}-\\d{2}-\\d{2}")) {
-            r.addError(field, label, ":attribute(은)는 Y-m-d 형식과 일치하지 않습니다.");
-        }
     }
 
     // 반복 시간의 적용 범위. 없으면 반복 전체를 고친다 (예전 앱)

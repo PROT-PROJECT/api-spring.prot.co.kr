@@ -575,4 +575,73 @@ class AdminAccessRequestTest {
         jdbc.sql("update admin_access_requests set approved_items = null where id = :id").param("id", inq).update();
         assertFalse(JSON.writeValueAsString(original("inquiries", inquiry, applicant, 200)).contains(PHONE), "신청하지 않은 연락처는 열리지 않는다");
     }
+
+    // 연도가 이상한 구간은 저장에서 500 이 나지 않고 입력 오류(422)로 돌려준다
+    @Test
+    void impossibleYearsInRangeAreRefused() throws Exception {
+        String ok = "\"scope\":\"x\",";
+        for (String bad : List.of("+10000-01-01 00:00:00", "10000-01-01 00:00:00", "-0001-01-01 00:00:00")) {
+            // 끝은 시작보다 뒤라서, 막는 것은 연도 검사뿐이다
+            call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, ok + "\"message_from\":\"" + bad + "\",\"message_until\":\"+10001-01-01 00:00:00\"")), 422);
+            call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, ok + "\"message_from\":\"-0002-01-01 00:00:00\",\"message_until\":\"" + bad + "\"")), 422);
+        }
+        assertEquals(0L, jdbc.sql("select count(*) from admin_access_requests where admin_id = :a").param("a", applicant).query(Long.class).single());
+    }
+
+    // 승인할 때 신청자가 담당이 아니거나 건이 끝나 있으면 서버가 닫는다. status 는 REJECTED 지만 화면에는 사람이 거절한 것과 다르게 보여야 한다
+    @Test
+    void closedAtApprovalIsNotShownAsRejected() throws Exception {
+        long other = admin("GENERAL");
+        long reassigned = create(applicant, "INQUIRY", inquiry, 2);
+        jdbc.sql("update inquiries set assigned_admin_id = :a where id = :i").param("a", other).param("i", inquiry).update();   // 신청 정리를 거치지 않고 담당만 바뀐 모양
+        decide(approver, reassigned, true, 403);
+        assertEquals("REJECTED", status(reassigned));
+        assertEquals("REASSIGNED", stateOf(reassigned));
+        assertEquals("ASSIGNEE_CHANGED", endReason(reassigned));
+        jdbc.sql("update inquiries set assigned_admin_id = :a where id = :i").param("a", applicant).param("i", inquiry).update();
+        long closed = create(applicant, "INQUIRY", inquiry, 2);
+        jdbc.sql("update inquiries set answered_at = :n where id = :i").param("n", now()).param("i", inquiry).update();
+        decide(approver, closed, true, 403);
+        assertEquals("EXPIRED", stateOf(closed));
+        assertEquals("CASE_CLOSED", endReason(closed));
+        long deleted = create(applicant, "CONVERSATION", conversation, 2);
+        jdbc.sql("delete from messages where conversation_id = :c").param("c", conversation).update();
+        jdbc.sql("delete from conversation_reports where conversation_id = :c").param("c", conversation).update();
+        jdbc.sql("delete from conversations where id = :c").param("c", conversation).update();
+        decide(approver, deleted, true, 403);
+        assertEquals("EXPIRED", stateOf(deleted));
+        assertEquals("CASE_DELETED", endReason(deleted));
+    }
+
+    String endReason(long requestId) {
+        return jdbc.sql("select end_reason from admin_access_requests where id = :id").param("id", requestId).query(String.class).single();
+    }
+
+    // 살아 있는 승인이 둘이면 합쳐서 본다: 한쪽이 연 것은 다른 쪽이 안 열었어도 열려 있다
+    @Test
+    @SuppressWarnings("unchecked")
+    void twoLiveApprovalsAreCombined() throws Exception {
+        String t = F.format(now());
+        jdbc.sql("insert into messages (conversation_id, sender_id, sender_type, type, body, created_at, updated_at) values (" + conversation + ", " + owner + ", 'owner', 'TEXT', '" + EARLY + "', '2027-01-08 10:30:00', '" + t + "')").update();
+        jdbc.sql("insert into messages (conversation_id, sender_id, sender_type, type, body, created_at, updated_at) values (" + conversation + ", " + owner + ", 'owner', 'TEXT', '" + LATE + "', '2027-01-08 11:30:00', '" + t + "')").update();
+        long first = data(call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, "\"message_from\":\"2027-01-08 10:00:00\",\"message_until\":\"2027-01-08 10:59:59\"")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        decide(approver, first, true, 200);
+        long second = data(call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, "\"message_from\":\"2027-01-08 11:00:00\",\"message_until\":\"2027-01-08 11:59:59\"")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        decide(approver, second, true, 200);
+        assertEquals("APPROVED", stateOf(first));
+        assertEquals("APPROVED", stateOf(second));
+        String s = JSON.writeValueAsString(original("conversations", conversation, applicant, 200));
+        assertTrue(s.contains(EARLY) && s.contains(LATE), "두 구간 모두 열린다");
+        assertFalse(s.contains(SECRET), "두 구간 어디에도 없는 시각의 메시지는 열리지 않는다");
+        // 문의도 같다: 연락처 승인과 사진 승인이 둘 다 살아 있으면 둘 다 열린다
+        photo(inquiry);
+        long contact = data(call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, "\"items\":[\"CONTACT\"]")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        decide(approver, contact, true, 200);
+        long photos = data(call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, "\"items\":[\"PHOTOS\"]")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        decide(approver, photos, true, 200);
+        Map<String, Object> d = data(original("inquiries", inquiry, applicant, 200));
+        assertTrue(JSON.writeValueAsString(d).contains(PHONE), "연락처는 열린다");
+        assertEquals(1, ((List<?>) d.get("photo_imgs")).size(), "사진도 열린다");
+        assertEquals(true, d.get("is_full_access"));
+    }
 }
