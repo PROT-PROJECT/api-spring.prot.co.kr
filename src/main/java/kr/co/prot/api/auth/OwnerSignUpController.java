@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.PasswordRule;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.owner.OwnerAccountController;
 import org.springframework.beans.factory.annotation.Value;
@@ -276,7 +277,7 @@ public class OwnerSignUpController {
         if (!(raw instanceof String)) {
             rules.addErrorAlso("password", "비밀번호", ":attribute(은)는 문자열이어야 합니다.");
         }
-        if (!PasswordLoginController.PASSWORD_RULE.matcher(pw).matches()) {
+        if (!(raw instanceof String || raw instanceof Number) || !PasswordRule.matches(pw)) {
             rules.addErrorAlso("password", "비밀번호", ":attribute 형식이 올바르지 않습니다.");
         }
         Object confirm = body.get("password_confirmation");

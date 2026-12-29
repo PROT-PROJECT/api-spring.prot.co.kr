@@ -1,0 +1,7 @@
+# 성공이 외부 서비스에 달린 라우트 (METHOD /경로 # 이유). 로컬에는 토스, 국세청, 문자 서버가 없다
+PATCH /api/admin/subscription-payments/{subscriptionPayment}/refund   # 토스 환불 (spring_x: 성공은 PHP 가 처리)
+POST /api/pt-bookings/orders   # 토스 결제 준비 (spring_x)
+POST /api/pt-bookings/orders/confirm   # 토스 승인 (spring_x)
+POST /api/owner/business-numbers/verify   # 국세청. contract/fake_nts.py 를 띄우고 NTS 주소를 돌려야 성공한다
+POST /api/owner/centers   # 국세청 (위와 같음)
+POST /api/owner/sign-up   # 국세청 (위와 같음)
