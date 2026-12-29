@@ -1093,7 +1093,7 @@ class SocialLoginTest {
         assertEquals("rt-" + codeOf(again), revoked.get(0).get("token"));
     }
 
-    // ---- 회원: 다른 공급자 로그인의 signup_ticket 으로 잇기, 같은 기기 device_ticket ----
+    // ---- 회원: 다른 공급자 로그인의 signup_ticket 으로 잇기 ----
 
     @SuppressWarnings("unchecked")
     static long userIdOf(Map<String, Object> signedIn) {
@@ -1117,63 +1117,5 @@ class SocialLoginTest {
         assertEquals(m, userIdOf(a));
         assertEquals(false, a.get("is_new"));
         assertEquals(1, userCount("name = '번호없음'"));
-    }
-
-    @Test
-    void deviceTicketAttachesTheFirstLoginOfAnotherProviderToTheSameMember() throws Exception {
-        long m = userIdOf(data(call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200)));
-        call("/api/social/device-ticket", "", null, 401);
-        String dt = (String) data(call("/api/social/device-ticket", "", bearer(m), 200)).get("device_ticket");
-        assertNotNull(dt);
-        Map<String, Object> a = data(call("/api/social/apple", appleLogin("apple-d1", null, ",\"device_ticket\":\"" + dt + "\""), null, 200));
-        assertEquals("signed_in", a.get("result"));
-        assertEquals(true, a.get("linked_by_device"));
-        assertEquals(false, a.get("is_new"));
-        assertEquals(m, userIdOf(a));
-        assertNotNull(storedToken("apple-d1"));
-        Map<String, Object> b = data(call("/api/social/apple", appleLogin("apple-d1", null, ""), null, 200));   // 이후에는 티켓 없이
-        assertEquals(m, userIdOf(b));
-        assertNull(b.get("linked_by_device"));
-        assertEquals(1, userCount("name = '번호없음'"));
-        assertEquals(2, linkCount(m));
-    }
-
-    @Test
-    void invalidDeviceTicketIsIgnoredAndTheLoginContinuesAsBefore() throws Exception {
-        long m = userIdOf(data(call("/api/social/kakao", kakaoBody("t-nophone", AG), null, 200)));
-        String ok = (String) data(call("/api/social/device-ticket", "", bearer(m), 200)).get("device_ticket");
-        String signup = (String) data(call("/api/social/apple", appleLogin("apple-d9", null, ""), null, 200)).get("signup_ticket");
-        long gone = newUser("테스트소셜", "01077770011", false);
-        jdbc.sql("update users set deleted_at = '" + seoul() + "' where id = :i").param("i", gone).update();
-        long susp = newUser("테스트소셜", "01077770012", true);
-        List<String> bad = List.of(
-                tickets.issueFor("social_device", -1000, Map.of("user_id", m)),   // 만료
-                tamper(ok),
-                tickets.issueFor("social_signup", 600_000, Map.of("user_id", m)),   // 다른 용도
-                tickets.issueFor("social_restore", 600_000, Map.of("user_id", m, "provider", "APPLE", "puid", "x")),
-                ticketOf(call("/api/trainer/social/apple", appleLogin("apple-d8", null, ""), null, 200)),
-                signup,
-                "garbage",
-                tickets.issueFor("social_device", 600_000, Map.of("other", 1)),   // 회원 id 없음
-                tickets.issueFor("social_device", 600_000, Map.of("user_id", 999_999_999L)),   // 없는 회원
-                tickets.issueFor("social_device", 600_000, Map.of("user_id", gone)),   // 탈퇴한 회원
-                tickets.issueFor("social_device", 600_000, Map.of("user_id", susp)));   // 정지한 회원
-        for (int i = 0; i < bad.size(); i++) {
-            Map<String, Object> d = data(call("/api/social/apple", appleLogin("apple-db" + i, null, ",\"device_ticket\":\"" + bad.get(i) + "\""), null, 200));
-            assertEquals("agree_required", d.get("result"), "티켓 " + i);
-            assertNull(d.get("linked_by_device"));
-        }
-        assertEquals(0, jdbc.sql("select count(*) from user_social_accounts where provider_user_id like 'apple-db%'").query(Long.class).single());
-        assertEquals(1, linkCount(m));
-        // 그 회원에 같은 공급자(카카오)가 이미 연결돼 있으면 다른 카카오 계정은 붙지 않고 동의를 받는다
-        Map<String, Object> same = data(call("/api/social/kakao", kakaoBody("t-nophone-y", ",\"device_ticket\":\"" + ok + "\""), null, 200));
-        assertEquals("agree_required", same.get("result"));
-        assertEquals(1, linkCount(m));
-        // 동의를 마친 가입(signup_ticket)에서는 device_ticket 을 보지 않고 새 회원을 만든다
-        Map<String, Object> created = data(call("/api/social/apple", "{\"signup_ticket\":\"" + signup + "\"" + AG + ",\"device_ticket\":\"" + ok + "\"}", null, 200));
-        assertEquals(true, created.get("is_new"));
-        assertEquals(false, m == userIdOf(created));
-        assertNull(created.get("linked_by_device"));
-        assertEquals(1, linkCount(m));
     }
 }

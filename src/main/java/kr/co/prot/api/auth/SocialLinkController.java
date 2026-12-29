@@ -21,28 +21,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class SocialLinkController {
 
-    private static final long DEVICE_TICKET_TTL_MS = 30L * 24 * 3600 * 1000;
-
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final SocialRevoker revoker;
-    private final SignupTicket tickets;
 
-    public SocialLinkController(JdbcClient jdbc, TransactionTemplate tx, SocialRevoker revoker, SignupTicket tickets) {
+    public SocialLinkController(JdbcClient jdbc, TransactionTemplate tx, SocialRevoker revoker) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.revoker = revoker;
-        this.tickets = tickets;
-    }
-
-    /**
-     * 로그아웃 직전에 화면이 받아 두는 "이 기기의 회원" 표식 (서명된 30일짜리 값). 같은 기기에서 다른 공급자로 처음 로그인할 때 보내면 SocialLoginController 가 그 회원에 붙인다.
-     * 로그인 토큰, 가입 티켓과 용도(aud)가 달라 이 용도 말고는 쓸 수 없다. 값은 응답으로만 주고 저장하거나 기록하지 않는다
-     */
-    @PostMapping("/api/social/device-ticket")
-    Map<String, Object> deviceTicket() {
-        long userId = CurrentAccount.get().orElseThrow().id();
-        return SignInController.success(SignInController.map("device_ticket", tickets.issueFor(SocialLoginController.DEVICE_AUD, DEVICE_TICKET_TTL_MS, Map.of("user_id", userId))));
     }
 
     @GetMapping("/api/social/links")
