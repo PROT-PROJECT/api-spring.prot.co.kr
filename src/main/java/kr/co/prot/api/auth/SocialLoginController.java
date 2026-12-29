@@ -84,7 +84,14 @@ public class SocialLoginController {
         long userId = CurrentAccount.get().orElseThrow().id();
         try {
             tx.executeWithoutResult(st -> {
-                jdbc.sql("select id from users where id = :id for update").param("id", userId).query().listOfRows();
+                // 행을 잠근 뒤 다시 본다: 토큰을 받은 뒤 정지됐거나 (그 사이) 탈퇴했으면 잇지 않는다
+                List<Map<String, Object>> me = jdbc.sql("select deleted_at, suspended_at, contact from users where id = :id for update").param("id", userId).query().listOfRows();
+                if (me.isEmpty() || me.get(0).get("deleted_at") != null) {
+                    throw new FailedException("로그인이 필요합니다.");
+                }
+                if (me.get(0).get("suspended_at") != null || (me.get(0).get("contact") != null && auth.isContactSuspended(AccountType.USER, (String) me.get(0).get("contact")))) {
+                    throw new FailedException(SUSPENDED);
+                }
                 List<Map<String, Object>> owner = jdbc.sql("select user_id from user_social_accounts where provider = :p and provider_user_id = :i")
                         .param("p", who.provider()).param("i", who.id()).query().listOfRows();
                 if (!owner.isEmpty()) {

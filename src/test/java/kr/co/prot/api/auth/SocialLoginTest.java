@@ -218,6 +218,7 @@ class SocialLoginTest {
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
     @Autowired SignupTicket tickets;
+    @Autowired org.springframework.transaction.support.TransactionTemplate tx;
     final JsonMapper json = JsonMapper.builder().build();
 
     @AfterEach
@@ -228,6 +229,11 @@ class SocialLoginTest {
         unlinkFails = false;
         jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (select user_id from user_social_accounts where provider_user_id like 'apple-%') and account_id in (select id from users where name = '회원')").update();
         jdbc.sql("delete from users where name = '회원' and id in (select user_id from user_social_accounts where provider_user_id like 'apple-%')").update();
+        jdbc.sql("delete from conversation_reports where conversation_id in (select id from conversations where center_id in (select id from centers where name = '트소셜점'))").update();
+        jdbc.sql("delete from messages where conversation_id in (select id from conversations where center_id in (select id from centers where name = '트소셜점'))").update();
+        jdbc.sql("delete from conversations where center_id in (select id from centers where name = '트소셜점')").update();
+        jdbc.sql("delete from centers where name = '트소셜점'").update();
+        jdbc.sql("delete from owners where name = '트소셜대표'").update();
         jdbc.sql("delete from trainer_social_accounts where provider_user_id like '9000%' or provider_user_id like 'apple-%'").update();
         jdbc.sql("delete from trainer_profiles where trainer_id in (select id from trainers where name = '트소셜')").update();
         jdbc.sql("delete from trainers where name = '트소셜'").update();
@@ -999,6 +1005,90 @@ class SocialLoginTest {
         long suspGone = newTrainer(2, true);
         trainerLink(suspGone, "APPLE", "apple-t5", null);
         assertEquals("이용이 정지된 계정입니다.", call("/api/trainer/social/apple", appleLogin("apple-t5", null, ""), null, 403).get("message"));
+    }
+
+    /** 이 트레이너가 메시지를 보낸 대화에 상대가 낸, 처리하지 않은 신고를 만든다. 반환값은 신고 id */
+    long pendingReportOn(long trainerId) {
+        String n = String.valueOf(System.nanoTime());
+        jdbc.sql("insert into owners (name, contact, email, password, created_at, updated_at) values ('트소셜대표', :c, :e, 'x', :now, :now)")
+                .param("c", "0108" + n.substring(n.length() - 7)).param("e", n + "@t.kr").param("now", seoul()).update();
+        long owner = jdbc.sql("select max(id) from owners").query(Long.class).single();
+        jdbc.sql("insert into centers (owner_id, name, code, business_number, address, created_at, updated_at) values (:o, '트소셜점', :c, :b, '서울', :now, :now)")
+                .param("o", owner).param("c", n.substring(n.length() - 5)).param("b", "ts" + n.substring(n.length() - 8)).param("now", seoul()).update();
+        long center = jdbc.sql("select max(id) from centers").query(Long.class).single();
+        jdbc.sql("insert into conversations (center_id, type, trainer_id, created_at, updated_at) values (:c, 'MEMBER_TRAINER', :t, :now, :now)").param("c", center).param("t", trainerId).param("now", seoul()).update();
+        long conversation = jdbc.sql("select max(id) from conversations").query(Long.class).single();
+        jdbc.sql("insert into messages (conversation_id, sender_type, sender_id, type, body, created_at, updated_at) values (:c, 'trainer', :t, 'TEXT', '글', :now, :now)").param("c", conversation).param("t", trainerId).param("now", seoul()).update();
+        jdbc.sql("insert into conversation_reports (conversation_id, reason, created_at, updated_at) values (:c, 'ETC', :now, :now)").param("c", conversation).param("now", seoul()).update();
+        return jdbc.sql("select max(id) from conversation_reports").query(Long.class).single();
+    }
+
+    @Test
+    void trainerLinkOfSuspendedOrReportedOwnerIsNotMovedAndSuspendedTrainerCannotLink() throws Exception {
+        String ticket = ticketOf(call("/api/trainer/social/kakao", kakaoBody("t-nophone", ""), null, 200));
+        long other = newTrainer(-1, false);
+        String taken = "이미 다른 계정에 연결된 카카오 계정입니다.";
+        // 탈퇴하고 7일이 지났어도 정지한 계정이면 개인정보 삭제가 연결을 남겨 두므로 옮기지 않는다
+        long susp = newTrainer(8, true);
+        trainerLink(susp, "KAKAO", String.valueOf(idOf("t-nophone")), null);
+        assertEquals(taken, call("/api/trainer/social/link", linkBody(ticket), tbearer(other), 403).get("message"));
+        assertEquals(1, trainerLinks(susp));
+        // 신고를 확인 중인 계정도 같다. 신고를 처리하면 옮겨진다
+        jdbc.sql("delete from trainer_social_accounts where trainer_id = :t").param("t", susp).update();
+        long reported = newTrainer(8, false);
+        trainerLink(reported, "KAKAO", String.valueOf(idOf("t-nophone")), null);
+        long report = pendingReportOn(reported);
+        assertEquals(taken, call("/api/trainer/social/link", linkBody(ticket), tbearer(other), 403).get("message"));
+        assertEquals(1, trainerLinks(reported));
+        assertEquals(0, trainerLinks(other));
+        jdbc.sql("update conversation_reports set handled_at = :n where id = :r").param("n", seoul()).param("r", report).update();
+        call("/api/trainer/social/link", linkBody(ticket), tbearer(other), 200);
+        assertEquals(0, trainerLinks(reported));
+        assertEquals(1, trainerLinks(other));
+    }
+
+    /**
+     * 토큰 검사(정지면 401)를 통과한 뒤 행 잠금에서 기다리는 사이에 계정이 정지되는 경우를 만든다:
+     * 시험이 그 행을 잠가 두고 요청을 보낸 다음, 요청이 잠금에서 기다리면 정지를 적고 커밋한다. 요청의 응답 상태와 메시지를 돌려준다
+     */
+    Map<String, Object> linkWhileSuspendedDuringTheLock(String table, long id, String path, String body, String token, int expected) throws Exception {
+        java.util.concurrent.CompletableFuture<Map<String, Object>> request = new java.util.concurrent.CompletableFuture<>();
+        tx.executeWithoutResult(st -> {
+            jdbc.sql("select id from " + table + " where id = :id for update").param("id", id).query().listOfRows();
+            new Thread(() -> {
+                try {
+                    request.complete(call(path, body, token, expected));
+                } catch (Throwable e) {
+                    request.completeExceptionally(e);
+                }
+            }).start();
+            for (int i = 0; i < 100 && jdbc.sql("select count(*) from information_schema.innodb_trx where trx_state = 'LOCK WAIT'").query(Long.class).single() == 0; i++) {
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            jdbc.sql("update " + table + " set suspended_at = :n where id = :id").param("n", LocalDateTime.now()).param("id", id).update();
+        });
+        return request.get(10, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    @Test
+    void trainerLinkIsRefusedForATrainerSuspendedWhileWaitingForTheRowLock() throws Exception {
+        long t = newTrainer(-1, false);
+        String ticket = ticketOf(call("/api/trainer/social/apple", appleLogin("apple-p3t", null, ""), null, 200));
+        assertEquals("이용이 정지된 계정입니다.", linkWhileSuspendedDuringTheLock("trainers", t, "/api/trainer/social/link", linkBody(ticket), tbearer(t), 403).get("message"));
+        assertEquals(0, trainerLinks(t));
+        call("/api/trainer/social/link", linkBody(ticket), tbearer(t), 401);   // 정지된 뒤에는 토큰 검사에서 막힌다
+    }
+
+    @Test
+    void memberLinkIsRefusedForAMemberSuspendedWhileWaitingForTheRowLock() throws Exception {
+        long m = newUser("테스트소셜", "0107777" + System.nanoTime() % 10000, false);
+        String ticket = (String) data(call("/api/social/apple", appleLogin("apple-p3m", null, ""), null, 200)).get("signup_ticket");
+        assertEquals("이용이 정지된 계정입니다.", linkWhileSuspendedDuringTheLock("users", m, "/api/social/apple/link", "{\"signup_ticket\":\"" + ticket + "\"}", bearer(m), 403).get("message"));
+        assertEquals(0, linkCount(m));
     }
 
     @Test

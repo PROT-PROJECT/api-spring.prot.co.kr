@@ -162,7 +162,7 @@ public class WithdrawnAccountEraser {
     }
 
     /** 이 계정이 메시지를 보낸 대화에 상대가 신고하고 관리자가 처리하지 않은 신고가 있는지. 내가 신고한 행은 내 계정 칸(user_id, trainer_id)이 차 있다 */
-    private boolean hasPendingReport(String type, long id) {
+    public boolean hasPendingReport(String type, long id) {
         return jdbc.sql("select count(*) from messages m where " + written("m") + " and exists (select 1 from conversations c where c.id = m.conversation_id"
                 + " and exists (select 1 from conversation_reports r where r.conversation_id = c.id and r.handled_at is null and r." + type + "_id is null))")
                 .param("type", type).param("id", id).query(Long.class).single() > 0;

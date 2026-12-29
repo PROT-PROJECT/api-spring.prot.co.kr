@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.scheduler.WithdrawnAccountEraser;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -37,8 +38,9 @@ public class TrainerSocialLoginController {
     private final AppleVerifier apple;
     private final SignupTicket tickets;
     private final SocialTokenCrypto crypto;
+    private final WithdrawnAccountEraser eraser;
 
-    public TrainerSocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto) {
+    public TrainerSocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto, WithdrawnAccountEraser eraser) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.auth = auth;
@@ -46,6 +48,7 @@ public class TrainerSocialLoginController {
         this.apple = apple;
         this.tickets = tickets;
         this.crypto = crypto;
+        this.eraser = eraser;
     }
 
     @PostMapping("/api/trainer/social/kakao")
@@ -105,7 +108,14 @@ public class TrainerSocialLoginController {
         String taken = "이미 다른 계정에 연결된 " + label + " 계정입니다.";
         try {
             tx.executeWithoutResult(st -> {
-                jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
+                // 행을 잠근 뒤 다시 본다: 토큰을 받은 뒤 정지됐거나 (그 사이) 탈퇴했으면 잇지 않는다
+                List<Map<String, Object>> me = jdbc.sql("select deleted_at, suspended_at, contact from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
+                if (me.isEmpty() || me.get(0).get("deleted_at") != null) {
+                    throw new FailedException("로그인이 필요합니다.");
+                }
+                if (me.get(0).get("suspended_at") != null || (me.get(0).get("contact") != null && auth.isContactSuspended(AccountType.TRAINER, (String) me.get(0).get("contact")))) {
+                    throw new FailedException(SUSPENDED);
+                }
                 List<Map<String, Object>> owner = jdbc.sql("select id, trainer_id from trainer_social_accounts where provider = :p and provider_user_id = :i for update")
                         .param("p", provider).param("i", puid).query().listOfRows();
                 if (!owner.isEmpty()) {
@@ -116,9 +126,10 @@ public class TrainerSocialLoginController {
                         }
                         return;
                     }
-                    // 다른 트레이너에게 붙어 있어도 그 트레이너가 탈퇴하고 7일이 지났으면(복구할 수 없다) 옛 연결을 지우고 붙인다
-                    List<Map<String, Object>> old = jdbc.sql("select deleted_at from trainers where id = :id").param("id", ownerId).query().listOfRows();
-                    if (old.isEmpty() || old.get(0).get("deleted_at") == null
+                    // 다른 트레이너에게 붙어 있어도 그 트레이너가 탈퇴하고 7일이 지났으면(복구할 수 없다) 옛 연결을 지우고 붙인다.
+                    // 정지했거나 신고를 확인 중이라 개인정보 삭제가 연결을 남겨 둔 계정(WithdrawnAccountEraser 와 같은 기준)의 연결은 옮기지 않는다
+                    List<Map<String, Object>> old = jdbc.sql("select deleted_at, suspended_at from trainers where id = :id").param("id", ownerId).query().listOfRows();
+                    if (old.isEmpty() || old.get(0).get("deleted_at") == null || old.get(0).get("suspended_at") != null || eraser.hasPendingReport("trainer", ownerId)
                             || !LocalDateTime.parse(SignInController.ts(old.get(0).get("deleted_at")).replace(' ', 'T')).plusDays(REJOIN_BLOCKED_DAYS).isBefore(LocalDateTime.now(Dates.SEOUL))) {
                         throw new FailedException(taken);
                     }
