@@ -470,4 +470,45 @@ class RequestNormalizeFilterTest {
         }
         assertEquals(200, sendJson(100, filter));
     }
+
+    // 칸이 200개를 넘는 multipart 는 요청이 끝날 때까지 자리를 쥐고, 그 이하는 읽은 직후 돌려준다
+    @Test
+    void heavyMultipartHoldsItsSlotUntilTheRequestEnds() throws Exception {
+        for (int parts : new int[] {RequestNormalizeFilter.HOLD_PARTS, RequestNormalizeFilter.HOLD_PARTS + 1}) {
+            var filter = new RequestNormalizeFilter(1, 100);
+            var inside = new java.util.concurrent.CountDownLatch(1);
+            var release = new java.util.concurrent.CountDownLatch(1);
+            var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+            try {
+                var first = new org.springframework.mock.web.MockMultipartHttpServletRequest();
+                first.setMethod("POST");
+                first.setRequestURI("/api/x");
+                first.setContentType("multipart/form-data; boundary=x");
+                for (int i = 0; i < parts; i++) {
+                    first.addPart(new org.springframework.mock.web.MockPart("a" + i, "1".getBytes()));
+                }
+                var done = pool.submit(() -> {
+                    filter.doFilter(first, new org.springframework.mock.web.MockHttpServletResponse(), (rq, rs) -> {
+                        inside.countDown();
+                        try {
+                            release.await(20, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
+                    return true;
+                });
+                assertTrue(inside.await(20, java.util.concurrent.TimeUnit.SECONDS));
+                // 첫 요청이 컨트롤러 안에 있는 동안 다른 요청이 지나가는가
+                int status = sendJson(100, filter);
+                assertEquals(parts > RequestNormalizeFilter.HOLD_PARTS ? 503 : 200, status, parts + "칸");
+                release.countDown();
+                assertTrue(done.get(20, java.util.concurrent.TimeUnit.SECONDS));
+                assertEquals(200, sendJson(100, filter));   // 끝나면 자리가 돌아온다
+            } finally {
+                release.countDown();
+                pool.shutdownNow();
+            }
+        }
+    }
 }

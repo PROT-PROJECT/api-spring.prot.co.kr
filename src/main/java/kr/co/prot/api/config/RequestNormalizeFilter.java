@@ -50,6 +50,9 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     // 컨트롤러에 넘기기 전에 돌려주므로 오래 걸리는 처리(사진 변환 등)가 자리를 잡고 있지 않는다. 자리가 안 나면 PARSE_WAIT_SECONDS 뒤 503 (Retry-After)
     static final int PARSE_PERMITS = 8;
     static final long PARSE_WAIT_SECONDS = 5;
+    // 칸이 이보다 많은 multipart 는 요청이 끝날 때까지 자리를 쥔다. 읽은 뒤에도 칸마다 만든 객체가 요청에 남아 있어서다.
+    // 웹의 정상 저장은 가장 큰 것(루틴)이 50칸 안팎이라 여기에 걸리지 않고, 사진 저장 같은 일반 요청은 읽은 직후 자리를 돌려준다
+    static final int HOLD_PARTS = 200;
     private final java.util.concurrent.Semaphore parsing;
     private final long parseWaitMillis;
 
@@ -144,6 +147,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
         String method = req.getMethod();
         String override = null;
         boolean permit = false;
+        boolean[] heavy = {false};
         try {
             if (!method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS") && !method.equals("TRACE")) {
                 if (!acquireParsing(res)) {
@@ -154,7 +158,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 if (type.startsWith("multipart/")) {
                     // 웹 화면(axios)은 GET 이 아닌 요청을 모두 multipart 로 보낸다. 글 필드만 PHP 가 읽는 모양의 JSON 으로 바꾼다 (파일 파트는 요청 속성에 모은다)
                     try {
-                        raw = multipartToJson(req, held);
+                        raw = multipartToJson(req, held, heavy);
                     } catch (TooManyItemsException e) {
                         refuseTooManyItems(res);
                         return;
@@ -206,8 +210,8 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                     }
                 }
             }
-            // 컨트롤러에 넘기기 전에 자리를 돌려준다 (본문은 이미 다 풀었다)
-            if (permit) {
+            // 컨트롤러에 넘기기 전에 자리를 돌려준다 (본문은 이미 다 풀었다). 칸이 아주 많은 multipart 만 요청이 끝날 때까지 쥔다
+            if (permit && !heavy[0]) {
                 parsing.release();
                 permit = false;
             }
@@ -336,7 +340,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
     }
 
     /** multipart 의 글 칸을 JSON 으로 바꾼다. 글 칸 합계를 예산에서 예약하지 못하면 null (바쁨) */
-    private byte[] multipartToJson(HttpServletRequest req, long[] held) {
+    private byte[] multipartToJson(HttpServletRequest req, long[] held, boolean[] heavy) {
         try {
             List<String[]> pairs = new java.util.ArrayList<>();
             List<kr.co.prot.api.media.Upload> files = new java.util.ArrayList<>();
@@ -348,6 +352,7 @@ public class RequestNormalizeFilter extends OncePerRequestFilter {
                 // Tomcat 이 한도(max-http-form-post-size, max-part-count, max-file-size, max-request-size)를 넘은 요청에 던진다
                 throw new PayloadLimitException();
             }
+            heavy[0] = parts.size() > HOLD_PARTS;
             // 파일 파트는 이미 디스크에 있다. 메모리로 읽는 것은 글 칸뿐이라 그 크기(글 칸 합계는 Tomcat 이 max-http-form-post-size 로 이미 막았다)만큼 예약한다
             long text = 0;
             for (var part : parts) {
