@@ -95,9 +95,12 @@ public class AdminAccessRequestController {
     /** 이 관리자가 이 대상의 원문을 열 수 있는 승인들과 그 범위. 열람 트랜잭션 안에서 잠금 읽기로 쓴다. 비어 있으면 승인이 없다 */
     public static List<Grant> grantsForShare(JdbcClient jdbc, long adminId, String type, long targetId, LocalDateTime now) {
         List<Grant> out = new java.util.ArrayList<>();
-        for (Map<String, Object> row : jdbc.sql("select approved_items, approved_message_from, approved_message_until from admin_access_requests where admin_id = :a and target_type = :t and target_id = :i and status = 'APPROVED' and expires_at > :now for share")
+        // 승인한 범위가 비어 있으면 신청한 범위를 따르고(coalesce), 둘 다 비어 있을 때만 그쪽은 제한이 없다.
+        // 승인 때 신청 범위를 옮겨 적지만, 그렇지 못한 행이 있어도 신청보다 넓게 열리지 않게 한다. 구간은 한쪽 끝만 비는 모양도 있다
+        for (Map<String, Object> row : jdbc.sql("select coalesce(approved_items, items) as items, coalesce(approved_message_from, message_from) as message_from, coalesce(approved_message_until, message_until) as message_until"
+                + " from admin_access_requests where admin_id = :a and target_type = :t and target_id = :i and status = 'APPROVED' and expires_at > :now for share")
                 .param("a", adminId).param("t", type).param("i", targetId).param("now", now).query().listOfRows()) {
-            out.add(new Grant(itemsOf(row.get("approved_items")), (LocalDateTime) ts(row.get("approved_message_from")), (LocalDateTime) ts(row.get("approved_message_until"))));
+            out.add(new Grant(itemsOf(row.get("items")), (LocalDateTime) ts(row.get("message_from")), (LocalDateTime) ts(row.get("message_until"))));
         }
         return out;
     }

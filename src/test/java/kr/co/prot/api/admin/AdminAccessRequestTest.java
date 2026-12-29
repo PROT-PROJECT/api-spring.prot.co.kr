@@ -550,4 +550,29 @@ class AdminAccessRequestTest {
         }
         return null;
     }
+
+    // 승인한 범위 칸이 비어 있어도 신청한 범위를 따른다. 신청 범위도 비었을 때만 제한이 없다 (구간은 한쪽 끝만 빌 수도 있다)
+    @Test
+    @SuppressWarnings("unchecked")
+    void emptyApprovedRangeFollowsTheRequest() throws Exception {
+        String t = F.format(now());
+        jdbc.sql("insert into messages (conversation_id, sender_id, sender_type, type, body, created_at, updated_at) values (" + conversation + ", " + owner + ", 'owner', 'TEXT', '" + EARLY + "', '2027-01-08 10:30:00', '" + t + "')").update();
+        jdbc.sql("insert into messages (conversation_id, sender_id, sender_type, type, body, created_at, updated_at) values (" + conversation + ", " + owner + ", 'owner', 'TEXT', '" + LATE + "', '2027-01-08 11:30:00', '" + t + "')").update();
+        long conv = data(call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, "\"message_from\":\"2027-01-08 10:00:00\",\"message_until\":\"2027-01-08 10:59:59\"")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        decide(approver, conv, true, 200);
+        jdbc.sql("update admin_access_requests set approved_message_from = null, approved_message_until = null where id = :id").param("id", conv).update();   // 승인한 범위 칸이 빈 행
+        String s = JSON.writeValueAsString(original("conversations", conversation, applicant, 200));
+        assertTrue(s.contains(EARLY), "신청한 구간 안");
+        assertFalse(s.contains(LATE), "승인 칸이 비어도 신청한 구간 밖은 열리지 않는다");
+        // 끝만 빈 모양: 승인한 시작 이후는 신청한 끝까지
+        jdbc.sql("update admin_access_requests set approved_message_from = '2027-01-08 10:45:00' where id = :id").param("id", conv).update();
+        s = JSON.writeValueAsString(original("conversations", conversation, applicant, 200));
+        assertFalse(s.contains(EARLY), "승인한 시작(10:45) 앞은 열리지 않는다");
+        assertFalse(s.contains(LATE));
+        // 문의도 같다: 항목을 신청했으면 승인 칸이 비어도 그 항목만
+        long inq = data(call(as(post("/api/admin/access-requests"), applicant, scoped("INQUIRY", inquiry, "\"items\":[\"PHOTOS\"]")), 200)).get("id") instanceof Number n ? n.longValue() : 0;
+        decide(approver, inq, true, 200);
+        jdbc.sql("update admin_access_requests set approved_items = null where id = :id").param("id", inq).update();
+        assertFalse(JSON.writeValueAsString(original("inquiries", inquiry, applicant, 200)).contains(PHONE), "신청하지 않은 연락처는 열리지 않는다");
+    }
 }

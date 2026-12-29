@@ -26,7 +26,6 @@ CREATE TABLE `admin_access_logs` (
   CONSTRAINT `admin_access_logs_admin_id_foreign` FOREIGN KEY (`admin_id`) REFERENCES `admins` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
 DROP TABLE IF EXISTS `admin_access_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -36,16 +35,16 @@ CREATE TABLE `admin_access_requests` (
   `approver_admin_id` bigint unsigned DEFAULT NULL,
   `target_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `target_id` bigint unsigned NOT NULL,
-  `scope` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
   `reason` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scope` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
   `requested_until` datetime NOT NULL,
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
   `decision_reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `decided_at` datetime DEFAULT NULL,
   `expires_at` datetime DEFAULT NULL,
-  `pending_key` varchar(41) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS ((case when (`status` = _utf8mb4'PENDING') then concat(`target_type`,_utf8mb4':',`target_id`) end)) VIRTUAL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `pending_key` varchar(41) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS ((case when (`status` = _utf8mb4'PENDING') then concat(`target_type`,_utf8mb4':',`target_id`) end)) VIRTUAL,
   `items` json DEFAULT NULL,
   `message_from` datetime DEFAULT NULL,
   `message_until` datetime DEFAULT NULL,
@@ -55,10 +54,10 @@ CREATE TABLE `admin_access_requests` (
   `end_reason` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `admin_access_requests_pending_key_unique` (`pending_key`),
+  KEY `admin_access_requests_approver_admin_id_foreign` (`approver_admin_id`),
   KEY `admin_access_requests_target_type_target_id_status_index` (`target_type`,`target_id`,`status`),
   KEY `admin_access_requests_admin_id_created_at_index` (`admin_id`,`created_at`),
   KEY `admin_access_requests_status_expires_at_index` (`status`,`expires_at`),
-  KEY `admin_access_requests_approver_admin_id_foreign` (`approver_admin_id`),
   CONSTRAINT `admin_access_requests_admin_id_foreign` FOREIGN KEY (`admin_id`) REFERENCES `admins` (`id`),
   CONSTRAINT `admin_access_requests_approver_admin_id_foreign` FOREIGN KEY (`approver_admin_id`) REFERENCES `admins` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -774,10 +773,10 @@ CREATE TABLE `lessons` (
   `member_confirm_requested_at` datetime DEFAULT NULL,
   `member_confirm_due_at` datetime DEFAULT NULL,
   `member_confirm_resolved_at` datetime DEFAULT NULL,
-  `auto_confirmed_at` datetime DEFAULT NULL,
   `is_no_show` tinyint(1) NOT NULL DEFAULT '0',
   `restored_at` datetime DEFAULT NULL,
   `restore_reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `auto_confirmed_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `lessons_pt_ticket_id_foreign` (`pt_ticket_id`),
   KEY `lessons_trainer_id_scheduled_started_at_index` (`trainer_id`,`scheduled_started_at`),
@@ -937,7 +936,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=117 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=125 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1645,7 +1644,6 @@ CREATE TABLE `user_social_accounts` (
   CONSTRAINT `user_social_accounts_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
