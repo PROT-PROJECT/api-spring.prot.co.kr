@@ -5146,7 +5146,8 @@
   "as": "trainer",
   "json": {
    "code": "KJRWJ"
-  }
+  },
+  "before": "update centers set code='KJRWJ' where id=4; "
  },
  {
   "name": "trainer 근무센터 소문자 기호 섞인 코드",
@@ -5155,7 +5156,8 @@
   "as": "trainer",
   "json": {
    "code": "kj-rwj"
-  }
+  },
+  "before": "update centers set code='KJRWJ' where id=4; "
  },
  {
   "name": "trainer 근무센터 코드 틀림",
@@ -5199,7 +5201,8 @@
   "json": {
    "code": "KJRWJ",
    "center_id": 2
-  }
+  },
+  "before": "update centers set code='KJRWJ' where id=4; "
  },
  {
   "name": "trainer 근무센터 센터 번호 맞음",
@@ -5209,7 +5212,8 @@
   "json": {
    "code": "KJRWJ",
    "center_id": 4
-  }
+  },
+  "before": "update centers set code='KJRWJ' where id=4; "
  },
  {
   "name": "trainer 근무센터 센터 번호 문자",
@@ -5219,7 +5223,8 @@
   "json": {
    "code": "KJRWJ",
    "center_id": "a"
-  }
+  },
+  "before": "update centers set code='KJRWJ' where id=4; "
  },
  {
   "name": "trainer 근무센터 이미 근무",
@@ -5247,7 +5252,8 @@
   "as": null,
   "json": {
    "code": "KJRWJ"
-  }
+  },
+  "before": "update centers set code='KJRWJ' where id=4; "
  },
  {
   "name": "trainer 근무센터 회원 토큰",
@@ -5256,7 +5262,8 @@
   "as": "user",
   "json": {
    "code": "KJRWJ"
-  }
+  },
+  "before": "update centers set code='KJRWJ' where id=4; "
  },
  {
   "name": "trainer 근무센터 나가기",
