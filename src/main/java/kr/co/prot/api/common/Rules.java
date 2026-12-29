@@ -92,7 +92,7 @@ public final class Rules {
     }
 
     public String name(String field) {
-        return attributes.getOrDefault(field, field.replace('_', ' '));
+        return attributes.getOrDefault(field, FieldNames.of(field));
     }
 
     // 한도를 넘는 새 칸이면 담지 않고 센다 (메시지를 만들기 전에 불러, 큰 배열에서 글자 만들기도 건너뛴다)
