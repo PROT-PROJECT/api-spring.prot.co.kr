@@ -17,7 +17,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -88,7 +87,7 @@ public class MemberImportController {
         return consent(owner.id(), ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id")));
     }
 
-    @PutMapping("/api/owner/member-import-consent")
+    @PostMapping("/api/owner/member-import-consent")
     Map<String, Object> update(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Rules r = Rules.ofBody(body, Map.of("agreed", "동의"));
         r.required("agreed").bool("agreed");

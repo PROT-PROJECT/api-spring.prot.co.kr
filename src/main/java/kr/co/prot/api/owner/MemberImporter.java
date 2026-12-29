@@ -22,6 +22,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 회원 엑셀 일괄 등록 (PHP 에 없는 기능). 대표 업로드와 본사 대행 업로드가 같이 쓴다. 파일은 웹이 읽어 행 목록(JSON)으로 보낸다.
@@ -31,11 +33,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 public class MemberImporter {
 
-    // 요청 항목 한도(RequestNormalizeFilter.MAX_JSON_ITEMS 1만 개) 안에 들어가는 값이다
+    // multipart 글 칸 합계 한도(1MB) 안에 넉넉히 들어가는 값이다
     public static final int MAX_ROWS = 500;
     private static final String MEMBERSHIP_NAME = "회원권";
     private static final String PT_NAME = "PT";
     private static final DateTimeFormatter YMD = DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -61,25 +65,38 @@ public class MemberImporter {
         final List<String> errors = new ArrayList<>();
     }
 
-    /** body: {rows: [...], dry_run: true|false}. dry_run 이면 저장하지 않고 행마다 결과만 돌려준다 */
+    /**
+     * body: {rows: [...] 또는 그 JSON 글자, dry_run: true|false}. 웹은 multipart 로 보내는데 칸이 1000개까지라 rows 를 글자 한 칸으로 보낸다.
+     * dry_run 이면 저장하지 않고 행마다 결과만 돌려준다 */
     public Map<String, Object> run(long centerId, Map<String, Object> body) {
         Map<String, Object> in = body == null ? Map.of() : body;
-        Object rows = in.get("rows");
-        if (!(rows instanceof List<?> list) || list.isEmpty()) {
+        if (!(rows(in.get("rows")) instanceof List<?> list) || list.isEmpty()) {
             throw invalid("rows", "올릴 회원이 없어요. 양식에 회원을 입력해 주세요.");
         }
         if (list.size() > MAX_ROWS) {
             throw invalid("rows", "한 번에 " + MAX_ROWS + "행까지 올릴 수 있어요. 파일을 나눠 올려 주세요.");
         }
-        if (!(in.get("dry_run") instanceof Boolean dryRun)) {
-            throw invalid("dry_run", "dry_run 은 true 또는 false 여야 합니다.");
-        }
+        Rules r = Rules.ofBody(in, Map.of("dry_run", "dry_run"));
+        r.required("dry_run").bool("dry_run");
+        r.validate();
+        boolean dryRun = r.isTrue("dry_run");
         List<Line> lines = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             lines.add(parse(i + 1, list.get(i) instanceof Map<?, ?> m ? m : Map.of()));
         }
         rejectMixedNames(lines);
         return tx.execute(st -> apply(centerId, lines, dryRun));
+    }
+
+    private static Object rows(Object v) {
+        if (!(v instanceof String s)) {
+            return v;
+        }
+        try {
+            return JSON.readValue(s, Object.class);
+        } catch (JacksonException e) {
+            return null;
+        }
     }
 
     private static ValidationFailedException invalid(String field, String message) {

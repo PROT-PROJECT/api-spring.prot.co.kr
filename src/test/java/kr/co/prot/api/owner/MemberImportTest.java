@@ -2,7 +2,6 @@ package kr.co.prot.api.owner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -158,16 +157,29 @@ class MemberImportTest {
         call(post("/api/owner/center-users/import"), AccountType.OWNER, owner, Map.of("rows", java.util.Collections.nCopies(MemberImporter.MAX_ROWS + 1, Map.of()), "dry_run", true), 422);
     }
 
+    // 웹이 보내는 모양: rows 는 JSON 글자 한 칸, dry_run 은 "1"/"0"
+    @Test
+    void acceptsFormFieldsLikeTheWeb() throws Exception {
+        for (String dryRun : List.of("1", "0")) {
+            var res = mvc.perform(post("/api/owner/center-users/import")
+                    .header("Authorization", "Bearer " + jwt.issue(AccountType.OWNER, owner, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement() % 250)
+                    .contentType("application/x-www-form-urlencoded")
+                    .content("rows=" + java.net.URLEncoder.encode(JSON.writeValueAsString(List.of(full())), StandardCharsets.UTF_8) + "&dry_run=" + dryRun)).andReturn().getResponse();
+            assertEquals(200, res.getStatus(), res.getContentAsString(StandardCharsets.UTF_8));
+        }
+        assertEquals(1, count("center_users"));
+    }
+
     @Test
     void adminNeedsOwnerConsent() throws Exception {
         String path = "/api/admin/centers/" + center + "/member-imports";
         Object body = Map.of("rows", List.of(full()), "dry_run", false);
         call(post(path), AccountType.ADMIN, admin, body, 403);
         assertEquals(0, count("center_users"));
-        call(put("/api/owner/member-import-consent"), AccountType.OWNER, owner, Map.of("agreed", true), 200);
+        call(post("/api/owner/member-import-consent"), AccountType.OWNER, owner, Map.of("agreed", true), 200);
         call(post(path), AccountType.ADMIN, admin, body, 200);
         assertEquals(1, count("center_users"));
-        call(put("/api/owner/member-import-consent"), AccountType.OWNER, owner, Map.of("agreed", false), 200);
+        call(post("/api/owner/member-import-consent"), AccountType.OWNER, owner, Map.of("agreed", false), 200);
         call(post(path), AccountType.ADMIN, admin, body, 403);
     }
 }
