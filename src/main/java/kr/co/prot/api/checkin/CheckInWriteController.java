@@ -131,11 +131,13 @@ public class CheckInWriteController {
         if (jdbc.sql("select count(*) from membership_pauses where center_user_id = :cu and status = 'APPROVED' and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0) {
             throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
         }
-        // 통합 회원권: 구매한 지점에서 승인된 휴회가 이 회원권을 멈추고 있으면 이용 지점도 체크인할 수 없다
+        // 통합 회원권: 구매한 지점에서 승인된 휴회가 이 회원권을 멈추고 있으면 이용 지점도 체크인할 수 없다 (날짜만 밀린 항목은 멈춘 것이 아니다)
         if (jdbc.sql("""
                 select count(*) from memberships u join memberships s on s.id = u.bundle_id and s.id <> u.id
                 join membership_pauses mp on mp.center_user_id = s.center_user_id and mp.status = 'APPROVED' and mp.started_on <= :t and mp.ended_on >= :t
-                where u.center_user_id = :cu and u.deleted_at is null and u.refunded_at is null and json_contains(mp.items, json_object('kind', 'membership', 'id', s.id))""")
+                where u.center_user_id = :cu and u.deleted_at is null and u.refunded_at is null
+                  and exists (select 1 from json_table(mp.items, '$[*]' columns (kind varchar(20) path '$.kind', item_id bigint path '$.id', shifted_to varchar(10) path '$.new_started_on')) it
+                              where it.kind = 'membership' and it.item_id = s.id and it.shifted_to is null)""")
                 .param("cu", centerUserId).param("t", today).query(Long.class).single() > 0) {
             throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
         }
