@@ -3,12 +3,14 @@ package kr.co.prot.api.trainerapp;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.owner.Settlement;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,8 +21,10 @@ public class TrainerHomeController {
 
     private final JdbcClient jdbc;
     private final TrainerCenter trainerCenter;
+    private final Settlement monthly;
 
-    public TrainerHomeController(JdbcClient jdbc, TrainerCenter trainerCenter) {
+    public TrainerHomeController(JdbcClient jdbc, TrainerCenter trainerCenter, Settlement monthly) {
+        this.monthly = monthly;
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
     }
@@ -78,16 +82,16 @@ public class TrainerHomeController {
         }
         LocalDate first = LocalDate.now(Dates.SEOUL).withDayOfMonth(1);
         LocalDate last = first.plusMonths(1).minusDays(1);
-        Map<String, Object> sum = jdbc.sql("""
-                select count(*) c, coalesce(sum((t.price - t.price % t.lesson_count) / t.lesson_count), 0) amount
-                from lessons l join pt_tickets t on t.id = l.pt_ticket_id
-                where l.trainer_id = :t and l.center_id = :c and l.status = 'COMPLETED' and l.scheduled_started_at between :f and :to""")
-                .param("t", trainer.id()).param("c", centerId).param("f", first.atStartOfDay()).param("to", last.atTime(23, 59, 59)).query().listOfRows().get(0);
+        long lessons = jdbc.sql("select count(*) from lessons where trainer_id = :t and center_id = :c and status = 'COMPLETED' and scheduled_started_at between :f and :to")
+                .param("t", trainer.id()).param("c", centerId).param("f", first.atStartOfDay()).param("to", last.atTime(23, 59, 59)).query(Long.class).single();
+        // 예상 정산: 차감한 수업(진행, 기한 후 취소, 노쇼)만, 대표 웹 월 정산과 같은 계산. 지급률을 정하지 않았으면 100%
+        long amount = Settlement.total(monthly.lines(centerId, YearMonth.from(first), trainer.id()).stream()
+                .filter(line -> line.state() == Settlement.State.CONFIRMED || line.state() == Settlement.State.READY).toList());
         long payments = jdbc.sql("select count(*) from payments where trainer_id = :t and center_id = :c and paid_at between :f and :to")
                 .param("t", trainer.id()).param("c", centerId).param("f", first.atStartOfDay()).param("to", last.atTime(23, 59, 59)).query(Long.class).single();
-        d.put("lesson_count", ((Number) sum.get("c")).longValue());
+        d.put("lesson_count", lessons);
         d.put("payment_count", payments);
-        d.put("settlement_amount", ((Number) sum.get("amount")).longValue());
+        d.put("settlement_amount", amount);
         return ok(d);
     }
 
