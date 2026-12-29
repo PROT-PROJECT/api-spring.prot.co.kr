@@ -9,6 +9,7 @@ POST /api/pt-bookings/orders
 POST /api/pt-bookings/orders/confirm
 PATCH /api/admin/centers/{id}/subscription/cancel
 DELETE /api/admin/centers
+DELETE /api/admin/owners
 PATCH /api/admin/subscription-payments/{id}/refund
 POST /api/owner/subscription/cancel
 PATCH /api/admin/centers/{id}

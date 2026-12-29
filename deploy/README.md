@@ -84,7 +84,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 ## 알아 둘 것
 
 - nginx 는 설정 값 하나가 4096 자를 넘으면 읽지 못해 정규식을 여러 줄로 나눴다.
-- 옮기지 않은 GET: `/api/lessons/*/link-preview`, `/api/trainer/link-previews`, `/api/owner/lessons/*/link-preview`, `/api/owner/subscription`, `/api/owner/payments/*/receipt`, `/log-viewer/*`.
+- 옮기지 않은 GET: `/log-viewer/*` 뿐이다 (링크 미리보기 3개와 구독 조회, 영수증은 Spring 이 먼저 받고 토스가 필요할 때만 501 로 PHP 에 넘긴다. 사진 올리기도 Spring 이 처리한다).
 
 ## 운영 띄우기 주의
 
@@ -92,10 +92,12 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 - 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (`PROT_ENVIRONMENT=prod` 가 아니면 인증번호가 123456 으로 고정되어 기동이 거부된다).
 - `prot.scheduler.trigger`(시험용 `/internal/scheduler/**`)는 운영 환경 변수에 넣지 않는다.
 - nginx 서버 설정에 `server_tokens off;` 와 `recursive_error_pages on;` 이 있어야 한다. `/actuator`, `/internal` 은 Spring 으로 넘기지 않는다.
+- **Spring 포트는 nginx 가 있는 같은 서버 안에서만 열린다.** 로그인, 인증번호, 업로드의 횟수 제한은 요청의 `X-Real-IP` 를 믿는데, nginx 가 이 값을 `$remote_addr` 로 덮어쓰기 때문에 안전하다. Spring 포트가 보안 그룹이나 방화벽으로 밖에 열려 있으면 요청자가 이 값을 바꿔 제한을 피할 수 있다. 같은 서버에서 jar 를 띄우면 `SERVER_ADDRESS=127.0.0.1` 로 묶는다 (컨테이너는 포트를 `127.0.0.1:8080:8080` 으로만 내보낸다).
+- **nginx 서버 블록에 `client_max_body_size 64m;`** (Spring 의 multipart 한도와 같게)가 있어야 사진 올리기가 된다. 없으면 nginx 기본 1MB 에서 413 이 난다.
 
 ## 컨테이너와 systemd 로 띄우기
 
-- 이미지: 저장소 루트에서 `docker build -t prot-spring .` (멀티 스테이지, JRE 21 alpine, 비루트 사용자 `prot`, 빌드 약 1분 30초). 실행은 `docker run --env-file <환경 파일> -p 8080:8080 prot-spring`. 환경 변수는 위 "운영 환경 변수"와 `sh deploy/preflight.sh` 가 보는 목록이다 (`JWT_SECRET`, `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, `PROT_ENVIRONMENT=prod` 등). 값은 이미지와 저장소에 넣지 않는다.
+- 이미지: 저장소 루트에서 `docker build -t prot-spring .` (멀티 스테이지, JRE 21 alpine, 비루트 사용자 `prot`, 빌드 약 1분 30초). 실행은 `docker run --env-file <환경 파일> -p 127.0.0.1:8080:8080 prot-spring` (호스트 주소를 안 적으면 모든 주소로 열려 위 "같은 서버 안에서만" 이 깨진다). DB 가 서버의 `127.0.0.1` 에서만 받는 구성이면 기본(bridge) 컨테이너는 DB 에 닿지 못한다. 그때는 jar(systemd) + `SERVER_ADDRESS=127.0.0.1` 로 띄우거나 `--network host` 에 `SERVER_ADDRESS=127.0.0.1` 을 준다. 띄우기 전에 `ss -ltn` 으로 8080 을 다른 프로세스(개발 서버 Reverb 등)가 쓰지 않는지 보고, 겹치면 `SERVER_PORT`(컨테이너는 `-p` 의 호스트 쪽 번호)와 nginx `upstream` 의 포트를 같이 바꾼다. 환경 변수는 위 "운영 환경 변수"와 `sh deploy/preflight.sh` 가 보는 목록이다 (`JWT_SECRET`, `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, `PROT_ENVIRONMENT=prod` 등). 값은 이미지와 저장소에 넣지 않는다.
 - 헬스체크는 이미지에 들어 있다 (`/actuator/health` 가 `UP`, 기동 60초 유예). `docker ps` 에 `healthy` 로 보인다.
 - systemd: `deploy/prot-spring.service` 를 `/etc/systemd/system/` 에 두고, 환경 변수는 `EnvironmentFile=/etc/prot/spring.env` (권한 600)에 적는다. `java -jar` 로 띄운다 (`bootRun` 금지).
 - 2026-12-28 시험(컨테이너, 로컬 MySQL):
@@ -123,8 +125,10 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 | 1GiB | 4.9초 | 249MiB | 303MiB | 19,895건 / 21ms / 99ms |
 
 - GC 뒤 살아 있는 힙은 약 40MB 뿐이고 힙은 90MB 안팎에서 움직인다. 메모리의 대부분(약 200MiB)은 힙 밖(메타스페이스, 스레드, 코드 캐시)이다. 그래서 컨테이너 메모리의 75% 를 힙 상한으로 두면(기본) 512MiB 에서는 힙 상한(384MB)과 힙 밖을 합쳐 한계를 넘길 수 있다.
-- 권장: 컨테이너(또는 서버 할당) 메모리 **512MiB 이상**, `JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"` (Dockerfile 기본값). 1GiB 이상이면 `MaxRAMPercentage=60` 까지 올려도 된다. 256MiB 는 부하 중 한계에 닿아 권장하지 않는다. `ExitOnOutOfMemoryError` 는 메모리가 모자라면 반쯤 죽은 채 남지 않고 바로 내려가 재시작되게 한다 (`restart: on-failure` 나 systemd `Restart=on-failure`).
+- 권장: 컨테이너(또는 서버 할당) 메모리 **1GiB 이상**, `JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"` (Dockerfile 기본값, 1GiB 기준). 1GiB 이상이면 `MaxRAMPercentage=60` 까지 올려도 되지만 읽기 부하에서만 확인했다(사진 변환과 큰 본문 동시 요청은 확인하지 않음). 사진 라우트를 여는 서버는 50 을 유지한다. 256MiB 는 부하 중 한계에 닿아 권장하지 않는다. `ExitOnOutOfMemoryError` 는 메모리가 모자라면 반쯤 죽은 채 남지 않고 바로 내려가 재시작되게 한다 (`restart: on-failure` 나 systemd `Restart=on-failure`).
+- **512MiB 컨테이너는 권장하지 않는다.** 위 표(읽기 부하)는 512MiB 에서도 통과했지만, 부하를 오래 준 뒤 8MB 본문 32개를 동시에 보내면 cgroup OOM 킬이 두 번 재현됐다(PR #47 재시험). 그래도 쓴다면 `MaxRAMPercentage=35~40` 으로 낮추고(한 번 시험: 최대 사용 393MB 에서 죽지 않음), 사진 라우트를 열면 `PROT_MEDIA_CONVERT_CONCURRENCY=1` 로 둔다 (아래 사진 올리기 메모리).
 - **사진 올리기(경량본 변환) 메모리**: 변환은 JVM 힙 밖(libjpeg 계수, 이미지 버퍼)과 `cwebp` 프로세스를 따로 쓴다. 변환 하나는 JVM 이 300~390MiB 까지 오르고 `cwebp` 한 개는 약 60~165MiB 라, 동시 2개면 최대 약 600MiB 다. 그래서 사진을 올리는 라우트를 여는 인스턴스는 **컨테이너 메모리 1GiB** 로 하거나 `PROT_MEDIA_CONVERT_CONCURRENCY=1`(기본 2)로 낮춘다. systemd 로 띄우면 서비스에 `MemoryMax=` (JVM 힙 상한 + 약 400MiB 이상)를 걸어 `cwebp` 자식 프로세스까지 한 묶음으로 막는다. 1600만 화소를 넘는 그림과 큰 프로그레시브 JPEG 는 줄여 읽을 수 없어 경량본 없이 원본만 둔다.
+- **동시 본문 예산 16MB**: JSON, form 본문은 메모리로 읽기 전에 `Content-Length` 만큼을 예산(`RequestNormalizeFilter.BUFFER_BUDGET`)에서 예약하고 요청이 끝나면 돌려준다. 예산이 모자라면 읽지 않고 503(`Retry-After`)을 준다. 그래서 nginx 의 `proxy_request_buffering on`(기본값)이 꺼지면 로그인 없이 느린 연결 20개로 JSON, form 요청이 약 60초 503 이 될 수 있다. **끄지 말 것** (`deploy/nginx/site-example.conf`). Spring 포트는 `127.0.0.1` 에만 바인딩해 nginx 밖에서 직접 닿지 않게 한다 (`SERVER_ADDRESS`).
 - `-Duser.timezone=Asia/Seoul` 은 컨테이너(UTC)에서도 서울 시각으로 계산하게 한다. 다만 `JAVA_OPTS` 에 이 옵션이 빠져도(systemd 환경 파일 등) 안전하도록 `ProtApiApplication.main` 이 시작하자마자 JVM 기본 시간대를 서울로 고정하고 시작 로그에 "JVM 기본 시간대를 Asia/Seoul 로 고정함" 한 줄을 남긴다. 그래서 이 옵션은 있으면 좋은 이중 안전장치일 뿐 필수가 아니다. DB 쪽은 접속 주소의 `serverTimezone=Asia/Seoul` 이 맞춘다.
 
 ## 소셜 로그인 (Spring 전용 라우트, PHP 에 없다)

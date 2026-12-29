@@ -102,6 +102,7 @@ GET /api/centers
 GET /api/centers/{}
 GET /api/check-ins
 GET /api/check-ins/reward
+GET /api/consent-records
 GET /api/consultations
 GET /api/consultations/available-times
 GET /api/consultations/{}
@@ -194,6 +195,7 @@ GET /api/trainer/availabilities
 GET /api/trainer/blocks
 GET /api/trainer/center-trainers
 GET /api/trainer/center-users/{}/health-records
+GET /api/trainer/consent-records
 GET /api/trainer/conversations
 GET /api/trainer/conversations/{}
 GET /api/trainer/conversations/{}/messages
@@ -306,8 +308,8 @@ PATCH /api/owner/pt-products/{}/pause-rule
 PATCH /api/owner/user-coupons/{}/revoke
 PATCH /api/pt-bookings/{}/cancel
 PATCH /api/pt-bookings/{}/reschedule
-PATCH /api/pt-tickets/{}/health-consent
 PATCH /api/pt-tickets/{}/cancel-rule-change
+PATCH /api/pt-tickets/{}/health-consent
 PATCH /api/trainer/availabilities/{}
 PATCH /api/trainer/booking-policy
 PATCH /api/trainer/centers/{}/select
