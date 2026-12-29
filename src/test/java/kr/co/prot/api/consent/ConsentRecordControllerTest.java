@@ -50,10 +50,15 @@ class ConsentRecordControllerTest {
         user = insert("insert into users (name, contact, created_at, updated_at) values ('회원', :c, :n, :n)", Map.of("c", "0109" + u.substring(0, 7), "n", now));
         otherUser = insert("insert into users (name, contact, created_at, updated_at) values ('다른회원', :c, :n, :n)", Map.of("c", "0108" + u.substring(0, 7), "n", now));
         trainer = insert("insert into trainers (name, gender, trainer_code, contact, created_at, updated_at) values ('트레이너', 'MALE', :c, :t, :n, :n)", Map.of("c", u.substring(3), "t", "0107" + u.substring(0, 7), "n", now));
+        // 회원과 트레이너 id 가 우연히 같으면 아래 "같은 id 의 트레이너 기록" 이 트레이너 본인 기록으로도 잡혀 시험이 흔들린다. 다르게 될 때까지 다시 만든다
+        while (trainer == user) {
+            jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
+            trainer = insert("insert into trainers (name, gender, trainer_code, contact, created_at, updated_at) values ('트레이너', 'MALE', :c, :t, :n, :n)", Map.of("c", u.substring(3), "t", "0107" + u.substring(0, 7), "n", now));
+        }
         owner = insert("insert into owners (name, contact, email, password, created_at, updated_at) values ('대표', :c, :e, 'x', :n, :n)", Map.of("c", "0106" + u.substring(0, 7), "e", u + "@t.kr", "n", now));
         center = insert("insert into centers (owner_id, name, code, business_number, address, created_at, updated_at) values (:o, '동의점', :c, :b, '서울', :n, :n)", Map.of("o", owner, "c", u.substring(3), "b", "cc" + u, "n", now));
         consent("user", user, "USER_TERMS", null, null, "2026-12-01 09:00:00", null);
-        consent("user", user, "CENTER_THIRD_PARTY", "2027-01-01", center, "2027-01-02 09:00:00", null);
+        consent("user", user, "CENTER_THIRD_PARTY", "2027-01-06", center, "2027-01-02 09:00:00", null);
         consent("user", user, "MARKETING", "2027-01-06", null, "2027-01-03 09:00:00", "2027-01-04 09:00:00");
         consent("user", user, "PT_CANCEL_RULE", "2027-01-06", null, "2026-11-20 09:00:00", null);
         consent("user", user, "PT_HEALTH", "2027-01-06", null, "2026-11-10 09:00:00", null);
