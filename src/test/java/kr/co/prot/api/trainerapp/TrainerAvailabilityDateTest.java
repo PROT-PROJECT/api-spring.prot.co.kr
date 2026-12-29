@@ -111,6 +111,19 @@ class TrainerAvailabilityDateTest {
         assertEquals(0, jdbc.sql("select count(*) from availabilities where trainer_id = :t").param("t", trainer).query(Long.class).single());
     }
 
+    // 저장할 수 없는 먼 날짜는 오류(500)가 아니라 거절이어야 한다 (DB 날짜는 9999년까지). date 와 기존 ended_on 모두
+    @Test
+    void impossiblyFarDatesAreRefusedNotCrashed() throws Exception {
+        for (String far : new String[] {"+12345-01-01", "-0001-01-01", "12345-01-01"}) {
+            call(as(post("/api/trainer/availabilities"), body("MON", "THIS_WEEK", ",\"date\":\"" + far + "\"")), 422);
+            call(as(post("/api/trainer/availabilities"), body("MON", "WEEKLY", ",\"ended_on\":\"" + far + "\"")), 422);
+        }
+        // 9999년 마지막 주의 일요일은 10000년이라 저장할 수 없다 (그 주의 월요일은 저장할 수 있다)
+        call(as(post("/api/trainer/availabilities"), body("SUN", "THIS_WEEK", ",\"date\":\"9999-12-31\"")), 403);
+        assertEquals(0, jdbc.sql("select count(*) from availabilities where trainer_id = :t").param("t", trainer).query(Long.class).single());
+        assertEquals(LocalDate.of(9999, 12, 27), startedOn(call(as(post("/api/trainer/availabilities"), body("MON", "THIS_WEEK", ",\"date\":\"9999-12-31\"")), 200)));
+    }
+
     @Test
     void thisWeekStartsInTheWeekOfTheChosenDate() throws Exception {
         LocalDate nextWeek = today.with(DayOfWeek.MONDAY).plusWeeks(1);

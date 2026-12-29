@@ -114,13 +114,23 @@ public class TrainerAvailabilityWriteController {
             }
         } else {
             r.dateYmd("ended_on");
+            fourDigitYear(r, "ended_on", "ended on");
         }
         r.required("notify_users").bool("notify_users");
         // 화면에서 고른 날짜(선택). 이 날짜가 든 주부터 시작한다
         r.dateYmd("date");
+        fourDigitYear(r, "date", "날짜");
         scopeRules(r, in);
         r.validate();
         return r;
+    }
+
+    // dateYmd 는 5자리 연도(+12345-01-01)도 받아 DB 날짜 범위를 넘고 저장에서 500 이 난다. 연도가 4자리인 Y-m-d 만 받는다
+    private static void fourDigitYear(Rules r, String field, String label) {
+        String v = r.get(field);
+        if (v != null && !v.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            r.addError(field, label, ":attribute(은)는 Y-m-d 형식과 일치하지 않습니다.");
+        }
     }
 
     // 반복 시간의 적용 범위. 없으면 반복 전체를 고친다 (예전 앱)
@@ -244,6 +254,9 @@ public class TrainerAvailabilityWriteController {
                 startedOn = first;
             } else {
                 startedOn = sameCycle ? ((java.sql.Date) saved.get("started_on")).toLocalDate() : firstDate(day, thisWeek, r.filled("date") ? LocalDate.parse(r.get("date")) : null, today);
+            }
+            if (startedOn.getYear() > 9999) {
+                return "날짜가 너무 멉니다.";   // 9999년 마지막 주를 고르면 그 주 일요일이 DB 날짜 범위를 넘는다
             }
             if (thisWeek && startedOn.isBefore(today)) {
                 return "이번 주에 이미 지난 요일입니다.";
