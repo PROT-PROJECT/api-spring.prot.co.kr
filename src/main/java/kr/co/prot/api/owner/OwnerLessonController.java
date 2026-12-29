@@ -157,7 +157,8 @@ public class OwnerLessonController {
                 from lessons l join center_users cu on cu.id = l.center_user_id join trainers t on t.id = l.trainer_id where l.id = :id""")
                 .param("id", lessonId).query().singleRow();
         String round = l.get("pt_ticket_id") == null ? "" : deducted ? " (PT 1회 차감)" : " (PT 1회 복구)";
-        String message = l.get("day") + " 수업은 확인 결과 " + (deducted ? "완료로" : "미진행으로") + " 처리됐어요" + round;
+        // 알림 카드는 한 줄이라 뒤가 잘릴 수 있으니 결과(와 PT 회차)를 앞에 두고 날짜를 뒤에 둔다
+        String message = (deducted ? "완료로" : "미진행으로") + " 처리됐어요" + round + " · " + l.get("day") + " 수업";
         if (l.get("user_id") != null) {
             notifier.send("user", List.of(((Number) l.get("user_id")).longValue()), deducted ? "LESSON_ENDED" : "LESSON_RESTORED", (String) l.get("trainer_name"), message, "lesson", lessonId);
         }

@@ -78,8 +78,8 @@ class LessonDecisionNoticeTest {
     void bothOutcomesReachMemberAndTrainer() throws Exception {
         decide(1);
         decide(0);
-        String done = "3월 5일 수업은 확인 결과 완료로 처리됐어요 (PT 1회 차감)";
-        String returned = "3월 5일 수업은 확인 결과 미진행으로 처리됐어요 (PT 1회 복구)";
+        String done = "완료로 처리됐어요 (PT 1회 차감) · 3월 5일 수업";
+        String returned = "미진행으로 처리됐어요 (PT 1회 복구) · 3월 5일 수업";
         assertEquals(List.of(Map.of("type", "LESSON_ENDED", "message", done), Map.of("type", "LESSON_RESTORED", "message", returned)), notices("user", user));
         assertEquals(List.of(Map.of("type", "LESSON_CONFIRM_DISPUTED", "message", done), Map.of("type", "LESSON_CONFIRM_DISPUTED", "message", returned)), notices("trainer", trainer));
     }
