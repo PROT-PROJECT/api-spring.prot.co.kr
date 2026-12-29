@@ -38,7 +38,7 @@ public class UrgentReportAlert {
 
     private static final Logger LOG = LoggerFactory.getLogger(UrgentReportAlert.class);
     private static final int REMINDER_MINUTES = 30;
-    private static final int MAX_FAILURES = 30;
+    private static final int MAX_OWNER_FAILURES = 30;
     // 처음 켠 날 밀린 옛 신고까지 한꺼번에 보내지 않는다
     private static final int LOOKBACK_HOURS = 24;
 
@@ -145,9 +145,12 @@ public class UrgentReportAlert {
 
     // column 은 위에서 넘기는 세 이름뿐이다
     private void send(long reportId, String column, List<String> contacts, String message, LocalDateTime now) {
+        // 대표 발송만 실패 횟수를 센다. 대표 번호가 계속 실패해도 관리자 알림과 재알림은 24시간 안에서 계속 다시 보낸다
+        boolean capped = "owner_sent_at".equals(column);
         // 먼저 표시해 여러 대가 떠 있어도 한 곳만 보낸다
-        int claimed = jdbc.sql("update urgent_report_alerts set " + column + " = :now where report_id = :id and " + column + " is null and attempts < :max")
-                .param("now", now).param("id", reportId).param("max", MAX_FAILURES).update();
+        int claimed = jdbc.sql("update urgent_report_alerts set " + column + " = :now where report_id = :id and " + column + " is null"
+                        + (capped ? " and attempts < " + MAX_OWNER_FAILURES : ""))
+                .param("now", now).param("id", reportId).update();
         if (claimed == 0) {
             return;
         }
@@ -162,7 +165,8 @@ public class UrgentReportAlert {
         try {
             sms.send(targets, message);
         } catch (RuntimeException e) {
-            jdbc.sql("update urgent_report_alerts set " + column + " = null, attempts = attempts + 1 where report_id = :id").param("id", reportId).update();
+            jdbc.sql("update urgent_report_alerts set " + column + " = null" + (capped ? ", attempts = attempts + 1" : "") + " where report_id = :id")
+                    .param("id", reportId).update();
             LOG.error("긴급 신고 문자 발송 실패 (report_id={})", reportId, SafeLog.scrub(e));
         }
     }

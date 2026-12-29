@@ -162,4 +162,40 @@ class UrgentReportAlertTest {
         verify(sms, times(2)).send(List.of(adminContact), ADMIN_MESSAGE);
         verifyNoMoreInteractions(sms);
     }
+
+    @Test
+    void failingOwnerNumberDoesNotCancelTheReminder() {
+        report("USER_TRAINER", "SEXUAL", now);
+        doThrow(new SmsSender.SmsException("실패")).when(sms).send(any(), org.mockito.ArgumentMatchers.eq(OWNER_MESSAGE));
+        var alert = alert("prod", "");
+
+        for (int minute = 0; minute <= 40; minute++) {
+            alert.run(now.plusMinutes(minute));
+        }
+
+        verify(sms).send(List.of(adminContact), ADMIN_MESSAGE);
+        verify(sms).send(List.of(adminContact), REMINDER_MESSAGE);
+        verify(sms, times(30)).send(List.of(ownerContact), OWNER_MESSAGE);
+        verifyNoMoreInteractions(sms);
+    }
+
+    @Test
+    void adminTextIsRetriedThroughALongOutage() {
+        report("OWNER_USER", "SEXUAL", now);
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        org.mockito.Mockito.doAnswer(invocation -> {
+            if (calls.incrementAndGet() <= 45) {
+                throw new SmsSender.SmsException("실패");
+            }
+            return null;
+        }).when(sms).send(any(), any());
+        var alert = alert("prod", "");
+
+        for (int minute = 0; minute <= 50; minute++) {
+            alert.run(now.plusMinutes(minute));
+        }
+
+        verify(sms, times(46)).send(List.of(adminContact), ADMIN_MESSAGE);
+        verifyNoMoreInteractions(sms);
+    }
 }
