@@ -12,7 +12,7 @@
 
 ## 2. 서버 준비 (앱 심사가 끝나고, 이용이 적은 시간)
 5. Spring 을 띄울 곳을 정한다 (컨테이너 512MiB 이상 또는 systemd, `deploy/README.md`). `java -jar` 로 띄운다 (`bootRun` 금지).
-6. 환경 변수를 PHP `.env` 와 같은 값으로 넣는다: `PROT_ENVIRONMENT=prod`, `JWT_SECRET`(PHP 와 같아야 로그인이 이어진다), DB 접속, `NCP_*`(문자), `FIREBASE_CREDENTIALS`, `REVERB_*`, `APP_CLIENT_URL`, `NTS_SERVICE_KEY`, `TOSS_BILLING_SECRET_KEY`, `REVIEW_*`. `PROT_SCHEDULER_ENABLED` 는 넣지 않는다(정기 작업은 PHP 크론이 계속).
+6. 환경 변수를 PHP `.env` 와 같은 값으로 넣는다: `PROT_ENVIRONMENT=prod`, `JWT_SECRET`(PHP 와 같아야 로그인이 이어진다), DB 접속, `NCP_*`(문자), `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `APP_NAME`(관리자 비밀번호 찾기 메일, 안 넣으면 제목이 [Laravel] 로 나간다), `FIREBASE_CREDENTIALS`, `REVERB_*`, `APP_CLIENT_URL`, `NTS_SERVICE_KEY`, `TOSS_BILLING_SECRET_KEY`, `REVIEW_*`. `PROT_SCHEDULER_ENABLED` 는 넣지 않는다(정기 작업은 PHP 크론이 계속).
 7. `sh deploy/preflight.sh` 가 모두 "있음" 인지 확인한다.
 8. nginx 에 `deploy/nginx` 파일을 놓고 서버 블록에 `server_tokens off;` 와 `recursive_error_pages on;` 을 넣는다. `nginx -t` 후 reload (이때는 아직 전부 PHP).
 9. Spring 을 시작하고 서버 안에서 `/actuator/health` 가 UP, `/api/centers` 가 200 인지 본다.

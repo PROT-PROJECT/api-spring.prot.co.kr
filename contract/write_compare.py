@@ -2,7 +2,9 @@
 """쓰기 경로 비교: 같은 요청을 PHP 와 Spring 에 따로 보내고 응답과 DB 변경을 비교한다.
 요청마다 기준 DB 를 되돌려 놓고 시작하므로 서로 영향을 주지 않는다 (케이스당 약 3초).
 사용: python3 contract/write_compare.py [케이스 이름 일부]  (PHP 8199, Spring 8080, Docker MySQL 3307 이 떠 있어야 한다)
-케이스: contract/write-cases.json  {name, method, path, as, json, before(SQL, 선택)}"""
+케이스: contract/write-cases.json  {name, method, path, as, json, before(SQL, 선택)}
+선택 항목: fresh(PHP 캐시 폴더 PHP_CACHE_DIR 를 비우고 시작), pre/post(본 요청 앞뒤에 보낼 요청들. {method,path,json,as,headers,times,mail,sleep}; mail 이면 FAKE_SMTP_OUT 에 도착한 메일의
+  6자리 인증번호를 {MAILCODE}(마지막), {MAILCODE0}(첫째) 로 쓴다. post 응답은 본문에 함께 담겨 비교된다), mail_check(본 요청이 보낸 메일을 DB 줄처럼 비교), {RAND}/{RANDIP}(케이스를 돌릴 때마다 바뀌는 글자, IP)"""
 import json, uuid
 import os, os, re, subprocess, sys, time, urllib.request, urllib.error, datetime, pathlib
 
@@ -225,7 +227,60 @@ def multipart(fields, files=()):
     return body + f"--{b}--\r\n".encode(), "multipart/form-data; boundary=" + b
 
 
+MAIL_OUT = os.environ.get("FAKE_SMTP_OUT")   # contract/fake_smtp.py 의 출력 파일. 있으면 pre 단계의 mail 로 인증번호를 받을 수 있다
+PHP_CACHE_DIR = os.environ.get("PHP_CACHE_DIR")   # fresh 케이스는 PHP 요청 전에 이 폴더(file 캐시)를 비운다 (횟수 제한과 인증번호가 케이스끼리 이어지지 않게)
+
+
+class MailMissing(Exception):
+    pass
+
+
+def mail_lines():
+    try:
+        return pathlib.Path(MAIL_OUT).read_text().splitlines() if MAIL_OUT else []
+    except FileNotFoundError:
+        return []
+
+
+def wait_mail(before, secs=6):
+    """before 줄 이후에 새로 온 메일 줄들 (온 게 없으면 secs 초까지 기다린다)"""
+    for _ in range(secs * 10):
+        lines = mail_lines()
+        if len(lines) > before:
+            time.sleep(0.3)
+            return [json.loads(l) for l in mail_lines()[before:]]
+        time.sleep(0.1)
+    return []
+
+
 def call(base, case):
+    """pre 단계(요청, mail 이면 도착한 메일의 인증번호를 {MAILCODE}, 첫 것은 {MAILCODE0} 으로)를 먼저 보내고, 본 요청을 보낸다. post 단계가 있으면 응답에 함께 담는다"""
+    codes = []
+    def fill(c):
+        text = json.dumps(c, ensure_ascii=False)
+        for i, code in enumerate(codes):
+            text = text.replace("{MAILCODE%d}" % i, code)
+        return json.loads(text.replace("{MAILCODE}", codes[-1] if codes else "000000"))
+    for n, step in enumerate(case.get("pre", [])):
+        if "sleep" in step:
+            time.sleep(step["sleep"])
+            continue
+        before = len(mail_lines())
+        for _ in range(step.get("times", 1)):
+            send(base, fill(step))
+        if step.get("mail"):
+            got = wait_mail(before)
+            m = re.search(r"\d{6}", got[-1]["body"]) if got else None
+            if not m:
+                raise MailMissing("pre %d단계 %s" % (n + 1, step.get("path", "")))   # 메일이 안 오면 가짜 번호로 넘어가지 않고 실패로 본다 (둘 다 발송 못 해도 같게 보이는 것을 막는다)
+            codes.append(m.group(0))
+    main = send(base, fill(case))
+    if case.get("post"):
+        return main[0], {"main": main[1], "post": [send(base, fill(st)) for st in case["post"]]}
+    return main
+
+
+def send(base, case):
     case = json.loads(dated(json.dumps(case, ensure_ascii=False)))
     data = json.dumps(case["json"]).encode() if "json" in case else None
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
@@ -335,23 +390,45 @@ def diff(a, b, path=""):
     return [] if a == b else [f"{path}: PHP {a!r:.80} / Spring {b!r:.80}"]
 
 
+def needs_env(case):
+    """fresh, mail_check, 메일을 받는 pre 단계가 있는 케이스는 가짜 SMTP 출력(FAKE_SMTP_OUT)과 PHP 캐시 폴더(PHP_CACHE_DIR)가 있어야 같은 조건으로 비교된다. 없으면 건너뛴다"""
+    mail = case.get("mail_check") or any(st.get("mail") for st in case.get("pre", []))
+    return (mail and not MAIL_OUT) or (case.get("fresh") and not PHP_CACHE_DIR)
+
+
 def run(case, base_sql):
     global CASE_NOW
     CASE_NOW = datetime.datetime.now().replace(microsecond=0)
+    # {RAND} 는 8자리 무작위 글자, {RANDIP} 는 10.x.y.z (Spring 의 IP 별 횟수 제한). 케이스를 돌릴 때마다 바뀌고 PHP 와 Spring 이 같은 값을 쓴다
+    rnd = uuid.uuid4().hex[:8]
+    case = json.loads(json.dumps(case, ensure_ascii=False).replace("{RAND}", rnd).replace("{RANDIP}", "10.%d.%d.%d" % tuple(int(rnd[i:i + 2], 16) for i in (0, 2, 4))))
     results = []
     for name, base in (("php", PHP), ("spring", SPRING)):
         restore(base_sql)
+        if case.get("fresh") and PHP_CACHE_DIR and base == PHP:
+            for f in pathlib.Path(PHP_CACHE_DIR).glob("*"):
+                if f.name != ".gitignore":
+                    subprocess.run(["rm", "-rf", str(f)])
         media_restore()
         if case.get("before"):
             sh(MYSQL, dated(case["before"]))
         files_before, all_before = media_list(), media_all()
         now = datetime.datetime.now()   # 서버가 느려도(복원에 몇 분) 각자 요청 직전 시각으로 가린다
-        status, body = call(base, case)
+        mails_before = len(mail_lines())
+        try:
+            status, body = call(base, case)
+        except MailMissing as e:
+            return [f"{name} 쪽에서 인증번호 메일이 오지 않음 ({e})"]
         time.sleep(0.5)  # PHP 는 응답을 보낸 뒤에 앱 사용 기록을 남긴다
         files_after, all_after = media_list(), media_all()
         made = sorted(f"{k} {v}" for k, v in files_after.items() if files_before.get(k) != v)
         gone = sorted(all_before - all_after)
-        results.append((status, norm_json(body, now, base), snapshot(now) + ["FILE+ " + x for x in made] + ["FILE- " + media_key(x) for x in gone]))
+        snap = snapshot(now) + ["FILE+ " + x for x in made] + ["FILE- " + media_key(x) for x in gone]
+        if case.get("mail_check"):   # 본 요청이 낳은 메일 (받는 사람, 제목, 본문의 6자리 숫자는 가림)을 DB 줄처럼 비교한다. pre 단계가 보낸 메일은 뺀다
+            n_pre = sum(1 for st in case.get("pre", []) if st.get("mail"))
+            time.sleep(1.5)
+            snap = sorted(snap + ["MAIL to=%s subject=%s type=%s body=%s" % (m["to"], m["subject"], m["content_type"], re.sub(r"\d{6}", "<CODE6>", m["body"])) for m in [json.loads(l) for l in mail_lines()[mails_before:]][n_pre:]])
+        results.append((status, norm_json(body, now, base), snap))
     if os.environ.get("SHOW_FILES"):
         for who, r in zip(("PHP", "Spring"), results):
             print("   ", who, [x for x in r[2] if x.startswith("FILE")])
@@ -375,6 +452,9 @@ if __name__ == "__main__":
     ran = 0
     for case in cases:
         if only not in case["name"]:
+            continue
+        if needs_env(case):
+            print("SKIP " + case["name"] + " (FAKE_SMTP_OUT, PHP_CACHE_DIR 필요)")
             continue
         ran += 1
         problems = run(case, base_sql)
