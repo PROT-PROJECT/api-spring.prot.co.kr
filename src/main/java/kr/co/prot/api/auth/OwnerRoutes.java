@@ -79,5 +79,6 @@ public final class OwnerRoutes {
             "/api/owner/payments/*/refund", "/api/owner/payments/*/receipt", "/api/owner/subscription",
             "/api/owner/lessons/*/link-preview",
             "/api/owner/subscription/cancel",
+            "/api/owner/member-import-consent",
     };
 }
