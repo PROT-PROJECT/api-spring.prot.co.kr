@@ -102,9 +102,14 @@ public class CenterExportController {
                 .body(csv.getBytes(StandardCharsets.UTF_8));
     }
 
-    // 이용이 끝난 날(끝낸 시각이 아직 없으면 결제한 기간의 끝)부터 30일까지
+    // 마지막으로 이용한 날부터 30일까지. 날짜는 화면(ownerBilling.js getLastUsedOn)이 보여 주는 이용 종료일과 같다:
+    // 결제한 기간 안에 해지를 신청했으면 그 기간의 끝(끝낸 작업은 다음 날 돈다), 그 밖에는 끝낸 날
     private boolean endedRecently(long centerId) {
-        List<String> ended = jdbc.sql("select cast(coalesce(date(ended_at), period_ended_on) as char) from center_subscriptions where center_id = :c")
+        List<String> ended = jdbc.sql("""
+                select cast(case when status = 'CANCEL_RESERVED' then period_ended_on
+                                 when end_reason = 'CANCELED' and date(cancel_requested_at) <= period_ended_on then period_ended_on
+                                 else date(ended_at) end as char)
+                from center_subscriptions where center_id = :c""")
                 .param("c", centerId).query(String.class).list();
         return !ended.isEmpty() && ended.get(0) != null && !LocalDate.now(Dates.SEOUL).isAfter(LocalDate.parse(ended.get(0)).plusDays(AFTER_END_DAYS));
     }

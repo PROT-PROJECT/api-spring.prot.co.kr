@@ -113,6 +113,11 @@ class CenterExportTest {
         csv("members", 200);
         end("ENDED", null, 0);
         csv("members", 403);
+        // 기간이 지난 뒤 끝낸 해지는 화면의 이용 종료일(기간의 끝)부터 센다. 끝낸 날이 하루 늦어도 늘지 않는다
+        end("ENDED", "ended_at", 30);
+        jdbc.sql("update center_subscriptions set end_reason = 'CANCELED', period_ended_on = :p, cancel_requested_at = :r where center_id = :c")
+                .param("p", LocalDate.now(Dates.SEOUL).minusDays(31)).param("r", LocalDate.now(Dates.SEOUL).minusDays(40)).param("c", center).update();
+        csv("members", 403);
     }
 
     @Test
