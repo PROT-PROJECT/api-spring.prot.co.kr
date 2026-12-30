@@ -296,6 +296,13 @@ class BundleAndBranchRulesTest {
         for (long id : new long[] {saleId, usageId}) {
             assertNotNull(jdbc.sql("select refunded_at from memberships where id = :id").param("id", id).query().singleRow().get("refunded_at"), "행 " + id);
         }
+        // 매출과 환불은 판매 지점에만 잡히고 이용 지점은 둘 다 0 이다
+        Map<String, Object> sold = data(call(asOwner(get("/api/owner/payments/summary"), centerA, null), 200));
+        assertEquals(100000L, num(sold.get("sales_amount")));
+        assertEquals(100000L, num(sold.get("refund_amount")));
+        Map<String, Object> used = data(call(asOwner(get("/api/owner/payments/summary"), centerB, null), 200));
+        assertEquals(0L, num(used.get("sales_amount")));
+        assertEquals(0L, num(used.get("refund_amount")));
         // 지우면 같이 지워진다 (판매 행만 골라도)
         call(asAdmin(delete("/api/admin/memberships"), "{\"ids\":[" + saleId + "]}"), 200);
         for (long id : new long[] {saleId, usageId}) {
