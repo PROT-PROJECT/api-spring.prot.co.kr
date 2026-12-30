@@ -62,6 +62,8 @@ class SocialLoginTest {
     static final Set<String> usedCodes = ConcurrentHashMap.newKeySet();
     static final Map<String, String> appleCodes = new ConcurrentHashMap<>();   // 코드 -> 그 코드로 돌려줄 id_token
     static final List<String> appleSecretErrors = new CopyOnWriteArrayList<>();
+    static final Map<String, String> kakaoAccounts = new ConcurrentHashMap<>();   // 토큰 -> 그 토큰에 돌려줄 kakao_account
+    static final Map<String, Map<String, Object>> appleClaims = new ConcurrentHashMap<>();   // sub -> id_token 에 더할 값
 
     static final List<Map<String, String>> revoked = new CopyOnWriteArrayList<>();
     static volatile boolean revokeFails;
@@ -146,7 +148,7 @@ class SocialLoginTest {
                 String t = ex.getRequestHeaders().getFirst("Authorization").replace("Bearer ", "");
                 String acc = t.startsWith("t-phone") ? "{\"has_phone_number\":true,\"phone_number_needs_agreement\":false,\"phone_number\":\"+82 10-" + (t.equals("t-phone-existing") ? "7777-0001" : "7777-0002") + "\",\"profile\":{\"nickname\":\"카카오닉\"}}"
                         : "{\"has_phone_number\":false,\"profile\":{\"nickname\":\"번호없음\"}}";
-                reply(ex, 200, "{\"id\":" + idOf(t) + ",\"kakao_account\":" + acc + "}");
+                reply(ex, 200, "{\"id\":" + idOf(t) + ",\"kakao_account\":" + kakaoAccounts.getOrDefault(t, acc) + "}");
             });
             kakao.start();
             keys = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -227,6 +229,8 @@ class SocialLoginTest {
         revokeFails = false;
         unlinked.clear();
         unlinkFails = false;
+        kakaoAccounts.clear();
+        appleClaims.clear();
         jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (select user_id from user_social_accounts where provider_user_id like 'apple-%') and account_id in (select id from users where name = '회원')").update();
         jdbc.sql("delete from users where name = '회원' and id in (select user_id from user_social_accounts where provider_user_id like 'apple-%')").update();
         jdbc.sql("delete from conversation_reports where conversation_id in (select id from conversations where center_id in (select id from centers where name = '트소셜점'))").update();
@@ -279,6 +283,7 @@ class SocialLoginTest {
         if (nonce != null) {
             c.claim("nonce", nonce);
         }
+        appleClaims.getOrDefault(sub, Map.of()).forEach(c::claim);
         SignedJWT j = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build(), c.build());
         j.sign(new RSASSASigner(key));
         return j.serialize();
@@ -1207,5 +1212,269 @@ class SocialLoginTest {
         assertEquals(m, userIdOf(a));
         assertEquals(false, a.get("is_new"));
         assertEquals(1, userCount("name = '번호없음'"));
+    }
+
+    // ---- 확인된 이메일로 같은 회원 잇기
+
+    static void kakaoMail(String token, String email, boolean valid, boolean verified) {
+        kakaoAccounts.put(token, "{\"has_phone_number\":false,\"profile\":{\"nickname\":\"테스트소셜\"},\"email\":\"" + email + "\",\"is_email_valid\":" + valid + ",\"is_email_verified\":" + verified + "}");
+    }
+
+    static void kakaoMail(String token, String email) {
+        kakaoMail(token, email, true, true);
+    }
+
+    static void appleMail(String sub, String email) {
+        appleClaims.put(sub, Map.of("email", email, "email_verified", "true", "is_private_email", "false"));
+    }
+
+    String emailOf(String puid) {
+        return jdbc.sql("select email from user_social_accounts where provider_user_id = :i").param("i", puid).query((rs, n) -> rs.getString(1)).list().get(0);
+    }
+
+    long memberOf(String puid) {
+        return jdbc.sql("select user_id from user_social_accounts where provider_user_id = :i").param("i", puid).query(Long.class).single();
+    }
+
+    static String kakaoId(String token) {
+        return String.valueOf(idOf(token));
+    }
+
+    void socialLink(long userId, String provider, String puid, String email) {
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, email, created_at, updated_at) values (:u, :p, :i, :e, :n, :n)")
+                .param("u", userId).param("p", provider).param("i", puid).param("e", email).param("n", seoul()).update();
+    }
+
+    Map<String, Object> kakao(String token, String extra, int status) throws Exception {
+        return call("/api/social/kakao", kakaoBody(token, extra), null, status);
+    }
+
+    Map<String, Object> apple(String sub, String extra, int status) throws Exception {
+        return call("/api/social/apple", appleLogin(sub, null, extra), null, status);
+    }
+
+    @Test
+    void kakaoMemberIsFoundByVerifiedEmailOnAppleLogin() throws Exception {
+        kakaoMail("t-mail-a", "Same.A@Example.com");
+        kakao("t-mail-a", AG, 200);
+        long id = memberOf(kakaoId("t-mail-a"));
+        assertEquals("same.a@example.com", emailOf(kakaoId("t-mail-a")));
+        appleMail("apple-e01", "same.a@example.com");
+        Map<String, Object> d = data(apple("apple-e01", "", 200));
+        assertEquals("signed_in", d.get("result"));
+        assertEquals(true, d.get("auto_linked"));
+        assertEquals(false, d.get("is_new"));
+        assertNotNull(d.get("token"));
+        assertEquals(id, memberOf("apple-e01"));
+        assertEquals("same.a@example.com", emailOf("apple-e01"));
+        assertEquals(false, data(apple("apple-e01", "", 200)).get("auto_linked"));
+    }
+
+    @Test
+    void appleMemberIsFoundByVerifiedEmailOnKakaoLogin() throws Exception {
+        appleClaims.put("apple-e02", Map.of("email", "b@example.com", "email_verified", true));
+        apple("apple-e02", AG, 200);
+        kakaoMail("t-mail-b", "b@example.com");
+        Map<String, Object> d = data(kakao("t-mail-b", "", 200));
+        assertEquals(true, d.get("auto_linked"));
+        assertEquals(memberOf("apple-e02"), memberOf(kakaoId("t-mail-b")));
+    }
+
+    @Test
+    void emailGoesThroughSignupTicketEncrypted() throws Exception {
+        appleMail("apple-e03", "c@example.com");
+        String ticket = (String) data(apple("apple-e03", "", 200)).get("signup_ticket");
+        assertEquals(false, new String(java.util.Base64.getUrlDecoder().decode(ticket.split("\\.")[1]), StandardCharsets.UTF_8).contains("example.com"));
+        call("/api/social/apple", "{\"signup_ticket\":\"" + ticket + "\"" + AG + "}", null, 200);
+        assertEquals("c@example.com", emailOf("apple-e03"));
+        kakaoMail("t-mail-c", "c@example.com");
+        assertEquals(true, data(kakao("t-mail-c", "", 200)).get("auto_linked"));
+    }
+
+    @Test
+    void ticketWithoutEmailOrKeyStillSignsUp() throws Exception {
+        // 암호화 키가 없으면 티켓에 이메일을 싣지 않는다. 이메일을 싣지 않던 때의 티켓도 같은 모양이다
+        String ticket = tickets.issue(new SocialIdentity("KAKAO", "9000999999", null, "테스트소셜", null, "d@example.com"), new SocialTokenCrypto(""));
+        call("/api/social/kakao", "{\"signup_ticket\":\"" + ticket + "\"" + AG + "}", null, 200);
+        assertNull(emailOf("9000999999"));
+    }
+
+    @Test
+    void unverifiedOrHiddenEmailIsNeitherStoredNorUsed() throws Exception {
+        appleMail("apple-e04", "e@example.com");
+        apple("apple-e04", AG, 200);
+        kakaoMail("t-mail-e1", "e@example.com", false, true);
+        kakaoMail("t-mail-e2", "e@example.com", true, false);
+        assertEquals("agree_required", data(kakao("t-mail-e1", "", 200)).get("result"));
+        assertEquals("agree_required", data(kakao("t-mail-e2", "", 200)).get("result"));
+        kakao("t-mail-e1", AG, 200);
+        assertNull(emailOf(kakaoId("t-mail-e1")));
+
+        kakaoMail("t-mail-f", "f@example.com");
+        kakao("t-mail-f", AG, 200);
+        appleClaims.put("apple-e05", Map.of("email", "f@example.com", "email_verified", "false"));
+        appleClaims.put("apple-e06", Map.of("email", "f@example.com", "email_verified", true, "is_private_email", "true"));
+        appleClaims.put("apple-e07", Map.of("email", "f@example.com"));
+        for (String sub : List.of("apple-e05", "apple-e06", "apple-e07")) {
+            assertEquals("agree_required", data(apple(sub, "", 200)).get("result"));
+        }
+        apple("apple-e06", AG, 200);
+        assertNull(emailOf("apple-e06"));
+    }
+
+    @Test
+    void emailDifferingOnlyInAccentDoesNotLink() throws Exception {
+        long a = newUser("테스트소셜", null, false);
+        socialLink(a, "KAKAO", "9000000001", "jose@example.com");
+        appleMail("apple-e08", "jos\u00e9@example.com");
+        assertEquals("agree_required", data(apple("apple-e08", "", 200)).get("result"));
+    }
+
+    @Test
+    void twoCandidatesAreNotChosen() throws Exception {
+        long a = newUser("테스트소셜", null, false);
+        long b = newUser("테스트소셜", null, false);
+        socialLink(a, "KAKAO", "9000000002", "g@example.com");
+        socialLink(b, "KAKAO", "9000000003", "g@example.com");
+        appleMail("apple-e09", "g@example.com");
+        assertEquals("agree_required", data(apple("apple-e09", "", 200)).get("result"));
+        Map<String, Object> d = data(apple("apple-e09", AG, 200));
+        assertEquals(true, d.get("is_new"));
+        assertEquals(false, d.get("auto_linked"));
+        assertEquals(1, linkCount(a));
+        assertEquals(1, linkCount(b));
+    }
+
+    @Test
+    void memberWhoAlreadyHasTheProviderIsNotLinkedAgain() throws Exception {
+        long a = newUser("테스트소셜", null, false);
+        socialLink(a, "APPLE", "apple-e10", "h@example.com");
+        appleMail("apple-e11", "h@example.com");
+        assertEquals("agree_required", data(apple("apple-e11", "", 200)).get("result"));
+        assertEquals(1, linkCount(a));
+    }
+
+    @Test
+    void phoneAndEmailPointingAtDifferentMembersLinksNeither() throws Exception {
+        long byPhone = newUser("테스트소셜", "01077770001", false);
+        long byEmail = newUser("테스트소셜", null, false);
+        socialLink(byEmail, "APPLE", "apple-e12", "i@example.com");
+        kakaoAccounts.put("t-mail-phone", "{\"has_phone_number\":true,\"phone_number_needs_agreement\":false,\"phone_number\":\"+82 10-7777-0001\",\"email\":\"i@example.com\",\"is_email_valid\":true,\"is_email_verified\":true}");
+        assertEquals("agree_required", data(kakao("t-mail-phone", "", 200)).get("result"));
+        assertEquals("이미 가입된 휴대폰 번호입니다. 쓰던 방법으로 로그인한 뒤 연결해 주세요.", kakao("t-mail-phone", AG, 403).get("message"));
+        assertEquals(1, userCount("contact = '01077770001'"));
+        assertEquals(0, linkCount(byPhone));
+        assertEquals(1, linkCount(byEmail));
+        // 둘이 같은 회원이면 잇는다
+        jdbc.sql("delete from user_social_accounts where user_id = :u").param("u", byEmail).update();
+        socialLink(byPhone, "APPLE", "apple-e12", "i@example.com");
+        Map<String, Object> d = data(kakao("t-mail-phone", "", 200));
+        assertEquals(true, d.get("auto_linked"));
+        assertEquals(byPhone, memberOf(kakaoId("t-mail-phone")));
+    }
+
+    @Test
+    void suspendedIsRejectedAndWithdrawnGetsNoRestoreTicketByEmail() throws Exception {
+        long suspended = newUser("테스트소셜", null, true);
+        socialLink(suspended, "KAKAO", "9000000004", "j@example.com");
+        appleMail("apple-e13", "j@example.com");
+        assertEquals("이용이 정지된 계정입니다.", apple("apple-e13", AG, 403).get("message"));
+        jdbc.sql("update users set deleted_at = :d where id = :i").param("d", seoul()).param("i", suspended).update();
+        assertEquals("이용이 정지된 계정입니다.", apple("apple-e13", AG, 403).get("message"));
+        assertEquals(1, linkCount(suspended));
+
+        long gone = newUser("테스트소셜", null, false);
+        socialLink(gone, "KAKAO", "9000000005", "k@example.com");
+        jdbc.sql("update users set deleted_at = :d where id = :i").param("d", seoul()).param("i", gone).update();
+        appleMail("apple-e14", "k@example.com");
+        Map<String, Object> d = data(apple("apple-e14", "", 200));
+        assertEquals("agree_required", d.get("result"));
+        assertNull(d.get("restore_ticket"));
+    }
+
+    @Test
+    void linkedLoginKeepsTheStoredEmailCurrent() throws Exception {
+        kakaoMail("t-mail-l", "l@example.com");
+        kakao("t-mail-l", AG, 200);
+        kakaoMail("t-mail-l", "l@example.com", false, true);
+        kakao("t-mail-l", "", 200);
+        assertNull(emailOf(kakaoId("t-mail-l")));
+        kakaoMail("t-mail-l", "l2@example.com");
+        kakao("t-mail-l", "", 200);
+        assertEquals("l2@example.com", emailOf(kakaoId("t-mail-l")));
+
+        appleMail("apple-e15", "m@example.com");
+        apple("apple-e15", AG, 200);
+        appleClaims.remove("apple-e15");
+        apple("apple-e15", "", 200);
+        assertEquals("m@example.com", emailOf("apple-e15"));   // Apple 은 이메일이 없으면 그대로
+        appleMail("apple-e15", "m2@example.com");
+        apple("apple-e15", "", 200);
+        assertEquals("m2@example.com", emailOf("apple-e15"));
+    }
+
+    @Test
+    void explicitLinkStoresTheEmail() throws Exception {
+        long a = newUser("테스트소셜", null, false);
+        appleMail("apple-e16", "n@example.com");
+        call("/api/social/apple/link", appleLogin("apple-e16", null, ""), bearer(a), 200);
+        assertEquals("n@example.com", emailOf("apple-e16"));
+    }
+
+    // ---- 탈퇴 계정의 Apple 토큰, 정지 해제
+
+    @Test
+    void appleLoginOnWithdrawnMemberRevokesTheNewTokenInsteadOfStoringIt() throws Exception {
+        apple("apple-h01", AG, 200);
+        long id = memberOf("apple-h01");
+        withdraw(id, 200);
+        revoked.clear();
+        String body = appleLogin("apple-h01", null, "");
+        assertEquals("withdrawn", data(call("/api/social/apple", body, null, 200)).get("result"));
+        assertEquals("rt-" + codeOf(body), revoked.get(0).get("token"));
+        assertNull(storedToken("apple-h01"));
+    }
+
+    @Test
+    void appleLoginOnWithdrawnTrainerRevokesTheNewTokenAndKeepsItOutOfTheTicket() throws Exception {
+        long gone = newTrainer(3, false);
+        trainerLink(gone, "APPLE", "apple-h02", null);
+        String body = appleLogin("apple-h02", null, "");
+        String ticket = ticketOf(call("/api/trainer/social/apple", body, null, 200));
+        assertEquals("rt-" + codeOf(body), revoked.get(0).get("token"));
+        assertNull(trainerToken("APPLE", "apple-h02"));
+        assertNull(tickets.readFor(ticket, "trainer_social_link").getClaim("rt"));
+    }
+
+    @Test
+    void tokenKeptForTheOtherSideIsHandedOverSoTheLastSideCanRevokeIt() throws Exception {
+        String body = appleLogin("apple-h03", null, AG);
+        call("/api/social/apple", body, null, 200);
+        long member = memberOf("apple-h03");
+        long trainer = newTrainer(-1, false);
+        trainerLink(trainer, "APPLE", "apple-h03", null);
+        withdraw(member, 200);
+        assertEquals(0, revoked.size());
+        assertEquals(storedToken("apple-h03"), trainerToken("APPLE", "apple-h03"));
+        jdbc.sql("delete from user_social_accounts where provider_user_id = 'apple-h03'").update();   // 개인정보 삭제
+        withdrawTrainer(trainer);
+        assertEquals("rt-" + codeOf(body), revoked.get(0).get("token"));
+    }
+
+    @Test
+    void liftingSuspensionOnAnErasedMemberWithoutContactRemovesTheKeptLinks() throws Exception {
+        long id = newUser("테스트소셜", null, true);
+        jdbc.sql("update users set deleted_at = :d, personal_info_erased_at = :d where id = :i").param("d", seoul()).param("i", id).update();
+        socialLink(id, "KAKAO", "9000000006", "o@example.com");
+        jdbc.sql("insert into admins (email, name, password, role, created_at, updated_at) values ('social-test@t.kr', 'x', 'x', 'GENERAL', :n, :n)").param("n", seoul()).update();
+        long admin = jdbc.sql("select id from admins where email = 'social-test@t.kr'").query(Long.class).single();
+        try {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/users/" + id + "/suspension").contentType("application/json").content("{\"is_suspended\":false}")
+                    .header("Authorization", "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/")).header("X-Real-IP", "10.9.9." + ip.getAndIncrement())).andExpect(status().isOk());
+            assertEquals(0, linkCount(id));
+            assertEquals(0, userCount("id = " + id + " and suspended_at is not null"));
+        } finally {
+            jdbc.sql("delete from admins where id = :i").param("i", admin).update();
+        }
     }
 }

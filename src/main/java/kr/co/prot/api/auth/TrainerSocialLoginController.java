@@ -39,8 +39,9 @@ public class TrainerSocialLoginController {
     private final SignupTicket tickets;
     private final SocialTokenCrypto crypto;
     private final WithdrawnAccountEraser eraser;
+    private final SocialRevoker revoker;
 
-    public TrainerSocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto, WithdrawnAccountEraser eraser) {
+    public TrainerSocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto, WithdrawnAccountEraser eraser, SocialRevoker revoker) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.auth = auth;
@@ -49,6 +50,7 @@ public class TrainerSocialLoginController {
         this.tickets = tickets;
         this.crypto = crypto;
         this.eraser = eraser;
+        this.revoker = revoker;
     }
 
     @PostMapping("/api/trainer/social/kakao")
@@ -71,15 +73,17 @@ public class TrainerSocialLoginController {
             if (t.get("suspended_at") != null || (contact != null && auth.isContactSuspended(AccountType.TRAINER, contact))) {
                 throw new FailedException(SUSPENDED);
             }
-            storeToken(who);
             if (t.get("deleted_at") == null) {
+                storeToken(who);
                 return auth.withToken(AccountType.TRAINER, ((Number) t.get("id")).longValue(), request, "result", "signed_in");
             }
+            // 탈퇴한 계정에는 새 Apple 토큰을 남기지도 티켓에 싣지도 않는다 (복구하지 않으면 철회할 기회가 없다)
+            revoker.revokeAppleToken(AccountType.TRAINER, who.id(), crypto.encrypt(who.refreshToken()));
         }
         Map<String, Object> claims = new LinkedHashMap<>();
         claims.put("provider", who.provider());
         claims.put("puid", who.id());
-        String rt = crypto.encrypt(who.refreshToken());
+        String rt = linked.isEmpty() ? crypto.encrypt(who.refreshToken()) : null;
         if (rt != null) {
             claims.put("rt", rt);
         }

@@ -31,16 +31,21 @@ public class SignupTicket {
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 
-    /** encryptedRefresh: 코드는 한 번만 쓸 수 있어 가입 동의를 받는 동안 Apple refresh_token 을 암호화해 티켓에 실어 둔다 (앱은 읽지 못한다). 없으면 null */
-    public String issue(SocialIdentity who, String encryptedRefresh) {
+    /** 코드는 한 번만 쓸 수 있어 가입 동의를 받는 동안 Apple refresh_token 과 이메일을 암호화해 티켓에 실어 둔다 (앱은 읽지 못한다). 암호화 키가 없으면 둘 다 싣지 않는다 */
+    public String issue(SocialIdentity who, SocialTokenCrypto crypto) {
         try {
             JWTClaimsSet.Builder c = new JWTClaimsSet.Builder().audience(AUD).jwtID(UUID.randomUUID().toString()).issueTime(new Date())
                     .expirationTime(new Date(System.currentTimeMillis() + TTL_MS)).claim("provider", who.provider()).claim("puid", who.id());
             if (who.phone() != null) {
                 c.claim("phone", who.phone());
             }
-            if (encryptedRefresh != null) {
-                c.claim("rt", encryptedRefresh);
+            String refresh = crypto.encrypt(who.refreshToken());
+            if (refresh != null) {
+                c.claim("rt", refresh);
+            }
+            String email = crypto.encrypt(who.email());
+            if (email != null) {
+                c.claim("em", email);
             }
             if (who.name() != null) {
                 c.claim("name", who.name());
@@ -92,7 +97,7 @@ public class SignupTicket {
                     || c.getStringClaim("puid") == null) {
                 throw new FailedException(INVALID);
             }
-            return new SocialIdentity(provider, c.getStringClaim("puid"), c.getStringClaim("phone"), c.getStringClaim("name"), crypto.decrypt(c.getStringClaim("rt")));
+            return new SocialIdentity(provider, c.getStringClaim("puid"), c.getStringClaim("phone"), c.getStringClaim("name"), crypto.decrypt(c.getStringClaim("rt")), crypto.decrypt(c.getStringClaim("em")));
         } catch (FailedException e) {
             throw e;
         } catch (Exception e) {
