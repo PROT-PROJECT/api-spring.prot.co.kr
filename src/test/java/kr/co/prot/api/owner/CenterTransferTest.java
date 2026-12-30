@@ -134,6 +134,15 @@ class CenterTransferTest {
     }
 
     @Test
+    void refusesAPhoneSharedByTwoOwners() throws Exception {
+        jdbc.sql("update owners set contact = '01000006661' where id = :o").param("o", stranger).update();
+        jdbc.sql("update centers set business_number = (select b from (select business_number b from centers where id = :c) t) where owner_id = :o")
+                .param("c", moved).param("o", stranger).update();
+        MockHttpServletResponse r = call(post("/api/owner/center-transfers").contentType("application/json").content("{\"contact\":\"01000006661\"}"), from, moved);
+        assertTrue(body(r).contains(CenterTransferController.NO_RECEIVER), body(r));
+    }
+
+    @Test
     void onlySameBusinessCanReceiveAndOnlyOnce() throws Exception {
         for (String mail : new String[] {"stranger", "nobody", "from"}) {
             MockHttpServletResponse r = request(mail);

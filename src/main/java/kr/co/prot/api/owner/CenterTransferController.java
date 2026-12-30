@@ -95,7 +95,8 @@ public class CenterTransferController {
                     select o.id from owners o where o.%s = :e and o.deleted_at is null and o.id != :me
                       and exists (select 1 from centers c where c.owner_id = o.id and c.deleted_at is null and c.business_number = :b)""".formatted(key))
                     .param("e", byEmail ? rules.get("email").strip() : rules.get("contact").replaceAll("[^0-9]", "")).param("me", owner.id()).param("b", center.get("business_number")).query(Long.class).list();
-            if (receiver.isEmpty()) {
+            // owners.contact 에는 유일 제약이 없어 둘 이상이면 누구인지 알 수 없다
+            if (receiver.size() != 1) {
                 throw new FailedException(NO_RECEIVER);
             }
             LocalDateTime now = now();
