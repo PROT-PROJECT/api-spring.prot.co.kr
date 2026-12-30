@@ -32,6 +32,7 @@ public class SubscriptionBilling {
     public static final String PRICE_NOT_EMPTIABLE_MESSAGE = "이용요금을 결제하고 있는 센터의 월 이용요금은 비울 수 없습니다.";
     public static final String KEY_REQUIRED_MESSAGE = "이 서버에는 이용요금을 결제할 토스페이먼츠 키가 없어 변경할 수 없습니다.";
     public static final String CENTER_NOT_DELETABLE_MESSAGE = "이용요금을 결제하고 있는 센터는 삭제할 수 없습니다. 해지를 접수하고 이용이 끝난 뒤 삭제해주세요.";
+    public static final String CONTRACT_TERMS_MESSAGE = "계약 조건을 등록한 센터는 월 이용요금과 결제 없이 이용을 바꿀 수 없습니다. 계약 조건을 먼저 취소해주세요.";
     private static final int PRICE_NOTICE_DAYS = 30;
 
     private final JdbcClient jdbc;
@@ -203,6 +204,9 @@ public class SubscriptionBilling {
                 + (scheduled ? ", monthly_price = scheduled_monthly_price, scheduled_monthly_price = null, scheduled_price_on = null" : "") + ", updated_at = :now where id = :id")
                 .param("now", now()).param("reason", endReason).param("id", id).update();
         long centerId = num(s.get("center_id"));
+        // 이용이 끝난 센터에 조건이 남으면 대표가 다시 결제해 이용할 수 없다
+        jdbc.sql("update center_contracts set canceled_at = :now, updated_at = :now where center_id = :c and canceled_at is null")
+                .param("now", now()).param("c", centerId).update();
         afterCommit(() -> closeEndedCenter(centerId));
     }
 
@@ -222,6 +226,10 @@ public class SubscriptionBilling {
 
     // ---- 관리자 금액, 결제 없이 이용 ----
 
+    private boolean hasContract(long centerId) {
+        return jdbc.sql("select count(*) from center_contracts where center_id = :c and canceled_at is null").param("c", centerId).query(Long.class).single() > 0;
+    }
+
     /** 월 금액(monthly_price)과 결제 없이 이용(is_exempt)을 바꾼다. $terms 에 없는 값은 잠근 행의 값 그대로다. 바꿀 수 없으면 거절 문구 */
     public String updateTerms(long subscriptionId, Map<String, Object> terms) {
         Map<String, Object> s = lock(subscriptionId);
@@ -230,6 +238,10 @@ public class SubscriptionBilling {
         boolean priceChanged = !Objects.equals(monthlyPrice, enteredPrice(s));
         boolean exemptChanged = isExempt != isExempt(s);
         if (priceChanged || exemptChanged) {
+            // 계약 조건(PHP 가 등록한다)이 있는 센터는 청구하지 않는다
+            if (hasContract(num(s.get("center_id")))) {
+                return CONTRACT_TERMS_MESSAGE;
+            }
             if (hasConfirmingPayment(subscriptionId)) {
                 return CONFIRMING_MESSAGE;
             }

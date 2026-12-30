@@ -165,6 +165,28 @@ CREATE TABLE `center_app_usages` (
   CONSTRAINT `center_app_usages_center_user_id_foreign` FOREIGN KEY (`center_user_id`) REFERENCES `center_users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `center_contracts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `center_contracts` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `center_id` bigint unsigned NOT NULL,
+  `usage_started_on` date NOT NULL,
+  `free_months` tinyint unsigned NOT NULL,
+  `discount_months` tinyint unsigned NOT NULL,
+  `discount_supply_amount` int unsigned DEFAULT NULL,
+  `regular_supply_amount` int unsigned NOT NULL,
+  `admin_id` bigint unsigned NOT NULL,
+  `agreed_at` datetime DEFAULT NULL,
+  `agreed_owner_id` bigint unsigned DEFAULT NULL,
+  `canceled_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `center_contracts_center_id_foreign` (`center_id`),
+  CONSTRAINT `center_contracts_center_id_foreign` FOREIGN KEY (`center_id`) REFERENCES `centers` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `center_exercises`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
