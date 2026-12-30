@@ -105,7 +105,7 @@ class SettlementTest {
     void clean() {
         String centers = "(select id from centers where name = '" + TAG + "')";
         jdbc.sql("delete from settlement_holds where lesson_id in (select id from lessons where center_id in " + centers + ")").update();
-        for (String table : new String[] {"settlement_items", "trainer_pay_settings", "center_settlement_settings", "lessons", "pt_tickets", "center_users"}) {
+        for (String table : new String[] {"settlement_items", "settlement_confirmations", "trainer_pay_settings", "center_settlement_settings", "lessons", "pt_tickets", "center_users"}) {
             jdbc.sql("delete from " + table + " where center_id in " + centers).update();
         }
         java.util.List<Long> trainers = jdbc.sql("select trainer_id from center_trainers where center_id in " + centers).query(Long.class).list();
@@ -248,11 +248,101 @@ class SettlementTest {
                 .andExpect(jsonPath("$.data.lesson_count").value(2)).andExpect(jsonPath("$.data.settlement_amount").value(33333));
     }
 
+    ResultActions sheet(long who) throws Exception {
+        return call(get("/api/trainer/settlement-sheet?month=" + prev), AccountType.TRAINER, who, null).andExpect(status().isOk());
+    }
+
+    ResultActions confirmSheet(long who, YearMonth month, long amount) throws Exception {
+        return call(post("/api/trainer/settlement-sheet/confirm"), AccountType.TRAINER, who, "{\"month\":\"" + month + "\",\"expected_amount\":" + amount + "}");
+    }
+
+    ResultActions object(long who, long lessonId) throws Exception {
+        return call(post("/api/trainer/settlement-sheet/lessons/" + lessonId + "/objection"), AccountType.TRAINER, who, "{\"reason\":\"지급률 확인\"}");
+    }
+
+    @Test
+    void closesUnconfirmedSheetsAndHoldsOnlyPendingAndDisputedAmounts() throws Exception {
+        rate(active, 100);
+        lesson(active, ticket, day(2), "COMPLETED", null);
+        long pending = lesson(active, ticket, day(3), "COMPLETED", "member_confirm_status = 'PENDING'");
+        lesson(active, ticket, day(4), "COMPLETED", "member_confirm_status = 'DISPUTED'");
+        long held = lesson(active, ticket, day(5), "COMPLETED", null);
+        call(post("/api/owner/settlements/lessons/" + held + "/hold"), AccountType.OWNER, owner, "{\"reason\":\"확인\"}").andExpect(status().isOk());
+
+        // 확인 대기, 이의, 대표 보류를 나눠 주고 넷의 합이 빠진 금액과 같다 (회당 33333.33..원)
+        month(prev).andExpect(jsonPath("$.data.trainers[0].sheet_confirmed").value(false))
+                .andExpect(jsonPath("$.data.trainers[0].pending_count").value(1)).andExpect(jsonPath("$.data.trainers[0].pending_amount").value(33334))
+                .andExpect(jsonPath("$.data.trainers[0].disputed_count").value(1)).andExpect(jsonPath("$.data.trainers[0].disputed_amount").value(33333))
+                .andExpect(jsonPath("$.data.trainers[0].objected_count").value(0))
+                .andExpect(jsonPath("$.data.trainers[0].hold_count").value(1)).andExpect(jsonPath("$.data.trainers[0].hold_amount").value(33333))
+                .andExpect(jsonPath("$.data.trainers[0].held_amount").value(100000));
+        // 정산표를 확인하지 않아도 마감에 넣고, 남은 셋만 뺀다
+        close(prev).andExpect(status().isOk()).andExpect(jsonPath("$.data.trainers[0].confirmed_count").value(1))
+                .andExpect(jsonPath("$.data.trainers[0].held_count").value(3)).andExpect(jsonPath("$.data.trainers[0].sheet_confirmed").value(false));
+        // 수강이 확인되면 추가 확정한다
+        jdbc.sql("update lessons set member_confirm_status = 'AUTO_CONFIRMED' where id = " + pending).update();
+        close(prev).andExpect(status().isOk()).andExpect(jsonPath("$.data.trainers[0].confirmed_count").value(2));
+    }
+
+    @Test
+    void trainerConfirmationLastsUntilTheSheetAmountChanges() throws Exception {
+        rate(active, 100);
+        lesson(active, ticket, day(2), "COMPLETED", null);
+        lesson(active, ticket, day(3), "COMPLETED", "member_confirm_status = 'PENDING'");
+        sheet(active).andExpect(jsonPath("$.data.confirmed").value(false)).andExpect(jsonPath("$.data.total_amount").value(66667))
+                .andExpect(jsonPath("$.data.payable_amount").value(33333)).andExpect(jsonPath("$.data.lessons.length()").value(2))
+                .andExpect(jsonPath("$.data.lessons[0].unit_price").value(33333)).andExpect(jsonPath("$.data.lessons[0].pay_rate").value(100));
+
+        // 확정, 대상, 빠진 금액의 합은 트레이너 정산표의 월 합계와 같다 (따로 반올림하면 1원이 빈다)
+        month(prev).andExpect(jsonPath("$.data.trainers[0].ready_amount").value(33333)).andExpect(jsonPath("$.data.trainers[0].held_amount").value(33334));
+        // 주소 끝에 공백이 붙어도 그 달로 읽는다
+        call(get(java.net.URI.create("/api/owner/settlements?month=" + prev + "%20")), AccountType.OWNER, owner, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.month").value(prev.toString()));
+        call(get(java.net.URI.create("/api/trainer/settlement-sheet?month=" + prev + "%20")), AccountType.TRAINER, active, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.month").value(prev.toString()));
+
+        confirmSheet(active, prev, 33333).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("그 사이 수업이 바뀌었어요. 금액을 다시 확인해 주세요."));
+        confirmSheet(active, now, 0).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("끝나지 않은 달의 정산표입니다."));
+        confirmSheet(active, prev, 66667).andExpect(status().isOk()).andExpect(jsonPath("$.data.confirmed").value(true));
+        month(prev).andExpect(jsonPath("$.data.trainers[0].sheet_confirmed").value(true)).andExpect(jsonPath("$.data.trainers[0].sheet_confirmed_at").isNotEmpty());
+
+        // 확인한 뒤 지급률이 바뀌면 다시 미확인이지만 마감은 된다
+        rate(active, 50);
+        month(prev).andExpect(jsonPath("$.data.trainers[0].sheet_confirmed").value(false));
+        sheet(active).andExpect(jsonPath("$.data.confirmed").value(false));
+        close(prev).andExpect(status().isOk()).andExpect(jsonPath("$.data.trainers[0].confirmed_amount").value(16667));
+    }
+
+    @Test
+    void trainerObjectionHoldsOnlyThatLessonUntilTheOwnerReleasesIt() throws Exception {
+        rate(active, 100);
+        rate(resigned, 100);
+        lesson(active, ticket, day(2), "COMPLETED", null);
+        long mine = lesson(active, ticket, day(3), "COMPLETED", null);
+        long pending = lesson(active, ticket, day(4), "COMPLETED", "member_confirm_status = 'PENDING'");
+        long others = lesson(resigned, ticket(resigned, 90000, 1), day(5), "COMPLETED", null);
+        long thisMonth = lesson(active, ticket, now.atDay(1).atStartOfDay(), "COMPLETED", null);
+
+        object(active, others).andExpect(status().isNotFound());
+        object(active, pending).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("지금은 이의를 낼 수 없는 수업입니다."));
+        object(active, thisMonth).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("끝나지 않은 달의 정산표입니다."));
+        object(active, mine).andExpect(status().isOk()).andExpect(jsonPath("$.data.payable_amount").value(33333))
+                .andExpect(jsonPath("$.data.lessons[1].held_by").value("TRAINER")).andExpect(jsonPath("$.data.lessons[1].hold_reason").value("지급률 확인"));
+        object(active, mine).andExpect(status().isForbidden());
+
+        month(prev).andExpect(jsonPath("$.data.trainers[0].objected_count").value(1)).andExpect(jsonPath("$.data.trainers[0].hold_count").value(0));
+        call(post("/api/owner/settlements/lessons/" + mine + "/hold"), AccountType.OWNER, owner, "{\"reason\":\"x\"}")
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("트레이너가 이의를 낸 수업입니다."));
+        close(prev).andExpect(status().isOk()).andExpect(jsonPath("$.data.trainers[0].confirmed_count").value(1));
+
+        call(delete("/api/owner/settlements/lessons/" + mine + "/hold"), AccountType.OWNER, owner, null).andExpect(status().isOk());
+        close(prev).andExpect(status().isOk()).andExpect(jsonPath("$.data.trainers[0].confirmed_count").value(2));
+        object(active, mine).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("지금은 이의를 낼 수 없는 수업입니다."));
+    }
+
     @Test
     void roundsOnceWithoutDroppingFractions() {
-        var third = new Settlement.Line(1, 1, "", "", null, "LESSON", Settlement.State.READY, 100000, 3, null, null, false, null);
+        var third = new Settlement.Line(1, 1, "", "", null, "LESSON", Settlement.State.READY, 100000, 3, null, null, false, false, null);
         assertEquals(100000, Settlement.total(java.util.List.of(third, third, third)));
-        var half = new Settlement.Line(1, 1, "", "", null, "LESSON", Settlement.State.READY, 1, 6, null, null, false, null);
+        var half = new Settlement.Line(1, 1, "", "", null, "LESSON", Settlement.State.READY, 1, 6, null, null, false, false, null);
         assertEquals(1, Settlement.total(java.util.List.of(half, half, half)));
         assertEquals(0, Settlement.total(java.util.List.of()));
     }
