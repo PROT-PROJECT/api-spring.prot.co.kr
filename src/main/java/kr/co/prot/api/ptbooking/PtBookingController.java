@@ -227,7 +227,7 @@ public class PtBookingController {
         return bookable ? null : "이 헬스장에서 예약할 수 없는 트레이너입니다.";
     }
 
-    /** PtBookingController::slots — 예약 변경의 시간 칸. 오늘부터 7일, 이 신청이 차지한 칸은 비우고 지금 예약 시각은 뺀다 */
+    /** PtBookingController::slots — 예약 변경의 시간 칸. 오늘부터 BOOKING_DAYS 일, 이 신청이 차지한 칸은 비우고 지금 예약 시각은 뺀다 */
     @GetMapping("/api/pt-bookings/{id}/slots")
     Map<String, Object> slots(@PathVariable("id") String idText) {
         long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
@@ -255,7 +255,7 @@ public class PtBookingController {
         Map<String, Object> ticket = r.get("pt_ticket_id") == null ? null : jdbc.sql("select started_on, expired_on from pt_tickets where id = :id").param("id", ((Number) r.get("pt_ticket_id")).longValue()).query().listOfRows().stream().findFirst().orElse(null);
         LocalDate today = LocalDate.now(Dates.SEOUL);
         List<Map<String, Object>> days = new ArrayList<>();
-        for (int offset = 0; offset < 7; offset++) {
+        for (int offset = 0; offset < Dates.BOOKING_DAYS; offset++) {
             LocalDate date = today.plusDays(offset);
             boolean outOfTicket = ticket != null && (date.isBefore(((java.sql.Date) ticket.get("started_on")).toLocalDate()) || date.isAfter(((java.sql.Date) ticket.get("expired_on")).toLocalDate()));
             List<String> times = outOfTicket ? List.of() : availability.freeSlots(trainerId, centerId, date, minutes, id).stream().filter(t -> !(date + " " + t + ":00").equals(current)).toList();
@@ -332,7 +332,7 @@ public class PtBookingController {
                 }
             }
             LocalDate today = LocalDate.now(Dates.SEOUL);
-            boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(7));
+            boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(Dates.BOOKING_DAYS));
             long centerId = ((Number) b.get("center_id")).longValue();
             boolean free = within && availability.freeSlots(trainerId, centerId, date, minutes, id).contains(rules.get("start_time"));
             if (!free) {

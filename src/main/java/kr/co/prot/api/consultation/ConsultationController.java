@@ -55,7 +55,7 @@ public class ConsultationController {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         List<Map<String, Object>> days = new ArrayList<>();
-        for (int offset = 0; offset < 7; offset++) {
+        for (int offset = 0; offset < Dates.BOOKING_DAYS; offset++) {
             LocalDate date = today.plusDays(offset);
             Set<String> occupied = new TreeSet<>();
             for (Object visitedAt : jdbc.sql("select visited_at from consultations where center_id = :c and status in ('PENDING', 'ACCEPTED') and visited_at >= :f and visited_at <= :t")
@@ -201,8 +201,8 @@ public class ConsultationController {
             if (visitedAt.isBefore(LocalDateTime.now(Dates.SEOUL))) {
                 return "지난 시간은 신청할 수 없습니다.";
             }
-            if (!visitedAt.toLocalDate().atStartOfDay().isBefore(LocalDate.now(Dates.SEOUL).plusDays(7).atStartOfDay())) {
-                return "오늘부터 7일 안의 시간만 신청할 수 있습니다.";
+            if (!visitedAt.toLocalDate().atStartOfDay().isBefore(LocalDate.now(Dates.SEOUL).plusDays(Dates.BOOKING_DAYS).atStartOfDay())) {
+                return "오늘부터 " + Dates.BOOKING_DAYS + "일 안의 시간만 신청할 수 있습니다.";
             }
             String time = r.get("visit_time");
             if (!openHours(centerId, visitedAt.toLocalDate()).contains(time)) {
