@@ -39,7 +39,7 @@ public class AdminOriginalAccess {
      * type: INQUIRY | CONVERSATION. needApproval 이면 승인이 없을 때 403, 아니면 유효한 승인들과 그 범위(없으면 빈 목록)를 reader 에 넘겨 읽는 범위를 고르게 한다.
      * reader 는 같은 트랜잭션 안에서 불리므로, 여기서 읽는 내용은 승인 판정과 같은 시점의 것이다
      */
-    public Map<String, Object> open(String type, long caseId, boolean needApproval, String reason, Function<List<AdminAccessRequestController.Grant>, Map<String, Object>> reader) {
+    public Map<String, Object> open(String type, long caseId, boolean needApproval, String purpose, String reason, Function<List<AdminAccessRequestController.Grant>, Map<String, Object>> reader) {
         long me = CurrentAccount.get().orElseThrow().id();
         return tx.execute(st -> {
             List<Map<String, Object>> target = jdbc.sql("select t.assigned_admin_id, (" + AdminAccessRequestController.openCondition(type) + ") as is_open from "
@@ -60,8 +60,8 @@ public class AdminOriginalAccess {
                 throw new FailedException(APPROVAL_NEEDED);
             }
             try {
-                jdbc.sql("insert into admin_access_logs (admin_id, target_type, target_id, reason, created_at, updated_at) values (:a, :t, :i, :r, :n, :n)")
-                        .param("a", me).param("t", type).param("i", caseId).param("r", reason).param("n", now).update();
+                jdbc.sql("insert into admin_access_logs (admin_id, target_type, target_id, purpose, reason, created_at, updated_at) values (:a, :t, :i, :p, :r, :n, :n)")
+                        .param("a", me).param("t", type).param("i", caseId).param("p", purpose).param("r", reason).param("n", now).update();
             } catch (DataAccessException e) {
                 // 값(사유, 대상)은 남기지 않는다
                 LOG.error("원문 열람 기록 실패 type={}", type);

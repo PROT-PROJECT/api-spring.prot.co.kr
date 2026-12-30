@@ -106,7 +106,10 @@ def new_case(ids, kind, assignee):
 
 
 def request_body(kind, cid):
-    return {"target_type": kind.upper(), "target_id": cid, "scope": "범위", "reason": "사유", "requested_until": fmt(now() + datetime.timedelta(hours=2))}
+    body = {"target_type": kind.upper(), "target_id": cid, "purpose": "REPORT_ACTION", "reason": "사유", "requested_until": fmt(now() + datetime.timedelta(hours=2)), "items": ["CONTACT"]}
+    if kind == "conversation":
+        body.update(items=["ORIGINAL"], message_from="2020-01-01 00:00:00", message_until="2099-12-31 23:59:59")
+    return body
 
 
 def run_parallel(fns):
@@ -151,7 +154,7 @@ def scenario_revoke(ids, tokens, kind):
     def reader():
         while not stop.is_set():
             s = time.monotonic()
-            code = http("POST", path, tokens["applicant"], {"reason": "점검"})[0]
+            code = http("POST", path, tokens["applicant"], {"purpose": "REPORT_ACTION", "reason": "점검"})[0]
             e = time.monotonic()
             with lock:
                 records.append((s, e, code))
@@ -194,7 +197,7 @@ def scenario_reassign(ids, tokens):
     def reader():
         while not stop.is_set():
             s = time.monotonic()
-            code = http("POST", path, tokens["applicant"], {"reason": "점검"})[0]
+            code = http("POST", path, tokens["applicant"], {"purpose": "REPORT_ACTION", "reason": "점검"})[0]
             with lock:
                 records.append((s, time.monotonic(), code))
             time.sleep(0.02)

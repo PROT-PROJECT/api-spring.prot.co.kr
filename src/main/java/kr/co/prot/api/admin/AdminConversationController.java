@@ -100,19 +100,30 @@ public class AdminConversationController {
     }
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean detail) {
-        return render(rows, detail, true);
+        return render(rows, detail, true, false);
     }
 
-    /** masked 가 false 이면 원문 열람 (회원 이름, 연락처, 신고한 회원 이름을 가리지 않는다) */
-    private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean detail, boolean masked) {
+    private static Map<Long, Map<String, Object>> maskContacts(Map<Long, Map<String, Object>> accounts) {
+        accounts.values().forEach(a -> a.computeIfPresent("contact", (k, v) -> AdminAccountController.maskContact((String) v)));
+        return accounts;
+    }
+
+    /** masked 가 false 이면 원문 열람 (회원 이름, 신고한 회원 이름을 가리지 않는다). 연락처는 CONTACT 를 승인받은 원문 열람(contactOpen)에서만 가리지 않는다 */
+    private List<Map<String, Object>> render(List<Map<String, Object>> rows, boolean detail, boolean masked, boolean contactOpen) {
         List<Long> cuIds = rows.stream().filter(r -> r.get("center_user_id") != null).map(r -> id(r.get("center_user_id"))).distinct().toList();
-        Map<Long, Map<String, Object>> cu = members.membersOf(cuIds, masked);
+        Map<Long, Map<String, Object>> cu = members.membersOf(cuIds, masked, !contactOpen);
         Map<Long, Map<String, Object>> trainers = accounts.nested("trainer", rows.stream().filter(r -> r.get("trainer_id") != null).map(r -> id(r.get("trainer_id"))).distinct().toList(), false);
+        if (!contactOpen) {
+            maskContacts(trainers);
+        }
         Map<Long, Map<String, Object>> admins = AdminBoardController.admins(jdbc, rows.stream().filter(r -> r.get("assigned_admin_id") != null).map(r -> id(r.get("assigned_admin_id"))).distinct().toList());
         Map<Long, Map<String, Object>> users = new HashMap<>();
         if (detail) {
             List<Long> userIds = cu.values().stream().filter(m -> m.get("user_id") != null).map(m -> id(m.get("user_id"))).distinct().toList();
             users = accounts.nested("user", userIds, masked);
+            if (!masked && !contactOpen) {
+                maskContacts(users);
+            }
         }
         Map<Long, Map<String, Object>> cache = new HashMap<>();
         long me = CurrentAccount.get().orElseThrow().id();
@@ -260,14 +271,16 @@ public class AdminConversationController {
         if (found.isEmpty()) {
             throw new ModelNotFoundException("App\\Models\\Conversation", idText);
         }
-        String reason = AdminBoardController.originalReason(body);
+        String[] input = AdminBoardController.originalInput(body);
         Map<String, Object> row = found.get(0);
         long conversationId = id(row.get("id"));
         // 담당자 확인, 승인 확인, 열람 기록, 원문 읽기를 한 트랜잭션에서 (기록을 못 남기면 원문은 열리지 않는다)
-        Map<String, Object> data = originalAccess.open("CONVERSATION", conversationId, true, reason, grants -> {
+        Map<String, Object> data = originalAccess.open("CONVERSATION", conversationId, true, input[0], input[1], grants -> {
             List<Map<String, Object>> fresh = jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", conversationId).query().listOfRows();
-            Map<String, Object> d = render(fresh, true, false).get(0);
-            d.put("messages", messages(conversationId, grants));
+            boolean contactOpen = grants.stream().anyMatch(g -> g.allows("CONTACT"));
+            Map<String, Object> d = render(fresh, true, false, contactOpen).get(0);
+            d.put("messages", messages(conversationId, grants, contactOpen));
+            d.put("access_until", AdminAccessRequestController.accessUntil(grants));
             return d;
         });
         Map<String, Object> out = new LinkedHashMap<>();
@@ -277,58 +290,57 @@ public class AdminConversationController {
         return out;
     }
 
-    /** 승인한 구간 안의 메시지만 읽는다 (구간 밖 메시지는 내용이 응답에 오르지 않는다). 승인 중 하나라도 구간이 없으면 전부 */
-    private List<Map<String, Object>> messages(long conversationId, List<AdminAccessRequestController.Grant> grants) {
-        StringBuilder sql = new StringBuilder("select * from messages where conversation_id = :c");
+    /** 승인한 구간의 메시지만 읽는다. 본문은 중요 원문, 사진과 파일은 첨부 원본 승인이 그 메시지 시각을 덮을 때만 싣는다 */
+    private List<Map<String, Object>> messages(long conversationId, List<AdminAccessRequestController.Grant> grants, boolean contactOpen) {
+        var ranged = grants.stream().filter(g -> (g.allows("ORIGINAL") || g.allows("PHOTOS")) && g.from() != null && g.until() != null).toList();
+        if (ranged.isEmpty()) {
+            return new ArrayList<>();
+        }
+        StringBuilder sql = new StringBuilder("select * from messages where conversation_id = :c and (");
         Map<String, Object> bind = new HashMap<>();
         bind.put("c", conversationId);
-        if (grants.isEmpty()) {
-            sql.append(" and 1 = 0");
-        } else if (grants.stream().noneMatch(AdminAccessRequestController.Grant::unbounded)) {
-            sql.append(" and (");
-            for (int i = 0; i < grants.size(); i++) {
-                var g = grants.get(i);
-                sql.append(i == 0 ? "" : " or ").append("(1 = 1");
-                if (g.from() != null) {
-                    sql.append(" and created_at >= :f").append(i);
-                    bind.put("f" + i, g.from());
-                }
-                if (g.until() != null) {
-                    sql.append(" and created_at <= :u").append(i);
-                    bind.put("u" + i, g.until());
-                }
-                sql.append(")");
-            }
-            sql.append(")");
+        for (int i = 0; i < ranged.size(); i++) {
+            sql.append(i == 0 ? "" : " or ").append("created_at between :f").append(i).append(" and :u").append(i);
+            bind.put("f" + i, ranged.get(i).from());
+            bind.put("u" + i, ranged.get(i).until());
         }
-        List<Map<String, Object>> rows = jdbc.sql(sql.append(" order by id").toString()).params(bind).query().listOfRows();
+        List<Map<String, Object>> rows = jdbc.sql(sql.append(") order by id").toString()).params(bind).query().listOfRows();
         List<Long> ids = rows.stream().map(r -> id(r.get("id"))).toList();
         Map<Long, List<Map<String, Object>>> photos = media.forModels("message", "photo_img", ids);
         Map<Long, List<Map<String, Object>>> files = media.forModels("message", "attachment_file", ids);
         Map<String, Map<Long, Map<String, Object>>> senders = new HashMap<>();
         for (String type : List.of("user", "trainer", "owner")) {
-            senders.put(type, accounts.nested(type, rows.stream().filter(r -> type.equals(r.get("sender_type"))).map(r -> id(r.get("sender_id"))).distinct().toList(), false));
+            var nested = accounts.nested(type, rows.stream().filter(r -> type.equals(r.get("sender_type"))).map(r -> id(r.get("sender_id"))).distinct().toList(), false);
+            senders.put(type, contactOpen ? nested : maskContacts(nested));
         }
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> r : rows) {
             long mid = id(r.get("id"));
             String senderType = (String) r.get("sender_type");
             String type = (String) r.get("type");
+            java.time.LocalDateTime at = (java.time.LocalDateTime) ts(r.get("created_at"));
+            boolean textOpen = ranged.stream().anyMatch(g -> g.covers("ORIGINAL", at));
+            boolean filesOpen = ranged.stream().anyMatch(g -> g.covers("PHOTOS", at));
+            Object photo = filesOpen ? photos.getOrDefault(mid, List.of()).stream().findFirst().orElse(null) : null;
+            Object file = filesOpen ? files.getOrDefault(mid, List.of()).stream().findFirst().orElse(null) : null;
+            if (!textOpen && photo == null && file == null) {
+                continue;
+            }
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", mid);
             m.put("conversation_id", conversationId);
             m.put("sender_type", senderType);
             m.put("sender_id", id(r.get("sender_id")));
             m.put("type", type);
-            m.put("body", r.get("body"));
+            m.put("body", textOpen ? r.get("body") : null);
             m.put("lesson_id", r.get("lesson_id") == null ? null : id(r.get("lesson_id")));
             m.put("read_at", Dates.plain(ts(r.get("read_at"))));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             m.put("is_mine", 0);
             Map<Long, Map<String, Object>> byType = senders.get(senderType);
             m.put("sender", byType == null ? null : byType.get(id(r.get("sender_id"))));
-            m.put("photo_img", photos.getOrDefault(mid, List.of()).stream().findFirst().orElse(null));
-            m.put("attachment_file", files.getOrDefault(mid, List.of()).stream().findFirst().orElse(null));
+            m.put("photo_img", photo);
+            m.put("attachment_file", file);
             out.add(m);
         }
         return out;
