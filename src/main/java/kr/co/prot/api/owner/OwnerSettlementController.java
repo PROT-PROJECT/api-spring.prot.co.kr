@@ -106,6 +106,9 @@ public class OwnerSettlementController {
         tx.executeWithoutResult(status -> {
             lockCenter(centerId);
             long lessonId = openLesson(centerId, id);
+            if (jdbc.sql("select count(*) from settlement_holds where lesson_id = :l and trainer_id is not null").param("l", lessonId).query(Long.class).single() > 0) {
+                throw new FailedException("트레이너가 이의를 낸 수업입니다.");
+            }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             jdbc.sql("""
                     insert into settlement_holds (lesson_id, reason, owner_id, created_at, updated_at) values (:l, :r, :o, :now, :now)
@@ -206,6 +209,7 @@ public class OwnerSettlementController {
         });
         Map<Long, List<Line>> byTrainer = new TreeMap<>();
         settlement.lines(centerId, month, null).forEach(line -> byTrainer.computeIfAbsent(line.trainerId(), key -> new ArrayList<>()).add(line));
+        Map<Long, Settlement.Confirmation> confirmations = settlement.confirmations(centerId, month);
         List<Map<String, Object>> trainers = new ArrayList<>();
         LocalDateTime closedAt = null;
         long confirmedSum = 0;
@@ -239,6 +243,12 @@ public class OwnerSettlementController {
             trainer.put("ready_amount", readyAmount);
             trainer.put("held_count", held.size());
             trainer.put("held_amount", heldAmount);
+            // 정산표를 확인하지 않아도 마감에는 넣는다. 화면이 '미확인'을 수강 확인 대기와 구분해 보이기 위한 값이다
+            Settlement.Confirmation confirmation = confirmations.get(entry.getKey());
+            boolean sheetConfirmed = confirmation != null && confirmation.covers(lines);
+            trainer.put("sheet_confirmed", sheetConfirmed);
+            trainer.put("sheet_confirmed_at", sheetConfirmed ? Dates.plain(confirmation.at()) : null);
+            putBreakdown(trainer, held);
             trainer.put("lessons", lines.stream().map(OwnerSettlementController::lessonView).toList());
             trainers.add(trainer);
         }
@@ -256,6 +266,23 @@ public class OwnerSettlementController {
         return data;
     }
 
+    // 빠진 금액을 수강 확인 대기, 회원 이의, 트레이너 이의, 대표 보류로 나눈다. 누적 합계의 차로 구해 넷의 합이 held_amount 와 같다
+    private static void putBreakdown(Map<String, Object> trainer, List<Line> held) {
+        Map<String, java.util.function.Predicate<Line>> kinds = new LinkedHashMap<>();
+        kinds.put("pending", line -> line.state() == State.PENDING);
+        kinds.put("disputed", line -> line.state() == State.DISPUTED);
+        kinds.put("objected", line -> line.state() == State.HELD && line.objected());
+        kinds.put("hold", line -> line.state() == State.HELD && !line.objected());
+        List<Line> counted = new ArrayList<>();
+        kinds.forEach((kind, matches) -> {
+            long before = Settlement.total(counted);
+            List<Line> own = held.stream().filter(matches).toList();
+            counted.addAll(own);
+            trainer.put(kind + "_count", own.size());
+            trainer.put(kind + "_amount", Settlement.total(counted) - before);
+        });
+    }
+
     private static Map<String, Object> lessonView(Line line) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", line.lessonId());
@@ -266,6 +293,7 @@ public class OwnerSettlementController {
         // 화면에 보이는 값만 반올림한다. 합계는 반올림하지 않은 값을 더한다
         m.put("fee", Settlement.total(List.of(line)));
         m.put("hold_reason", line.state() == State.HELD ? line.holdReason() : null);
+        m.put("held_by", line.state() == State.HELD ? line.objected() ? "TRAINER" : "OWNER" : null);
         m.put("is_changed", line.changed());
         return m;
     }

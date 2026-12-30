@@ -49,6 +49,7 @@ public final class TrainerRoutes {
             "/api/trainer/users/*/coaching-memo",
             "/api/trainer/payments",
             "/api/trainer/settlement",
+            "/api/trainer/settlement-sheet", "/api/trainer/settlement-sheet/confirm", "/api/trainer/settlement-sheet/lessons/*/objection",
             "/api/trainer/reviews",
             "/api/trainer/reviews/summary",
             "/api/trainer/satisfaction",
