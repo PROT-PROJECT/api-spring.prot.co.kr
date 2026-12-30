@@ -242,8 +242,9 @@ public class SocialLoginController {
         if (phoneOwner != null) {
             candidates.put(phoneOwner.get("id"), phoneOwner);
         }
-        mailed.stream().filter(u -> u.get("deleted_at") == null && !hasUnlinked(u.get("id"))).forEach(u -> candidates.put(u.get("id"), u));
-        if (candidates.size() == 1) {
+        mailed.stream().filter(u -> u.get("deleted_at") == null).forEach(u -> candidates.put(u.get("id"), u));
+        // 해제한 회원도 후보로 센다 (먼저 빼면 둘이던 후보가 하나가 되어 다른 쪽에 이어진다). 남은 한 명이 이메일로만 찾은 해제한 회원이면 잇지 않는다
+        if (candidates.size() == 1 && (phoneOwner != null || !hasUnlinked(candidates.keySet().iterator().next()))) {
             Map<String, Object> u = candidates.values().iterator().next();
             // 공급자가 준 번호가 그 회원의 번호와 다르면 이메일이 같아도 잇지 않는다
             boolean otherPhone = phone != null && u.get("contact") != null && !phone.equals(u.get("contact"));
