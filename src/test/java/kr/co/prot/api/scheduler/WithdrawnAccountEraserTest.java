@@ -6,12 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import kr.co.prot.api.auth.AccountType;
+import kr.co.prot.api.auth.JwtIssuer;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.media.MediaStorage;
 import org.junit.jupiter.api.AfterEach;
@@ -20,12 +26,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 
 /** accounts:erase-withdrawn — 탈퇴 7일이 지난 계정의 개인정보 삭제 (PHP ErasesPersonalInfo). 지울 계정은 id 로 골라 부른다 (DB 에 있는 다른 탈퇴 계정은 건드리지 않는다) */
 @SpringBootTest
+@AutoConfigureMockMvc
 @TestPropertySource(properties = {"prot.media.storage=local", "prot.media.local-root=build/test-media", "prot.media.disk=public"})
 class WithdrawnAccountEraserTest {
 
@@ -34,6 +43,8 @@ class WithdrawnAccountEraserTest {
     @Autowired JdbcClient jdbc;
     @Autowired WithdrawnAccountEraser eraser;
     @Autowired MediaStorage storage;
+    @Autowired MockMvc mvc;
+    @Autowired JwtIssuer jwt;
 
     final LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
     long owner, center, trainer, user, centerUser, conversation;
@@ -188,6 +199,29 @@ class WithdrawnAccountEraserTest {
         eraser.erase("user", row("users", user));
 
         assertGrowthErased();
+    }
+
+    @Test
+    void 지운_뒤_관리자가_출석_기록을_고치거나_지워도_다시_세지_않는다() throws Exception {
+        addGrowth();
+        LocalDateTime second = now.minusDays(19);
+        long other = insert("insert into check_ins (center_id, center_user_id, checked_in_at, checked_in_on, created_at, updated_at) values (:c, :cu, :a, :d, :n, :n)",
+                Map.of("c", center, "cu", centerUser, "a", second, "d", second.toLocalDate(), "n", now));
+        eraser.erase("user", row("users", user));
+        long admin = insert("insert into admins (email, name, password, role, created_at, updated_at) values (:e, '삭제시험', 'x', 'SUPER', :n, :n)", Map.of("e", contact + "@t.kr", "n", now));
+        String token = "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/");
+
+        try {
+            mvc.perform(patch("/api/admin/check-ins/" + other).header("Authorization", token).header("X-Real-IP", "10.7.7.2").contentType("application/json")
+                    .content("{\"checked_in_at\":\"" + second.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + "\"}")).andExpect(status().isOk());
+            assertEquals(0L, ((Number) row("users", user).get("attendance_count")).longValue());
+
+            mvc.perform(delete("/api/admin/check-ins").header("Authorization", token).header("X-Real-IP", "10.7.7.2").contentType("application/json")
+                    .content("{\"ids\":[" + other + "]}")).andExpect(status().isOk());
+            assertGrowthErased();
+        } finally {
+            jdbc.sql("delete from admins where id = :id").param("id", admin).update();
+        }
     }
 
     @Test
