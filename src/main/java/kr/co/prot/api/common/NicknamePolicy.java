@@ -30,7 +30,9 @@ public final class NicknamePolicy {
             return CHARS;
         }
         String plain = nickname.toLowerCase(Locale.ROOT).replaceAll("[0-9]+", "");
-        return BANNED_WORDS.stream().anyMatch(plain::contains) || BANNED_EXACT.contains(plain) ? BANNED : null;
+        // 욕설 조각이 들어 있지만 흔히 쓰는 낱말은 빼고 검사한다 (PushIt, 시발점)
+        String checked = plain.replace("push", " ").replace("시발점", " ");
+        return BANNED_WORDS.stream().anyMatch(checked::contains) || BANNED_EXACT.contains(plain) ? BANNED : null;
     }
 
     /** 새 닉네임을 받을 수 없으면 403. 대소문자를 가리지 않는 비교는 열의 정렬 규칙(unicode_ci)이 한다 */

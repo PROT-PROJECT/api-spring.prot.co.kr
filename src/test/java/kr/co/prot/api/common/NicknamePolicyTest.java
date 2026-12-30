@@ -43,10 +43,12 @@ class NicknamePolicyTest {
         for (String nickname : List.of("헬린이^^", "헬_린이", "헬-린이", "헬 린이", "헬린이👨", "ㅎㄹㅇ", "ㅋㅋ", "홍길동!", "길동.")) {
             assertEquals(NicknamePolicy.CHARS, NicknamePolicy.rejectionByText(nickname), nickname);
         }
-        for (String nickname : List.of("관리자", "관1리1자", "프로티팀", "Admin7", "강남점대표", "씨1발", "PROT")) {
+        for (String nickname : List.of("관리자", "관1리1자", "프로티팀", "Admin7", "강남점대표", "씨1발", "PROT", "pushshit")) {
             assertEquals(NicknamePolicy.BANNED, NicknamePolicy.rejectionByText(nickname), nickname);
         }
-        assertNull(NicknamePolicy.rejectionByText("프로틴Pro7"));
+        for (String nickname : List.of("프로틴Pro7", "PushIt", "시발점")) {
+            assertNull(NicknamePolicy.rejectionByText(nickname), nickname);
+        }
     }
 
     @Test
