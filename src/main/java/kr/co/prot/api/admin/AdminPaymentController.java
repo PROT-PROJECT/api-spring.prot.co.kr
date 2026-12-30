@@ -249,6 +249,7 @@ public class AdminPaymentController {
                 m.put("admin_id", id(r.get("admin_id")));
                 m.put("target_type", r.get("target_type"));
                 m.put("target_id", id(r.get("target_id")));
+                m.put("purpose", r.get("purpose"));
                 m.put("reason", r.get("reason"));
                 m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
                 m.put("admin", admins.get(id(r.get("admin_id"))));

@@ -34,15 +34,19 @@ import tools.jackson.databind.json.JsonMapper;
  * 원문 열람 추가 승인 (Spring 전용 새 기능, PHP 에 없음). 담당자가 원문을 열려면 다른 관리자의 승인이 먼저 있어야 한다.
  * 승인은 expires_at 까지 유효하고(신청한 종료 시각과 승인 시각 + 24시간 중 빠른 때), 담당 변경, 종결, 대상 삭제 때 expires_at 을 지금으로 당겨 회수한다.
  * 잠금 순서는 언제나 대상 행 → 신청 행이다 (담당 배정, 원문 열람과 같다).
- * 열람 범위: 문의는 항목(CONTACT, PHOTOS), 대화는 메시지 구간. 신청에 범위가 없으면(예전 신청) 전부 열람이고, 승인자는 신청한 안에서 줄여 승인할 수 있다.
+ * 신청에는 목적(PURPOSES)과 한 줄 사유, 필요한 항목(ITEMS)이 있어야 한다. 대화의 중요 원문(ORIGINAL)과 첨부 원본(PHOTOS)은 메시지 구간도 정한다.
+ * 문의 본문은 담당자가 사유를 남기면 보이므로 문의에는 ORIGINAL 이 없다. 승인자는 신청한 안에서 항목, 구간, 시간을 줄여 승인할 수 있다.
+ * 항목이 없는 행(예전 신청)은 승인으로 보지 않는다.
  */
 @RestController
 public class AdminAccessRequestController {
 
     static final int MAX_REQUEST_DAYS = 7;
     static final int MAX_APPROVAL_HOURS = 24;
-    static final List<String> ITEMS = List.of("CONTACT", "PHOTOS");
-    static final Map<String, String> ITEM_LABELS = Map.of("CONTACT", "연락처", "PHOTOS", "사진");
+    static final List<String> ITEMS = List.of("ORIGINAL", "CONTACT", "PHOTOS");
+    static final Map<String, String> ITEM_LABELS = Map.of("ORIGINAL", "중요 원문", "CONTACT", "연락처", "PHOTOS", "첨부 원본");
+    /** 열람 목적: 문의 답변, 신고 사실 확인·피해 조치, 분쟁 처리 (PHP AdminAccessPurpose) */
+    static final List<String> PURPOSES = List.of("INQUIRY_REPLY", "REPORT_ACTION", "DISPUTE");
     /** 승인이나 대기 신청을 거둔 이유 (end_reason). 목록의 state 가 담당 변경(REASSIGNED)과 만료(EXPIRED)를 가르는 데 쓴다 */
     public static final String END_ASSIGNEE_CHANGED = "ASSIGNEE_CHANGED";
     public static final String END_CASE_CLOSED = "CASE_CLOSED";
@@ -53,7 +57,7 @@ public class AdminAccessRequestController {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withResolverStyle(ResolverStyle.STRICT);
     private static final Map<String, String> ATTRS = Map.ofEntries(Map.entry("target_type", "대상 유형"), Map.entry("target_id", "대상"), Map.entry("scope", "열람 범위"), Map.entry("reason", "사유"),
             Map.entry("requested_until", "열람 종료 시각"), Map.entry("items", "열람 항목"), Map.entry("message_from", "메시지 시작 시각"), Map.entry("message_until", "메시지 종료 시각"),
-            Map.entry("is_approved", "승인 여부"), Map.entry("decision_reason", "결정 사유"), Map.entry("per_page", "페이지 크기"), Map.entry("status", "상태"), Map.entry("mine", "mine"));
+            Map.entry("is_approved", "승인 여부"), Map.entry("purpose", "열람 목적"), Map.entry("expires_at", "승인 종료 시각"), Map.entry("decision_reason", "결정 사유"), Map.entry("per_page", "페이지 크기"), Map.entry("status", "상태"), Map.entry("mine", "mine"));
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -81,31 +85,38 @@ public class AdminAccessRequestController {
                 : "exists (select 1 from conversation_reports r where r.conversation_id = t.id and r.handled_at is null)";
     }
 
-    /** 승인 하나가 여는 범위. items 가 null 이면 모든 항목, from, until 이 null 이면 그쪽 끝은 제한 없음 (예전 신청은 모두 null) */
-    public record Grant(Set<String> items, LocalDateTime from, LocalDateTime until) {
+    /** 승인 하나가 여는 범위. from, until 은 중요 원문, 첨부 원본을 열 메시지 구간 (문의는 null) */
+    public record Grant(Set<String> items, LocalDateTime from, LocalDateTime until, LocalDateTime expiresAt) {
         public boolean allows(String item) {
-            return items == null || items.contains(item);
+            return items.contains(item);
         }
 
-        public boolean unbounded() {
-            return from == null && until == null;
+        public boolean covers(String item, LocalDateTime at) {
+            return allows(item) && from != null && until != null && !at.isBefore(from) && !at.isAfter(until);
         }
+    }
+
+    /** 연 내용을 화면이 언제 닫아야 하는지: 쓴 승인 중 가장 먼저 끝나는 시각. 승인이 없으면 null */
+    static Object accessUntil(List<Grant> grants) {
+        return grants.stream().map(Grant::expiresAt).min(LocalDateTime::compareTo).map(Dates::plain).orElse(null);
     }
 
     /** 이 관리자가 이 대상의 원문을 열 수 있는 승인들과 그 범위. 열람 트랜잭션 안에서 잠금 읽기로 쓴다. 비어 있으면 승인이 없다 */
     public static List<Grant> grantsForShare(JdbcClient jdbc, long adminId, String type, long targetId, LocalDateTime now) {
         List<Grant> out = new java.util.ArrayList<>();
-        // 승인한 범위가 비어 있으면 신청한 범위를 따르고(coalesce), 둘 다 비어 있을 때만 그쪽은 제한이 없다.
-        // 승인 때 신청 범위를 옮겨 적지만, 그렇지 못한 행이 있어도 신청보다 넓게 열리지 않게 한다. 구간은 한쪽 끝만 비는 모양도 있다
-        for (Map<String, Object> row : jdbc.sql("select coalesce(approved_items, items) as items, coalesce(approved_message_from, message_from) as message_from, coalesce(approved_message_until, message_until) as message_until"
+        // 승인한 범위가 비어 있으면 신청한 범위를 따른다(coalesce). 승인 때 옮겨 적지만, 그렇지 못한 행이 있어도 신청보다 넓게 열리지 않게 한다
+        for (Map<String, Object> row : jdbc.sql("select coalesce(approved_items, items) as items, coalesce(approved_message_from, message_from) as message_from, coalesce(approved_message_until, message_until) as message_until, expires_at"
                 + " from admin_access_requests where admin_id = :a and target_type = :t and target_id = :i and status = 'APPROVED' and expires_at > :now for share")
                 .param("a", adminId).param("t", type).param("i", targetId).param("now", now).query().listOfRows()) {
-            out.add(new Grant(itemsOf(row.get("items")), (LocalDateTime) ts(row.get("message_from")), (LocalDateTime) ts(row.get("message_until"))));
+            Set<String> items = itemsOf(row.get("items"));
+            if (items != null && !items.isEmpty()) {
+                out.add(new Grant(items, (LocalDateTime) ts(row.get("message_from")), (LocalDateTime) ts(row.get("message_until")), (LocalDateTime) ts(row.get("expires_at"))));
+            }
         }
         return out;
     }
 
-    /** 저장된 json 항목 목록. null 은 제한 없음(null), 읽을 수 없는 값은 아무 항목도 열지 않는다(빈 집합) */
+    /** 저장된 json 항목 목록. 저장한 값이 없으면 null, 읽을 수 없는 값은 아무 항목도 열지 않는다(빈 집합) */
     static Set<String> itemsOf(Object stored) {
         if (stored == null) {
             return null;
@@ -155,7 +166,22 @@ public class AdminAccessRequestController {
         return name;
     }
 
-    /** items 입력 검사: 배열, 항목은 CONTACT/PHOTOS 중 하나이고 서로 달라야 하며 1개 이상. 입력이 없으면 null (오류는 r 에 쌓는다) */
+    /** 열람 목적(분류)과 한 줄 사유. 열람 신청과 원문 열람이 같이 쓴다 */
+    static void purposeAndReason(Rules r, Map<String, Object> in) {
+        if (in.get("purpose") != null && !(in.get("purpose") instanceof String)) {
+            r.addError("purpose", "열람 목적", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("purpose").in("purpose", PURPOSES);
+        }
+        stringField(r, in, "reason", "사유", 200);
+        r.noControlChars("reason");
+    }
+
+    private static boolean needsRange(Collection<String> items) {
+        return items.contains("ORIGINAL") || items.contains("PHOTOS");
+    }
+
+    /** items 입력 검사: 배열, 항목은 ITEMS 중 하나이고 서로 달라야 하며 1개 이상. 입력이 없으면 null (오류는 r 에 쌓는다) */
     private static List<String> itemsInput(Rules r, Map<String, Object> in) {
         Object v = in.get("items");
         if (v == null) {
@@ -178,7 +204,7 @@ public class AdminAccessRequestController {
                 r.addErrorAlso("items." + i, "열람 항목", ":attribute에 중복된 값이 있습니다.");
             }
         }
-        // 저장은 정해진 순서로 (CONTACT, PHOTOS)
+        // 저장은 정해진 순서로 (ITEMS)
         return ITEMS.stream().filter(seen::contains).toList();
     }
 
@@ -217,13 +243,11 @@ public class AdminAccessRequestController {
         return items == null ? null : JSON.writeValueAsString(items);
     }
 
-    /** scope(열람 범위 설명)를 안 보냈을 때 항목이나 구간으로 만든 글 */
-    private static String scopeText(String type, List<String> items, LocalDateTime from, LocalDateTime until) {
-        if ("INQUIRY".equals(type)) {
-            return items.stream().map(ITEM_LABELS::get).collect(java.util.stream.Collectors.joining(", "));
-        }
+    /** 항목과 구간으로 만든 열람 범위 글 */
+    private static String scopeText(List<String> items, LocalDateTime from, LocalDateTime until) {
+        String text = items.stream().map(ITEM_LABELS::get).collect(java.util.stream.Collectors.joining(", "));
         DateTimeFormatter minute = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm");
-        return "메시지 " + minute.format(from) + " ~ " + minute.format(until);
+        return from == null ? text : text + " (메시지 " + minute.format(from) + " ~ " + minute.format(until) + ")";
     }
 
     @PostMapping("/api/admin/access-requests")
@@ -236,16 +260,19 @@ public class AdminAccessRequestController {
             r.required("target_type").in("target_type", List.of("INQUIRY", "CONVERSATION"));
         }
         r.required("target_id").integerBetween("target_id", 1, Long.MAX_VALUE);
-        // 항목(문의)이나 메시지 구간(대화)을 보내면 scope 는 없어도 된다 (서버가 항목, 구간으로 채운다). 둘 다 없으면 예전처럼 scope 가 필수
         List<String> items = itemsInput(r, in);
         LocalDateTime[] range = rangeInput(r, in);
-        boolean inquiry = "INQUIRY".equals(in.get("target_type"));
-        boolean conversation = "CONVERSATION".equals(in.get("target_type"));
-        boolean rangeGiven = (inquiry && items != null) || (conversation && range[0] != null && range[1] != null);
-        if (in.get("scope") != null || !rangeGiven) {
-            stringField(r, in, "scope", "열람 범위", 200);
+        if (in.get("items") == null) {
+            r.required("items");
         }
-        stringField(r, in, "reason", "사유", 200);
+        if ("INQUIRY".equals(in.get("target_type")) && items != null && items.contains("ORIGINAL")) {
+            r.addError("items", "열람 항목", "문의 본문은 사유를 남기면 볼 수 있어 승인 대상이 아닙니다.");
+        }
+        if ("CONVERSATION".equals(in.get("target_type")) && items != null && needsRange(items) && in.get("message_from") == null && in.get("message_until") == null) {
+            r.required("message_from");
+            r.required("message_until");
+        }
+        purposeAndReason(r, in);
         LocalDateTime now = now();
         LocalDateTime until = null;
         if (in.get("requested_until") != null && !(in.get("requested_until") instanceof String)) {
@@ -270,11 +297,11 @@ public class AdminAccessRequestController {
         long targetId = Long.parseLong(r.get("target_id").replaceFirst("^\\+", ""));
         long me = CurrentAccount.get().orElseThrow().id();
         LocalDateTime until0 = until;
-        // 유형에 맞는 범위만 저장한다 (문의는 항목, 대화는 구간)
-        List<String> items0 = "INQUIRY".equals(type) ? items : null;
-        LocalDateTime from0 = "CONVERSATION".equals(type) ? range[0] : null;
-        LocalDateTime msgUntil0 = "CONVERSATION".equals(type) ? range[1] : null;
-        String scope0 = in.get("scope") != null ? r.get("scope") : scopeText(type, items0, from0, msgUntil0);
+        // 구간은 대화의 중요 원문, 첨부 원본에만 저장한다
+        boolean ranged = "CONVERSATION".equals(type) && needsRange(items);
+        LocalDateTime from0 = ranged ? range[0] : null;
+        LocalDateTime msgUntil0 = ranged ? range[1] : null;
+        String scope0 = scopeText(items, from0, msgUntil0);
         long created = tx.execute(st -> {
             // 대상 행을 먼저 잠근다 (담당 배정, 원문 열람과 같은 순서)
             List<Map<String, Object>> target = jdbc.sql("select t.id, t.assigned_admin_id, (" + openCondition(type) + ") as is_open from " + table(type) + " t where t.id = :id for update")
@@ -290,9 +317,9 @@ public class AdminAccessRequestController {
                 throw new FailedException("처리가 끝난 건은 원문을 열람할 수 없습니다.");
             }
             try {
-                jdbc.sql("insert into admin_access_requests (admin_id, target_type, target_id, scope, reason, requested_until, items, message_from, message_until, status, created_at, updated_at) values (:a, :t, :i, :s, :r, :u, :items, :mf, :mu, 'PENDING', :n, :n)")
-                        .param("a", me).param("t", type).param("i", targetId).param("s", scope0).param("r", r.get("reason")).param("u", until0)
-                        .param("items", itemsJson(items0), java.sql.Types.VARCHAR).param("mf", from0, java.sql.Types.TIMESTAMP).param("mu", msgUntil0, java.sql.Types.TIMESTAMP).param("n", now).update();
+                jdbc.sql("insert into admin_access_requests (admin_id, target_type, target_id, scope, purpose, reason, requested_until, items, message_from, message_until, status, created_at, updated_at) values (:a, :t, :i, :s, :p, :r, :u, :items, :mf, :mu, 'PENDING', :n, :n)")
+                        .param("a", me).param("t", type).param("i", targetId).param("s", scope0).param("p", r.get("purpose")).param("r", r.get("reason")).param("u", until0)
+                        .param("items", itemsJson(items), java.sql.Types.VARCHAR).param("mf", from0, java.sql.Types.TIMESTAMP).param("mu", msgUntil0, java.sql.Types.TIMESTAMP).param("n", now).update();
             } catch (DuplicateKeyException e) {
                 throw new FailedException("이미 승인을 기다리는 열람 신청이 있습니다.");
             }
@@ -345,10 +372,19 @@ public class AdminAccessRequestController {
         Rules r = Rules.ofBody(in, ATTRS);
         r.required("is_approved").bool("is_approved");
         stringField(r, in, "decision_reason", "결정 사유", 200);
-        // 승인할 때만 항목, 구간을 줄일 수 있다 (거절이면 보내도 무시한다)
+        // 승인할 때만 항목, 구간, 시간을 줄일 수 있다 (거절이면 보내도 무시한다)
         boolean approving = r.isTrue("is_approved");
         List<String> setItems = approving ? itemsInput(r, in) : null;
         LocalDateTime[] setRange = approving ? rangeInput(r, in) : new LocalDateTime[2];
+        LocalDateTime setExpires = null;
+        if (approving && in.get("expires_at") != null) {
+            try {
+                setExpires = LocalDateTime.parse(String.valueOf(in.get("expires_at")), FMT);
+            } catch (DateTimeParseException e) {
+                r.addError("expires_at", "승인 종료 시각", ":attribute(은)는 Y-m-d H:i:s 형식과 일치하지 않습니다.");
+            }
+        }
+        LocalDateTime setExpires0 = setExpires;
         r.validate();
         boolean approve = approving;
         long me = CurrentAccount.get().orElseThrow().id();
@@ -379,6 +415,9 @@ public class AdminAccessRequestController {
                 } else if (!((LocalDateTime) ts(req.get("requested_until"))).isAfter(now)) {
                     why = "신청한 열람 종료 시각이 지나 승인할 수 없습니다.";
                     endReason = END_REQUEST_EXPIRED;
+                } else if (req.get("items") == null) {
+                    why = "열람 항목을 정하지 않은 예전 신청이라 승인할 수 없습니다. 다시 신청해 주세요.";
+                    endReason = END_REQUEST_EXPIRED;
                 }
             }
             if (why != null) {
@@ -390,43 +429,44 @@ public class AdminAccessRequestController {
             }
             LocalDateTime until = (LocalDateTime) ts(req.get("requested_until"));
             LocalDateTime cap = now.plusHours(MAX_APPROVAL_HOURS);
-            // 승인한 범위: 승인자가 보낸 것(신청한 안에서만), 안 보냈으면 신청한 그대로 (신청에 범위가 없으면 null = 전부)
-            boolean inquiryTarget = "INQUIRY".equals(type);
+            LocalDateTime expires = null;
+            // 승인한 범위: 승인자가 보낸 것(신청한 안에서만), 안 보냈으면 신청한 그대로
             String approvedItems = null;
             LocalDateTime approvedFrom = null;
             LocalDateTime approvedUntil = null;
             if (approve) {
                 Set<String> requested = itemsOf(req.get("items"));
+                Collection<String> granted = setItems != null ? setItems : requested;
                 LocalDateTime reqFrom = (LocalDateTime) ts(req.get("message_from"));
                 LocalDateTime reqUntil = (LocalDateTime) ts(req.get("message_until"));
+                expires = until.isBefore(cap) ? until : cap;
                 Rules scope = Rules.ofBody(in, ATTRS);
-                if (inquiryTarget) {
-                    if (setItems != null) {
-                        if (requested != null && !requested.containsAll(setItems)) {
-                            scope.addError("items", "열람 항목", "신청한 열람 항목 안에서만 승인할 수 있습니다.");
-                        }
-                        approvedItems = itemsJson(setItems);
-                    } else {
-                        approvedItems = requested == null ? null : itemsJson(requested.stream().toList());
-                    }
-                } else if (setRange[0] != null && setRange[1] != null) {
-                    if (reqFrom != null && setRange[0].isBefore(reqFrom)) {
+                if (!requested.containsAll(granted)) {
+                    scope.addError("items", "열람 항목", "신청한 열람 항목 안에서만 승인할 수 있습니다.");
+                }
+                approvedItems = itemsJson(List.copyOf(granted));
+                if ("CONVERSATION".equals(type) && needsRange(granted)) {
+                    approvedFrom = setRange[0] != null ? setRange[0] : reqFrom;
+                    approvedUntil = setRange[1] != null ? setRange[1] : reqUntil;
+                    if (reqFrom == null || approvedFrom.isBefore(reqFrom)) {
                         scope.addError("message_from", "메시지 시작 시각", "신청한 메시지 구간 안에서만 승인할 수 있습니다.");
                     }
-                    if (reqUntil != null && setRange[1].isAfter(reqUntil)) {
+                    if (reqUntil == null || approvedUntil.isAfter(reqUntil)) {
                         scope.addError("message_until", "메시지 종료 시각", "신청한 메시지 구간 안에서만 승인할 수 있습니다.");
                     }
-                    approvedFrom = setRange[0];
-                    approvedUntil = setRange[1];
-                } else {
-                    approvedFrom = reqFrom;
-                    approvedUntil = reqUntil;
+                }
+                if (setExpires0 != null) {
+                    if (!setExpires0.isAfter(now) || setExpires0.isAfter(expires)) {
+                        scope.addError("expires_at", "승인 종료 시각", "지금부터 신청한 종료 시각과 " + MAX_APPROVAL_HOURS + "시간 안에서만 승인할 수 있습니다.");
+                    } else {
+                        expires = setExpires0;
+                    }
                 }
                 scope.validate();
             }
             jdbc.sql("update admin_access_requests set status = :s, approver_admin_id = :me, decision_reason = :why, decided_at = :now, expires_at = :exp, approved_items = :ai, approved_message_from = :af, approved_message_until = :au, updated_at = :now where id = :id")
                     .param("s", approve ? "APPROVED" : "REJECTED").param("me", me).param("why", r.get("decision_reason")).param("now", now)
-                    .param("exp", approve ? (until.isBefore(cap) ? until : cap) : null, java.sql.Types.TIMESTAMP)
+                    .param("exp", expires, java.sql.Types.TIMESTAMP)
                     .param("ai", approvedItems, java.sql.Types.VARCHAR).param("af", approvedFrom, java.sql.Types.TIMESTAMP).param("au", approvedUntil, java.sql.Types.TIMESTAMP).param("id", requestId).update();
         });
         if (refusal[0] != null) {
@@ -469,7 +509,12 @@ public class AdminAccessRequestController {
             return endReason == null ? "REJECTED" : "EXPIRED";
         }
         LocalDateTime expires = (LocalDateTime) ts(r.get("expires_at"));
-        return endReason != null || expires == null || !expires.isAfter(now) ? "EXPIRED" : "APPROVED";
+        if (endReason != null || expires == null || !expires.isAfter(now)) {
+            return "EXPIRED";
+        }
+        // 항목 없이 저장한 예전 승인은 열람에서 아무것도 열지 않으므로(grantsForShare) 만료로 보여 다시 신청하게 한다
+        Set<String> items = itemsOf(r.get("approved_items") != null ? r.get("approved_items") : r.get("items"));
+        return items == null || items.isEmpty() ? "EXPIRED" : "APPROVED";
     }
 
     private List<Map<String, Object>> resources(List<Map<String, Object>> rows) {
@@ -494,6 +539,7 @@ public class AdminAccessRequestController {
             m.put("target_type", r.get("target_type"));
             m.put("target_id", id(r.get("target_id")));
             m.put("scope", r.get("scope"));
+            m.put("purpose", r.get("purpose"));
             m.put("reason", r.get("reason"));
             m.put("requested_until", Dates.plain(ts(r.get("requested_until"))));
             m.put("status", r.get("status"));

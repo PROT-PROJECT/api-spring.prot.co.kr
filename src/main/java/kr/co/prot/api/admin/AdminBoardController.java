@@ -430,16 +430,12 @@ public class AdminBoardController {
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
     /** 원문 열람 사유 검사 (PHP ConversationRequest, InquiryRequest 의 original). 대상 조회(404) 다음, 열람 가능 검사(403) 앞이다 */
-    static String originalReason(Map<String, Object> body) {
+    static String[] originalInput(Map<String, Object> body) {
         Map<String, Object> in = body == null ? Map.of() : body;
-        Rules r = Rules.ofBody(in, Map.of("reason", "사유"));
-        if (in.get("reason") != null && !(in.get("reason") instanceof String)) {
-            r.addError("reason", "사유", ":attribute(은)는 문자열이어야 합니다.");
-        } else {
-            r.required("reason").string("reason", 200);
-        }
+        Rules r = Rules.ofBody(in, Map.of("reason", "사유", "purpose", "열람 목적"));
+        AdminAccessRequestController.purposeAndReason(r, in);
         r.validate();
-        return r.get("reason");
+        return new String[] {r.get("purpose"), r.get("reason")};
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/api/admin/inquiries/{id}/original")
@@ -448,11 +444,11 @@ public class AdminBoardController {
         if (found.isEmpty()) {
             throw new ModelNotFoundException("App\\Models\\Inquiry", idText);
         }
-        String reason = originalReason(body);
+        String[] input = originalInput(body);
         Map<String, Object> row = found.get(0);
         // 승인이 없으면 본문과 회원 이름은 주되 연락처를 가리고 사진을 빼고, 있으면 승인한 항목만 연다 (CONTACT 없으면 연락처를, PHOTOS 없으면 사진을 계속 가린다. 항목을 정하지 않은 승인은 둘 다 연다).
         // PHP MasksMemberInfo 도 /original 에서 연락처만 가린다
-        Map<String, Object> data = originalAccess.open("INQUIRY", id(row.get("id")), false, reason, grants -> {
+        Map<String, Object> data = originalAccess.open("INQUIRY", id(row.get("id")), false, input[0], input[1], grants -> {
             boolean contactOpen = grants.stream().anyMatch(g -> g.allows("CONTACT"));
             boolean photosOpen = grants.stream().anyMatch(g -> g.allows("PHOTOS"));
             List<Map<String, Object>> fresh = jdbc.sql("select * from inquiries where id = :id").param("id", id(row.get("id"))).query().listOfRows();
@@ -461,6 +457,7 @@ public class AdminBoardController {
                 item.put("photo_imgs", List.of());
             }
             item.put("is_full_access", contactOpen && photosOpen);
+            item.put("access_until", AdminAccessRequestController.accessUntil(grants));
             return item;
         });
         Map<String, Object> out = new LinkedHashMap<>();
