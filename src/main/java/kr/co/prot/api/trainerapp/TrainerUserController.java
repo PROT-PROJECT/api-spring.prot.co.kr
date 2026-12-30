@@ -39,6 +39,7 @@ public class TrainerUserController {
               exists (select 1 from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.ended_on > :expiring)
                 or exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.expired_on > :expiring
                   and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count) as ends_after,
+              (select min(m.ended_on) from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.ended_on >= :today) as next_end_on,
               (select max(l.scheduled_started_at) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status != 'CANCELED' and l.scheduled_started_at <= :endOfToday) as last_activity_at,
               (select count(*) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status = 'COMPLETED') as completed_count,
               (select min(l.scheduled_started_at) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status in ('SCHEDULED', 'IN_PROGRESS')
@@ -78,6 +79,9 @@ public class TrainerUserController {
                 .filter(r -> !rules.filled("status") || rules.get("status").equals(statusOf(r)))
                 .sorted("name".equals(params.get("sort"))
                         ? Comparator.comparing((Map<String, Object> r) -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())
+                        : "expiring".equals(params.get("sort"))
+                        ? Comparator.comparing((Map<String, Object> r) -> r.get("next_end_on") == null).thenComparing(r -> (java.sql.Date) r.get("next_end_on"), Comparator.nullsFirst(Comparator.<java.sql.Date>naturalOrder()))
+                                .thenComparing(r -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())
                         : "schedule".equals(params.get("sort"))
                         ? Comparator.comparing((Map<String, Object> r) -> r.get("next_lesson_at") == null).thenComparing(r -> (LocalDateTime) r.get("next_lesson_at"), Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder()))
                                 .thenComparing(r -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())

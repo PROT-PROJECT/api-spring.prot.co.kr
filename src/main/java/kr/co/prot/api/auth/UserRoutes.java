@@ -60,6 +60,7 @@ public final class UserRoutes {
             "/api/conversations/*/messages",
             "/api/consultations",
             "/api/consultations/*",
+            "/api/consultations/*/cancel",
             "/api/consultations/available-times",
             "/api/blocks",
             "/api/coupons",

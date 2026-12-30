@@ -155,6 +155,16 @@ class OwnerSettingsExtrasTest {
     }
 
     @Test
+    void memberSeesTheSameCouponNumberTheOwnerChecks() throws Exception {
+        insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at) values (" + center + ", " + member + ", '회원', '01099990001', '2026-01-01', '" + now + "')");
+        long id = userCoupon(center, LocalDate.now().plusDays(30).toString(), "2026-05-14 10:00:00");
+        MockHttpServletResponse r = mvc.perform(get("/api/user-coupons?tab=available").header("X-Center-Id", center)
+                .header("Authorization", "Bearer " + jwt.issue(AccountType.USER, member, "http://x/")).header("X-Real-IP", "10.9.8." + IP.getAndIncrement())).andReturn().getResponse();
+        assertEquals(200, r.getStatus(), body(r));
+        assertTrue(body(r).contains("\"code\":\"PT-0514-" + String.format("%04d", id) + "\""), body(r));
+    }
+
+    @Test
     void couponIsUsedOnlyOnceAfterTheOwnerConfirms() throws Exception {
         long id = userCoupon(center, LocalDate.now().plusDays(30).toString(), now);
         MockHttpServletResponse r = mine(patch("/api/owner/user-coupons/" + id + "/use"));

@@ -261,6 +261,7 @@ public class CouponController {
         String target = (String) r.get("target");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", ((Number) r.get("id")).longValue());
+        m.put("code", CouponCodes.of(r));
         m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
         m.put("name", r.get("name"));
         m.put("required_point", ((Number) r.get("required_point")).intValue());

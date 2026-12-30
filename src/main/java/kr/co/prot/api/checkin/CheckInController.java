@@ -71,6 +71,7 @@ public class CheckInController {
         Map<Long, List<Map<String, Object>>> points = byCheckIn("point_histories", ids);
         Map<Long, List<Map<String, Object>>> workouts = dayWorkouts(rows, centerUserId);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
+        Map<Long, Map<String, Object>> details = workoutDetails(workouts.values().stream().flatMap(List::stream).toList());
 
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
@@ -90,6 +91,10 @@ public class CheckInController {
             m.put("duration_minutes", out == null || auto ? null : Duration.between(in, out).abs().toMinutes());
             m.put("workout_types", workoutTypes(day));
             m.put("workout_seconds", day.isEmpty() ? null : day.stream().mapToLong(w -> elapsed(w, now)).sum());
+            // 출석 상세: 그날 끝낸 운동마다 루틴 이름과 한 운동 목록
+            List<Map<String, Object>> dayDetails = day.stream().map(w -> details.get(((Number) w.get("id")).longValue())).toList();
+            m.put("routine_title", dayDetails.stream().map(d -> d.get("routine_title")).filter(t -> t != null).findFirst().orElse(null));
+            m.put("workouts", dayDetails);
             List<Map<String, Object>> xpRows = xp.getOrDefault(id, List.of());
             m.put("reward_xp", xpRows.stream().mapToLong(x -> ((Number) x.get("xp")).longValue()).sum());
             m.put("reward_point", points.getOrDefault(id, List.of()).stream().mapToLong(x -> ((Number) x.get("point")).longValue()).sum());
@@ -199,6 +204,47 @@ public class CheckInController {
         for (Map<String, Object> c : checkIns) {
             String day = Dates.plain(c.get("checked_in_on"));
             out.put(((Number) c.get("id")).longValue(), workouts.stream().filter(w -> Dates.plain(w.get("started_at")).startsWith(day)).toList());
+        }
+        return out;
+    }
+
+    /** 운동마다 루틴 이름과 운동 목록 (운동 종류별 세트 수, 반복 합, 가장 무거운 무게) */
+    private Map<Long, Map<String, Object>> workoutDetails(List<Map<String, Object>> workouts) {
+        Map<Long, Map<String, Object>> out = new HashMap<>();
+        if (workouts.isEmpty()) {
+            return out;
+        }
+        List<Long> ids = workouts.stream().map(w -> ((Number) w.get("id")).longValue()).toList();
+        Map<Long, String> routineTitles = new HashMap<>();
+        List<Long> routineIds = workouts.stream().map(w -> w.get("routine_id")).filter(v -> v != null).map(v -> ((Number) v).longValue()).distinct().toList();
+        if (!routineIds.isEmpty()) {
+            for (Map<String, Object> r : jdbc.sql("select id, title from routines where id in (:ids)").param("ids", routineIds).query().listOfRows()) {
+                routineTitles.put(((Number) r.get("id")).longValue(), (String) r.get("title"));
+            }
+        }
+        Map<Long, List<Map<String, Object>>> exercises = new HashMap<>();
+        for (Map<String, Object> e : jdbc.sql("""
+                select ws.workout_id, ws.exercise_id, ex.name, count(*) as set_count, sum(ws.reps) as total_reps, max(ws.weight) as max_weight
+                from workout_sets ws join exercises ex on ex.id = ws.exercise_id where ws.workout_id in (:ids)
+                group by ws.workout_id, ws.exercise_id, ex.name order by min(ws.id)""").param("ids", ids).query().listOfRows()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("exercise_id", ((Number) e.get("exercise_id")).longValue());
+            m.put("name", e.get("name"));
+            m.put("set_count", ((Number) e.get("set_count")).longValue());
+            m.put("total_reps", ((Number) e.get("total_reps")).longValue());
+            m.put("max_weight", ((Number) e.get("max_weight")).doubleValue());
+            exercises.computeIfAbsent(((Number) e.get("workout_id")).longValue(), k -> new ArrayList<>()).add(m);
+        }
+        for (Map<String, Object> w : workouts) {
+            long id = ((Number) w.get("id")).longValue();
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", id);
+            m.put("routine_id", w.get("routine_id") == null ? null : ((Number) w.get("routine_id")).longValue());
+            m.put("routine_title", w.get("routine_id") == null ? null : routineTitles.get(((Number) w.get("routine_id")).longValue()));
+            m.put("started_at", Dates.plain(w.get("started_at")));
+            m.put("ended_at", Dates.plain(w.get("ended_at")));
+            m.put("exercises", exercises.getOrDefault(id, List.of()));
+            out.put(id, m);
         }
         return out;
     }
