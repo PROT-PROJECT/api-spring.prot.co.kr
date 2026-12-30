@@ -136,7 +136,7 @@ public class AdminAppStatController {
         data.put("sign_up", Map.of("total_count", jdbc.sql("select count(*) from users where deleted_at is null and created_at >= :f").param("f", from.atStartOfDay()).query(Long.class).single()));
         List<Map<String, Object>> links = new ArrayList<>();
         long linkTotal = 0;
-        for (Map<String, Object> r : jdbc.sql("select center_id, count(*) c from center_users where deleted_at is null and user_id is not null and linked_at >= :f group by center_id order by center_id")
+        for (Map<String, Object> r : jdbc.sql("select cu.center_id, count(*) c from center_users cu join users u on u.id = cu.user_id and u.deleted_at is null where cu.deleted_at is null and cu.linked_at >= :f group by cu.center_id order by cu.center_id")
                 .param("f", from.atStartOfDay()).query().listOfRows()) {
             long count = ((Number) r.get("c")).longValue();
             linkTotal += count;

@@ -509,7 +509,12 @@ public class AdminAccessRequestController {
             return endReason == null ? "REJECTED" : "EXPIRED";
         }
         LocalDateTime expires = (LocalDateTime) ts(r.get("expires_at"));
-        return endReason != null || expires == null || !expires.isAfter(now) ? "EXPIRED" : "APPROVED";
+        if (endReason != null || expires == null || !expires.isAfter(now)) {
+            return "EXPIRED";
+        }
+        // 항목 없이 저장한 예전 승인은 열람에서 아무것도 열지 않으므로(grantsForShare) 만료로 보여 다시 신청하게 한다
+        Set<String> items = itemsOf(r.get("approved_items") != null ? r.get("approved_items") : r.get("items"));
+        return items == null || items.isEmpty() ? "EXPIRED" : "APPROVED";
     }
 
     private List<Map<String, Object>> resources(List<Map<String, Object>> rows) {

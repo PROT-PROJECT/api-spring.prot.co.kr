@@ -106,7 +106,7 @@ class AdminAccessRequestTest {
         jdbc.sql("delete from messages where conversation_id in (select id from conversations where center_id in (select id from centers where name = '" + TAG + "'))").update();
         jdbc.sql("delete from conversation_reports where reason = '" + TAG + "'").update();
         jdbc.sql("delete from conversations where center_id in (select id from centers where name = '" + TAG + "')").update();
-        jdbc.sql("delete from media where model_type = 'inquiry' and uuid like 'aar-%'").update();
+        jdbc.sql("delete from media where uuid like 'aar-%'").update();
         jdbc.sql("delete from inquiries where title = '" + TAG + "'").update();
         jdbc.sql("delete from center_users where name = '" + TAG + "'").update();
         jdbc.sql("delete from centers where name = '" + TAG + "'").update();
@@ -655,6 +655,43 @@ class AdminAccessRequestTest {
         assertTrue(JSON.writeValueAsString(d).contains(PHONE), "연락처는 열린다");
         assertEquals(1, ((List<?>) d.get("photo_imgs")).size(), "사진도 열린다");
         assertEquals(true, d.get("is_full_access"));
+    }
+
+    void messagePhoto(long messageId) {
+        jdbc.sql("insert into media (model_type, model_id, uuid, collection_name, name, file_name, mime_type, disk, conversions_disk, size, manipulations, custom_properties, generated_conversions, responsive_images, created_at, updated_at)"
+                + " values ('message', :i, :u, 'photo_img', 'p', 'p.jpg', 'image/jpeg', 'public', 'public', 1, '[]', '[]', '[]', '[]', :n, :n)")
+                .param("i", messageId).param("u", "aar-" + System.nanoTime()).param("n", now()).update();
+    }
+
+    // 구간마다 승인한 항목이 다르면 그 구간에서 그 항목만 열린다 (항목과 구간을 따로 합치지 않는다)
+    @Test
+    @SuppressWarnings("unchecked")
+    void itemsOpenOnlyInTheirOwnRange() throws Exception {
+        String t = F.format(now());
+        String columns = "insert into messages (conversation_id, sender_id, sender_type, type, body, created_at, updated_at) values (" + conversation + ", " + owner + ", 'owner', 'TEXT', '";
+        messagePhoto(insert(columns + EARLY + "', '2027-01-08 10:30:00', '" + t + "')"));
+        messagePhoto(insert(columns + LATE + "', '2027-01-08 11:30:00', '" + t + "')"));
+        long text = ((Number) data(call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, ORIGINAL + "\"message_from\":\"2027-01-08 10:00:00\",\"message_until\":\"2027-01-08 10:59:59\"")), 200)).get("id")).longValue();
+        decide(approver, text, true, 200);
+        long files = ((Number) data(call(as(post("/api/admin/access-requests"), applicant, scoped("CONVERSATION", conversation, "\"items\":[\"PHOTOS\"],\"message_from\":\"2027-01-08 11:00:00\",\"message_until\":\"2027-01-08 11:59:59\"")), 200)).get("id")).longValue();
+        decide(approver, files, true, 200);
+
+        List<Map<String, Object>> messages = (List<Map<String, Object>>) data(original("conversations", conversation, applicant, 200)).get("messages");
+        assertEquals(2, messages.size());
+        assertEquals(EARLY, messages.get(0).get("body"));
+        assertEquals(null, messages.get(0).get("photo_img"), "본문만 승인한 구간의 첨부는 닫혀 있다");
+        assertEquals(null, messages.get(1).get("body"), "첨부만 승인한 구간의 본문은 닫혀 있다");
+        assertTrue(messages.get(1).get("photo_img") != null);
+
+        // 본문 승인이 끝나면 첨부 구간만 남고, 화면이 닫을 시각도 남은 승인의 것이다
+        jdbc.sql("update admin_access_requests set expires_at = :n where id = :id").param("n", now().minusSeconds(1)).param("id", text).update();
+        Map<String, Object> left = data(original("conversations", conversation, applicant, 200));
+        assertEquals(1, ((List<?>) left.get("messages")).size());
+        assertEquals(F.format(expires(files)), left.get("access_until"));
+
+        // 항목 없이 저장된 예전 승인은 목록에서도 만료다
+        jdbc.sql("update admin_access_requests set items = null, approved_items = null where id = :id").param("id", files).update();
+        assertEquals("EXPIRED", stateOf(files));
     }
 
     /** 신청한 항목만 열린다: 중요 원문만으로는 연락처와 첨부가, 연락처만으로는 메시지가 닫혀 있다. 승인자는 시간도 줄일 수 있고 끝나면 못 연다 */

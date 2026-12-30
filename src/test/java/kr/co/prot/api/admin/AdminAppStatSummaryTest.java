@@ -28,6 +28,10 @@ class AdminAppStatSummaryTest {
     @AfterEach
     void clean() {
         jdbc.sql("delete from admins where name = :n").param("n", TAG).update();
+        jdbc.sql("delete from center_users where name = :n").param("n", TAG).update();
+        jdbc.sql("delete from users where name = :n").param("n", TAG).update();
+        jdbc.sql("delete from centers where name = :n").param("n", TAG).update();
+        jdbc.sql("delete from owners where name = :n").param("n", TAG).update();
     }
 
     @Test
@@ -41,5 +45,26 @@ class AdminAppStatSummaryTest {
                 .andExpect(jsonPath("$.data.sign_up.total_count").isNumber())
                 .andExpect(jsonPath("$.data.center_link.total_count").isNumber())
                 .andExpect(jsonPath("$.data.center_link.by_center").isArray());
+    }
+
+    long insert(String sql) {
+        jdbc.sql(sql).update();
+        return jdbc.sql("select last_insert_id()").query(Long.class).single();
+    }
+
+    @Test
+    void 헬스장_연동_수에서_연동한_뒤_탈퇴한_회원은_뺀다() throws Exception {
+        long admin = insert("insert into admins (email, name, password, role) values ('" + TAG + System.nanoTime() + "@t.kr', '" + TAG + "', 'x', 'GENERAL')");
+        long owner = insert("insert into owners (contact, email, name, password, created_at, updated_at) values ('01000000009', '" + TAG + System.nanoTime() + "@t.kr', '" + TAG + "', 'x', now(), now())");
+        long center = insert("insert into centers (address, business_number, code, name, owner_id, created_at, updated_at) values ('a', '1', 'STAT1', '" + TAG + "', " + owner + ", now(), now())");
+        for (String deletedAt : new String[]{"null", "now()"}) {
+            long user = insert("insert into users (contact, name, deleted_at, created_at, updated_at) values ('0100000000" + (deletedAt.equals("null") ? 1 : 2) + "', '" + TAG + "', " + deletedAt + ", now(), now())");
+            jdbc.sql("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (:c, :u, :n, '01000000000', curdate(), now(), now(), now())")
+                    .param("c", center).param("u", user).param("n", TAG).update();
+        }
+
+        mvc.perform(get("/api/admin/center-app-stats/summary?period=7").header("Authorization", "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.center_link.by_center[?(@.center_id == " + center + ")].count").value(1));
     }
 }
