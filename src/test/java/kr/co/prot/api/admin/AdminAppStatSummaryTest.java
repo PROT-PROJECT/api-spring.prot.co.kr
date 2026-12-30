@@ -35,7 +35,7 @@ class AdminAppStatSummaryTest {
         jdbc.sql("insert into admins (email, name, password, role) values (:e, :n, 'x', 'GENERAL')").param("e", TAG + System.nanoTime() + "@t.kr").param("n", TAG).update();
         long admin = jdbc.sql("select last_insert_id()").query(Long.class).single();
 
-        mvc.perform(get("/api/admin/center-app-stats/summary").param("period", "7").header("Authorization", "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/")))
+        mvc.perform(get("/api/admin/center-app-stats/summary?period=7").header("Authorization", "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.app_install.today_count").isNumber())
                 .andExpect(jsonPath("$.data.sign_up.total_count").isNumber())
