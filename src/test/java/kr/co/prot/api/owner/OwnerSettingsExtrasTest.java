@@ -81,7 +81,7 @@ class OwnerSettingsExtrasTest {
         jdbc.sql("delete from xp_histories where user_id in (:u)").param("u", users).update();
         jdbc.sql("delete from point_histories where center_id in (:c)").param("c", centers).update();
         jdbc.sql("delete from check_ins where center_id in (:c)").param("c", centers).update();
-        for (String t : List.of("user_coupons", "coupons", "consent_records", "center_exercises", "center_users", "center_subscriptions")) {
+        for (String t : List.of("user_coupons", "coupons", "consent_records", "center_exercises", "memberships", "center_users", "center_subscriptions")) {
             if (t.equals("consent_records")) {
                 jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (:u)").param("u", users).update();
             } else {
@@ -203,7 +203,8 @@ class OwnerSettingsExtrasTest {
         int[] points = {250, 0};
         long[] members = {member, second};
         for (int i = 0; i < 2; i++) {
-            insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + center + ", " + members[i] + ", '회원', '0109999000" + i + "', '2026-01-01', '" + now + "', '" + now + "', '" + now + "')");
+            long cu = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + center + ", " + members[i] + ", '회원', '0109999000" + i + "', '2026-01-01', '" + now + "', '" + now + "', '" + now + "')");
+            insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, created_at, updated_at) values (" + center + ", " + cu + ", '일반', 1, 0, '" + LocalDate.now().minusDays(5) + "', '" + LocalDate.now().plusDays(30) + "', '" + now + "', '" + now + "')");
             jdbc.sql("update users set center_id = :c where id = :u").param("c", center).param("u", members[i]).update();
         }
         for (int i = 0; i < 2; i++) {
