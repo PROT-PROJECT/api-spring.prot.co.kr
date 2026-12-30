@@ -178,6 +178,20 @@ class WithdrawnAccountEraserTest {
     }
 
     @Test
+    void 지우는_사이에_정지를_풀면_남겨_둔_것도_지운다() {
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, created_at, updated_at) values (:u, 'KAKAO', :p, :n, :n)").param("u", user).param("p", "kk" + user).param("n", now).update();
+        // 삭제 작업이 정지 상태로 읽어 둔 뒤 정지가 풀렸다
+        Map<String, Object> stale = new java.util.HashMap<>(row("users", user));
+        stale.put("suspended_at", now);
+
+        eraser.erase("user", stale);
+
+        assertNull(row("users", user).get("contact"));
+        assertEquals(0, count("select count(*) from user_social_accounts where user_id = :p0", user));
+        assertNotNull(row("users", user).get("personal_info_erased_at"));
+    }
+
+    @Test
     void 정지한_계정은_연락처와_소셜_연결을_남긴다() {
         jdbc.sql("update users set suspended_at = :n where id = :u").param("n", now.minusDays(20)).param("u", user).update();
         jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, created_at, updated_at) values (:u, 'KAKAO', :p, :n, :n)").param("u", user).param("p", "kk" + user).param("n", now).update();

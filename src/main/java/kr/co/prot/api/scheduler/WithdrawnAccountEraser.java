@@ -314,7 +314,7 @@ public class WithdrawnAccountEraser {
     private void markErased(String type, long id) {
         tx.executeWithoutResult(status -> {
             // 첫 문장이 계정 행 잠금이다
-            Map<String, Object> account = jdbc.sql("select personal_info_erased_at, withdraw_reason, date_format(deleted_at, '%Y-%m') as month from " + table(type) + " where id = :id for update")
+            Map<String, Object> account = jdbc.sql("select personal_info_erased_at, suspended_at, withdraw_reason, date_format(deleted_at, '%Y-%m') as month from " + table(type) + " where id = :id for update")
                     .param("id", id).query().singleRow();
             if (account.get("personal_info_erased_at") != null) {
                 return;
@@ -324,7 +324,12 @@ public class WithdrawnAccountEraser {
             jdbc.sql("insert ignore into withdraw_stats (month, account_type, reason) values (:m, :t, :r)").param("m", month).param("t", type).param("r", reason).update();
             jdbc.sql("update withdraw_stats set `count` = `count` + 1 where month = :m and account_type = :t and reason = :r").param("m", month).param("t", type).param("r", reason).update();
             LocalDateTime now = now();
-            jdbc.sql("update " + table(type) + " set withdraw_reason = null, personal_info_erased_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
+            // 지우는 사이에 정지가 풀렸으면 남겨 두었던 연락처와 소셜 연결도 지운다 (정지 해제는 지움 표시 전이라 두고 간다)
+            boolean suspended = account.get("suspended_at") != null;
+            if (!suspended) {
+                jdbc.sql("delete from " + type + "_social_accounts where " + type + "_id = :id").param("id", id).update();
+            }
+            jdbc.sql("update " + table(type) + " set " + (suspended ? "" : "contact = null, ") + "withdraw_reason = null, personal_info_erased_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
         });
     }
 }

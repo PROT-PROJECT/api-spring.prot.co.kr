@@ -369,9 +369,10 @@ public class AdminAccountController {
         if (contact != null || "users".equals(table) && (!suspended || row.get("personal_info_erased_at") == null)) {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             tx.executeWithoutResult(st -> {
+                // 행을 잠그고 읽는다: 삭제 작업이 그 사이 지움 표시를 했으면 남겨 둔 연락처와 소셜 연결도 지워야 한다
                 List<Map<String, Object>> same = contact != null
-                        ? jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where contact = :c").param("c", contact).query().listOfRows()
-                        : jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where id = :id").param("id", row.get("id")).query().listOfRows();
+                        ? jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where contact = :c for update").param("c", contact).query().listOfRows()
+                        : jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where id = :id for update").param("id", row.get("id")).query().listOfRows();
                 for (Map<String, Object> a : same) {
                     long id = ((Number) a.get("id")).longValue();
                     if (suspended) {

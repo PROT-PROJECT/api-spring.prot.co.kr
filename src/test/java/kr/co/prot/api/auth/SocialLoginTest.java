@@ -1436,6 +1436,33 @@ class SocialLoginTest {
     }
 
     @Test
+    void unlinkIsRememberedAfterEveryLinkIsGone() throws Exception {
+        kakaoMail("t-mail-all", "all@example.com");
+        kakao("t-mail-all", AG, 200);
+        long id = memberOf(kakaoId("t-mail-all"));
+        jdbc.sql("update users set contact = '01077770009' where id = :id").param("id", id).update();
+        deleteLink(id, "kakao").andExpect(status().isOk());
+        assertEquals(0, linkCount(id));
+        appleMail("apple-e20", "all@example.com");
+        call("/api/social/apple/link", appleLogin("apple-e20", null, ""), bearer(id), 200);
+        assertEquals("all@example.com", emailOf("apple-e20"));
+        assertEquals("agree_required", data(kakao("t-mail-all", "", 200)).get("result"));
+        assertEquals(1, linkCount(id));
+    }
+
+    @Test
+    void withdrawnLoginUpdatesTheStoredEmailButNotTheToken() throws Exception {
+        appleMail("apple-e21", "w@example.com");
+        apple("apple-e21", AG, 200);
+        jdbc.sql("update users set deleted_at = '" + seoul() + "' where id = :id").param("id", memberOf("apple-e21")).update();
+        String token = storedToken("apple-e21");
+        appleClaims.put("apple-e21", Map.of("email", "y@privaterelay.appleid.com", "email_verified", "true", "is_private_email", "true"));
+        assertEquals("withdrawn", data(apple("apple-e21", "", 200)).get("result"));
+        assertNull(emailOf("apple-e21"));
+        assertEquals(token, storedToken("apple-e21"));
+    }
+
+    @Test
     void appleHidingTheEmailLaterClearsTheStoredOne() throws Exception {
         appleMail("apple-e19", "h@example.com");
         apple("apple-e19", AG, 200);
