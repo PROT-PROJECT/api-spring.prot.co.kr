@@ -65,7 +65,7 @@ class AdminPasswordResetTest {
     String tag;
     String email;
     long adminId;
-    /** JVM 안에서 겹치지 않는 IP 번호 (LaravelThrottle 의 횟수는 static 이라 시험끼리 이어진다) */
+    /** JVM 안에서 겹치지 않는 IP 번호 (IP 한도의 횟수는 시험끼리 이어진다) */
     static final java.util.concurrent.atomic.AtomicInteger IP_SEQ = new java.util.concurrent.atomic.AtomicInteger();
 
     @BeforeEach
@@ -201,17 +201,21 @@ class AdminPasswordResetTest {
     }
 
     @Test
-    void ipLimitsAreFivePerMinuteForCodeAndTenForResetSharingOneCount() throws Exception {
+    void ipLimitsAreCountedSeparatelyAndShowAMessage() throws Exception {
         String ip = freshIp();
+        String blocked = "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.";
         for (int i = 0; i < 5; i++) {
             code("n" + i + tag + "@t.kr", ip).andExpect(status().isOk());
         }
-        // 6번째부터 429, 한도 안의 요청만 센다 (막힌 요청은 세지 않는다)
-        code("n6" + tag + "@t.kr", ip).andExpect(status().is(429)).andExpect(jsonPath("$.message").value("Too Many Attempts."));
+        code("n6" + tag + "@t.kr", ip).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value(blocked)).andExpect(jsonPath("$.status_code").value(403));
         for (int i = 0; i < 5; i++) {
-            reset("n" + tag + "@t.kr", "123456", ip).andExpect(status().isForbidden());   // 5 + 5 = 10
+            reset("n" + tag + "@t.kr", "123456", ip).andExpect(status().isForbidden());
         }
-        reset("n" + tag + "@t.kr", "123456", ip).andExpect(status().is(429));
+        // 발급 요청은 재설정 한도를 쓰지 않는다 (10번까지). 틀린 횟수 한도(5번)와 문구로 구별한다
+        for (int i = 0; i < 5; i++) {
+            reset("m" + tag + "@t.kr", "123456", ip).andExpect(jsonPath("$.message").value(AdminPasswordResetController.WRONG_CODE));
+        }
+        reset("m" + tag + "@t.kr", "123456", ip).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value(blocked));
     }
 
     @Test

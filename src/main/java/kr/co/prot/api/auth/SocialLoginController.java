@@ -208,6 +208,8 @@ public class SocialLoginController {
             }
             Map<String, Object> w = withdrawn(u, who);
             if (w != null) {
+                // 복구해도 예전 주소가 남지 않게 이번에 확인한 이메일로 맞춘다 (탈퇴 계정에 새 토큰은 남기지 않는다)
+                remember(new SocialIdentity(who.provider(), who.id(), who.phone(), who.name(), null, who.email()));
                 return w;
             }
             // 탈퇴 7일이 지난 계정의 연결은 끊고 새로 가입시킨다
@@ -241,7 +243,8 @@ public class SocialLoginController {
             candidates.put(phoneOwner.get("id"), phoneOwner);
         }
         mailed.stream().filter(u -> u.get("deleted_at") == null).forEach(u -> candidates.put(u.get("id"), u));
-        if (candidates.size() == 1) {
+        // 해제한 회원도 후보로 센다 (먼저 빼면 둘이던 후보가 하나가 되어 다른 쪽에 이어진다). 남은 한 명이 이메일로만 찾은 해제한 회원이면 잇지 않는다
+        if (candidates.size() == 1 && (phoneOwner != null || !hasUnlinked(candidates.keySet().iterator().next()))) {
             Map<String, Object> u = candidates.values().iterator().next();
             // 공급자가 준 번호가 그 회원의 번호와 다르면 이메일이 같아도 잇지 않는다
             boolean otherPhone = phone != null && u.get("contact") != null && !phone.equals(u.get("contact"));
@@ -294,6 +297,11 @@ public class SocialLoginController {
                 .param("e", email).query().listOfRows().stream()
                 // 컬럼 collation 은 악센트가 다른 글자도 같게 보므로 글자까지 같은 것만 남긴다
                 .filter(u -> email.equals(u.get("social_email"))).toList();
+    }
+
+    /** 로그인 방법을 해제한 적이 있는 회원은 이메일로 잇지 않는다 (번호로 잇는 것과 정지 확인은 그대로) */
+    private boolean hasUnlinked(Object userId) {
+        return jdbc.sql("select count(*) from user_social_unlinks where user_id = :u").param("u", userId).query(Long.class).single() > 0;
     }
 
     private Map<String, Object> signedIn(Map<String, Object> u, boolean isNew, boolean autoLinked, HttpServletRequest request) {

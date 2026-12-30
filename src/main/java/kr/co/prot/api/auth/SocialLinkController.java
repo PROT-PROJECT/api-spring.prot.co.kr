@@ -1,9 +1,11 @@
 package kr.co.prot.api.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -57,7 +59,9 @@ public class SocialLinkController {
                 throw new FailedException("휴대폰 번호를 인증한 뒤 해제할 수 있습니다.");
             }
             jdbc.sql("delete from user_social_accounts where id = :id").param("id", mine.get("id")).update();
-            // 해제한 방법이 이메일로 다시 붙지 않게 남은 연결의 이메일을 빈 글자로 표시한다 (로그인해도 다시 채우지 않는다)
+            // 해제한 방법이 이메일로 다시 붙지 않게 남은 연결의 이메일을 빈 글자로 표시하고 (로그인해도 다시 채우지 않는다),
+            // 연결을 모두 지우거나 새로 이어도 남도록 회원 단위로도 적는다
+            jdbc.sql("insert ignore into user_social_unlinks (user_id, created_at) values (:u, :now)").param("u", userId).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).update();
             jdbc.sql("update user_social_accounts set email = '' where user_id = :u").param("u", userId).update();
             return mine;
         });

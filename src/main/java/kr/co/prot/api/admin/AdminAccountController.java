@@ -368,10 +368,13 @@ public class AdminAccountController {
         // 정지한 채 지워진 소셜 가입 회원은 번호가 없어도 정지를 해제할 수 있다
         if (contact != null || "users".equals(table) && (!suspended || row.get("personal_info_erased_at") == null)) {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            // 같은 번호의 id 는 트랜잭션 밖에서 구한다. 연락처 조건으로 잠그면 연락처를 비우는 삭제 작업과 교착할 수 있다
+            List<?> ids = contact != null
+                    ? jdbc.sql("select id from " + table + " where contact = :c or id = :id").param("c", contact).param("id", row.get("id")).query(Long.class).list()
+                    : List.of(row.get("id"));
             tx.executeWithoutResult(st -> {
-                List<Map<String, Object>> same = contact != null
-                        ? jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where contact = :c").param("c", contact).query().listOfRows()
-                        : jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where id = :id").param("id", row.get("id")).query().listOfRows();
+                // 행을 잠그고 읽는다: 삭제 작업이 그 사이 지움 표시를 했으면 남겨 둔 연락처와 소셜 연결도 지워야 한다
+                List<Map<String, Object>> same = jdbc.sql("select id, suspended_at, personal_info_erased_at from " + table + " where id in (:ids) order by id for update").param("ids", ids).query().listOfRows();
                 for (Map<String, Object> a : same) {
                     long id = ((Number) a.get("id")).longValue();
                     if (suspended) {

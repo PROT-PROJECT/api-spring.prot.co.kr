@@ -1436,6 +1436,33 @@ class SocialLoginTest {
     }
 
     @Test
+    void unlinkIsRememberedAfterEveryLinkIsGone() throws Exception {
+        kakaoMail("t-mail-all", "all@example.com");
+        kakao("t-mail-all", AG, 200);
+        long id = memberOf(kakaoId("t-mail-all"));
+        jdbc.sql("update users set contact = '01077770009' where id = :id").param("id", id).update();
+        deleteLink(id, "kakao").andExpect(status().isOk());
+        assertEquals(0, linkCount(id));
+        appleMail("apple-e20", "all@example.com");
+        call("/api/social/apple/link", appleLogin("apple-e20", null, ""), bearer(id), 200);
+        assertEquals("all@example.com", emailOf("apple-e20"));
+        assertEquals("agree_required", data(kakao("t-mail-all", "", 200)).get("result"));
+        assertEquals(1, linkCount(id));
+    }
+
+    @Test
+    void withdrawnLoginUpdatesTheStoredEmailButNotTheToken() throws Exception {
+        appleMail("apple-e21", "w@example.com");
+        apple("apple-e21", AG, 200);
+        jdbc.sql("update users set deleted_at = '" + seoul() + "' where id = :id").param("id", memberOf("apple-e21")).update();
+        String token = storedToken("apple-e21");
+        appleClaims.put("apple-e21", Map.of("email", "y@privaterelay.appleid.com", "email_verified", "true", "is_private_email", "true"));
+        assertEquals("withdrawn", data(apple("apple-e21", "", 200)).get("result"));
+        assertNull(emailOf("apple-e21"));
+        assertEquals(token, storedToken("apple-e21"));
+    }
+
+    @Test
     void appleHidingTheEmailLaterClearsTheStoredOne() throws Exception {
         appleMail("apple-e19", "h@example.com");
         apple("apple-e19", AG, 200);
@@ -1494,6 +1521,37 @@ class SocialLoginTest {
         jdbc.sql("delete from user_social_accounts where provider_user_id = 'apple-h03'").update();   // 개인정보 삭제
         withdrawTrainer(trainer);
         assertEquals("rt-" + codeOf(body), revoked.get(0).get("token"));
+    }
+
+    @Test
+    void sameEmailOnTwoMembersIsNotLinkedEvenWhenOneHasUnlinked() throws Exception {
+        kakaoMail("t-mail-two-a", "two@example.com");
+        kakao("t-mail-two-a", AG, 200);
+        long first = memberOf(kakaoId("t-mail-two-a"));
+        appleMail("apple-e22", "other@example.com");
+        apple("apple-e22", AG, 200);
+        jdbc.sql("update user_social_accounts set email = 'two@example.com' where provider_user_id = 'apple-e22'").update();
+        jdbc.sql("insert into user_social_unlinks (user_id, created_at) values (:u, :n)").param("u", first).param("n", seoul()).update();
+        kakaoMail("t-mail-two-c", "two@example.com");
+        assertEquals("agree_required", data(kakao("t-mail-two-c", "", 200)).get("result"));
+    }
+
+    @Test
+    void suspensionCoversEveryAccountWithTheSameContact() throws Exception {
+        long withdrawn = newUser("테스트소셜", "01077770011", false);
+        jdbc.sql("update users set deleted_at = :d where id = :i").param("d", seoul()).param("i", withdrawn).update();
+        long active = newUser("테스트소셜", "01077770011", false);
+        jdbc.sql("insert into admins (email, name, password, role, created_at, updated_at) values ('social-test@t.kr', 'x', 'x', 'GENERAL', :n, :n)").param("n", seoul()).update();
+        long admin = jdbc.sql("select id from admins where email = 'social-test@t.kr'").query(Long.class).single();
+        try {
+            for (boolean suspend : new boolean[] {true, false}) {
+                mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/users/" + active + "/suspension").contentType("application/json").content("{\"is_suspended\":" + suspend + "}")
+                        .header("Authorization", "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/")).header("X-Real-IP", "10.9.9." + ip.getAndIncrement())).andExpect(status().isOk());
+                assertEquals(suspend ? 2 : 0, userCount("id in (" + withdrawn + "," + active + ") and suspended_at is not null"));
+            }
+        } finally {
+            jdbc.sql("delete from admins where id = :i").param("i", admin).update();
+        }
     }
 
     @Test
