@@ -222,6 +222,17 @@ public final class Rules {
         return this;
     }
 
+    // 줄바꿈, 제어 문자, 글 방향을 바꾸는 문자 (PHP UserRequest 의 not_regex 와 같다)
+    private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]");
+
+    public Rules noControlChars(String field) {
+        String v = params.get(field);
+        if (v != null && !failed(field) && CONTROL.matcher(v).find()) {
+            fail(field, ":attribute 형식이 올바르지 않습니다.");
+        }
+        return this;
+    }
+
     public Rules numericBetween(String field, double min, double max, String minText, String maxText) {
         String v = params.get(field);
         if (v == null || failed(field)) {

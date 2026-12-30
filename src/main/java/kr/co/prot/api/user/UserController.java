@@ -59,7 +59,7 @@ public class UserController {
         if (body != null && body.get("nickname") != null && !(body.get("nickname") instanceof String)) {
             rules.addError("nickname", "닉네임", ":attribute(은)는 문자열이어야 합니다.");
         } else {
-            rules.required("nickname").string("nickname", 20);
+            rules.required("nickname").string("nickname", 20).noControlChars("nickname");
         }
         rules.validate();
         Account account = CurrentAccount.get().orElseThrow();

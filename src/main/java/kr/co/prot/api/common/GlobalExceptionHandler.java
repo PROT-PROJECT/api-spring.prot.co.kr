@@ -55,7 +55,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ModelNotFoundException.class)
     ResponseEntity<Map<String, Object>> notFound(ModelNotFoundException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "요청한 정보를 찾을 수 없습니다."));
     }
 
     @ExceptionHandler(NotInSpringException.class)
