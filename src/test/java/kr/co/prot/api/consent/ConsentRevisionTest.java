@@ -171,7 +171,7 @@ class ConsentRevisionTest {
     void aWithdrawnRosterRowOnlyGoesBackToTheSameAccount() throws Exception {
         assertEquals(200, call(post("/api/center-users/" + centerA + "/withdraw-consent"), AccountType.USER, user).getStatus());
         assertEquals(user, ((Number) column("select withdrawn_user_id from center_users where id = :id", rowA)).longValue());
-        // 같은 번호의 다른 계정 (대표가 번호를 바꿨거나 번호가 다시 쓰인 경우)이 이 지점을 고르면 새 명부를 받고 이전 행은 이어받지 못한다
+        // 다른 계정이 이 지점을 고르면 새 명부를 받고 철회로 남은 행은 이어받지 못한다
         long other = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '01099992222', '" + now + "', '" + now + "')");
         users.add(other);
         jdbc.sql("update center_users set contact = '01099992222' where id = :id").param("id", rowA).update();
