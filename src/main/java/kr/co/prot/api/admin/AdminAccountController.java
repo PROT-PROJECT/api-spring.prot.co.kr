@@ -362,7 +362,8 @@ public class AdminAccountController {
         if (contact == null && suspended && (row.get("personal_info_erased_at") != null || !"users".equals(table))) {   // 번호 없는 정상 회원은 소셜 가입뿐. 트레이너는 번호가 없으면 지운 계정이다
             throw new FailedException("개인정보를 지운 계정은 정지할 수 없습니다.");
         }
-        if (contact != null || "users".equals(table) && row.get("personal_info_erased_at") == null) {
+        // 정지한 채 지워진 소셜 가입 회원은 번호가 없어도 정지를 해제할 수 있다
+        if (contact != null || "users".equals(table) && (!suspended || row.get("personal_info_erased_at") == null)) {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             tx.executeWithoutResult(st -> {
                 List<Map<String, Object>> same = contact != null
@@ -375,6 +376,8 @@ public class AdminAccountController {
                         jdbc.sql("delete from push_tokens where account_type = :t and account_id = :id").param("t", kind).param("id", id).update();
                     } else if (a.get("personal_info_erased_at") != null) {
                         jdbc.sql("update " + table + " set updated_at = if(suspended_at is null and contact is null, updated_at, :now), suspended_at = null, contact = null where id = :id").param("now", now).param("id", id).update();
+                        // 재가입을 막으려고 남겨 둔 카카오, Apple 연결도 지운다
+                        jdbc.sql("delete from " + kind + "_social_accounts where " + kind + "_id = :id").param("id", id).update();
                     } else {
                         jdbc.sql("update " + table + " set updated_at = if(suspended_at is null, updated_at, :now), suspended_at = null where id = :id").param("now", now).param("id", id).update();
                     }

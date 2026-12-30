@@ -28,7 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Apple id_token(identity_token) 확인: Apple 공개 키(JWKS)로 RS256 서명, iss, aud(APPLE_CLIENT_ID), exp, 선택 nonce 를 본다.
- * 사람은 sub 로만 구분한다 (이메일은 믿지 않고 저장하지 않는다). 키 목록은 1시간 캐시, 모르는 kid 면 다시 받되 1분에 한 번만. 키를 못 받으면 닫힘(503)
+ * 사람은 sub 로만 구분한다. 이메일은 email_verified 가 참일 때만 넘기고, 이메일 숨기기(중계 주소)는 다른 공급자의 주소와 같아질 수 없어 받지 않는다. 키 목록은 1시간 캐시, 모르는 kid 면 다시 받되 1분에 한 번만. 키를 못 받으면 닫힘(503)
  */
 @Component
 public class AppleVerifier {
@@ -72,7 +72,7 @@ public class AppleVerifier {
         }
         String[] t = exchange(code, redirectUri);
         SocialIdentity who = verify(t[0], nonce);
-        return new SocialIdentity(who.provider(), who.id(), null, name, t[1]);
+        return new SocialIdentity(who.provider(), who.id(), null, name, t[1], who.email());
     }
 
     private String clientSecret() throws Exception {
@@ -166,12 +166,21 @@ public class AppleVerifier {
                     throw new FailedException(INVALID);
                 }
             }
-            return new SocialIdentity("APPLE", c.getSubject(), null, null);
+            String email = null;
+            if (c.getClaim("email") instanceof String s) {
+                email = isTrue(c.getClaim("email_verified")) && !isTrue(c.getClaim("is_private_email")) ? s : "";
+            }
+            return new SocialIdentity("APPLE", c.getSubject(), null, null, null, email);
         } catch (FailedException e) {
             throw e;
         } catch (Exception e) {
             throw new FailedException(INVALID);
         }
+    }
+
+    /** Apple 은 참/거짓을 boolean 으로도 문자열로도 준다 */
+    private static boolean isTrue(Object claim) {
+        return Boolean.TRUE.equals(claim) || "true".equals(claim);
     }
 
     private JWK find(String kid) {

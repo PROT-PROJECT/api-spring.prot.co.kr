@@ -11,6 +11,7 @@ import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.Rules;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -20,8 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 회원 소셜 로그인 (Spring 전용, PHP 에 없다). 카카오(access_token), Apple(identity_token).
- * 계정은 공급자가 준 id 로만 찾는다 (user_social_accounts). 이메일 일치로 자동 연결하지 않는다.
- * 공급자가 인증한 번호(카카오)가 있을 때만 기존 회원 번호와 같으면 연결하고, 번호를 못 받으면 contact=null 계정을 만든다 (번호는 /api/users/me/contact 로 인증해 채운다).
+ * 로그인은 공급자가 준 id 로 찾는다 (user_social_accounts). 처음 온 id 는 공급자가 인증한 번호(카카오)가 기존 회원 번호와 같거나, 확인한 이메일이 다른 방법으로 연결해 둔
+ * 회원의 것과 같을 때 그 회원에 잇고 auto_linked 로 알린다. 후보가 둘 이상이거나 그 회원에 같은 공급자가 이미 연결돼 있으면 잇지 않는다. 번호를 못 받으면 contact=null 계정을 만든다 (번호는 /api/users/me/contact 로 인증해 채운다).
  * 정지·탈퇴 계정은 번호 로그인과 같은 문구로 거절하거나 같은 모양으로 알려 준다.
  */
 @RestController
@@ -38,8 +39,9 @@ public class SocialLoginController {
     private final AppleVerifier apple;
     private final SignupTicket tickets;
     private final SocialTokenCrypto crypto;
+    private final SocialRevoker revoker;
 
-    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto) {
+    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto, SocialRevoker revoker) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.auth = auth;
@@ -47,6 +49,7 @@ public class SocialLoginController {
         this.apple = apple;
         this.tickets = tickets;
         this.crypto = crypto;
+        this.revoker = revoker;
     }
 
     @PostMapping("/api/social/kakao")
@@ -98,7 +101,7 @@ public class SocialLoginController {
                     if (((Number) owner.get(0).get("user_id")).longValue() != userId) {
                         throw new FailedException("이미 다른 계정에 연결된 " + label + " 계정입니다.");
                     }
-                    storeToken(who);
+                    remember(who);
                     return;
                 }
                 if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", userId).param("p", who.provider()).query(Long.class).single() > 0) {
@@ -150,7 +153,7 @@ public class SocialLoginController {
             throw new FailedException(SignupTicket.INVALID);
         }
         Map<String, Object> u = jdbc.sql("select * from users where id = :id").param("id", userId).query().listOfRows().get(0);
-        return signedIn(u, false, request);
+        return signedIn(u, false, false, request);
     }
 
     /** 필수 문자열 항목 (없거나 문자열이 아니면 422) */
@@ -178,13 +181,18 @@ public class SocialLoginController {
         SocialIdentity who = identity(body, provider, identify);
         for (int attempt = 0; ; attempt++) {
             try {
-                // lock-order-ok: 첫 문장이 소셜 연결 행 잠금이고, 번호 주인 행은 읽기 전에 잠근다. 그 앞의 일반 SELECT(탈퇴 계정 안내)는 이미 잠근 연결 행의 계정만 읽는다
-                return tx.execute(st -> attemptLogin(who, body, request));
-            } catch (DuplicateKeyException e) {
+                // lock-order-ok: 첫 문장이 소셜 연결 행 잠금이고, 번호 주인 행과 이메일이 같은 행은 일반 SELECT 보다 먼저 잠근다. 그 앞의 일반 SELECT(탈퇴 계정 안내)는 이미 잠근 연결 행의 계정만 읽는다
+                Map<String, Object> out = tx.execute(st -> attemptLogin(who, body, request));
+                // 탈퇴한 계정에는 새 Apple 토큰을 남기지 않는다 (Apple 호출은 잠금을 놓은 뒤에)
+                if (out.get("data") instanceof Map<?, ?> d && "withdrawn".equals(d.get("result"))) {
+                    revoker.revokeAppleToken(AccountType.USER, who.id(), crypto.encrypt(who.refreshToken()));
+                }
+                return out;
+            } catch (DuplicateKeyException | PessimisticLockingFailureException e) {
                 if (attempt >= 1) {
                     throw e;
                 }
-                // 같은 사람이 동시에 두 번 가입을 시작했다: 먼저 끝난 쪽의 계정으로 다시 로그인한다
+                // 같은 사람이 동시에 두 번 가입을 시작했다 (중복 키 또는 교착): 먼저 끝난 쪽의 계정으로 다시 로그인한다
             }
         }
     }
@@ -194,9 +202,9 @@ public class SocialLoginController {
                 .param("p", who.provider()).param("i", who.id()).query().listOfRows();
         if (!linked.isEmpty()) {
             Map<String, Object> u = linked.get(0);
-            storeToken(who);
             if (u.get("deleted_at") == null) {
-                return signedIn(u, false, request);
+                remember(who);
+                return signedIn(u, false, false, request);
             }
             Map<String, Object> w = withdrawn(u, who);
             if (w != null) {
@@ -206,31 +214,53 @@ public class SocialLoginController {
             jdbc.sql("delete from user_social_accounts where provider = :p and provider_user_id = :i").param("p", who.provider()).param("i", who.id()).update();
         }
         String phone = who.phone();
+        Map<String, Object> phoneOwner = null;
         if (phone != null) {
             // 번호 주인 행을 먼저 잠근 뒤 읽는다 (일반 SELECT 가 먼저 있으면 스냅샷이 잠금을 기다리기 전에 잡힌다). 정지 번호 거절이 먼저인 우선순위는 그대로
             List<Map<String, Object>> same = jdbc.sql("select * from users where contact = :c and deleted_at is null order by id limit 1 for update").param("c", phone).query().listOfRows();
-            if (jdbc.sql("select count(*) from users where contact = :c and suspended_at is not null").param("c", phone).query(Long.class).single() > 0) {
-                throw new FailedException(SUSPENDED);
-            }
-            if (!same.isEmpty()) {
-                Map<String, Object> u = same.get(0);
-                long uid = ((Number) u.get("id")).longValue();
-                if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", uid).param("p", who.provider()).query(Long.class).single() > 0) {
-                    throw new FailedException("이미 다른 카카오 계정이 연결된 계정입니다.");
-                }
-                insertLink(uid, who);
-                return signedIn(u, false, request);
-            }
+            phoneOwner = same.isEmpty() ? null : same.get(0);
+        }
+        List<Map<String, Object>> mailed = sameEmail(who.email());
+        if (phone != null && jdbc.sql("select count(*) from users where contact = :c and suspended_at is not null").param("c", phone).query(Long.class).single() > 0) {
+            throw new FailedException(SUSPENDED);
+        }
+        // 이메일도 번호처럼 탈퇴한 계정의 정지까지 본다
+        if (mailed.stream().anyMatch(u -> u.get("suspended_at") != null)) {
+            throw new FailedException(SUSPENDED);
+        }
+        if (phone != null && phoneOwner == null) {
             List<Map<String, Object>> gone = jdbc.sql("select * from users where contact = :c and deleted_at > :since order by deleted_at desc limit 1")
                     .param("c", phone).param("since", LocalDateTime.now(Dates.SEOUL).minusDays(7)).query().listOfRows();
             if (!gone.isEmpty()) {
                 return withdrawn(gone.get(0), who);
             }
         }
+        // 같은 사람일 수 있는 회원 (번호 주인, 이메일이 같은 탈퇴하지 않은 회원). 둘 이상이면 고르지 않는다
+        Map<Object, Map<String, Object>> candidates = new LinkedHashMap<>();
+        if (phoneOwner != null) {
+            candidates.put(phoneOwner.get("id"), phoneOwner);
+        }
+        mailed.stream().filter(u -> u.get("deleted_at") == null).forEach(u -> candidates.put(u.get("id"), u));
+        if (candidates.size() == 1) {
+            Map<String, Object> u = candidates.values().iterator().next();
+            // 공급자가 준 번호가 그 회원의 번호와 다르면 이메일이 같아도 잇지 않는다
+            boolean otherPhone = phone != null && u.get("contact") != null && !phone.equals(u.get("contact"));
+            long uid = ((Number) u.get("id")).longValue();
+            if (!otherPhone && jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", uid).param("p", who.provider()).query(Long.class).single() == 0) {
+                if (u.get("contact") != null && auth.isContactSuspended(AccountType.USER, (String) u.get("contact"))) {
+                    throw new FailedException(SUSPENDED);
+                }
+                insertLink(uid, who);
+                return signedIn(u, false, true, request);
+            }
+            if (phoneOwner != null) {
+                throw new FailedException("이미 다른 카카오 계정이 연결된 계정입니다.");
+            }
+        }
         // 새 계정은 약관 동의가 필수: agrees 가 없으면 만들지 않고 동의 화면을 거쳐 다시 보내게 한다. 있는데 하나라도 아니면 422
         Object agrees = body == null ? null : body.get("agrees");
         if (!(agrees instanceof Map<?, ?> a) || a.isEmpty()) {
-            return SignInController.success(SignInController.map("result", "agree_required", "signup_ticket", tickets.issue(who, crypto.encrypt(who.refreshToken()))));
+            return SignInController.success(SignInController.map("result", "agree_required", "signup_ticket", tickets.issue(who, crypto)));
         }
         Rules r = SignInController.newRules(null, Map.of());
         for (Map.Entry<String, String> e : Map.of("age", "만 14세 이상", "terms", "서비스 이용약관", "privacy", "개인정보 처리방침").entrySet()) {
@@ -246,17 +276,32 @@ public class SocialLoginController {
         }
         boolean marketing = mk != null && ACCEPTED.contains(mk.toString().toLowerCase());
         r.validate();
+        // 번호와 이메일이 서로 다른 회원을 가리킨 경우: 같은 번호의 계정을 하나 더 만들지 않는다
+        if (phoneOwner != null) {
+            throw new FailedException("이미 가입된 휴대폰 번호입니다. 쓰던 방법으로 로그인한 뒤 연결해 주세요.");
+        }
         long id = createUser(who, request, marketing);
         insertLink(id, who);
-        return signedIn(jdbc.sql("select * from users where id = :id").param("id", id).query().listOfRows().get(0), true, request);
+        return signedIn(jdbc.sql("select * from users where id = :id").param("id", id).query().listOfRows().get(0), true, false, request);
     }
 
-    private Map<String, Object> signedIn(Map<String, Object> u, boolean isNew, HttpServletRequest request) {
+    /** 이 이메일을 가진 연결의 회원 (탈퇴 포함). 행을 잠그고 읽어 잠금 뒤의 값을 본다 */
+    private List<Map<String, Object>> sameEmail(String email) {
+        if (usable(email) == null) {
+            return List.of();
+        }
+        return jdbc.sql("select u.*, s.email as social_email from user_social_accounts s join users u on u.id = s.user_id where s.email = :e for update")
+                .param("e", email).query().listOfRows().stream()
+                // 컬럼 collation 은 악센트가 다른 글자도 같게 보므로 글자까지 같은 것만 남긴다
+                .filter(u -> email.equals(u.get("social_email"))).toList();
+    }
+
+    private Map<String, Object> signedIn(Map<String, Object> u, boolean isNew, boolean autoLinked, HttpServletRequest request) {
         if (u.get("suspended_at") != null) {
             throw new FailedException(SUSPENDED);
         }
         return auth.withToken(AccountType.USER, ((Number) u.get("id")).longValue(), request,
-                "result", "signed_in", "is_new", isNew, "needs_contact", u.get("contact") == null);
+                "result", "signed_in", "is_new", isNew, "needs_contact", u.get("contact") == null, "auto_linked", autoLinked);
     }
 
     /** 탈퇴 7일 안이면 번호 로그인과 같은 모양(토큰 없음)으로 알려 준다. 지났으면 null */
@@ -295,17 +340,25 @@ public class SocialLoginController {
         return id;
     }
 
-    /** 로그인할 때마다 Apple 이 준 새 refresh_token 으로 바꿔 둔다 (키가 없거나 토큰이 없으면 그대로) */
-    private void storeToken(SocialIdentity who) {
-        String enc = crypto.encrypt(who.refreshToken());
-        if (enc != null) {
-            jdbc.sql("update user_social_accounts set provider_refresh_token = :t where provider = :p and provider_user_id = :i").param("t", enc).param("p", who.provider()).param("i", who.id()).update();
-        }
+    /**
+     * 이미 연결된 계정의 로그인: Apple 이 준 새 refresh_token(키나 토큰이 없으면 그대로)과 확인된 이메일을 바꿔 둔다.
+     * 카카오는 이번에 받은 값 그대로 두어 못 받으면 비운다 (만료됐거나 동의를 거둔 주소로 이어지지 않게). Apple 은 받은 경우에만 바꾸고, 받았지만 쓸 수 없으면 비운다.
+     * 연결을 해제한 회원의 빈 글자 표시는 그대로 둔다
+     */
+    private void remember(SocialIdentity who) {
+        jdbc.sql("update user_social_accounts set provider_refresh_token = coalesce(:t, provider_refresh_token), email = if(email = '', email, if(:keep, email, :e)) where provider = :p and provider_user_id = :i")
+                .param("t", crypto.encrypt(who.refreshToken()), java.sql.Types.LONGVARCHAR).param("keep", "APPLE".equals(who.provider()) && who.email() == null)
+                .param("e", usable(who.email()), java.sql.Types.VARCHAR).param("p", who.provider()).param("i", who.id()).update();
+    }
+
+    private static String usable(String email) {
+        return email == null || email.isEmpty() ? null : email;
     }
 
     private void insertLink(long userId, SocialIdentity who) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, provider_refresh_token, created_at, updated_at) values (:u, :p, :i, :t, :now, :now)")
-                .param("u", userId).param("p", who.provider()).param("i", who.id()).param("t", crypto.encrypt(who.refreshToken()), java.sql.Types.LONGVARCHAR).param("now", now).update();
+        jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, provider_refresh_token, email, created_at, updated_at) values (:u, :p, :i, :t, :e, :now, :now)")
+                .param("u", userId).param("p", who.provider()).param("i", who.id()).param("t", crypto.encrypt(who.refreshToken()), java.sql.Types.LONGVARCHAR)
+                .param("e", usable(who.email()), java.sql.Types.VARCHAR).param("now", now).update();
     }
 }

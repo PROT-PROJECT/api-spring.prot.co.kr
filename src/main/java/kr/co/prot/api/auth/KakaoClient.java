@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 카카오 인가 코드 로그인: redirect_uri 가 허용 목록(KAKAO_REDIRECT_URIS)에 있는지 보고, 서버가 코드를 {KAKAO_AUTH_BASE}/oauth/token 으로 교환해 access_token 을 받고,
- * (KAKAO_APP_ID 가 있으면) access_token_info 로 앱 ID 를 확인한 뒤 /v2/user/me 로 사람과 인증 번호를 읽는다.
+ * (KAKAO_APP_ID 가 있으면) access_token_info 로 앱 ID 를 확인한 뒤 /v2/user/me 로 사람과 인증 번호, 확인된 이메일(동의항목이 켜진 경우)을 읽는다.
  * 코드 만료·재사용·redirect 불일치, 다른 앱의 토큰은 403, 카카오가 느리거나 죽었거나 필수 설정(REST API 키, redirect 목록)이 비어 있으면 503.
  * 코드, 토큰, 시크릿은 로그에 남기지 않는다 (이 클래스는 로그를 쓰지 않고 예외 메시지에도 값을 넣지 않는다)
  */
@@ -88,7 +88,12 @@ public class KakaoClient {
         }
         String phone = null;
         String name = null;
+        String email = null;
         if (me.get("kakao_account") instanceof Map<?, ?> acc) {
+            // 둘 다 참일 때만 쓴다. is_email_valid 가 거짓이면 그 주소를 다른 카카오계정이 쓰게 된 것이다
+            if (Boolean.TRUE.equals(acc.get("is_email_valid")) && Boolean.TRUE.equals(acc.get("is_email_verified")) && acc.get("email") instanceof String e) {
+                email = e;
+            }
             if (Boolean.TRUE.equals(acc.get("has_phone_number")) && !Boolean.TRUE.equals(acc.get("phone_number_needs_agreement")) && acc.get("phone_number") instanceof String p) {
                 phone = domestic(p);
             }
@@ -99,7 +104,7 @@ public class KakaoClient {
         if (name == null && me.get("properties") instanceof Map<?, ?> pr && pr.get("nickname") instanceof String n) {
             name = n;
         }
-        return new SocialIdentity("KAKAO", String.valueOf(meId.longValue()), phone, name);
+        return new SocialIdentity("KAKAO", String.valueOf(meId.longValue()), phone, name, null, email);
     }
 
     /**
