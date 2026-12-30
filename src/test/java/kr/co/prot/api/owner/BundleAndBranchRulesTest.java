@@ -927,6 +927,12 @@ class BundleAndBranchRulesTest {
             assertEquals(sale[1].toString(), expiredOn(jdbc.sql("select id from pt_tickets where center_user_id = :c").param("c", cu).query(Long.class).single()));
         }
 
+        // 관리자가 일수, 기간 없는 상품을 고쳐도 기간은 그대로다
+        for (Map<String, Object> p : List.of(days, endless)) {
+            call(asAdmin(patch("/api/admin/pt-products/" + num(p.get("id"))), "{\"name\":\"30일권\",\"lesson_count\":10,\"lesson_minutes\":60,\"price\":100000,\"valid_months\":0,\"is_visible\":1}"), 200);
+            assertEquals(num(p.get("valid_days")), jdbc.sql("select valid_days from pt_products where id = :id").param("id", num(p.get("id"))).query(Long.class).single().longValue());
+        }
+
         // 앱 예약 수락
         long cu = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '앱', '01077798888', '" + today + "', '" + now + "', '" + now + "')");
         String at = today.plusDays(2) + " 10:00:00";
