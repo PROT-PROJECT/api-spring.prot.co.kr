@@ -23,13 +23,11 @@ public class SocialLinkController {
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final SocialRevoker revoker;
-    private final KakaoClient kakao;
 
-    public SocialLinkController(JdbcClient jdbc, TransactionTemplate tx, SocialRevoker revoker, KakaoClient kakao) {
+    public SocialLinkController(JdbcClient jdbc, TransactionTemplate tx, SocialRevoker revoker) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.revoker = revoker;
-        this.kakao = kakao;
     }
 
     @GetMapping("/api/social/links")
@@ -62,9 +60,9 @@ public class SocialLinkController {
             return mine;
         });
         if ("APPLE".equals(provider)) {
-            revoker.revokeAppleToken((String) removed.get("provider_refresh_token"));
+            revoker.revokeAppleToken(AccountType.USER, (String) removed.get("provider_user_id"), (String) removed.get("provider_refresh_token"));
         } else {
-            kakao.unlink((String) removed.get("provider_user_id"));   // 어드민 키가 없거나 실패해도 연결은 이미 해제됐다
+            revoker.unlinkKakao(AccountType.USER, (String) removed.get("provider_user_id"));   // 어드민 키가 없거나 실패해도 연결은 이미 해제됐다. 트레이너 쪽이 같은 카카오 계정을 쓰면 끊지 않는다
         }
         return SignInController.success(null);
     }

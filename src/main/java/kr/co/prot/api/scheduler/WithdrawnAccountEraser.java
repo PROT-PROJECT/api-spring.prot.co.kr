@@ -126,7 +126,7 @@ public class WithdrawnAccountEraser {
         if (type.equals("user")) {
             eraseUserRecords(id, account, keepContact, remainingMedia);
         } else {
-            eraseTrainerRecords(id, account, remainingMedia);
+            eraseTrainerRecords(id, account, keepContact, remainingMedia);
         }
 
         // 신고를 처리하기 전인 대화의 메시지는 관리자가 확인할 수 있게 두고 처리한 뒤에 지운다
@@ -162,7 +162,7 @@ public class WithdrawnAccountEraser {
     }
 
     /** 이 계정이 메시지를 보낸 대화에 상대가 신고하고 관리자가 처리하지 않은 신고가 있는지. 내가 신고한 행은 내 계정 칸(user_id, trainer_id)이 차 있다 */
-    private boolean hasPendingReport(String type, long id) {
+    public boolean hasPendingReport(String type, long id) {
         return jdbc.sql("select count(*) from messages m where " + written("m") + " and exists (select 1 from conversations c where c.id = m.conversation_id"
                 + " and exists (select 1 from conversation_reports r where r.conversation_id = c.id and r.handled_at is null and r." + type + "_id is null))")
                 .param("type", type).param("id", id).query(Long.class).single() > 0;
@@ -277,7 +277,7 @@ public class WithdrawnAccountEraser {
     }
 
     /** Trainer::eraseOwnRecords. 프로필이 없으면 PHP 도 오류(null 의 certificates())라 같이 실패한다 */
-    private void eraseTrainerRecords(long id, Map<String, Object> account, List<Long> remainingMedia) {
+    private void eraseTrainerRecords(long id, Map<String, Object> account, boolean keepSocial, List<Long> remainingMedia) {
         List<Map<String, Object>> profiles = jdbc.sql("select * from trainer_profiles where trainer_id = :id order by id limit 1").param("id", id).query().listOfRows();
         if (profiles.isEmpty()) {
             throw new IllegalStateException("트레이너 프로필이 없습니다. trainer=" + id);
@@ -295,6 +295,11 @@ public class WithdrawnAccountEraser {
 
         jdbc.sql("delete from blocks where trainer_id = :id").param("id", id).update();
         jdbc.sql("delete from trainer_blocks where trainer_id = :id").param("id", id).update();
+
+        // 카카오, Apple 연결을 지운다. 정지했거나 신고를 확인 중인 계정은 연락처처럼 남겨 다시 가입하지 못하게 한다
+        if (!keepSocial) {
+            jdbc.sql("delete from trainer_social_accounts where trainer_id = :id").param("id", id).update();
+        }
 
         // 개인별 탈퇴 사유는 복구 기간이 지나면 남기지 않는다
         if (account.get("withdraw_reason") != null) {

@@ -62,20 +62,36 @@ public class SocialLoginController {
     /** 로그인한 회원 계정에 카카오 계정을 잇는다 */
     @PostMapping("/api/social/kakao/link")
     Map<String, Object> kakaoLink(@RequestBody(required = false) Map<String, Object> body) {
-        return link(kakao.identify(str(body, "code"), str(body, "redirect_uri")), "카카오");
+        return link(identity(body, "KAKAO", () -> kakao.identify(str(body, "code"), str(body, "redirect_uri"))), "카카오");
     }
 
     /** 로그인한 회원 계정에 Apple 계정을 잇는다 */
     @PostMapping("/api/social/apple/link")
     Map<String, Object> appleLink(@RequestBody(required = false) Map<String, Object> body) {
-        return link(apple.identify(str(body, "code"), str(body, "redirect_uri"), optional(body, "nonce"), null), "Apple");
+        return link(identity(body, "APPLE", () -> apple.identify(str(body, "code"), str(body, "redirect_uri"), optional(body, "nonce"), null)), "Apple");
+    }
+
+    /**
+     * 공급자가 확인한 사람. 약관 동의를 거쳐 다시 온 요청이나 새 기기에서 잇는 요청은 코드 없이 로그인 응답(agree_required)의 signup_ticket 으로 보낸다 (코드는 한 번만 쓸 수 있다).
+     * 티켓이 있으면 코드는 보지 않고, 티켓의 공급자가 경로와 다르거나 만료, 변조, 다른 용도의 티켓이면 403
+     */
+    private SocialIdentity identity(Map<String, Object> body, String provider, java.util.function.Supplier<SocialIdentity> identify) {
+        Object t = body == null ? null : body.get("signup_ticket");
+        return t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider, crypto);
     }
 
     private Map<String, Object> link(SocialIdentity who, String label) {
         long userId = CurrentAccount.get().orElseThrow().id();
         try {
             tx.executeWithoutResult(st -> {
-                jdbc.sql("select id from users where id = :id for update").param("id", userId).query().listOfRows();
+                // 행을 잠근 뒤 다시 본다: 토큰을 받은 뒤 정지됐거나 (그 사이) 탈퇴했으면 잇지 않는다
+                List<Map<String, Object>> me = jdbc.sql("select deleted_at, suspended_at, contact from users where id = :id for update").param("id", userId).query().listOfRows();
+                if (me.isEmpty() || me.get(0).get("deleted_at") != null) {
+                    throw new FailedException("로그인이 필요합니다.");
+                }
+                if (me.get(0).get("suspended_at") != null || (me.get(0).get("contact") != null && auth.isContactSuspended(AccountType.USER, (String) me.get(0).get("contact")))) {
+                    throw new FailedException(SUSPENDED);
+                }
                 List<Map<String, Object>> owner = jdbc.sql("select user_id from user_social_accounts where provider = :p and provider_user_id = :i")
                         .param("p", who.provider()).param("i", who.id()).query().listOfRows();
                 if (!owner.isEmpty()) {
@@ -138,25 +154,28 @@ public class SocialLoginController {
     }
 
     /** 필수 문자열 항목 (없거나 문자열이 아니면 422) */
-    private static String str(Map<String, Object> body, String field) {
-        Rules r = SignInController.newRules(body, Map.of(field, field.equals("code") ? "인가 코드" : "리다이렉트 주소"), field);
+    static String str(Map<String, Object> body, String field) {
+        return str(body, field, field.equals("code") ? "인가 코드" : "리다이렉트 주소");
+    }
+
+    static String str(Map<String, Object> body, String field, String label) {
+        Rules r = SignInController.newRules(body, Map.of(field, label), field);
         r.required(field);
         if (body != null && body.get(field) != null && !(body.get(field) instanceof String)) {
-            r.addError(field, field.equals("code") ? "인가 코드" : "리다이렉트 주소", ":attribute(은)는 문자열이어야 합니다.");
+            r.addError(field, label, ":attribute(은)는 문자열이어야 합니다.");
         }
         r.string(field, 2048);
         r.validate();
         return r.get(field);
     }
 
-    private static String optional(Map<String, Object> body, String field) {
+    static String optional(Map<String, Object> body, String field) {
         return body != null && body.get(field) instanceof String s && !s.isBlank() ? (s.length() > 512 ? s.substring(0, 512) : s) : null;
     }
 
     private Map<String, Object> login(Map<String, Object> body, String provider, java.util.function.Supplier<SocialIdentity> identify, HttpServletRequest request) {
         // 약관 동의를 거쳐 다시 온 요청은 코드 없이 티켓으로 (코드는 한 번만 쓸 수 있다). 티켓이 있으면 코드는 보지 않는다
-        Object t = body == null ? null : body.get("signup_ticket");
-        SocialIdentity who = t == null ? identify.get() : tickets.read(t instanceof String s ? s : "", provider, crypto);
+        SocialIdentity who = identity(body, provider, identify);
         for (int attempt = 0; ; attempt++) {
             try {
                 // lock-order-ok: 첫 문장이 소셜 연결 행 잠금이고, 번호 주인 행은 읽기 전에 잠근다. 그 앞의 일반 SELECT(탈퇴 계정 안내)는 이미 잠근 연결 행의 계정만 읽는다
