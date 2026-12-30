@@ -48,9 +48,13 @@ class CenterTransferTest {
     }
 
     long owner(String mail) {
-        long id = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '01000006666', '" + mail + "@" + TAG + ".kr', 'x')");
+        long id = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '" + phone(mail) + "', '" + mail + "@" + TAG + ".kr', 'x')");
         owners.add(id);
         return id;
+    }
+
+    static String phone(String mail) {
+        return "0100000" + (6660 + List.of("from", "to", "stranger", "nobody").indexOf(mail));
     }
 
     long center(long ownerId, String businessNumber) {
@@ -116,6 +120,17 @@ class CenterTransferTest {
 
     long pending() {
         return jdbc.sql("select id from center_transfers where center_id = :c and status = 'REQUESTED'").param("c", moved).query(Long.class).single();
+    }
+
+    @Test
+    void findsTheReceiverByPhone() throws Exception {
+        MockHttpServletResponse r = call(post("/api/owner/center-transfers").contentType("application/json").content("{\"contact\":\"" + phone("stranger") + "\"}"), from, moved);
+        assertTrue(body(r).contains(CenterTransferController.NO_RECEIVER), body(r));
+        jdbc.sql("update owners set email = null where id = :o").param("o", to).update();
+        r = call(post("/api/owner/center-transfers").contentType("application/json").content("{\"contact\":\"010-0000-6661\"}"), from, moved);
+        assertEquals(200, r.getStatus(), body(r));
+        assertEquals(to, jdbc.sql("select to_owner_id from center_transfers where center_id = :c").param("c", moved).query(Long.class).single());
+        assertTrue(body(call(get("/api/owner/center-transfers"), from, moved)).contains("010-••••-6661"));
     }
 
     @Test
