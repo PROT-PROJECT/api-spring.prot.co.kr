@@ -11,11 +11,13 @@ import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.PtPeriod;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.ptbooking.PtBookingController;
+import kr.co.prot.api.pause.MembershipPauseService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,8 +37,10 @@ public class TrainerBookingController {
     private final TrainerUserController users;
     private final org.springframework.transaction.support.TransactionTemplate tx;
     private final kr.co.prot.api.notification.Notifier notifier;
+    private final MembershipPauseService pauses;
 
-    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, TrainerMeController me) {
+    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, TrainerMeController me, MembershipPauseService pauses) {
+        this.pauses = pauses;
         this.me = me;
         this.tx = tx;
         this.notifier = notifier;
@@ -153,15 +157,16 @@ public class TrainerBookingController {
                     return "남은 횟수가 없습니다.";
                 }
                 String day = startedAt.toLocalDate().toString();
-                boolean paused = jdbc.sql("select count(*) from membership_pauses where center_user_id = :c and status = 'APPROVED' and started_on <= :d and ended_on >= :d")
-                        .param("c", ((Number) ticket.get("center_user_id")).longValue()).param("d", day).query(Long.class).single() > 0;
-                if (paused) {
+                if (pauses.blocked(((Number) ticket.get("center_user_id")).longValue(), startedAt.toLocalDate())) {
                     return "휴회 중인 날짜입니다.";
                 }
                 if (day.compareTo(String.valueOf(ticket.get("started_on"))) < 0 || day.compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
                     return "이용권 기간 밖의 날짜입니다.";
                 }
             } else {
+                if (pauses.blocked(centerUserId, startedAt.toLocalDate())) {
+                    return "휴회 중인 날짜입니다.";
+                }
                 // 신청 뒤 상품을 숨기거나 지워도 신청 때 고른 상품으로 이용권을 만든다. 결제한 신청은 결제 주문 때의 값으로 만든다
                 Map<String, Object> order = jdbc.sql("select * from pt_booking_orders where pt_booking_id = :id limit 1").param("id", bookingId).query().listOfRows().stream().findFirst().orElse(null);
                 Map<String, Object> product = new java.util.HashMap<>();
@@ -173,6 +178,7 @@ public class TrainerBookingController {
                     product.put("lesson_minutes", order.get("lesson_minutes"));
                     product.put("price", ((Number) order.get("amount")).longValue() + ((Number) order.get("discount_amount")).longValue());
                     product.put("valid_months", order.get("valid_months"));
+                    product.put("valid_days", order.get("valid_days"));
                 } else {
                     long productId = ((Number) b.get("pt_product_id")).longValue();
                     product.putAll(jdbc.sql("select * from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst()
@@ -283,7 +289,7 @@ public class TrainerBookingController {
     // PHP PtTicket::createForBooking + creating 훅 + 담당 회원 연결(TICKET)
     private long createTicket(Map<String, Object> b, Map<String, Object> product, LocalDateTime now) {
         LocalDate startedOn = now.toLocalDate();
-        LocalDate expiredOn = startedOn.plusMonths(((Number) product.get("valid_months")).longValue());
+        LocalDate expiredOn = PtPeriod.expiredOn(startedOn, product.get("valid_days"), product.get("valid_months"));
         Object productId = product.get("id");
         Object pauseRule = productId == null ? null : jdbc.sql("select pause_rule from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst().map(r -> r.get("pause_rule")).orElse(null);
         Map<String, Object> center = jdbc.sql("select * from centers where id = :id").param("id", b.get("center_id")).query().listOfRows().get(0);

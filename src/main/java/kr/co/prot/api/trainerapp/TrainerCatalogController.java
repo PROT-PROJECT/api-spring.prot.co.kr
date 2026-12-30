@@ -66,6 +66,7 @@ public class TrainerCatalogController {
         m.put("lesson_minutes", ((Number) r.get("lesson_minutes")).longValue());
         m.put("price", price);
         m.put("valid_months", ((Number) r.get("valid_months")).longValue());
+        m.put("valid_days", r.get("valid_days") == null ? null : ((Number) r.get("valid_days")).longValue());
         m.put("is_visible", asInt(r.get("is_visible")));
         m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
         m.put("order", ((Number) r.get("order")).longValue());
@@ -78,13 +79,13 @@ public class TrainerCatalogController {
     private static final String NOT_MINE = "자기 상품만 고칠 수 있습니다.";
 
     private Rules productRules(Map<String, Object> body) {
-        Rules r = ptFields(body);
+        Rules r = ptFields(body, 1);
         r.validate();
         return r;
     }
 
     /** PT 상품 입력 검사 (오류를 던지지 않고 모아 둔다) */
-    public static Rules ptFields(Map<String, Object> body) {
+    public static Rules ptFields(Map<String, Object> body, int minMonths) {
         Map<String, Object> in = body == null ? Map.of() : body;
         Rules r = Rules.ofBody(in, Map.of("name", "이름"));
         for (String f : List.of("name", "subtitle")) {
@@ -104,8 +105,23 @@ public class TrainerCatalogController {
         if (r.filled("price") && (!r.get("price").matches("[0-9]+") || r.get("price").length() > 10)) {
             r.addErrorAlso("price", "price", ":attribute(은)는 10자리 이하의 숫자여야 합니다.");
         }
-        r.required("valid_months").integerBetween("valid_months", 1, 999);
+        periodRules(r, minMonths);
         return r;
+    }
+
+    /** 기간 입력. valid_days 를 보내면 일수 상품(0 은 기간 없음), 없으면 개월 상품 */
+    public static void periodRules(Rules r, int minMonths) {
+        r.integerBetween("valid_days", 0, 3650);
+        r.requiredWithout("valid_months", "valid_days").integerBetween("valid_months", minMonths, 999);
+    }
+
+    /** 저장할 valid_days (개월 상품이면 null) */
+    public static Integer validDays(Rules r) {
+        return r.filled("valid_days") ? num(r, "valid_days") : null;
+    }
+
+    public static int validMonths(Rules r) {
+        return r.filled("valid_days") ? 0 : num(r, "valid_months");
     }
 
     public static int num(Rules r, String f) {
@@ -148,9 +164,9 @@ public class TrainerCatalogController {
         Long max = jdbc.sql("select max(`order`) from pt_products where deleted_at is null").query(Long.class).optional().orElse(null);
         long order = max == null || max == 0 ? 1 : max + 1;
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-        jdbc.sql("insert into pt_products (center_id, trainer_id, type, name, subtitle, lesson_count, lesson_minutes, price, valid_months, `order`, created_at, updated_at) values (:c, :t, :type, :n, :sub, :lc, :lm, :p, :vm, :o, :now, :now)")
+        jdbc.sql("insert into pt_products (center_id, trainer_id, type, name, subtitle, lesson_count, lesson_minutes, price, valid_months, valid_days, `order`, created_at, updated_at) values (:c, :t, :type, :n, :sub, :lc, :lm, :p, :vm, :vd, :o, :now, :now)")
                 .param("c", centerId).param("t", trainer.id()).param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name")).param("sub", r.get("subtitle"), java.sql.Types.VARCHAR)
-                .param("lc", num(r, "lesson_count")).param("lm", num(r, "lesson_minutes")).param("p", price).param("vm", num(r, "valid_months")).param("o", order).param("now", now).update();
+                .param("lc", num(r, "lesson_count")).param("lm", num(r, "lesson_minutes")).param("p", price).param("vm", validMonths(r)).param("vd", validDays(r), java.sql.Types.INTEGER).param("o", order).param("now", now).update();
         return done(itemById(jdbc.sql("select max(id) from pt_products where center_id = :c and trainer_id = :t").param("c", centerId).param("t", trainer.id()).query(Long.class).single()));
     }
 
@@ -163,10 +179,10 @@ public class TrainerCatalogController {
         requireMine(product, centerId, trainer.id());
         long price = Long.parseLong(r.get("price"));
         long id = ((Number) product.get("id")).longValue();
-        jdbc.sql("update pt_products set updated_at = if(type <=> :type and name <=> :n and subtitle <=> :sub and lesson_count <=> :lc and lesson_minutes <=> :lm and price <=> :p and valid_months <=> :vm, updated_at, :now), "
-                + "type = :type, name = :n, subtitle = :sub, lesson_count = :lc, lesson_minutes = :lm, price = :p, valid_months = :vm where id = :id")
+        jdbc.sql("update pt_products set updated_at = if(type <=> :type and name <=> :n and subtitle <=> :sub and lesson_count <=> :lc and lesson_minutes <=> :lm and price <=> :p and valid_months <=> :vm and valid_days <=> :vd, updated_at, :now), "
+                + "type = :type, name = :n, subtitle = :sub, lesson_count = :lc, lesson_minutes = :lm, price = :p, valid_months = :vm, valid_days = :vd where id = :id")
                 .param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name")).param("sub", r.get("subtitle"), java.sql.Types.VARCHAR)
-                .param("lc", num(r, "lesson_count")).param("lm", num(r, "lesson_minutes")).param("p", price).param("vm", num(r, "valid_months"))
+                .param("lc", num(r, "lesson_count")).param("lm", num(r, "lesson_minutes")).param("p", price).param("vm", validMonths(r)).param("vd", validDays(r), java.sql.Types.INTEGER)
                 .param("now", LocalDateTime.now(Dates.SEOUL)).param("id", id).update();
         return done(itemById(id));
     }

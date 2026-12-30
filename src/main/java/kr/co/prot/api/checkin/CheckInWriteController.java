@@ -131,7 +131,7 @@ public class CheckInWriteController {
             }
         }
         LocalDate today = LocalDate.now(Dates.SEOUL);
-        // 통합 회원권의 이용 지점에서는 이 지점의 휴회가 PT 이용권만 멈췄다면 회원권(통합 회원권)은 그대로 쓸 수 있다. 회원권 휴회는 판매 지점의 것이 아래에서 막는다
+        // 통합 회원권의 이용 지점에서 예전에 승인한 PT 만의 휴회는 입장을 막지 않는다. 회원권 휴회는 판매 지점의 것이 아래에서 막는다
         boolean usageRowInUse = jdbc.sql("select count(*) from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and bundle_id is not null and bundle_id <> id and started_on <= :t and ended_on >= :t")
                 .param("cu", centerUserId).param("t", today).query(Long.class).single() > 0;
         for (Map<String, Object> paused : jdbc.sql("select items from membership_pauses where center_user_id = :cu and status = 'APPROVED' and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query().listOfRows()) {
@@ -140,19 +140,11 @@ public class CheckInWriteController {
                 throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
             }
         }
-        // 통합 회원권: 구매한 지점에서 승인된 휴회가 이 회원권을 멈추고 있으면 이용 지점도 체크인할 수 없다 (날짜만 밀린 항목은 멈춘 것이 아니다)
-        for (Map<String, Object> sold : jdbc.sql("""
-                select s.id sale_id, mp.items from memberships u join memberships s on s.id = u.bundle_id and s.id <> u.id
-                join membership_pauses mp on mp.center_user_id = s.center_user_id and mp.status = 'APPROVED' and mp.started_on <= :t and mp.ended_on >= :t
-                where u.center_user_id = :cu and u.deleted_at is null and u.refunded_at is null""").param("cu", centerUserId).param("t", today).query().listOfRows()) {
-            for (Map<String, Object> item : pauseService.items(sold)) {
-                if ("membership".equals(item.get("kind")) && item.get("id") instanceof Number n && n.longValue() == ((Number) sold.get("sale_id")).longValue() && item.get("new_started_on") == null) {
-                    throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
-                }
-            }
+        if (pauseService.bundleStopped(centerUserId, today)) {
+            throw new FailedException("휴회 중에는 체크인할 수 없어요. 휴회를 해제하면 바로 이용할 수 있어요.");
         }
-        boolean alive = jdbc.sql("select count(*) from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0
-                || jdbc.sql("select count(*) from pt_tickets p where p.center_user_id = :cu and p.deleted_at is null and p.refunded_at is null and p.started_on <= :t and p.expired_on >= :t and (select count(*) from lessons l where l.pt_ticket_id = p.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < p.lesson_count").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0;
+        // PT 이용권만으로는 입장할 수 없다
+        boolean alive = jdbc.sql("select count(*) from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0;
         if (!alive) {
             throw new FailedException("등록된 회원권이 없어요");
         }

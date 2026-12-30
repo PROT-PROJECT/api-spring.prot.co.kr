@@ -191,6 +191,7 @@ public class OwnerCatalogController {
         m.put("lesson_minutes", ((Number) r.get("lesson_minutes")).longValue());
         m.put("price", price);
         m.put("valid_months", ((Number) r.get("valid_months")).longValue());
+        m.put("valid_days", r.get("valid_days") == null ? null : ((Number) r.get("valid_days")).longValue());
         m.put("is_visible", asInt(r.get("is_visible")));
         m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
         m.put("order", ((Number) r.get("order")).longValue());
@@ -392,7 +393,7 @@ public class OwnerCatalogController {
         if (r.filled("price") && (!r.get("price").matches("[0-9]+") || r.get("price").length() > 10)) {
             r.addErrorAlso("price", "price", ":attribute(은)는 10자리 이하의 숫자여야 합니다.");
         }
-        r.required("valid_months").integerBetween("valid_months", 1, 999);
+        kr.co.prot.api.trainerapp.TrainerCatalogController.periodRules(r, 1);
         r.required("trainer_id").integerBetween("trainer_id", Long.MIN_VALUE, Long.MAX_VALUE);
         r.validate();
         return r;
@@ -420,9 +421,9 @@ public class OwnerCatalogController {
         Long max = jdbc.sql("select max(`order`) from pt_products where deleted_at is null").query(Long.class).optional().orElse(null);
         long order = max == null || max == 0 ? 1 : max + 1;
         java.time.LocalDateTime now = java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL);
-        jdbc.sql("insert into pt_products (center_id, trainer_id, type, name, lesson_count, price, valid_months, `order`, created_at, updated_at) values (:c, :t, :type, :n, :lc, :p, :vm, :o, :now, :now)")
+        jdbc.sql("insert into pt_products (center_id, trainer_id, type, name, lesson_count, price, valid_months, valid_days, `order`, created_at, updated_at) values (:c, :t, :type, :n, :lc, :p, :vm, :vd, :o, :now, :now)")
                 .param("c", centerId).param("t", trainerId).param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name"))
-                .param("lc", Integer.parseInt(r.get("lesson_count").replaceFirst("^\\+", ""))).param("p", price).param("vm", Integer.parseInt(r.get("valid_months").replaceFirst("^\\+", ""))).param("o", order).param("now", now).update();
+                .param("lc", Integer.parseInt(r.get("lesson_count").replaceFirst("^\\+", ""))).param("p", price).param("vm", kr.co.prot.api.trainerapp.TrainerCatalogController.validMonths(r)).param("vd", kr.co.prot.api.trainerapp.TrainerCatalogController.validDays(r), java.sql.Types.INTEGER).param("o", order).param("now", now).update();
         return done(ptItemById(jdbc.sql("select max(id) from pt_products where center_id = :c").param("c", centerId).query(Long.class).single()));
     }
 
@@ -448,10 +449,10 @@ public class OwnerCatalogController {
         }
         long price = Long.parseLong(r.get("price").replaceFirst("^\\+", ""));
         long id = ((Number) product.get("id")).longValue();
-        jdbc.sql("update pt_products set updated_at = if(trainer_id <=> :t and type <=> :type and name <=> :n and lesson_count <=> :lc and price <=> :p and valid_months <=> :vm, updated_at, :now), "
-                + "trainer_id = :t, type = :type, name = :n, lesson_count = :lc, price = :p, valid_months = :vm where id = :id")
+        jdbc.sql("update pt_products set updated_at = if(trainer_id <=> :t and type <=> :type and name <=> :n and lesson_count <=> :lc and price <=> :p and valid_months <=> :vm and valid_days <=> :vd, updated_at, :now), "
+                + "trainer_id = :t, type = :type, name = :n, lesson_count = :lc, price = :p, valid_months = :vm, valid_days = :vd where id = :id")
                 .param("t", trainerId).param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name"))
-                .param("lc", Integer.parseInt(r.get("lesson_count").replaceFirst("^\\+", ""))).param("p", price).param("vm", Integer.parseInt(r.get("valid_months").replaceFirst("^\\+", "")))
+                .param("lc", Integer.parseInt(r.get("lesson_count").replaceFirst("^\\+", ""))).param("p", price).param("vm", kr.co.prot.api.trainerapp.TrainerCatalogController.validMonths(r)).param("vd", kr.co.prot.api.trainerapp.TrainerCatalogController.validDays(r), java.sql.Types.INTEGER)
                 .param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).param("id", id).update();
         return done(ptItemById(id));
     }

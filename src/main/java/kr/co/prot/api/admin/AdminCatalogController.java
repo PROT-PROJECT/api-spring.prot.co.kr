@@ -224,6 +224,7 @@ public class AdminCatalogController {
             m.put("lesson_minutes", id(r.get("lesson_minutes")));
             m.put("price", price);
             m.put("valid_months", id(r.get("valid_months")));
+            m.put("valid_days", r.get("valid_days") == null ? null : id(r.get("valid_days")));
             m.put("is_visible", asInt(r.get("is_visible")));
             m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(r.get("pause_rule")));
             m.put("order", id(r.get("order")));
@@ -311,7 +312,9 @@ public class AdminCatalogController {
     Map<String, Object> ptProductUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> product = find("pt_products", idText, "PtProduct");
         Map<String, Object> in = body == null ? Map.of() : body;
-        Rules r = visibleRule(kr.co.prot.api.trainerapp.TrainerCatalogController.ptFields(in), in);
+        // 일수, 기간 없는 상품은 개월이 0 이다. 관리자 화면에서는 기간 종류를 바꾸지 않는다
+        boolean monthly = product.get("valid_days") == null;
+        Rules r = visibleRule(kr.co.prot.api.trainerapp.TrainerCatalogController.ptFields(in, monthly ? 1 : 0), in);
         r.validate();
         Rules v = Rules.ofBody(in, Map.of());
         long price = Long.parseLong(r.get("price"));
@@ -320,7 +323,7 @@ public class AdminCatalogController {
                 + "type = :type, name = :n, subtitle = :sub, lesson_count = :lc, lesson_minutes = :lm, price = :p, valid_months = :vm, is_visible = :v where id = :id")
                 .param("type", price == 0 ? "TRIAL" : "NORMAL").param("n", r.get("name")).param("sub", r.get("subtitle"), java.sql.Types.VARCHAR)
                 .param("lc", kr.co.prot.api.trainerapp.TrainerCatalogController.num(r, "lesson_count")).param("lm", kr.co.prot.api.trainerapp.TrainerCatalogController.num(r, "lesson_minutes"))
-                .param("p", price).param("vm", kr.co.prot.api.trainerapp.TrainerCatalogController.num(r, "valid_months"))
+                .param("p", price).param("vm", monthly ? kr.co.prot.api.trainerapp.TrainerCatalogController.num(r, "valid_months") : 0)
                 .param("v", Integer.parseInt(v.get("is_visible") == null ? "0" : v.get("is_visible"))).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", id).update();
         return show("pt_products", String.valueOf(id), "PtProduct", true, this::ptProducts);
     }

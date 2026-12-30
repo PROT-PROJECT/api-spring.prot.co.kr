@@ -18,6 +18,7 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.NotInSpringException;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.notification.Notifier;
+import kr.co.prot.api.pause.MembershipPauseService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -48,9 +49,11 @@ public class PtBookingWriteController {
     private final Notifier notifier;
     private final PtBookingController bookings;
     private final String environment;
+    private final MembershipPauseService pauses;
 
     public PtBookingWriteController(JdbcClient jdbc, TransactionTemplate tx, CurrentCenter currentCenter, CenterService centers, AvailabilityController availability, Notifier notifier,
-                                    PtBookingController bookings, @Value("${prot.environment:local}") String environment) {
+                                    PtBookingController bookings, @Value("${prot.environment:local}") String environment, MembershipPauseService pauses) {
+        this.pauses = pauses;
         this.jdbc = jdbc;
         this.tx = tx;
         this.currentCenter = currentCenter;
@@ -167,11 +170,11 @@ public class PtBookingWriteController {
     /** getScheduleRejectedMessage — 고른 날짜, 시작 시각으로 신청할 수 없는 이유 */
     private String scheduleRejected(long trainerId, long centerId, long centerUserId, LocalDate date, String startTime, int minutes, Map<String, Object> ticket) {
         if (ticket != null) {
-            boolean paused = jdbc.sql("select count(*) from membership_pauses where center_user_id = :c and status = 'APPROVED' and started_on <= :d and ended_on >= :d")
-                    .param("c", centerUserId).param("d", date).query(Long.class).single() > 0;
-            if (paused || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
+            if (pauses.blocked(centerUserId, date) || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
                 return "이용권 기간 밖의 날짜입니다.";
             }
+        } else if (pauses.blocked(centerUserId, date)) {
+            return "휴회 중인 날짜입니다.";
         }
         LocalDate today = LocalDate.now(Dates.SEOUL);
         boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(Dates.BOOKING_DAYS));

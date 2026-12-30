@@ -46,7 +46,7 @@ public class CenterExportController {
                     select cu.name, cu.contact, '회원권', m.name, null, cast(m.started_on as char), cast(m.ended_on as char), null, m.price, cast(date(m.refunded_at) as char)
                     from memberships m join center_users cu on cu.id = m.center_user_id where m.center_id = :c and m.deleted_at is null
                     union all
-                    select cu.name, cu.contact, 'PT', t.name, tr.name, cast(t.started_on as char), cast(t.expired_on as char), t.lesson_count, t.price, cast(date(t.refunded_at) as char)
+                    select cu.name, cu.contact, 'PT', t.name, tr.name, cast(t.started_on as char), if(t.expired_on = '9999-12-31', '기간 없음', cast(t.expired_on as char)), t.lesson_count, t.price, cast(date(t.refunded_at) as char)
                     from pt_tickets t join center_users cu on cu.id = t.center_user_id join trainers tr on tr.id = t.trainer_id where t.center_id = :c and t.deleted_at is null
                     order by 1, 2, 6"""),
             "attendance", new Sheet(List.of("입장", "퇴장", "회원", "휴대폰 번호"), """

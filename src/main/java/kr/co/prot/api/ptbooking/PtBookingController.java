@@ -20,6 +20,7 @@ import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerSummaries;
+import kr.co.prot.api.pause.MembershipPauseService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -39,8 +40,10 @@ public class PtBookingController {
     private final kr.co.prot.api.booking.AvailabilityController availability;
     private final org.springframework.transaction.support.TransactionTemplate tx;
     private final kr.co.prot.api.notification.Notifier notifier;
+    private final MembershipPauseService pauses;
 
-    public PtBookingController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.booking.AvailabilityController availability, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+    public PtBookingController(CurrentCenter currentCenter, CenterService centers, TrainerSummaries trainers, JdbcClient jdbc, kr.co.prot.api.booking.AvailabilityController availability, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, MembershipPauseService pauses) {
+        this.pauses = pauses;
         this.tx = tx;
         this.notifier = notifier;
         this.availability = availability;
@@ -324,10 +327,11 @@ public class PtBookingController {
             if (startedAt.equals(b.get("scheduled_started_at"))) {
                 return "지금 예약과 같은 시간입니다.";
             }
+            if (ticket == null && pauses.blocked(centerUserId, date)) {
+                return "휴회 중인 날짜입니다.";
+            }
             if (ticket != null) {
-                boolean paused = jdbc.sql("select count(*) from membership_pauses where center_user_id = :c and status = 'APPROVED' and started_on <= :d and ended_on >= :d")
-                        .param("c", ((Number) ticket.get("center_user_id")).longValue()).param("d", date).query(Long.class).single() > 0;
-                if (paused || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
+                if (pauses.blocked(((Number) ticket.get("center_user_id")).longValue(), date) || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
                     return "이용권 기간 밖의 날짜입니다.";
                 }
             }

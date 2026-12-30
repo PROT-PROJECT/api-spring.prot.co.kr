@@ -11,6 +11,7 @@ import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.PtPeriod;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Rules;
@@ -397,7 +398,7 @@ public class OwnerMemberWriteController {
             createPaid("membership", item, membershipId, r, now);
         }
         if (pt != null) {
-            LocalDate expiredOn = today.plusMonths(num(pt.get("valid_months"))).minusDays(1);
+            LocalDate expiredOn = PtPeriod.expiredOn(today, pt.get("valid_days"), pt.get("valid_months"));
             Map<String, Object> center = jdbc.sql("select * from centers where id = :id").param("id", centerId).query().listOfRows().get(0);
             Map<String, Object> rule = new LinkedHashMap<>();
             CenterService.putCancelRule(rule, center, today);

@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.PtPeriod;
 import kr.co.prot.api.pause.MembershipPauseService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -104,7 +105,11 @@ class BundleAndBranchRulesTest {
         jdbc.sql("delete from payments where center_id in (" + mine + ")").update();
         jdbc.sql("delete from membership_pauses where center_id in (" + mine + ")").update();
         jdbc.sql("delete from memberships where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from lessons where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from pt_bookings where center_id in (" + mine + ")").update();
         jdbc.sql("delete from pt_tickets where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from pt_products where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from center_trainers where center_id in (" + mine + ")").update();
         jdbc.sql("delete from center_users where center_id in (" + mine + ")").update();
         jdbc.sql("delete from membership_products where center_id in (" + mine + ")").update();
         jdbc.sql("delete from center_subscriptions where center_id in (" + mine + ")").update();
@@ -115,6 +120,7 @@ class BundleAndBranchRulesTest {
             jdbc.sql("delete from " + t + " where user_id in (select id from users where name = '" + TAG + "')").update();
         }
         jdbc.sql("delete from users where name = '" + TAG + "'").update();
+        jdbc.sql("delete from notifications where account_type = 'trainer' and account_id in (select id from trainers where name = '" + TAG + "')").update();
         jdbc.sql("delete from trainers where name = '" + TAG + "'").update();
         jdbc.sql("delete from admins where name = '" + TAG + "'").update();
     }
@@ -811,22 +817,121 @@ class BundleAndBranchRulesTest {
         return insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on, pause_rule, created_at, updated_at) values (" + center + ", " + cu + ", " + trainer + ", 'PT', 'PAID', 10, 60, 0, '" + today.minusDays(3) + "', '" + today.plusDays(20) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
     }
 
+    /** 예전에 승인해 둔 PT 만의 휴회는 통합 회원권 입장을 막지 않는다 */
     @Test
-    void partnerCheckInStaysOpenWhenOnlyItsPtTicketIsPaused() throws Exception {
+    void partnerCheckInStaysOpenForAnOldPtOnlyPause() throws Exception {
         long[] member = linkedUser("01077792222", centerA);
-        long user = member[0];
-        long cuA = member[1];
-        call(asOwner(patch("/api/owner/center-users/" + cuA), centerA, saleBody("연동", "01077792222", productBundle, true)), 200);
+        call(asOwner(patch("/api/owner/center-users/" + member[1]), centerA, saleBody("연동", "01077792222", productBundle, true)), 200);
         long cuB = partnerRow("01077792222");
-        ptTicket(centerB, cuB);
-        // 이용 지점에서는 PT 이용권만 멈출 수 있다 (통합 회원권은 판매 지점에서 휴회한다)
-        call(asOwner(post("/api/owner/membership-pauses"), centerB, pauseBody(cuB, 3)), 200);
-        checkIn(user, centerB, 200);
-        // 같은 휴회라도 통합 회원권이 아닌 회원은 막힌다
-        long[] plain = linkedUser("01077792223", centerA);
-        ptTicket(centerA, plain[1]);
-        call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(plain[1], 3)), 200);
-        checkIn(plain[0], centerA, 403);
+        long ticket = ptTicket(centerB, cuB);
+        insert("insert into membership_pauses (center_id, center_user_id, status, started_on, ended_on, items, created_at, updated_at) values (" + centerB + ", " + cuB + ", 'APPROVED', '" + today + "', '" + today.plusDays(2) + "', '[{\"kind\":\"pt_ticket\",\"id\":" + ticket + "}]', '" + now + "', '" + now + "')");
+        checkIn(member[0], centerB, 200);
+    }
+
+    // ---- 휴회와 PT ----
+
+    private String expiredOn(long ticket) {
+        return jdbc.sql("select cast(expired_on as char) from pt_tickets where id = :id").param("id", ticket).query(String.class).single();
+    }
+
+    private String lessonStatus(long lesson) {
+        return jdbc.sql("select status from lessons where id = :id").param("id", lesson).query(String.class).single();
+    }
+
+    private long lesson(long center, long cu, long ticket, int round, LocalDate on) {
+        return insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (" + center + ", " + cu + ", " + trainer + ", " + ticket + ", " + round + ", '" + on + " 10:00:00', '" + on + " 11:00:00', 'SCHEDULED', '" + now + "', '" + now + "')");
+    }
+
+    private long notices(String type, String kind, long account) {
+        return jdbc.sql("select count(*) from notifications where account_type = :a and account_id = :id and type = :t").param("a", type).param("id", account).param("t", kind).query(Long.class).single();
+    }
+
+    @Test
+    void aPausedBundleStopsThePartnersPeriodPtAndCancelsItsLessons() throws Exception {
+        long[] member = linkedUser("01077795555", centerA);
+        long cuA = member[1];
+        call(asOwner(patch("/api/owner/center-users/" + cuA), centerA, saleBody("연동", "01077795555", productBundle, true)), 200);
+        long cuB = partnerRow("01077795555");
+        long period = ptTicket(centerB, cuB);
+        long endless = ptTicket(centerB, cuB);
+        jdbc.sql("update pt_tickets set expired_on = '9999-12-31' where id = :id").param("id", endless).update();
+        long inPause = lesson(centerB, cuB, period, 1, today.plusDays(1));
+        long endlessInPause = lesson(centerB, cuB, endless, 1, today.plusDays(2));
+        long after = lesson(centerB, cuB, period, 2, today.plusDays(10));
+        // 이용 지점에서는 PT 만 멈출 수 없다
+        assertEquals("통합 회원권은 구매한 지점에서 휴회해 주세요.", call(asOwner(post("/api/owner/membership-pauses"), centerB, pauseBody(cuB, 3)), 403).get("message"));
+
+        long pause = num(data(call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cuA, 5)), 200)).get("id"));
+        assertEquals(today.plusDays(25).toString(), expiredOn(period));
+        assertEquals("9999-12-31", expiredOn(endless));
+        assertEquals("CANCELED", lessonStatus(inPause));
+        assertEquals("CANCELED", lessonStatus(endlessInPause));
+        assertEquals("SCHEDULED", lessonStatus(after));
+        assertTrue(pauses.blocked(cuB, today.plusDays(4)));
+        assertFalse(pauses.blocked(cuB, today.plusDays(5)));
+        checkIn(member[0], centerB, 403);
+        assertTrue(notices("trainer", "MEMBER_PAUSED", trainer) > 0, "담당 트레이너에게 알린다");
+        assertTrue(notices("user", "PAUSE_DECIDED", member[0]) > 0, "회원에게 알린다");
+        // 첫날 바로 해제하면 늘어난 날을 모두 돌려받는다
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        assertEquals(today.plusDays(20).toString(), expiredOn(period));
+        assertFalse(pauses.blocked(cuB, today));
+    }
+
+    @Test
+    void partnersOwnMembershipKeepsItsPtRunningOnThoseDays() throws Exception {
+        long cuA = sell("01077796666");
+        long cuB = partnerRow("01077796666");
+        insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, created_at, updated_at) values (" + centerB + ", " + cuB + ", '지점 것', 1, 0, '" + today + "', '" + today.plusDays(1) + "', '" + now + "', '" + now + "')");
+        long period = ptTicket(centerB, cuB);
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cuA, 5)), 200);
+        assertEquals(today.plusDays(23).toString(), expiredOn(period));
+        assertFalse(pauses.blocked(cuB, today.plusDays(1)));
+        assertTrue(pauses.blocked(cuB, today.plusDays(2)));
+    }
+
+    @Test
+    void ptAloneCannotBePausedAndDoesNotLetTheMemberIn() throws Exception {
+        long[] member = linkedUser("01077797777", centerA);
+        ptTicket(centerA, member[1]);
+        assertEquals("PT만 따로 휴회할 수 없어요. 이용 중인 회원권과 함께 휴회돼요.", call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(member[1], 3)), 403).get("message"));
+        String code = jdbc.sql("select check_in_code from centers where id = :id").param("id", centerA).query(String.class).single();
+        Map<String, Object> refused = call(post("/api/check-ins").header("Authorization", "Bearer " + jwt.issue(AccountType.USER, member[0], "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement())
+                .header("X-Center-Id", String.valueOf(centerA)).contentType("application/json").content("{\"check_in_code\":\"" + code + "\"}"), 403);
+        assertEquals("등록된 회원권이 없어요", refused.get("message"));
+    }
+
+    // ---- PT 기간 ----
+
+    @Test
+    void ptPeriodCountsTheStartDayAsDayOneInBothSales() throws Exception {
+        LocalDate start = LocalDate.of(2027, 1, 6);
+        assertEquals(LocalDate.of(2027, 2, 4), PtPeriod.expiredOn(start, 30, 0));
+        assertEquals(LocalDate.of(2027, 2, 5), PtPeriod.expiredOn(start, null, 1));
+        assertEquals(PtPeriod.NO_END, PtPeriod.expiredOn(start, 0, 0));
+
+        insert("insert into center_trainers (center_id, trainer_id, status, joined_on, created_at, updated_at) values (" + centerA + ", " + trainer + ", 'ACTIVE', '" + today + "', '" + now + "', '" + now + "')");
+        String product = "{\"trainer_id\":" + trainer + ",\"name\":\"30일권\",\"lesson_count\":10,\"price\":100000,\"valid_days\":";
+        Map<String, Object> days = data(call(asOwner(post("/api/owner/pt-products"), centerA, product + "30}"), 200));
+        assertEquals(30, num(days.get("valid_days")));
+        assertEquals(0, num(days.get("valid_months")));
+        Map<String, Object> endless = data(call(asOwner(post("/api/owner/pt-products"), centerA, product + "0}"), 200));
+        // 개월도 일수도 없으면 받지 않는다
+        call(asOwner(post("/api/owner/pt-products"), centerA, product + "null}"), 422);
+
+        // 현장 판매
+        for (Object[] sale : new Object[][] {{days, today.plusDays(29)}, {endless, PtPeriod.NO_END}}) {
+            long cu = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '현장', '0107779" + (1000 + IP.getAndIncrement()) + "', '" + today + "', '" + now + "', '" + now + "')");
+            call(asOwner(post("/api/owner/center-users/" + cu + "/pt-sales"), centerA, "{\"pt_product_id\":" + num(((Map<?, ?>) sale[0]).get("id")) + ",\"seller_trainer_id\":" + trainer + ",\"method\":\"CARD\"}"), 200);
+            assertEquals(sale[1].toString(), expiredOn(jdbc.sql("select id from pt_tickets where center_user_id = :c").param("c", cu).query(Long.class).single()));
+        }
+
+        // 앱 예약 수락
+        long cu = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '앱', '01077798888', '" + today + "', '" + now + "', '" + now + "')");
+        String at = today.plusDays(2) + " 10:00:00";
+        long booking = insert("insert into pt_bookings (center_id, center_user_id, trainer_id, pt_product_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (" + centerA + ", " + cu + ", " + trainer + ", " + num(days.get("id")) + ", '30일권', 60, '" + at + "', '" + today.plusDays(2) + " 11:00:00', 'PENDING', '" + now + "', '" + now + "')");
+        call(patch("/api/trainer/pt-bookings/" + booking + "/accept").header("Authorization", "Bearer " + jwt.issue(AccountType.TRAINER, trainer, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement()).header("X-Center-Id", String.valueOf(centerA)), 200);
+        assertEquals(today.plusDays(29).toString(), expiredOn(jdbc.sql("select id from pt_tickets where center_user_id = :c").param("c", cu).query(Long.class).single()));
     }
 
     @Test
