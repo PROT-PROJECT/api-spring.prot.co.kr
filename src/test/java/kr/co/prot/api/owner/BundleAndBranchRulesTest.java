@@ -900,6 +900,49 @@ class BundleAndBranchRulesTest {
         assertEquals(List.of(), broken);
     }
 
+    private String retroMessage(long cu, LocalDate from, LocalDate to) {
+        return tx.execute(st -> pauses.rejectedMessage(cu, from.toString(), to.toString(), null));
+    }
+
+    @Test
+    void aVisitKeptOnlyAtTheUsageCenterHoldsARetroactivePauseAtTheSaleCenter() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerB, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long[] m = bundleRowsSharedBy(330, today.plusDays(30), 0);
+        // 통합권을 이미 쓰는 중으로 당기고, 이용 지점(A)에만 마지막 방문일이 남은 탈퇴 회원
+        jdbc.sql("update memberships set started_on = :s, ended_on = :e where id in (:ids)").param("s", today.minusDays(10).toString()).param("e", today.plusDays(19).toString()).param("ids", List.of(m[2], m[3])).update();
+        jdbc.sql("update center_users set last_visited_on = :d where id = :id").param("d", today.minusDays(5).toString()).param("id", m[0]).update();
+        String held = retroMessage(m[1], today.minusDays(5), today.minusDays(5));
+        assertTrue(held != null && held.contains("분리 보관"), String.valueOf(held));
+        assertTrue(retroMessage(m[1], today.minusDays(7), today.minusDays(6)) != null);
+        // 방문일 다음 날부터는 허용
+        assertNull(retroMessage(m[1], today.minusDays(4), today.minusDays(4)));
+        // 환불해 이용 기간이 소급 기간 앞에서 끝났으면 그 방문일은 보지 않는다
+        jdbc.sql("update memberships set refunded_at = :r where id = :id").param("r", today.minusDays(8) + " 10:00:00").param("id", m[3]).update();
+        assertNull(retroMessage(m[1], today.minusDays(5), today.minusDays(5)));
+        // 통합권 이용 기간이 소급 기간과 겹치지 않아도 보지 않는다
+        long[] other = bundleRowsSharedBy(331, today.plusDays(30), 0);
+        jdbc.sql("update memberships set started_on = :s, ended_on = :e where id in (:ids)").param("s", today.minusDays(40).toString()).param("e", today.minusDays(20).toString()).param("ids", List.of(other[2], other[3])).update();
+        jdbc.sql("update center_users set last_visited_on = :d where id = :id").param("d", today.minusDays(5).toString()).param("id", other[0]).update();
+        assertNull(retroMessage(other[1], today.minusDays(5), today.minusDays(5)));
+    }
+
+    @Test
+    void anAdminDelayedPlainMembershipKeepsItsGapWhenTheNextPauseMovesIt() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long cu = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '간격', '01077793350', '" + today + "', '" + now + "', '" + now + "')");
+        String tail = ", '" + ALLOWED + "', '" + now + "', '" + now + "')";
+        String cols = "insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cu + ", '일반', 1, 0, ";
+        long first = insert(cols + "'" + today.minusDays(5) + "', '" + today.plusDays(10) + "'" + tail);
+        long second = insert(cols + "'" + today.plusDays(11) + "', '" + today.plusDays(40) + "'" + tail);
+        assertNotNull(tryApprovePause(centerA, cu, 0));
+        assertEquals(today.plusDays(18), dateOf(second, "started_on"));
+        // 관리자가 두 번째 회원권의 시작과 끝을 하루 늦춰 사이를 비운다
+        jdbc.sql("update memberships set started_on = date_add(started_on, interval 1 day), ended_on = date_add(ended_on, interval 1 day) where id = :id").param("id", second).update();
+        assertNotNull(tryApprovePause(centerA, cu, 7));
+        assertEquals(today.plusDays(24), dateOf(first, "ended_on"));
+        assertEquals(today.plusDays(26), dateOf(second, "started_on"), "사이를 비운 하루가 줄지 않는다");
+    }
+
     @Test
     void releasingTheLaterOfTwoSeparatePausesBringsTheBundleBack() throws Exception {
         LocalDate end = today.plusDays(30);
