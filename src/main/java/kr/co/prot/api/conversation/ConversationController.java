@@ -143,16 +143,17 @@ public class ConversationController {
     private Map<String, Object> conversation(Map<String, Object> r, Account user, String header, Map<String, Object> latestMessage, Long unread) {
         long id = ((Number) r.get("id")).longValue();
         String type = (String) r.get("type");
-        long trainerId = ((Number) r.get("trainer_id")).longValue();
+        // 대표와의 대화는 트레이너가 없다
+        Long trainerId = r.get("trainer_id") == null ? null : ((Number) r.get("trainer_id")).longValue();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id);
         m.put("type", type);
         m.put("center_id", ((Number) r.get("center_id")).longValue());
         m.put("center_user_id", r.get("center_user_id") == null ? null : ((Number) r.get("center_user_id")).longValue());
-        m.put("trainer_id", ((Number) r.get("trainer_id")).longValue());
+        m.put("trainer_id", trainerId);
         m.put("created_at", Dates.isoUtc(ts(r.get("created_at"))));
         m.put("center_user", lessons.centerUser(((Number) r.get("center_user_id")).longValue()));
-        m.put("trainer", trainers.byIds(List.of(trainerId)).get(trainerId));
+        m.put("trainer", trainerId == null ? null : trainers.byIds(List.of(trainerId)).get(trainerId));
         if ("OWNER_USER".equals(type)) {
             m.put("owner", owner(((Number) r.get("center_id")).longValue()));
         }

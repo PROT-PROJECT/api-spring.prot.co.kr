@@ -169,13 +169,17 @@ public class OwnerTrainerController {
     Map<String, Object> update(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Map<String, Object> ct = centerTrainerOrFail(idText);
         Map<String, Object> in = body == null ? Map.of() : body;
-        Rules r = Rules.ofBody(in, Map.of("name", "이름", "status", "상태"));
+        Rules r = Rules.ofBody(in, Map.of("name", "이름", "status", "상태", "joined_on", "입사일"));
         if (in.get("name") != null && !(in.get("name") instanceof String)) {
             r.addError("name", "이름", ":attribute(은)는 문자열이어야 합니다.");
         } else {
             r.required("name").string("name", 50);
         }
         r.required("status").in("status", STATUSES);
+        r.dateYmd("joined_on");
+        if (r.filled("joined_on") && !r.hasError("joined_on") && LocalDate.parse(r.get("joined_on")).isAfter(LocalDate.now(Dates.SEOUL))) {
+            r.addError("joined_on", "입사일", "입사일은 미래 날짜로 정할 수 없습니다.");
+        }
         r.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
         if (((Number) ct.get("center_id")).longValue() != centerId) {
@@ -203,6 +207,9 @@ public class OwnerTrainerController {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
             jdbc.sql("update trainers set updated_at = if(name <=> :n, updated_at, :now), name = :n where id = :id").param("n", r.get("name")).param("now", now).param("id", trainerId).update();
             jdbc.sql("update center_trainers set updated_at = if(status <=> :s, updated_at, :now), status = :s where id = :id").param("s", r.get("status")).param("now", now).param("id", id).update();
+            if (r.filled("joined_on")) {
+                jdbc.sql("update center_trainers set updated_at = if(joined_on <=> :j, updated_at, :now), joined_on = :j where id = :id").param("j", r.get("joined_on")).param("now", now).param("id", id).update();
+            }
             membership.reassignCurrentCenter(trainerId);
             return null;
         });
