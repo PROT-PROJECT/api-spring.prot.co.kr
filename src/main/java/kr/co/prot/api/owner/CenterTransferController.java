@@ -52,7 +52,7 @@ public class CenterTransferController {
     Map<String, Object> index() {
         long me = CurrentAccount.get().orElseThrow().id();
         List<Map<String, Object>> rows = jdbc.sql("""
-                select t.id, t.center_id, c.name center_name, f.name from_name, o.name to_name, o.email to_email, concat(left(o.contact, 3), '-••••-', right(o.contact, 4)) to_contact, t.status,
+                select t.id, t.center_id, c.name center_name, f.name from_name, o.name to_name, if(t.to_owner_id = :me, o.email, null) to_email, concat(left(o.contact, 3), '-••••-', right(o.contact, 4)) to_contact, t.status,
                        if(t.to_owner_id = :me, 1, 0) is_received,
                        date_format(t.created_at, '%Y-%m-%d %H:%i') requested_at, date_format(t.responded_at, '%Y-%m-%d %H:%i') responded_at
                 from center_transfers t join centers c on c.id = t.center_id join owners f on f.id = t.from_owner_id join owners o on o.id = t.to_owner_id

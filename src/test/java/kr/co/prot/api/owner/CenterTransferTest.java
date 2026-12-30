@@ -134,6 +134,15 @@ class CenterTransferTest {
     }
 
     @Test
+    void doesNotShowTheReceiversEmailToTheSender() throws Exception {
+        jdbc.sql("update owners set email = 'receiver@test.local' where id = :o").param("o", to).update();
+        MockHttpServletResponse r = call(post("/api/owner/center-transfers").contentType("application/json").content("{\"contact\":\"01000006661\"}"), from, moved);
+        assertEquals(200, r.getStatus(), body(r));
+        assertTrue(!body(call(get("/api/owner/center-transfers"), from, moved)).contains("receiver@test.local"));
+        assertTrue(body(call(get("/api/owner/center-transfers"), to, null)).contains("receiver@test.local"));
+    }
+
+    @Test
     void refusesAPhoneSharedByTwoOwners() throws Exception {
         jdbc.sql("update owners set contact = '01000006661' where id = :o").param("o", stranger).update();
         jdbc.sql("update centers set business_number = (select b from (select business_number b from centers where id = :c) t) where owner_id = :o")
