@@ -166,7 +166,10 @@ public class AppleVerifier {
                     throw new FailedException(INVALID);
                 }
             }
-            String email = isTrue(c.getClaim("email_verified")) && !isTrue(c.getClaim("is_private_email")) && c.getClaim("email") instanceof String s ? s : null;
+            String email = null;
+            if (c.getClaim("email") instanceof String s) {
+                email = isTrue(c.getClaim("email_verified")) && !isTrue(c.getClaim("is_private_email")) ? s : "";
+            }
             return new SocialIdentity("APPLE", c.getSubject(), null, null, null, email);
         } catch (FailedException e) {
             throw e;

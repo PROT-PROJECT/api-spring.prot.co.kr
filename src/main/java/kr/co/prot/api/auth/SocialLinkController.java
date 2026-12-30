@@ -57,6 +57,8 @@ public class SocialLinkController {
                 throw new FailedException("휴대폰 번호를 인증한 뒤 해제할 수 있습니다.");
             }
             jdbc.sql("delete from user_social_accounts where id = :id").param("id", mine.get("id")).update();
+            // 해제한 방법이 이메일로 다시 붙지 않게 남은 연결의 이메일을 빈 글자로 표시한다 (로그인해도 다시 채우지 않는다)
+            jdbc.sql("update user_social_accounts set email = '' where user_id = :u").param("u", userId).update();
             return mine;
         });
         if ("APPLE".equals(provider)) {

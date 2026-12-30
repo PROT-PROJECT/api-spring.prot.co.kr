@@ -287,7 +287,7 @@ public class SocialLoginController {
 
     /** 이 이메일을 가진 연결의 회원 (탈퇴 포함). 행을 잠그고 읽어 잠금 뒤의 값을 본다 */
     private List<Map<String, Object>> sameEmail(String email) {
-        if (email == null) {
+        if (usable(email) == null) {
             return List.of();
         }
         return jdbc.sql("select u.*, s.email as social_email from user_social_accounts s join users u on u.id = s.user_id where s.email = :e for update")
@@ -342,18 +342,23 @@ public class SocialLoginController {
 
     /**
      * 이미 연결된 계정의 로그인: Apple 이 준 새 refresh_token(키나 토큰이 없으면 그대로)과 확인된 이메일을 바꿔 둔다.
-     * 카카오는 이번에 받은 값 그대로 두어 못 받으면 비운다 (만료됐거나 동의를 거둔 주소로 이어지지 않게). Apple 은 받은 경우에만 바꾼다
+     * 카카오는 이번에 받은 값 그대로 두어 못 받으면 비운다 (만료됐거나 동의를 거둔 주소로 이어지지 않게). Apple 은 받은 경우에만 바꾸고, 받았지만 쓸 수 없으면 비운다.
+     * 연결을 해제한 회원의 빈 글자 표시는 그대로 둔다
      */
     private void remember(SocialIdentity who) {
-        jdbc.sql("update user_social_accounts set provider_refresh_token = coalesce(:t, provider_refresh_token), email = if(:keep, email, :e) where provider = :p and provider_user_id = :i")
+        jdbc.sql("update user_social_accounts set provider_refresh_token = coalesce(:t, provider_refresh_token), email = if(email = '', email, if(:keep, email, :e)) where provider = :p and provider_user_id = :i")
                 .param("t", crypto.encrypt(who.refreshToken()), java.sql.Types.LONGVARCHAR).param("keep", "APPLE".equals(who.provider()) && who.email() == null)
-                .param("e", who.email(), java.sql.Types.VARCHAR).param("p", who.provider()).param("i", who.id()).update();
+                .param("e", usable(who.email()), java.sql.Types.VARCHAR).param("p", who.provider()).param("i", who.id()).update();
+    }
+
+    private static String usable(String email) {
+        return email == null || email.isEmpty() ? null : email;
     }
 
     private void insertLink(long userId, SocialIdentity who) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         jdbc.sql("insert into user_social_accounts (user_id, provider, provider_user_id, provider_refresh_token, email, created_at, updated_at) values (:u, :p, :i, :t, :e, :now, :now)")
                 .param("u", userId).param("p", who.provider()).param("i", who.id()).param("t", crypto.encrypt(who.refreshToken()), java.sql.Types.LONGVARCHAR)
-                .param("e", who.email(), java.sql.Types.VARCHAR).param("now", now).update();
+                .param("e", usable(who.email()), java.sql.Types.VARCHAR).param("now", now).update();
     }
 }

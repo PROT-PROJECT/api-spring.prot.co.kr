@@ -1422,16 +1422,27 @@ class SocialLoginTest {
     }
 
     @Test
-    void unlinkedProviderIsLinkedAgainWhileTheEmailStillMatches() throws Exception {
-        // 지금 동작: 해제는 연결 행을 지우므로, 남은 방법에 같은 이메일이 있으면 다음 로그인에 다시 이어진다
+    void unlinkedProviderIsNotLinkedAgainByEmail() throws Exception {
         kakaoMail("t-mail-u", "u@example.com");
         kakao("t-mail-u", AG, 200);
         long id = memberOf(kakaoId("t-mail-u"));
         appleMail("apple-e17", "u@example.com");
         apple("apple-e17", "", 200);
         deleteLink(id, "kakao").andExpect(status().isOk());
-        assertEquals(true, data(kakao("t-mail-u", "", 200)).get("auto_linked"));
-        assertEquals(id, memberOf(kakaoId("t-mail-u")));
+        apple("apple-e17", "", 200);   // 남은 방법으로 로그인해도 표시는 그대로
+        assertEquals("", emailOf("apple-e17"));
+        assertEquals("agree_required", data(kakao("t-mail-u", "", 200)).get("result"));
+        assertEquals(1, linkCount(id));
+    }
+
+    @Test
+    void appleHidingTheEmailLaterClearsTheStoredOne() throws Exception {
+        appleMail("apple-e19", "h@example.com");
+        apple("apple-e19", AG, 200);
+        assertEquals("h@example.com", emailOf("apple-e19"));
+        appleClaims.put("apple-e19", Map.of("email", "x@privaterelay.appleid.com", "email_verified", "true", "is_private_email", "true"));
+        apple("apple-e19", "", 200);
+        assertNull(emailOf("apple-e19"));
     }
 
     @Test
