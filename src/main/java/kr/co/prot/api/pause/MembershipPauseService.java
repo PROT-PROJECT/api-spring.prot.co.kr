@@ -443,6 +443,7 @@ public class MembershipPauseService {
                 m.put("new_ended_on", LocalDate.parse(s(r.get("expired_on"))).plusDays(days).toString());
                 m.put("partner", 1);
                 m.put("days", days);
+                m.put("dates", locked.stream().filter(d -> !d.isBefore(started)).map(LocalDate::toString).toList());
                 out.add(m);
             }
         });
@@ -463,11 +464,18 @@ public class MembershipPauseService {
                 .param("ids", others).param("end", endedOn).param("start", startedOn).query().listOfRows()) {
             List<Map<String, Object>> items = items(p);
             LocalDate from = max(LocalDate.parse(startedOn), LocalDate.parse(s(p.get("started_on"))));
-            LocalDate to = LocalDate.parse(endedOn.compareTo(s(p.get("ended_on"))) < 0 ? endedOn : s(p.get("ended_on")));
-            Set<LocalDate> stopped = partnerLocks(items, from, to).getOrDefault(cuId, Set.of());
-            if (items.stream().anyMatch(i -> i.get("partner") != null && mine.containsKey(lng(i.get("id")))
-                    && stopped.stream().anyMatch(d -> !d.isBefore(mine.get(lng(i.get("id"))))))) {
-                return true;
+            String to = endedOn.compareTo(s(p.get("ended_on"))) < 0 ? endedOn : s(p.get("ended_on"));
+            for (Map<String, Object> i : items) {
+                if (i.get("partner") == null || !mine.containsKey(lng(i.get("id")))) {
+                    continue;
+                }
+                LocalDate since = max(from, mine.get(lng(i.get("id"))));
+                // 날짜를 남기기 전의 항목은 지금 회원권으로 다시 센다
+                java.util.stream.Stream<String> stopped = i.get("dates") instanceof List<?> dates ? dates.stream().map(String::valueOf)
+                        : partnerLocks(items, from, LocalDate.parse(to)).getOrDefault(cuId, Set.of()).stream().map(LocalDate::toString);
+                if (stopped.anyMatch(d -> d.compareTo(since.toString()) >= 0 && d.compareTo(to) <= 0)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -479,7 +487,7 @@ public class MembershipPauseService {
 
     // ---- 승인된 휴회 뒤에 발급하는 PT ----
 
-    private record Stop(long pauseId, long days, boolean partner) {
+    private record Stop(long pauseId, long days, List<String> partnerDates) {
     }
 
     /** startedOn 에 발급해 expiredOn 에 끝나는 기간형 PT 를 승인된 휴회들이 며칠 멈추는가. 늘어난 만료일이 다음 휴회에 닿으면 그것도 센다 */
@@ -495,10 +503,11 @@ public class MembershipPauseService {
                 break;
             }
             LocalDate to = LocalDate.parse(s(p.get("ended_on")));
-            boolean partner = lng(p.get("center_user_id")) != cuId;
-            long days = partner ? partnerLocks(items(p), from, to).getOrDefault(cuId, Set.of()).size() : days(from.toString(), to.toString());
+            List<String> partnerDates = lng(p.get("center_user_id")) == cuId ? null
+                    : partnerLocks(items(p), from, to).getOrDefault(cuId, Set.of()).stream().map(LocalDate::toString).toList();
+            long days = partnerDates == null ? days(from.toString(), to.toString()) : partnerDates.size();
             if (days > 0) {
-                out.add(new Stop(lng(p.get("id")), days, partner));
+                out.add(new Stop(lng(p.get("id")), days, partnerDates));
                 expiredOn = expiredOn.plusDays(days);
             }
         }
@@ -525,10 +534,11 @@ public class MembershipPauseService {
             item.put("ended_on", expiredOn.toString());
             expiredOn = expiredOn.plusDays(stop.days());
             item.put("new_ended_on", expiredOn.toString());
-            if (stop.partner()) {
-                item.put("partner", 1);
-            }
             item.put("days", stop.days());
+            if (stop.partnerDates() != null) {
+                item.put("partner", 1);
+                item.put("dates", stop.partnerDates());
+            }
             items.add(item);
             jdbc.sql("update membership_pauses set items = cast(:i as json) where id = :id").param("i", json(items)).param("id", stop.pauseId()).update();
         }
@@ -818,7 +828,7 @@ public class MembershipPauseService {
         List<Map<String, Object>> items = extensions(cuId, startedOn, endedOn, true);
         Map<Long, Set<LocalDate>> partner = partnerLocks(items, LocalDate.parse(startedOn), LocalDate.parse(endedOn));
         List<Map<String, Object>> lessons = stillScheduled(cancelingLessons(cuId, startedOn, endedOn, partner));
-        List<Map<String, Object>> bookings = pendingBookings(cuId, startedOn, endedOn, partner);
+        List<Map<String, Object>> bookings = stillPending(pendingBookings(cuId, startedOn, endedOn, partner));
         List<Map<String, Object>> cancellations = cancellationRows(lessons, bookings);
         LocalDateTime now = now();
         for (Map<String, Object> item : items) {
@@ -877,6 +887,16 @@ public class MembershipPauseService {
         return out;
     }
 
+    /** 대기 신청을 잠가 다시 읽고, 아직 대기인 것만 남긴다 */
+    private List<Map<String, Object>> stillPending(List<Map<String, Object>> bookings) {
+        if (bookings.isEmpty()) {
+            return bookings;
+        }
+        Set<Long> pending = new java.util.HashSet<>(jdbc.sql("select id from pt_bookings where id in (:ids) and status = 'PENDING' order by id for update")
+                .param("ids", bookings.stream().map(b -> lng(b.get("id"))).toList()).query(Long.class).list());
+        return bookings.stream().filter(b -> pending.contains(lng(b.get("id")))).toList();
+    }
+
     /** 조기 해제. 오늘부터 다시 이용하고 실제 쉰 일수만 만료일에 더한 것으로 되돌린다. 휴회 1회는 쓴 것으로 남고 취소한 예약은 되살리지 않는다 */
     public String release(Map<String, Object> pause) {
         String today = today().toString();
@@ -932,6 +952,10 @@ public class MembershipPauseService {
 
     /** 해제하면 PT 이용권이 돌려받는 일수. ticket 은 cu, started_on */
     private static long returned(Map<String, Object> item, Map<String, Object> ticket, Map<Long, Set<LocalDate>> partner, long returnedDays) {
+        if (item.get("dates") instanceof List<?> dates) {
+            // 그때 멈춘 날짜 가운데 오늘부터의 것. 회원권을 다시 계산하면 그 뒤에 바뀐 회원권 때문에 모자란다
+            return dates.stream().filter(d -> String.valueOf(d).compareTo(today().toString()) >= 0).count();
+        }
         if (item.get("partner") != null) {
             LocalDate started = LocalDate.parse(s(ticket.get("started_on")));
             return Math.min(lng(item.get("days")), partner.getOrDefault(lng(ticket.get("cu")), Set.of()).stream().filter(d -> !d.isBefore(started)).count());

@@ -1175,10 +1175,17 @@ class BundleAndBranchRulesTest {
         long cuA = sell("01077715555");
         long cuB = partnerRow("01077715555");
         plainMembership(centerB, cuB, today, today.plusDays(1));
-        ptTicket(centerB, cuB);
-        pause(cuA, 0, 4);
+        long ticket = ptTicket(centerB, cuB);
+        long sold = pause(cuA, 0, 4);
+        assertEquals(today.plusDays(23).toString(), expiredOn(ticket));
         assertNull(pauses.rejectedMessage(cuB, today.toString(), today.plusDays(1).toString(), null));
         assertEquals("기간이 겹치는 휴회가 있어요.", pauses.rejectedMessage(cuB, today.toString(), today.plusDays(2).toString(), null));
+
+        // 제휴 지점이 자기 회원권을 휴회한 뒤에 해제해도, 멈췄던 3일을 모두 돌려받는다
+        call(asOwner(post("/api/owner/membership-pauses"), centerB, "{\"center_user_id\":" + cuB + ",\"started_on\":\"" + today + "\",\"ended_on\":\"" + today.plusDays(1) + "\"}"), 200);
+        assertEquals(today.plusDays(25).toString(), expiredOn(ticket));
+        assertNull(release(sold));
+        assertEquals(today.plusDays(22).toString(), expiredOn(ticket));
     }
 
     @Test
