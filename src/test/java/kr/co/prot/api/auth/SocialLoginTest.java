@@ -1421,6 +1421,30 @@ class SocialLoginTest {
         assertEquals("n@example.com", emailOf("apple-e16"));
     }
 
+    @Test
+    void unlinkedProviderIsLinkedAgainWhileTheEmailStillMatches() throws Exception {
+        // 지금 동작: 해제는 연결 행을 지우므로, 남은 방법에 같은 이메일이 있으면 다음 로그인에 다시 이어진다
+        kakaoMail("t-mail-u", "u@example.com");
+        kakao("t-mail-u", AG, 200);
+        long id = memberOf(kakaoId("t-mail-u"));
+        appleMail("apple-e17", "u@example.com");
+        apple("apple-e17", "", 200);
+        deleteLink(id, "kakao").andExpect(status().isOk());
+        assertEquals(true, data(kakao("t-mail-u", "", 200)).get("auto_linked"));
+        assertEquals(id, memberOf(kakaoId("t-mail-u")));
+    }
+
+    @Test
+    void sameEmailWithAnotherPhoneFromProviderIsNotLinked() throws Exception {
+        appleMail("apple-e18", "o@example.com");
+        apple("apple-e18", AG, 200);
+        long id = memberOf("apple-e18");
+        jdbc.sql("update users set contact = '01077770002' where id = :id").param("id", id).update();
+        kakaoAccounts.put("t-mail-other", "{\"has_phone_number\":true,\"phone_number_needs_agreement\":false,\"phone_number\":\"+82 10-7777-0003\",\"email\":\"o@example.com\",\"is_email_valid\":true,\"is_email_verified\":true}");
+        assertEquals("agree_required", data(kakao("t-mail-other", "", 200)).get("result"));
+        assertEquals(1, linkCount(id));
+    }
+
     // ---- 탈퇴 계정의 Apple 토큰, 정지 해제
 
     @Test

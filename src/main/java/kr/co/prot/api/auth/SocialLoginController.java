@@ -243,8 +243,10 @@ public class SocialLoginController {
         mailed.stream().filter(u -> u.get("deleted_at") == null).forEach(u -> candidates.put(u.get("id"), u));
         if (candidates.size() == 1) {
             Map<String, Object> u = candidates.values().iterator().next();
+            // 공급자가 준 번호가 그 회원의 번호와 다르면 이메일이 같아도 잇지 않는다
+            boolean otherPhone = phone != null && u.get("contact") != null && !phone.equals(u.get("contact"));
             long uid = ((Number) u.get("id")).longValue();
-            if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", uid).param("p", who.provider()).query(Long.class).single() == 0) {
+            if (!otherPhone && jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", uid).param("p", who.provider()).query(Long.class).single() == 0) {
                 if (u.get("contact") != null && auth.isContactSuspended(AccountType.USER, (String) u.get("contact"))) {
                     throw new FailedException(SUSPENDED);
                 }
