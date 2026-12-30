@@ -83,7 +83,7 @@ public class TrainerDirectLessonController {
         // 남은 회차를 모두 예약해 둔 이용권도 보여 줘야 회차 부족으로 안내된다
         for (Map<String, Object> t : jdbc.sql("""
                 select t.* from pt_tickets t
-                where t.center_user_id = :cu and t.trainer_id = :tr and t.refunded_at is null and t.deleted_at is null and t.expired_on > :today
+                where t.center_user_id = :cu and t.trainer_id = :tr and t.refunded_at is null and t.deleted_at is null and t.expired_on >= :today
                   and ((select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count
                        or exists (select 1 from lessons l where l.pt_ticket_id = t.id and l.status in ('SCHEDULED', 'IN_PROGRESS')))
                 order by t.id""").param("cu", ((Number) member.get("id")).longValue()).param("tr", trainer.id()).param("today", java.time.LocalDate.now(Dates.SEOUL)).query().listOfRows()) {

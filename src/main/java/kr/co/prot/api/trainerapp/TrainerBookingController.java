@@ -187,7 +187,12 @@ public class TrainerBookingController {
                 if ("TRIAL".equals(product.get("type")) && hasTrialTicket(centerUserId)) {
                     return "무료 체험은 한 번만 신청할 수 있습니다.";
                 }
+                // 상품은 수락한 날이 1일 차다. 그 기간 밖의 수업은 이용권을 만들기 전에 거절한다
+                if (startedAt.toLocalDate().isAfter(pauses.expiryIfIssuedToday(centerUserId, product.get("valid_days"), product.get("valid_months")))) {
+                    return "이용 기간이 지난 뒤의 수업이라 수락할 수 없습니다.";
+                }
                 ticketId = createTicket(b, product, now);
+                pauses.stopNewTicket(ticketId);
                 jdbc.sql("update payments set pt_ticket_id = :t, updated_at = :now where pt_booking_id = :b and status = 'PAID'")
                         .param("t", ticketId).param("now", now).param("b", bookingId).update();
             }

@@ -257,11 +257,13 @@ public class PtBookingController {
         String current = Dates.plain(r.get("scheduled_started_at"));
         Map<String, Object> ticket = r.get("pt_ticket_id") == null ? null : jdbc.sql("select started_on, expired_on from pt_tickets where id = :id").param("id", ((Number) r.get("pt_ticket_id")).longValue()).query().listOfRows().stream().findFirst().orElse(null);
         LocalDate today = LocalDate.now(Dates.SEOUL);
+        long centerUserId = ((Number) r.get("center_user_id")).longValue();
+        LocalDate lastDay = ticket != null ? ((java.sql.Date) ticket.get("expired_on")).toLocalDate() : productLastDay(r);
         List<Map<String, Object>> days = new ArrayList<>();
         for (int offset = 0; offset < Dates.BOOKING_DAYS; offset++) {
             LocalDate date = today.plusDays(offset);
-            boolean outOfTicket = ticket != null && (date.isBefore(((java.sql.Date) ticket.get("started_on")).toLocalDate()) || date.isAfter(((java.sql.Date) ticket.get("expired_on")).toLocalDate()));
-            List<String> times = outOfTicket ? List.of() : availability.freeSlots(trainerId, centerId, date, minutes, id).stream().filter(t -> !(date + " " + t + ":00").equals(current)).toList();
+            boolean closed = date.isAfter(lastDay) || (ticket != null && date.isBefore(((java.sql.Date) ticket.get("started_on")).toLocalDate())) || pauses.blocked(centerUserId, date);
+            List<String> times = closed ? List.of() : availability.freeSlots(trainerId, centerId, date, minutes, id).stream().filter(t -> !(date + " " + t + ":00").equals(current)).toList();
             Map<String, Object> day = new LinkedHashMap<>();
             day.put("date", date.toString());
             day.put("slots", times);
@@ -273,6 +275,14 @@ public class PtBookingController {
         body.put("data", availability.withCancelDeadlines(days, (String) r.get("cancel_policy"), hours));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
+    }
+
+    /** 아직 이용권이 없는 상품 신청에서 고를 수 있는 마지막 날. 결제한 신청은 주문 때의 기간 값을 쓴다 */
+    private LocalDate productLastDay(Map<String, Object> booking) {
+        Map<String, Object> period = jdbc.sql("select valid_days, valid_months from pt_booking_orders where pt_booking_id = :id limit 1").param("id", ((Number) booking.get("id")).longValue())
+                .query().listOfRows().stream().findFirst()
+                .orElseGet(() -> jdbc.sql("select valid_days, valid_months from pt_products where id = :id").param("id", ((Number) booking.get("pt_product_id")).longValue()).query().listOfRows().get(0));
+        return pauses.expiryIfIssuedToday(((Number) booking.get("center_user_id")).longValue(), period.get("valid_days"), period.get("valid_months"));
     }
 
     /** PtBookingController::reschedule — 예약 시간 변경. 승인된 신청은 수업 시각도 같이 옮기고 트레이너에게 알린다 */
@@ -329,6 +339,9 @@ public class PtBookingController {
             }
             if (ticket == null && pauses.blocked(centerUserId, date)) {
                 return "휴회 중인 날짜입니다.";
+            }
+            if (ticket == null && date.isAfter(productLastDay(b))) {
+                return "상품 이용 기간 밖의 날짜입니다.";
             }
             if (ticket != null) {
                 if (pauses.blocked(((Number) ticket.get("center_user_id")).longValue(), date) || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {

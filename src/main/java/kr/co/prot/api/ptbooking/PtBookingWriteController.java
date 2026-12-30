@@ -301,6 +301,9 @@ public class PtBookingWriteController {
             minutes = ((Number) ticket.get("lesson_minutes")).intValue();
         }
         LocalDate date = LocalDate.parse(r.get("date"));
+        if (product != null && date.isAfter(pauses.expiryIfIssuedToday(t.centerUserId(), product.get("valid_days"), product.get("valid_months")))) {
+            return "상품 이용 기간 밖의 날짜입니다.";
+        }
         String rejected = scheduleRejected(t.trainerId(), t.centerId(), t.centerUserId(), date, r.get("start_time"), minutes, ticket);
         if (rejected != null) {
             return rejected;
@@ -436,6 +439,9 @@ public class PtBookingWriteController {
         Integer cancelHours = r.filled("cancel_hours") ? Integer.valueOf(r.get("cancel_hours").replaceFirst("^\\+", "")) : null;
         if (!centerHasPolicy(t.centerId(), r.get("cancel_policy"), cancelHours)) {
             throw new FailedException(POLICY_CHANGED);
+        }
+        if (LocalDate.parse(r.get("date")).isAfter(pauses.expiryIfIssuedToday(t.centerUserId(), product.get("valid_days"), product.get("valid_months")))) {
+            throw new FailedException("상품 이용 기간 밖의 날짜입니다.");
         }
         String rejected = scheduleRejected(t.trainerId(), t.centerId(), t.centerUserId(), LocalDate.parse(r.get("date")), r.get("start_time"), ((Number) product.get("lesson_minutes")).intValue(), null);
         if (rejected != null) {

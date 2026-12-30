@@ -315,6 +315,9 @@ public class AdminCatalogController {
         // 일수, 기간 없는 상품은 개월이 0 이다. 관리자 화면에서는 기간 종류를 바꾸지 않는다
         boolean monthly = product.get("valid_days") == null;
         Rules r = visibleRule(kr.co.prot.api.trainerapp.TrainerCatalogController.ptFields(in, monthly ? 1 : 0), in);
+        if (monthly) {
+            r.required("valid_months");
+        }
         r.validate();
         Rules v = Rules.ofBody(in, Map.of());
         long price = Long.parseLong(r.get("price"));
