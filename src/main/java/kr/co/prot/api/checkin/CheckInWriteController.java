@@ -37,7 +37,6 @@ public class CheckInWriteController {
     private static final Map<Integer, Integer> BONUS_POINT = Map.of(2, 200, 4, 500);
     private static final Map<Integer, String> BONUS_REASON = Map.of(2, "STREAK_TWO_WEEKS", 4, "STREAK_FOUR_WEEKS");
     private static final int CHECK_IN_XP = 10;
-    private static final int CHECK_IN_POINT = 100;
     private static final int RETURN_ABSENT_DAYS = 14;
 
     private final JdbcClient jdbc;
@@ -222,10 +221,12 @@ public class CheckInWriteController {
             bonusWeeks = null;
         }
         int bonusXp = bonusWeeks == null ? 0 : BONUS_XP.get(bonusWeeks);
+        // 출석 1회 포인트는 센터가 정한다 (center-settings: 기본 100)
+        int checkInPoint = jdbc.sql("select check_in_point from centers where id = :c").param("c", centerId).query(Integer.class).optional().orElse(100);
         int checkInXp = rewardedToday ? 0 : CHECK_IN_XP;
         List<Object[]> rewards = new ArrayList<>();
         if (!rewardedToday) {
-            rewards.add(new Object[] {"CHECK_IN", CHECK_IN_XP, CHECK_IN_POINT});
+            rewards.add(new Object[] {"CHECK_IN", CHECK_IN_XP, checkInPoint});
         }
         if (bonusWeeks != null) {
             rewards.add(new Object[] {BONUS_REASON.get(bonusWeeks), bonusXp, BONUS_POINT.get(bonusWeeks)});
@@ -245,7 +246,7 @@ public class CheckInWriteController {
         m.put("bonus_weeks", bonusWeeks);
         m.put("bonus_xp", bonusXp);
         m.put("is_point_enabled", pointEnabled ? 1 : 0);
-        m.put("check_in_point", pointEnabled && !rewardedToday ? CHECK_IN_POINT : 0);
+        m.put("check_in_point", pointEnabled && !rewardedToday ? checkInPoint : 0);
         m.put("bonus_point", pointEnabled && bonusWeeks != null ? BONUS_POINT.get(bonusWeeks) : 0);
         m.put("point_balance", pointEnabled ? (Object) wallet.balance(userId, centerId) : null);
         m.put("previous_xp", (int) previousXp);

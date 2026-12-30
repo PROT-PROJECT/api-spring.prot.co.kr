@@ -137,6 +137,7 @@ public class CenterService {
             m.put("introduction", r.get("introduction"));
             putCancelRule(m, r, today);
             m.put("is_point_enabled", asInt(r.get("is_point_enabled")));
+            m.put("check_in_point", r.get("check_in_point") == null ? 100 : ((Number) r.get("check_in_point")).intValue());
             List<Map<String, Object>> logo = logos.getOrDefault(id, List.of());
             m.put("logo_img", logo.isEmpty() ? null : logo.get(0));
             m.put("photo_imgs", photos.getOrDefault(id, List.of()));

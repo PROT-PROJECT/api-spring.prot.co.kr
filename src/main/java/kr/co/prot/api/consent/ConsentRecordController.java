@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 class ConsentRecordController {
 
     // PHP ConsentDocument::getLabel
-    private static final Map<String, String> LABELS = Map.of(
+    static final Map<String, String> LABELS = Map.of(
             "USER_TERMS", "회원 서비스 이용약관",
             "TRAINER_TERMS", "트레이너 서비스 이용약관",
             "TRAINER_PROFILE", "트레이너 프로필 공개 및 개인정보 제공",
@@ -38,7 +38,7 @@ class ConsentRecordController {
         Account account = CurrentAccount.get().orElseThrow();
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : jdbc.sql("""
-                select r.document, r.version, r.agreed_at, r.withdrawn_at, ce.name as center_name
+                select r.document, r.version, r.center_id, r.agreed_at, r.withdrawn_at, ce.name as center_name
                 from consent_records r left join centers ce on ce.id = r.center_id
                 where r.account_type = :t and r.account_id = :id order by r.agreed_at desc, r.id desc""")
                 .param("t", account.type().morph()).param("id", account.id()).query().listOfRows()) {
@@ -46,6 +46,7 @@ class ConsentRecordController {
             m.put("document", r.get("document"));
             m.put("label", LABELS.get(String.valueOf(r.get("document"))));
             m.put("version", r.get("version"));
+            m.put("center_id", r.get("center_id") == null ? null : ((Number) r.get("center_id")).longValue());
             m.put("center_name", r.get("center_name"));
             m.put("agreed_at", Dates.plain(r.get("agreed_at")));
             m.put("withdrawn_at", Dates.plain(r.get("withdrawn_at")));
