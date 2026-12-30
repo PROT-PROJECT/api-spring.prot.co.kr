@@ -55,6 +55,7 @@ class ConsentRevisionTest {
             code = "X" + String.format("%04d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10000));
         } while (jdbc.sql("select count(*) from centers where code = :c").param("c", code).query(Long.class).single() > 0);
         long id = insert("insert into centers (owner_id, name, code, business_number, address) values (" + ownerId + ", '" + TAG + "', '" + code + "', '" + businessNumber + "', '서울')");
+        jdbc.sql("insert into center_subscriptions (center_id, customer_key, is_exempt, status) values (:c, :k, 1, 'PENDING')").param("c", id).param("k", TAG + System.nanoTime()).update();
         centers.add(id);
         return id;
     }
@@ -84,7 +85,7 @@ class ConsentRevisionTest {
         if (!trainers.isEmpty()) {
             jdbc.sql("delete from consent_records where account_type = 'trainer' and account_id in (:t)").param("t", trainers).update();
         }
-        for (String t : List.of("lessons", "pt_tickets", "center_users")) {
+        for (String t : List.of("lessons", "pt_tickets", "center_users", "center_subscriptions")) {
             jdbc.sql("delete from " + t + " where center_id in (:c)").param("c", centers).update();
         }
         jdbc.sql("delete from centers where id in (:c)").param("c", centers).update();
@@ -148,6 +149,48 @@ class ConsentRevisionTest {
         assertEquals(user, ((Number) column("select user_id from center_users where id = :id", rowA)).longValue());
         // 다른 지점은 영향이 없다
         assertEquals(200, call(post("/api/center-users/" + centerB + "/withdraw-consent"), AccountType.USER, user).getStatus());
+    }
+
+    @Test
+    void withdrawingIsRefusedWhileACompletedLessonAwaitsTheMembersConfirmation() throws Exception {
+        long trainer = insert("insert into trainers (name, contact, trainer_code) values ('" + TAG + "', '01000004445', 'Y9995')");
+        trainers.add(trainer);
+        long ticket = insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on) values ("
+                + centerA + ", " + rowA + ", " + trainer + ", 'PT', 'NORMAL', 10, 50, 0, '2026-01-01', '2036-12-31')");
+        long lesson = insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, scheduled_started_at, scheduled_ended_at, status, member_confirm_status) values ("
+                + centerA + ", " + rowA + ", " + trainer + ", " + ticket + ", 1, '2026-01-05 10:00:00', '2026-01-05 11:00:00', 'COMPLETED', 'PENDING')");
+        MockHttpServletResponse r = call(post("/api/center-users/" + centerA + "/withdraw-consent"), AccountType.USER, user);
+        assertEquals(403, r.getStatus(), body(r));
+        assertTrue(body(r).contains(CenterConsentController.UNCONFIRMED), body(r));
+        // 확인한 뒤에는 철회할 수 있다
+        jdbc.sql("update lessons set member_confirm_status = 'CONFIRMED' where id = :id").param("id", lesson).update();
+        assertEquals(200, call(post("/api/center-users/" + centerA + "/withdraw-consent"), AccountType.USER, user).getStatus());
+    }
+
+    @Test
+    void aWithdrawnRosterRowOnlyGoesBackToTheSameAccount() throws Exception {
+        assertEquals(200, call(post("/api/center-users/" + centerA + "/withdraw-consent"), AccountType.USER, user).getStatus());
+        assertEquals(user, ((Number) column("select withdrawn_user_id from center_users where id = :id", rowA)).longValue());
+        // 같은 번호의 다른 계정 (대표가 번호를 바꿨거나 번호가 다시 쓰인 경우)이 이 지점을 고르면 새 명부를 받고 이전 행은 이어받지 못한다
+        long other = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '01099992222', '" + now + "', '" + now + "')");
+        users.add(other);
+        jdbc.sql("update center_users set contact = '01099992222' where id = :id").param("id", rowA).update();
+        MockHttpServletResponse r = call(post("/api/center-users").contentType("application/json").content("{\"center_id\":" + centerA + ",\"agrees\":{\"third_party\":1}}"), AccountType.USER, other);
+        assertEquals(200, r.getStatus(), body(r));
+        long fresh = ((Number) column("select id from center_users where center_id = " + centerA + " and user_id = :id and deleted_at is null", other)).longValue();
+        assertTrue(fresh != rowA, "다른 계정이 이전 명부를 이어받았습니다");
+        assertTrue(column("select user_id from center_users where id = :id", rowA) == null);
+        assertTrue(column("select deleted_at from center_users where id = :id", rowA) != null);
+    }
+
+    @Test
+    void theSameAccountTakesItsWithdrawnRosterRowBackWhenItAgreesAgain() throws Exception {
+        assertEquals(200, call(post("/api/center-users/" + centerA + "/withdraw-consent"), AccountType.USER, user).getStatus());
+        MockHttpServletResponse r = call(post("/api/center-users").contentType("application/json").content("{\"center_id\":" + centerA + ",\"agrees\":{\"third_party\":1}}"), AccountType.USER, user);
+        assertEquals(200, r.getStatus(), body(r));
+        assertEquals(user, ((Number) column("select user_id from center_users where id = :id", rowA)).longValue());
+        assertTrue(column("select withdrawn_user_id from center_users where id = :id", rowA) == null);
+        assertTrue(column("select deleted_at from center_users where id = :id", rowA) == null);
     }
 
     // ---- 약관 개정 ----
@@ -217,5 +260,27 @@ class ConsentRevisionTest {
         assertEquals(1, ((Number) column("select count(*) from consent_records where account_type = 'trainer' and account_id = :id and document = 'TRAINER_TERMS' and version = '" + ConsentVersions.of("TRAINER_TERMS") + "'", trainer)).intValue());
         // 회원 문서는 트레이너가 받을 수 없다
         assertEquals(422, call(post("/api/trainer/consent-records/reagree").contentType("application/json").content("{\"documents\":[\"USER_TERMS\"]}"), AccountType.TRAINER, trainer).getStatus());
+    }
+
+    @Test
+    void trainersAreAskedAgainPerCenterTheyWorkAt() throws Exception {
+        long trainer = insert("insert into trainers (name, contact, trainer_code) values ('" + TAG + "', '01000005556', 'Y9994')");
+        trainers.add(trainer);
+        long left = center(owners.get(0), "5555555556");
+        jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on) values (:c, :t, 'ACTIVE', '2026-01-01')").param("c", centerA).param("t", trainer).update();
+        jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on) values (:c, :t, 'ACTIVE', '2026-01-01')").param("c", centerB).param("t", trainer).update();
+        jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on) values (:c, :t, 'RESIGNED', '2026-01-01')").param("c", left).param("t", trainer).update();
+        for (long c : List.of(centerA, centerB, left)) {
+            consent("trainer", trainer, "CENTER_THIRD_PARTY", c, OLD, false);
+        }
+        String out = body(call(get("/api/trainer/consent-records/pending"), AccountType.TRAINER, trainer));
+        // 근무 중인 두 지점만 나오고 퇴사한 지점은 나오지 않는다
+        assertTrue(out.contains("\"center_id\":" + centerA) && out.contains("\"center_id\":" + centerB) && !out.contains("\"center_id\":" + left), out);
+        assertTrue(out.contains("\"is_required\":true"), out);
+        // 한 지점만 다시 동의하면 다른 지점은 목록에 남는다
+        MockHttpServletResponse r = call(post("/api/trainer/consent-records/reagree").contentType("application/json").content("{\"documents\":[\"CENTER_THIRD_PARTY\"],\"center_id\":" + centerA + "}"), AccountType.TRAINER, trainer);
+        assertEquals(200, r.getStatus(), body(r));
+        assertTrue(!body(r).contains("\"center_id\":" + centerA) && body(r).contains("\"center_id\":" + centerB), body(r));
+        jdbc.sql("delete from center_trainers where trainer_id = :t").param("t", trainer).update();
     }
 }

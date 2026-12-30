@@ -29,7 +29,7 @@ class ConsentRevisionController {
 
     /** 문서와 필수 여부 (true 필수). 이미 동의한 적이 있는 문서만 다시 동의를 받는다 */
     private static final Map<String, Boolean> USER_DOCS = orderedDocs("USER_TERMS", true, "LOCATION_TERMS", true, "CENTER_THIRD_PARTY", true, "MARKETING", false);
-    private static final Map<String, Boolean> TRAINER_DOCS = orderedDocs("TRAINER_TERMS", true, "TRAINER_PROFILE", true, "LOCATION_TERMS", true, "TRAINER_GENDER", false, "MARKETING", false);
+    private static final Map<String, Boolean> TRAINER_DOCS = orderedDocs("TRAINER_TERMS", true, "TRAINER_PROFILE", true, "LOCATION_TERMS", true, "CENTER_THIRD_PARTY", true, "TRAINER_GENDER", false, "MARKETING", false);
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -66,6 +66,8 @@ class ConsentRevisionController {
                 where r.account_type = :t and r.account_id = :id and r.document in (:docs) and r.withdrawn_at is null
                   and r.id = (select max(r2.id) from consent_records r2 where r2.account_type = r.account_type and r2.account_id = r.account_id
                               and r2.document = r.document and r2.center_id <=> r.center_id)
+                  and (r.document <> 'CENTER_THIRD_PARTY' or r.account_type <> 'trainer'
+                       or exists (select 1 from center_trainers ct where ct.center_id = r.center_id and ct.trainer_id = r.account_id and ct.status = 'ACTIVE'))
                 order by r.document, r.center_id""")
                 .param("t", account.type().morph()).param("id", account.id()).param("docs", docs.keySet()).query().listOfRows()) {
             String document = String.valueOf(r.get("document"));

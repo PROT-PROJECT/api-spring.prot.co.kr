@@ -78,6 +78,9 @@ class OwnerSettingsExtrasTest {
 
     @AfterEach
     void clean() {
+        jdbc.sql("delete from xp_histories where user_id in (:u)").param("u", users).update();
+        jdbc.sql("delete from point_histories where center_id in (:c)").param("c", centers).update();
+        jdbc.sql("delete from check_ins where center_id in (:c)").param("c", centers).update();
         for (String t : List.of("user_coupons", "coupons", "consent_records", "center_exercises", "center_users", "center_subscriptions")) {
             if (t.equals("consent_records")) {
                 jdbc.sql("delete from consent_records where account_type = 'user' and account_id in (:u)").param("u", users).update();
@@ -161,6 +164,57 @@ class OwnerSettingsExtrasTest {
         r = mine(patch("/api/owner/user-coupons/" + id + "/use"));
         assertEquals(403, r.getStatus(), body(r));
         assertTrue(body(r).contains("이미 사용한 쿠폰입니다."), body(r));
+    }
+
+    @Test
+    void onlyOneOfManySimultaneousCouponUsesSucceeds() throws Exception {
+        long id = userCoupon(center, LocalDate.now().plusDays(30).toString(), now);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        List<java.util.concurrent.Future<Integer>> results = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            results.add(pool.submit(() -> {
+                go.await();
+                return mine(patch("/api/owner/user-coupons/" + id + "/use")).getStatus();
+            }));
+        }
+        go.countDown();
+        int ok = 0;
+        int refused = 0;
+        for (java.util.concurrent.Future<Integer> f : results) {
+            int status = f.get();
+            if (status == 200) {
+                ok++;
+            } else if (status == 403) {
+                refused++;
+            }
+        }
+        pool.shutdown();
+        assertEquals(1, ok);
+        assertEquals(5, refused);
+    }
+
+    @Test
+    void theCenterSetCheckInPointIsWhatTheMemberEarns() throws Exception {
+        String qr = "Q" + (System.nanoTime() % 100000000000L);
+        jdbc.sql("update centers set check_in_code = :q where id = :c").param("q", qr).param("c", center).update();
+        long second = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '01099990009', '" + now + "', '" + now + "')");
+        users.add(second);
+        int[] points = {250, 0};
+        long[] members = {member, second};
+        for (int i = 0; i < 2; i++) {
+            insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at, created_at, updated_at) values (" + center + ", " + members[i] + ", '회원', '0109999000" + i + "', '2026-01-01', '" + now + "', '" + now + "', '" + now + "')");
+            jdbc.sql("update users set center_id = :c where id = :u").param("c", center).param("u", members[i]).update();
+        }
+        for (int i = 0; i < 2; i++) {
+            assertEquals(200, mine(patch("/api/owner/center/point").contentType("application/json").content("{\"is_point_enabled\":1,\"check_in_point\":" + points[i] + "}")).getStatus());
+            MockHttpServletResponse r = mvc.perform(post("/api/check-ins").contentType("application/json").content("{\"check_in_code\":\"" + qr + "\"}").header("X-Center-Id", center)
+                    .header("Authorization", "Bearer " + jwt.issue(AccountType.USER, members[i], "http://x/")).header("X-Real-IP", "10.9.8." + IP.getAndIncrement())).andReturn().getResponse();
+            assertEquals(200, r.getStatus(), body(r));
+            assertTrue(body(r).contains("\"check_in_point\":" + points[i]) && body(r).contains("\"point_balance\":" + points[i]), body(r));
+            long earned = jdbc.sql("select coalesce(sum(point), 0) from point_histories where user_id = :u and center_id = :c").param("u", members[i]).param("c", center).query(Long.class).single();
+            assertEquals(points[i], earned);
+        }
     }
 
     @Test
@@ -259,10 +313,29 @@ class OwnerSettingsExtrasTest {
         for (long id : List.of(noAccount, needConsent, withdrawnRow)) {
             assertTrue(jdbc.sql("select user_id from center_users where id = :id").param("id", id).query().listOfRows().get(0).get("user_id") == null);
         }
-        assertTrue(out.contains("\"status\":\"NO_ACCOUNT\"") && out.contains("\"status\":\"NEED_CONSENT\"") && out.contains("\"status\":\"ALREADY\"") && out.contains("\"status\":\"LINKED\""), out);
+        assertTrue(out.contains("\"status\":\"NEED_REQUEST\"") && out.contains("\"status\":\"ALREADY\"") && out.contains("\"status\":\"LINKED\"") && !out.contains("NO_ACCOUNT") && !out.contains("NEED_CONSENT"), out);
+        // 가입하지 않은 번호와 동의하지 않은 번호는 응답이 같아 가입 여부를 알 수 없다
+        assertEquals(3, out.split("\"status\":\"NEED_REQUEST\",\"message\":\"바로 연동할 수 없어요. 연동 요청 문자를 보내 주세요.\"", -1).length - 1, out);
         // 다시 눌러도 같은 결과 (이미 연동으로 센다)
         out = body(mine(post("/api/owner/center-users/link-now").contentType("application/json").content("{\"ids\":[" + linkable + "]}")));
         assertTrue(out.contains("\"linked_count\":0") && out.contains("\"status\":\"ALREADY\""), out);
+    }
+
+    @Test
+    void linkNowLeavesARosterRowThatAnotherAccountWithdrawnFromAlone() throws Exception {
+        consent(member, center, false);
+        long row = rosterRow(center, "철회 뒤 남은 행", "01099990001");
+        long original = insert("insert into users (name, contact, created_at, updated_at) values ('" + TAG + "', '01099990077', '" + now + "', '" + now + "')");
+        users.add(original);
+        jdbc.sql("update center_users set withdrawn_user_id = :u where id = :id").param("u", original).param("id", row).update();
+        String out = body(mine(post("/api/owner/center-users/link-now").contentType("application/json").content("{\"ids\":[" + row + "]}")));
+        assertTrue(out.contains("\"status\":\"NEED_REQUEST\"") && out.contains("\"linked_count\":0"), out);
+        assertTrue(jdbc.sql("select user_id from center_users where id = :id").param("id", row).query().listOfRows().get(0).get("user_id") == null);
+        // 원래 계정이면 이어받고 표시를 지운다
+        jdbc.sql("update center_users set withdrawn_user_id = :u where id = :id").param("u", member).param("id", row).update();
+        out = body(mine(post("/api/owner/center-users/link-now").contentType("application/json").content("{\"ids\":[" + row + "]}")));
+        assertTrue(out.contains("\"status\":\"LINKED\""), out);
+        assertTrue(jdbc.sql("select withdrawn_user_id from center_users where id = :id").param("id", row).query().listOfRows().get(0).get("withdrawn_user_id") == null);
     }
 
     @Test
