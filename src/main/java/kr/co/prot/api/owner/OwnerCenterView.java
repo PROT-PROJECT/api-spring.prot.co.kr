@@ -51,7 +51,7 @@ public class OwnerCenterView {
         Map<String, Object> row = jdbc.sql("select * from centers where id = :id").param("id", centerId).query().listOfRows().get(0);
         Map<String, Object> tossKey = jdbc.sql("select client_key from center_toss_keys where center_id = :id and deleted_at is null").param("id", centerId).query().listOfRows().stream().findFirst().orElse(null);
         Map<String, Object> m = new LinkedHashMap<>();
-        for (String k : List.of("id", "name", "contact", "address", "latitude", "longitude", "introduction", "booking_cancel_policy", "booking_cancel_hours", "is_booking_restorable", "booking_cancel_scheduled", "lesson_confirm_hours", "is_point_enabled")) {
+        for (String k : List.of("id", "name", "contact", "address", "latitude", "longitude", "introduction", "booking_cancel_policy", "booking_cancel_hours", "is_booking_restorable", "booking_cancel_scheduled", "lesson_confirm_hours", "is_point_enabled", "check_in_point")) {
             m.put(k, basic.get(k));
         }
         m.put("can_enable_point", !prod || tossKey != null ? 1 : 0);

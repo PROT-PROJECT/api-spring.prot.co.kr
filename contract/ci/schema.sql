@@ -196,6 +196,7 @@ CREATE TABLE `center_exercises` (
   `exercise_id` bigint unsigned NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `quantity` smallint unsigned NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`),
   UNIQUE KEY `center_exercises_center_id_exercise_id_unique` (`center_id`,`exercise_id`),
   KEY `center_exercises_exercise_id_foreign` (`exercise_id`),
@@ -352,6 +353,7 @@ CREATE TABLE `center_users` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `withdrawn_user_id` bigint unsigned DEFAULT NULL,
   `last_visited_on` date DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `center_users_user_id_foreign` (`user_id`),
@@ -390,6 +392,7 @@ CREATE TABLE `centers` (
   `lesson_confirm_hours` int unsigned NOT NULL DEFAULT '24',
   `multi_pause_rule` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BLOCK',
   `refund_policy` text COLLATE utf8mb4_unicode_ci,
+  `check_in_point` int unsigned NOT NULL DEFAULT '100',
   PRIMARY KEY (`id`),
   UNIQUE KEY `centers_code_unique` (`code`),
   UNIQUE KEY `centers_check_in_code_unique` (`check_in_code`),
@@ -1001,7 +1004,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=133 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=140 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
