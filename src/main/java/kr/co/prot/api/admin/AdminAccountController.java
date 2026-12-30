@@ -325,6 +325,9 @@ public class AdminAccountController {
                 r.required(column);
             }
             r.string(column, max);
+            if ("nickname".equals(column)) {
+                r.noControlChars(column);
+            }
         }
         r.validate();
         if (in.containsKey(column)) {

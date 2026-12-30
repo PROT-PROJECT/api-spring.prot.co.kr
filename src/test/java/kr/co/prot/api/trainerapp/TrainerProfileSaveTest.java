@@ -126,6 +126,12 @@ class TrainerProfileSaveTest {
     }
 
     @Test
+    void 대표_사진은_정해진_형식만_받는다() throws Exception {
+        assertEquals(422, status(patch(Map.of("career_years", "2"), Map.of("img[0]", png(11)))));
+        assertEquals(0, count("select count(*) from media where model_type = 'trainer' and model_id = " + trainer));
+    }
+
+    @Test
     void savesCertificatesPhotosAndClearsVerificationOnlyWhenChanged() throws Exception {
         var fields = new java.util.LinkedHashMap<String, String>();
         fields.put("career_years", "2");

@@ -25,6 +25,14 @@ class RulesTest {
     }
 
     @Test
+    void 닉네임에_줄바꿈이나_제어_문자는_넣을_수_없다() {
+        for (String bad : List.of("헬\n린이", "헬\t린이", "헬\u2028린이", "헬\u202E린이")) {
+            assertThrows(ValidationFailedException.class, () -> new Rules(Map.of("nickname", bad), Map.of()).noControlChars("nickname").validate(), bad);
+        }
+        new Rules(Map.of("nickname", "헬린이 👨\u200D👩 ^^"), Map.of()).noControlChars("nickname").validate();
+    }
+
+    @Test
     void 위도만_오면_경도를_요구한다() {
         var body = fail(Map.of("latitude", "37.5")).toBody();
         assertEquals("위도가 있을 때 경도를 입력해주세요.", body.get("message"));

@@ -89,23 +89,26 @@ public class ContactVerificationController {
         String contact = rules.get("contact").replace("-", "");
         String ip = AuthThrottle.clientIp(request);
 
-        String limiterKey = "contact-verification:" + ip;
-        if (counter.tooMany(limiterKey, MAX_SENDS_PER_MINUTE)) {
-            throw new FailedException("잠시 후 다시 시도해주세요.");
-        }
-        // 하루 한도는 문자가 실제로 나가는 운영에서만 본다. 번호 한도는 세 앱을 합쳐 센다
-        Map<String, Integer> daily = new LinkedHashMap<>();
-        if (prod) {
-            daily.put("contact-verification-day:contact:" + contact, MAX_SENDS_PER_DAY_BY_CONTACT);
-            daily.put("contact-verification-day:ip:" + ip, MAX_SENDS_PER_DAY_BY_IP);
-        }
-        for (var e : daily.entrySet()) {
-            if (counter.tooMany(e.getKey(), e.getValue())) {
-                throw new FailedException("하루에 받을 수 있는 인증번호 횟수를 초과했습니다. 내일 다시 시도해주세요.");
+        // 한도 확인과 세기를 한 번에 한다
+        synchronized (counter) {
+            String limiterKey = "contact-verification:" + ip;
+            if (counter.tooMany(limiterKey, MAX_SENDS_PER_MINUTE)) {
+                throw new FailedException("잠시 후 다시 시도해주세요.");
             }
+            // 하루 한도는 문자가 실제로 나가는 운영에서만 본다. 번호 한도는 세 앱을 합쳐 센다
+            Map<String, Integer> daily = new LinkedHashMap<>();
+            if (prod) {
+                daily.put("contact-verification-day:contact:" + contact, MAX_SENDS_PER_DAY_BY_CONTACT);
+                daily.put("contact-verification-day:ip:" + ip, MAX_SENDS_PER_DAY_BY_IP);
+            }
+            for (var e : daily.entrySet()) {
+                if (counter.tooMany(e.getKey(), e.getValue())) {
+                    throw new FailedException("하루에 받을 수 있는 인증번호 횟수를 초과했습니다. 내일 다시 시도해주세요.");
+                }
+            }
+            counter.hit(limiterKey, 60);
+            daily.keySet().forEach(k -> counter.hit(k, 60 * 60 * 24));
         }
-        counter.hit(limiterKey, 60);
-        daily.keySet().forEach(k -> counter.hit(k, 60 * 60 * 24));
 
         boolean review = !reviewCode.isEmpty() && reviewContacts.contains(contact);
         String code = review ? reviewCode : prod ? String.valueOf(100000 + random.nextInt(900000)) : "123456";
@@ -147,16 +150,19 @@ public class ContactVerificationController {
         if (expiresAt != null && expiresAt.isBefore(LocalDateTime.now(Dates.SEOUL))) {
             throw new FailedException("인증번호가 만료되었습니다. 다시 발송해주세요.");
         }
-        if (((Number) v.get("attempts")).intValue() >= MAX_ATTEMPTS) {
+        // 시도 횟수 확인과 세기를 한 번에 한다
+        int claimed = jdbc.sql("update contact_verifications set attempts = attempts + 1, updated_at = :now where id = :id and attempts < :max")
+                .param("now", LocalDateTime.now(Dates.SEOUL)).param("id", v.get("id")).param("max", MAX_ATTEMPTS).update();
+        if (claimed == 0) {
             throw new FailedException("입력 횟수를 초과했습니다. 인증번호를 다시 발송해주세요.");
         }
         // 글자를 그대로 비교한다 (rules.get 은 앞뒤 공백을 지운 값이라 원본을 쓴다)
         if (!v.get("code").toString().equals(rules.get("code"))) {
-            jdbc.sql("update contact_verifications set attempts = attempts + 1, updated_at = :now where id = :id").param("now", LocalDateTime.now(Dates.SEOUL)).param("id", v.get("id")).update();
             throw new FailedException("유효하지 않은 인증번호입니다.");
         }
+        // 맞은 인증번호는 시도 횟수에 넣지 않는다
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-        jdbc.sql("update contact_verifications set verified_at = :now, updated_at = :now where id = :id").param("now", now).param("id", v.get("id")).update();
+        jdbc.sql("update contact_verifications set verified_at = :now, attempts = :a, updated_at = :now where id = :id").param("now", now).param("a", v.get("attempts")).param("id", v.get("id")).update();
         return success();
     }
 
