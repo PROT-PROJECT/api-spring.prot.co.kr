@@ -9,6 +9,8 @@ import java.util.Map;
 import kr.co.prot.api.center.MediaUrls;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.ModelNotFoundException;
+import kr.co.prot.api.common.NicknamePolicy;
+import org.springframework.dao.DuplicateKeyException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -332,8 +334,16 @@ public class AdminAccountController {
         r.validate();
         if (in.containsKey(column)) {
             String value = r.filled(column) && !r.get(column).isEmpty() ? r.get(column) : null;
-            jdbc.sql("update " + table + " set updated_at = if(" + column + " <=> :v, updated_at, :now), " + column + " = :v where id = :id")
-                    .param("v", value, java.sql.Types.VARCHAR).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", ((Number) row.get("id")).longValue()).update();
+            boolean isNewNickname = "nickname".equals(column) && value != null && !value.equals(row.get("nickname"));
+            if (isNewNickname) {
+                NicknamePolicy.check(jdbc, ((Number) row.get("id")).longValue(), value);
+            }
+            try {
+                jdbc.sql("update " + table + " set updated_at = if(" + column + " <=> :v, updated_at, :now), " + column + " = :v where id = :id")
+                        .param("v", value, java.sql.Types.VARCHAR).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", ((Number) row.get("id")).longValue()).update();
+            } catch (DuplicateKeyException e) {
+                throw new FailedException(NicknamePolicy.TAKEN);
+            }
         }
         return show(table, kind, String.valueOf(((Number) row.get("id")).longValue()), false, consents);
     }

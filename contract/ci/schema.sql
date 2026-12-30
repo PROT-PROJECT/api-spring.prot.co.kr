@@ -1865,6 +1865,7 @@ CREATE TABLE `users` (
   `attendance_count` int unsigned NOT NULL DEFAULT '0',
   `representative_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `users_nickname_unique` (`nickname`),
   KEY `users_center_id_index` (`center_id`),
   KEY `users_contact_index` (`contact`),
   KEY `users_xp_index` (`xp`),

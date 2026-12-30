@@ -90,7 +90,19 @@ public class WithdrawnAccountEraser {
                 }
             }
         }
+        // 이미 개인정보를 지운 회원에게 출석 횟수와 경험치가 남아 있으면 지운다 (경험치를 남기던 때에 지운 계정)
+        for (Long userId : jdbc.sql("select u.id from users u where u.deleted_at is not null and u.personal_info_erased_at is not null and (u.xp > 0 or u.attendance_count > 0"
+                + " or u.representative_title is not null or exists (select 1 from xp_histories x where x.user_id = u.id))").query(Long.class).list()) {
+            eraseGrowth(userId);
+        }
         return hasFailed;
+    }
+
+    /** User::eraseGrowth — 계정에 딸린 출석 횟수, 경험치, 칭호. 헬스장 명부의 출석 기록(check_ins)은 헬스장이 보관하는 기록이라 남긴다 */
+    private void eraseGrowth(long userId) {
+        jdbc.sql("delete from xp_histories where user_id = :id").param("id", userId).update();
+        jdbc.sql("update users set xp = 0, attendance_count = 0, representative_title = null, updated_at = :now where id = :id and (xp <> 0 or attendance_count <> 0 or representative_title is not null)")
+                .param("now", now()).param("id", userId).update();
     }
 
     private static String table(String type) {
@@ -216,6 +228,7 @@ public class WithdrawnAccountEraser {
         if (account.get("nickname") != null || account.get("nickname_changed_at") != null) {
             jdbc.sql("update users set nickname = null, nickname_changed_at = null, updated_at = :now where id = :id").param("now", now()).param("id", id).update();
         }
+        eraseGrowth(id);
         // 카카오, Apple 연결을 지운다. 정지했거나 신고를 확인 중인 계정은 연락처처럼 남겨 다시 가입하지 못하게 한다
         if (!keepSocial) {
             jdbc.sql("delete from user_social_accounts where user_id = :id").param("id", id).update();

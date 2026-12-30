@@ -10,6 +10,9 @@ import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.center.MediaUrls;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.NicknamePolicy;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -66,9 +69,14 @@ public class UserController {
         String nickname = rules.get("nickname");
         Map<String, Object> u = jdbc.sql("select nickname from users where id = :id").param("id", account.id()).query().listOfRows().get(0);
         if (!nickname.equals(u.get("nickname"))) {
+            NicknamePolicy.check(jdbc, account.id(), nickname);
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-            jdbc.sql("update users set nickname = :n, nickname_changed_at = " + (u.get("nickname") == null ? "nickname_changed_at" : ":now") + ", updated_at = :now where id = :id")
-                    .param("n", nickname).param("now", now).param("id", account.id()).update();
+            try {
+                jdbc.sql("update users set nickname = :n, nickname_changed_at = " + (u.get("nickname") == null ? "nickname_changed_at" : ":now") + ", updated_at = :now where id = :id")
+                        .param("n", nickname).param("now", now).param("id", account.id()).update();
+            } catch (DuplicateKeyException e) {   // 확인한 뒤 그 사이에 다른 회원이 먼저 저장했다
+                throw new FailedException(NicknamePolicy.TAKEN);
+            }
         }
         return wrap(resource(account, request.getHeader("X-Center-Id")));
     }

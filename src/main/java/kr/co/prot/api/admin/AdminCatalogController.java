@@ -448,8 +448,10 @@ public class AdminCatalogController {
             long xp = jdbc.sql("select coalesce(sum(xp), 0) from xp_histories where user_id = :u").param("u", userId).query(Long.class).single();
             long days = jdbc.sql("select count(distinct checked_in_on) from check_ins where checked_in_on <= :today and center_user_id in (select id from center_users where user_id = :u)")
                     .param("today", now.toLocalDate()).param("u", userId).query(Long.class).single();
-            jdbc.sql("update users set updated_at = if(xp <=> :xp and attendance_count <=> :d, updated_at, :now), xp = :xp, attendance_count = :d where id = :u")
-                    .param("xp", xp).param("d", days).param("now", now).param("u", userId).update();
+            // 개인정보를 지운 계정(PHP isPersonalInfoErased)은 남아 있는 헬스장 출석 기록으로 다시 세지 않는다
+            jdbc.sql("update users set updated_at = if(xp <=> :xp and attendance_count <=> :d, updated_at, :now), xp = :xp, attendance_count = :d where id = :u"
+                    + " and not (deleted_at is not null and deleted_at <= :cutoff and name = '알 수 없음')")
+                    .param("xp", xp).param("d", days).param("now", now).param("u", userId).param("cutoff", now.minusDays(7)).update();
         }
     }
 
