@@ -92,7 +92,17 @@ public final class Rules {
     }
 
     public String name(String field) {
-        return attributes.getOrDefault(field, field.replace('_', ' '));
+        String given = attributes.get(field);
+        return isDefaultName(field, given) ? FieldNames.of(field) : given;
+    }
+
+    /** 코드가 직접 적은 이름이 PHP 기본(필드명의 밑줄을 공백으로 바꾼 것)이면 이 요청의 이름, 없으면 PHP 가 쓰는 한국어 이름(FieldNames)으로 바꾼다. 따로 적은 이름은 그대로 쓴다 */
+    private String shown(String field, String given) {
+        return isDefaultName(field, given) ? name(field) : given;
+    }
+
+    private static boolean isDefaultName(String field, String name) {
+        return name == null || name.equals(field) || name.equals(field.replace('_', ' '));
     }
 
     // 한도를 넘는 새 칸이면 담지 않고 센다 (메시지를 만들기 전에 불러, 큰 배열에서 글자 만들기도 건너뛴다)
@@ -113,7 +123,7 @@ public final class Rules {
     /** 항목 이름을 따로 주는 오류 (배열 항목 specialties.0 처럼 필드가 params 에 없는 경우) */
     public Rules addError(String field, String attributeName, String message) {
         if (!failed(field) && !full(field)) {
-            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", shown(field, attributeName))));
         }
         return this;
     }
@@ -121,7 +131,7 @@ public final class Rules {
     /** 같은 항목에 오류가 이미 있어도 덧붙인다 (규칙마다 따로 실패하는 경우) */
     public Rules addErrorAlso(String field, String attributeName, String message) {
         if (!full(field)) {
-            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", attributeName)));
+            errors.computeIfAbsent(field, k -> new ArrayList<>()).add(Josa.resolve(message.replace(":attribute", shown(field, attributeName))));
         }
         return this;
     }

@@ -72,11 +72,11 @@ public class CheckInWriteController {
         }
         Rules r = Rules.ofBody(flat, Map.of("beacon_uuid", "비콘 UUID", "beacon_major", "비콘 번호"));
         if (!has(in, "check_in_code") && !has(in, "beacon_uuid")) {
-            r.addError("beacon_uuid", "비콘 UUID", "check in code가 없을 때 비콘 UUID를 입력해주세요.");
-            r.addError("check_in_code", "check in code", "비콘 UUID가 없을 때 check in code를 입력해주세요.");
+            r.addError("beacon_uuid", "비콘 UUID", r.name("check_in_code") + "(이)가 없을 때 :attribute(을)를 입력해주세요.");
+            r.addError("check_in_code", "check in code", r.name("beacon_uuid") + "(이)가 없을 때 :attribute(을)를 입력해주세요.");
         }
         if (has(in, "beacon_uuid") && has(in, "check_in_code")) {
-            r.addError("beacon_uuid", "비콘 UUID", "비콘 UUID가 있으면 check in code를 입력할 수 없습니다.");
+            r.addError("beacon_uuid", "비콘 UUID", ":attribute(이)가 있으면 " + r.name("check_in_code") + "(을)를 입력할 수 없습니다.");
         }
         for (String k : List.of("beacon_uuid", "check_in_code")) {
             if (in.get(k) != null && !(in.get(k) instanceof String) && !r.hasError(k)) {

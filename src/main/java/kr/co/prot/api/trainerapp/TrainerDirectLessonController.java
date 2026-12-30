@@ -111,7 +111,7 @@ public class TrainerDirectLessonController {
             try {
                 startedAt = LocalDateTime.parse(rules.get("scheduled_started_at"), DATETIME);
             } catch (java.time.format.DateTimeParseException e) {
-                rules.addErrorAlso("scheduled_started_at", "scheduled started at", ":attribute는 Y-m-d H:i:s 형식과 일치하지 않습니다.");
+                rules.addErrorAlso("scheduled_started_at", "scheduled started at", ":attribute(은)는 Y-m-d H:i:s 형식과 일치하지 않습니다.");
             }
             // after:now 는 strtotime 으로 읽으므로 형식이 틀려도 읽히는 값(T 구분, 초 없음)은 시각만 본다
             LocalDateTime readable = startedAt;
@@ -124,11 +124,11 @@ public class TrainerDirectLessonController {
                 }
             }
             if (readable == null || !readable.isAfter(LocalDateTime.now(Dates.SEOUL))) {
-                rules.addErrorAlso("scheduled_started_at", "scheduled started at", ":attribute는 now 이후여야 합니다.");
+                rules.addErrorAlso("scheduled_started_at", "scheduled started at", ":attribute(은)는 now 이후여야 합니다.");
             }
         }
         if (body != null && body.get("memo") != null && !(body.get("memo") instanceof String)) {
-            rules.addErrorAlso("memo", "memo", ":attribute는 문자열이어야 합니다.");
+            rules.addErrorAlso("memo", "memo", ":attribute(은)는 문자열이어야 합니다.");
         } else {
             rules.string("memo", 300);
         }

@@ -1,0 +1,164 @@
+[
+ {
+  "name": "한글이름 owner 취소기준 확인기한 문자 시행일 문자",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "lesson_confirm_hours": "x",
+   "effective_on": "abc"
+  }
+ },
+ {
+  "name": "한글이름 owner 취소기준 확인기한 0 시행일 과거",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "lesson_confirm_hours": 0,
+   "effective_on": "2020-01-01"
+  }
+ },
+ {
+  "name": "한글이름 owner 취소기준 기존 이용권 적용 문자",
+  "method": "PATCH",
+  "path": "/api/owner/center/booking-cancel-policy",
+  "as": "owner",
+  "json": {
+   "booking_cancel_policy": "PREVIOUS_DAY",
+   "asks_existing": "x",
+   "is_booking_restorable": "x"
+  }
+ },
+ {
+  "name": "한글이름 owner 휴회 등록 날짜 문자",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "abc",
+   "ended_on": "def"
+  }
+ },
+ {
+  "name": "한글이름 owner 휴회 등록 종료일 시작일보다 앞",
+  "method": "POST",
+  "path": "/api/owner/membership-pauses",
+  "as": "owner",
+  "json": {
+   "center_user_id": 1,
+   "started_on": "2027-01-10",
+   "ended_on": "2027-01-01"
+  }
+ },
+ {
+  "name": "한글이름 user 휴회 신청 날짜 없음",
+  "method": "POST",
+  "path": "/api/membership-pauses",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "한글이름 owner 보유운동 삭제 ids 없음",
+  "method": "DELETE",
+  "path": "/api/owner/center-exercises",
+  "as": "owner"
+ },
+ {
+  "name": "한글이름 owner 보유운동 삭제 문자 원소",
+  "method": "DELETE",
+  "path": "/api/owner/center-exercises?exercise_ids%5B%5D=abc",
+  "as": "owner"
+ },
+ {
+  "name": "한글이름 owner 결제 기록 빈 본문",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "json": {}
+ },
+ {
+  "name": "한글이름 owner 결제 기록 수단 이상 할부 이상",
+  "method": "POST",
+  "path": "/api/owner/payments",
+  "as": "owner",
+  "json": {
+   "pt_ticket_id": "x",
+   "method": "???",
+   "installment_months": 7
+  }
+ },
+ {
+  "name": "한글이름 owner 이용권상품 휴회규칙 문자",
+  "method": "PATCH",
+  "path": "/api/owner/pt-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": "x",
+   "count": "x",
+   "max_days": 0,
+   "total_days": 1000
+  }
+ },
+ {
+  "name": "한글이름 owner 회원권상품 휴회규칙 문자",
+  "method": "PATCH",
+  "path": "/api/owner/membership-products/1/pause-rule",
+  "as": "owner",
+  "json": {
+   "is_allowed": 1,
+   "count": "x",
+   "max_days": 0,
+   "total_days": 1000
+  }
+ },
+ {
+  "name": "한글이름 trainer 직접수업 이용권 없음",
+  "method": "POST",
+  "path": "/api/trainer/users/1/direct-lesson",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "한글이름 user 탈퇴 사유 이상",
+  "method": "DELETE",
+  "path": "/api/users?withdraw_reason=ZZZ",
+  "as": "user"
+ },
+ {
+  "name": "한글이름 trainer 탈퇴 사유 이상",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers?withdraw_reason=ZZZ",
+  "as": "trainer"
+ },
+ {
+  "name": "한글이름 user 푸시토큰 빈",
+  "method": "POST",
+  "path": "/api/push-tokens",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "한글이름 trainer 푸시토큰 빈",
+  "method": "POST",
+  "path": "/api/trainer/push-tokens",
+  "as": "trainer",
+  "json": {}
+ },
+ {
+  "name": "한글이름 user 마케팅 동의 빈",
+  "method": "PATCH",
+  "path": "/api/marketing-centers/1",
+  "as": "user",
+  "json": {}
+ },
+ {
+  "name": "한글이름 user 푸시토큰 삭제 토큰 없음",
+  "method": "DELETE",
+  "path": "/api/push-tokens",
+  "as": "user"
+ }
+]

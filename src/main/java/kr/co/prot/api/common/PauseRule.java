@@ -7,6 +7,8 @@ import java.util.regex.Pattern;
 
 /** pause_rule json 칸 {is_allowed, count, max_days, total_days} 읽기와 PATCH 본문 검증 (PHP PauseRuleRequest) */
 public final class PauseRule {
+    /** PHP PauseRuleRequest 의 attributes() */
+    private static final Map<String, String> NAMES = Map.of("is_allowed", "허용 여부", "count", "휴회 횟수", "max_days", "1회 최대 일수", "total_days", "누적 최대 일수");
     private static final Pattern PAIR = Pattern.compile("\"(\\w+)\"\\s*:\\s*(null|true|false|-?\\d+)");
 
     private PauseRule() {
@@ -41,7 +43,7 @@ public final class PauseRule {
                 }
             });
         }
-        Rules r = Rules.ofBody(in, Map.of());
+        Rules r = Rules.ofBody(in, NAMES);
         r.required("is_allowed").bool("is_allowed");
         for (String f : new String[] {"count", "max_days", "total_days"}) {
             r.integerBetween(f, 1, 999);

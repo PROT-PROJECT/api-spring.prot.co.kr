@@ -110,7 +110,7 @@ public class TrainerAvailabilityWriteController {
         if (in.get("ended_on") == null) {
             if (!thisWeek) {
                 r.addError("ended_on", "ended on", ":other(이)가 :values에 없으면 :attribute(을)를 입력해주세요."
-                        .replace(":other", "repeat type").replace(":values", "THIS_WEEK"));
+                        .replace(":other", r.name("repeat_type")).replace(":values", "THIS_WEEK"));
             }
         } else {
             r.dateYmd("ended_on");

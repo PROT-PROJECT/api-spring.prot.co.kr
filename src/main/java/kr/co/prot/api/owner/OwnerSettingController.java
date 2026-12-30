@@ -55,7 +55,7 @@ public class OwnerSettingController {
         if (body != null && body.get("change_reason") != null && !(body.get("change_reason") instanceof String)) {
             rules.addError("change_reason", "변경 사유", ":attribute(은)는 문자열이어야 합니다.");
         } else if (asksExisting && !rules.filled("change_reason")) {
-            rules.addError("change_reason", "변경 사유", "asks existing에 동의했을 때 :attribute(을)를 입력해주세요.");
+            rules.addError("change_reason", "변경 사유", rules.name("asks_existing") + "에 동의했을 때 :attribute(을)를 입력해주세요.");
         } else {
             rules.string("change_reason", 200);
         }

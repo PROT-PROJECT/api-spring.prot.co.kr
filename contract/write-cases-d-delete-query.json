@@ -1,0 +1,134 @@
+[
+ {
+  "name": "쿼리 DELETE admin 운동 ids[]",
+  "method": "DELETE",
+  "path": "/api/admin/exercises?ids%5B%5D=1&ids%5B%5D=2",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 운동 ids[0]",
+  "method": "DELETE",
+  "path": "/api/admin/exercises?ids%5B0%5D=3",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 운동 ids 배열 아님",
+  "method": "DELETE",
+  "path": "/api/admin/exercises?ids=1",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 운동 원소 문자",
+  "method": "DELETE",
+  "path": "/api/admin/exercises?ids%5B%5D=abc",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 운동 ids 없음",
+  "method": "DELETE",
+  "path": "/api/admin/exercises?x=1",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 운동 본문이 쿼리보다 우선",
+  "method": "DELETE",
+  "path": "/api/admin/exercises?ids%5B%5D=1",
+  "as": "admin",
+  "json": {
+   "ids": [
+    2
+   ]
+  }
+ },
+ {
+  "name": "쿼리 DELETE admin 후기 ids[]",
+  "method": "DELETE",
+  "path": "/api/admin/reviews?ids%5B%5D=1&ids%5B%5D=2",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 회원 ids[]",
+  "method": "DELETE",
+  "path": "/api/admin/users?ids%5B%5D=5",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE owner 보유운동 exercise_ids[]",
+  "method": "DELETE",
+  "path": "/api/owner/center-exercises?exercise_ids%5B%5D=1&exercise_ids%5B%5D=2",
+  "as": "owner",
+  "before": "insert ignore into center_exercises (center_id,exercise_id,created_at,updated_at) values (1,1,now(),now()),(1,2,now(),now());"
+ },
+ {
+  "name": "쿼리 DELETE owner 보유운동 exercise_ids[0]",
+  "method": "DELETE",
+  "path": "/api/owner/center-exercises?exercise_ids%5B0%5D=1",
+  "as": "owner",
+  "before": "insert ignore into center_exercises (center_id,exercise_id,created_at,updated_at) values (1,1,now(),now());"
+ },
+ {
+  "name": "쿼리 DELETE 회원 탈퇴 사유",
+  "method": "DELETE",
+  "path": "/api/users?withdraw_reason=PRICE",
+  "as": "user",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('user',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "쿼리 DELETE 회원 탈퇴 사유 잘못된 값",
+  "method": "DELETE",
+  "path": "/api/users?withdraw_reason=ZZZ",
+  "as": "user",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('user',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "쿼리 DELETE 회원 탈퇴 사유 빈 값",
+  "method": "DELETE",
+  "path": "/api/users?withdraw_reason=",
+  "as": "user",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('user',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "쿼리 DELETE 트레이너 탈퇴 사유",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers?withdraw_reason=RARELY_USED",
+  "as": "trainer",
+  "before": "insert into push_tokens (account_type, account_id, token, created_at, updated_at) values ('trainer',1,'tok','{T}','{T}');"
+ },
+ {
+  "name": "쿼리 DELETE user 푸시토큰",
+  "method": "DELETE",
+  "path": "/api/push-tokens?token=tok-abc",
+  "as": "user",
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','user',1,now(),now());"
+ },
+ {
+  "name": "쿼리 DELETE trainer 푸시토큰",
+  "method": "DELETE",
+  "path": "/api/trainer/push-tokens?token=tok-abc",
+  "as": "trainer",
+  "before": "insert into push_tokens (token, account_type, account_id, created_at, updated_at) values ('tok-abc','trainer',1,now(),now());"
+ },
+ {
+  "name": "쿼리 DELETE admin 문의 사진 있는 것",
+  "method": "DELETE",
+  "path": "/api/admin/inquiries?ids%5B%5D=5",
+  "as": "admin"
+ },
+ {
+  "name": "쿼리 DELETE admin 문의 사진 있는 것과 없는 것",
+  "method": "DELETE",
+  "path": "/api/admin/inquiries?ids%5B%5D=4&ids%5B%5D=5&ids%5B%5D=99999",
+  "as": "admin"
+ },
+ {
+  "name": "본문 DELETE admin 문의 사진 있는 것",
+  "method": "DELETE",
+  "path": "/api/admin/inquiries",
+  "as": "admin",
+  "json": {
+   "ids": [
+    5
+   ]
+  }
+ }
+]

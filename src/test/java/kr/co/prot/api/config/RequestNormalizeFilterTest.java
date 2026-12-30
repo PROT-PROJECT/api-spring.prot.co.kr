@@ -10,6 +10,79 @@ import org.junit.jupiter.api.Test;
 /** PHP 가 쿼리를 읽는 방식: 겹치는 키는 마지막 값, 깨진 퍼센트 인코딩은 글자 그대로, 빈 키는 건너뜀 */
 class RequestNormalizeFilterTest {
 
+    /** 필터를 태워 컨트롤러가 받는 본문을 돌려준다 */
+    private static String bodyAfterFilter(String method, String query, String contentType, String content) throws Exception {
+        var req = new org.springframework.mock.web.MockHttpServletRequest(method, "/api/x");
+        req.setQueryString(query);
+        if (contentType != null) {
+            req.setContentType(contentType);
+        }
+        if (content != null) {
+            req.setContent(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        String[] seen = new String[1];
+        new RequestNormalizeFilter().doFilter(req, new org.springframework.mock.web.MockHttpServletResponse(),
+                (rq, rs) -> seen[0] = new String(rq.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        return seen[0];
+    }
+
+    @Test
+    void deleteQueryIsMergedIntoTheBodyLikePhpInput() throws Exception {
+        // 웹(axios)의 DELETE: params {ids:[1,2]} 는 ids[]=1&ids[]=2 (괄호는 %5B%5D 로 인코딩), 값은 공백을 다듬고 빈 문자열은 null
+        assertEquals("{\"ids\":[\"1\",\"2\"]}", bodyAfterFilter("DELETE", "ids%5B%5D=1&ids%5B%5D=2", null, null));
+        assertEquals("{\"ids\":[\"7\"]}", bodyAfterFilter("DELETE", "ids%5B0%5D=7", null, null));
+        assertEquals("{\"withdraw_reason\":\"PRICE\",\"x\":null}", bodyAfterFilter("DELETE", "withdraw_reason=PRICE&x=", null, null));
+    }
+
+    @Test
+    void deleteBodyWinsOverQueryOnTheSameTopLevelKey() throws Exception {
+        String body = bodyAfterFilter("DELETE", "ids%5B%5D=1&keep=q", "application/json", "{\"ids\":[3]}");
+        assertTrue(body.contains("\"ids\":[3]"), body);
+        assertTrue(body.contains("\"keep\":\"q\""), body);
+        // 본문이 객체가 아니면 빈 입력으로 보고 쿼리만 남는다
+        assertEquals("{\"ids\":[\"5\"]}", bodyAfterFilter("DELETE", "ids%5B%5D=5", "application/json", "[1,2]"));
+    }
+
+    @Test
+    void deleteBodyNullStaysNullAndNumericOnlyQueryDoesNotCrash() throws Exception {
+        // 본문이 null 로 보낸 키는 본문 값이다 (쿼리 값으로 덮지 않는다)
+        assertEquals("{\"ids\":null}", bodyAfterFilter("DELETE", "ids%5B%5D=1", "application/json", "{\"ids\":null}"));
+        // ?0=1 처럼 숫자 키만 있어도 500 이 아니다 (루트는 목록으로 바꾸지 않는다)
+        assertEquals("{\"0\":\"1\"}", bodyAfterFilter("DELETE", "0=1", null, null));
+        assertEquals("{\"0\":\"1\"}", bodyAfterFilter("POST", null, "application/x-www-form-urlencoded", "0=1"));
+    }
+
+    @Test
+    void deleteMergedBodyOverTheItemLimitIsRefusedWith422() throws Exception {
+        // 본문은 한도 안이지만 쿼리를 합치면 한도를 넘는다
+        var items = new StringBuilder("{\"a\":[");
+        for (int i = 0; i < RequestNormalizeFilter.MAX_JSON_ITEMS - 10; i++) {
+            items.append(i == 0 ? "" : ",").append('1');
+        }
+        items.append("]}");
+        var q = new StringBuilder();
+        for (int i = 0; i < 20; i++) {
+            q.append(i == 0 ? "" : "&").append("k").append(i).append("=v");
+        }
+        var req = new org.springframework.mock.web.MockHttpServletRequest("DELETE", "/api/x");
+        req.setQueryString(q.toString());
+        req.setContentType("application/json");
+        req.setContent(items.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        boolean[] reached = {false};
+        new RequestNormalizeFilter().doFilter(req, res, (rq, rs) -> reached[0] = true);
+        assertEquals(422, res.getStatus());
+        assertFalse(reached[0]);
+        assertTrue(res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("요청 항목이 너무 많습니다."));
+    }
+
+    @Test
+    void queryIsLeftAloneForOtherMethodsAndEmptyQueries() throws Exception {
+        assertEquals("{}", bodyAfterFilter("PATCH", "ids%5B%5D=1", "application/json", "{}"));
+        assertEquals("", bodyAfterFilter("DELETE", null, null, null));
+        assertEquals("{\"a\":1}", bodyAfterFilter("DELETE", "", "application/json", "{\"a\":1}"));
+    }
+
     @Test
     void duplicateKeysTakeLastButArrayKeysKeepAll() {
         var m = RequestNormalizeFilter.parse("page=1&page=2&ids[]=1&ids[]=2");

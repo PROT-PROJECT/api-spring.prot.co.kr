@@ -72,6 +72,9 @@ public class MembershipPauseController {
         return LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), 1).plusDays(Integer.parseInt(m.group(3)) - 1L);
     }
 
+    /** PHP MembershipPauseRequest 의 attributes() */
+    private static final Map<String, String> NAMES = Map.of("started_on", "휴회 시작일", "ended_on", "휴회 종료일", "retro_reason", "소급 사유");
+
     /** PHP MembershipPauseRequest. 회원은 오늘부터, 대표는 1년 안 지난 날짜부터 (지난 날짜면 사유 필수) */
     private static void validate(Rules r, boolean owner, boolean post) {
         LocalDate today = MembershipPauseService.today();
@@ -97,7 +100,7 @@ public class MembershipPauseController {
         if (ended != null) {
             LocalDate e = lenient(ended);
             if (started != null && (e == null || lenient(started) == null || e.isBefore(lenient(started)))) {
-                r.addErrorAlso("ended_on", "ended on", ":attribute(은)는 started on보다 이후거나 같아야 합니다.");
+                r.addErrorAlso("ended_on", "ended on", ":attribute(은)는 " + r.name("started_on") + "보다 이후거나 같아야 합니다.");
             }
             if (e == null || e.isAfter(today.plusYears(1))) {
                 r.addErrorAlso("ended_on", "ended on", ":attribute(은)는 +1 year보다 이전이어야 합니다.");
@@ -107,7 +110,7 @@ public class MembershipPauseController {
     }
 
     private static Rules rulesOf(Map<String, Object> body) {
-        return Rules.ofBody(body, Map.of());
+        return Rules.ofBody(body, NAMES);
     }
 
     private Map<String, Object> findPause(String idText) {
@@ -142,7 +145,7 @@ public class MembershipPauseController {
 
     @GetMapping("/api/membership-pauses/preview")
     Map<String, Object> preview(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules r = new Rules(params, Map.of());
+        Rules r = new Rules(params, NAMES);
         validate(r, false, false);
         Map<String, Object> cu = currentCenterUser(request);
         return ok(pauses.preview(((Number) cu.get("id")).longValue(), r.get("started_on"), r.get("ended_on"), null));
@@ -251,7 +254,7 @@ public class MembershipPauseController {
 
     @GetMapping("/api/owner/membership-pauses/preview")
     Map<String, Object> ownerPreview(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules r = new Rules(params, Map.of());
+        Rules r = new Rules(params, NAMES);
         validate(r, true, false);
         Map<String, Object> cu = findCenterUser(request, params.get("center_user_id"));
         if (cu == null) {
