@@ -131,6 +131,18 @@ public class AdminAppStatController {
         ai.put("ios_count", install.getOrDefault("IOS", 0L));
         ai.put("android_count", install.getOrDefault("ANDROID", 0L));
         data.put("app_install", ai);
+        ai.put("today_count", jdbc.sql("select count(*) from app_installs where created_at >= :f").param("f", today.atStartOfDay()).query(Long.class).single());
+        // 회원가입과 헬스장 연동은 유입 경로를 남기지 않아 수만 센다. 탈퇴한 계정은 뺀다
+        data.put("sign_up", Map.of("total_count", jdbc.sql("select count(*) from users where deleted_at is null and created_at >= :f").param("f", from.atStartOfDay()).query(Long.class).single()));
+        List<Map<String, Object>> links = new ArrayList<>();
+        long linkTotal = 0;
+        for (Map<String, Object> r : jdbc.sql("select center_id, count(*) c from center_users where deleted_at is null and user_id is not null and linked_at >= :f group by center_id order by center_id")
+                .param("f", from.atStartOfDay()).query().listOfRows()) {
+            long count = ((Number) r.get("c")).longValue();
+            linkTotal += count;
+            links.add(Map.of("center_id", ((Number) r.get("center_id")).longValue(), "count", count));
+        }
+        data.put("center_link", Map.of("total_count", linkTotal, "by_center", links));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", data);
