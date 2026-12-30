@@ -70,10 +70,23 @@ public class OwnerMemberController {
         };
     }
 
+    private static final List<String> SORTS = List.of("recent", "oldest", "name", "expiring");
+
+    /** 목록 정렬 (alias 는 회원 행의 별칭). expiring 은 회원권이 가장 늦게 끝나는 날이 가까운 순이고 이미 끝났거나 회원권이 없는 회원은 뒤로 보낸다 */
+    private static String orderBy(String sort, String alias) {
+        String end = "(select max(m.ended_on) from memberships m where m.center_user_id = " + alias + ".id and m.deleted_at is null and m.refunded_at is null)";
+        return switch (sort) {
+            case "oldest" -> alias + ".joined_on, " + alias + ".id";
+            case "name" -> alias + ".name, " + alias + ".id";
+            case "expiring" -> "(" + end + " is null or " + end + " < :today), " + end + ", " + alias + ".id";
+            default -> alias + ".joined_on desc, " + alias + ".id desc";
+        };
+    }
+
     @GetMapping("/api/owner/center-users")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "status", "상태", "word", "검색어"))
-                .in("status", STATUSES).string("word", 50).integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "status", "상태", "word", "검색어", "sort", "정렬"))
+                .in("status", STATUSES).in("sort", SORTS).string("word", 50).integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
         LocalDate today = LocalDate.now(Dates.SEOUL);
@@ -88,22 +101,23 @@ public class OwnerMemberController {
         }
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
+        String sort = rules.filled("sort") ? rules.get("sort") : "recent";
         long total;
         List<Map<String, Object>> rows;
         if (rules.filled("status")) {
             String where = " where " + statusWhere(rules.get("status"));
             total = jdbc.sql("select count(*) from (" + BASE + word + ") x" + where).params(bind).query(Long.class).single();
-            rows = jdbc.sql("select x.* from (" + BASE + word + ") x" + where + " order by x.joined_on desc, x.id desc limit :limit offset :offset")
+            rows = jdbc.sql("select x.* from (" + BASE + word + ") x" + where + " order by " + orderBy(sort, "x") + " limit :limit offset :offset")
                     .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
         } else {
             // 상태로 거르지 않으면 먼저 한 쪽만 잘라 낸 뒤 그 행에만 상태 값을 계산한다 (회원이 많아도 느려지지 않게)
             total = jdbc.sql("select count(*) from center_users cu where cu.center_id = :c and cu.deleted_at is null" + word).params(bind).query(Long.class).single();
             rows = jdbc.sql(SELECT + "from (select * from center_users cu where cu.center_id = :c and cu.deleted_at is null" + word
-                            + " order by cu.joined_on desc, cu.id desc limit :limit offset :offset) cu order by cu.joined_on desc, cu.id desc")
+                            + " order by " + orderBy(sort, "cu") + " limit :limit offset :offset) cu order by " + orderBy(sort, "cu"))
                     .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
         }
         List<Map<String, Object>> items = boardItems(rows, today);
-        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
     }
 
     /** 대표 회원 표의 한 행 (CenterUser::withBoardValues + CenterUserResource). 등록, 수정 응답이 쓴다 */

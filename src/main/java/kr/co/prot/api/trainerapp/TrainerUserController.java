@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TrainerUserController {
 
     private static final List<String> STATUSES = List.of("ACTIVE", "EXPIRING", "EXPIRED", "NEW");
+    public static final List<String> SORTS = List.of("recent", "name", "schedule", "expiring");
     private static final String NOT_MANAGED = "담당 회원이 아닙니다.";
 
     // 한 담당 회원 행과 상태 계산값 (CenterUser::withAliveValues, TrainerUser::withActivityValues)
@@ -39,6 +40,7 @@ public class TrainerUserController {
               exists (select 1 from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.ended_on > :expiring)
                 or exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.expired_on > :expiring
                   and (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count) as ends_after,
+              (select min(m.ended_on) from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.ended_on >= :today) as next_end_on,
               (select max(l.scheduled_started_at) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status != 'CANCELED' and l.scheduled_started_at <= :endOfToday) as last_activity_at,
               (select count(*) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status = 'COMPLETED') as completed_count,
               (select min(l.scheduled_started_at) from lessons l where l.trainer_id = tu.trainer_id and l.center_user_id = tu.center_user_id and l.status in ('SCHEDULED', 'IN_PROGRESS')
@@ -56,7 +58,7 @@ public class TrainerUserController {
 
     @GetMapping("/api/trainer/users")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "word", "검색어", "status", "상태")).in("status", STATUSES).string("word", 50)
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "word", "검색어", "status", "상태", "sort", "정렬")).in("status", STATUSES).in("sort", SORTS).string("word", 50)
                 .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
@@ -78,6 +80,9 @@ public class TrainerUserController {
                 .filter(r -> !rules.filled("status") || rules.get("status").equals(statusOf(r)))
                 .sorted("name".equals(params.get("sort"))
                         ? Comparator.comparing((Map<String, Object> r) -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())
+                        : "expiring".equals(params.get("sort"))
+                        ? Comparator.comparing((Map<String, Object> r) -> r.get("next_end_on") == null).thenComparing(r -> (java.sql.Date) r.get("next_end_on"), Comparator.nullsFirst(Comparator.<java.sql.Date>naturalOrder()))
+                                .thenComparing(r -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())
                         : "schedule".equals(params.get("sort"))
                         ? Comparator.comparing((Map<String, Object> r) -> r.get("next_lesson_at") == null).thenComparing(r -> (LocalDateTime) r.get("next_lesson_at"), Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder()))
                                 .thenComparing(r -> (String) r.get("cu_name"), String.CASE_INSENSITIVE_ORDER).thenComparing(r -> -((Number) r.get("id")).longValue())
@@ -89,7 +94,7 @@ public class TrainerUserController {
         for (Map<String, Object> r : list.stream().skip((long) (page - 1) * perPage).limit(perPage).toList()) {
             items.add(resource(r, false, null));
         }
-        Map<String, Object> body = Paginator.of(items, list.size(), page, perPage, request.getRequestURL().toString());
+        Map<String, Object> body = Paginator.of(items, list.size(), page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
         body.put("total_count", (long) all.size());
         body.put("status_counts", counts);
         return body;
@@ -202,6 +207,7 @@ public class TrainerUserController {
         m.put("status", statusOf(r));
         m.put("last_activity_at", Dates.plain(r.get("last_activity_at")));
         m.put("next_lesson_at", Dates.plain(r.get("next_lesson_at")));
+        m.put("next_end_on", Dates.plain(r.get("next_end_on")));
         m.put("lesson_number", ((Number) r.get("completed_count")).longValue() + 1);
         if (detail) {
             m.put("today_lesson", todayLesson);

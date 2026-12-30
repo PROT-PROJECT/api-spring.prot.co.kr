@@ -67,8 +67,8 @@ public class OwnerNoticeController {
 
     @GetMapping("/api/owner/notices")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules rules = new Rules(params, Map.of("type", "유형", "status", "상태", "word", "검색어", "per_page", "페이지 크기"))
-                .in("type", List.of("NOTICE", "EVENT")).in("status", List.of("PUBLISHED", "SCHEDULED", "ENDED", "DRAFT")).string("word", 500)
+        Rules rules = new Rules(params, Map.of("type", "유형", "status", "상태", "word", "검색어", "per_page", "페이지 크기", "sort", "정렬"))
+                .in("sort", List.of("recent", "oldest", "views")).in("type", List.of("NOTICE", "EVENT")).in("status", List.of("PUBLISHED", "SCHEDULED", "ENDED", "DRAFT")).string("word", 500)
                 .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         Account owner = CurrentAccount.get().orElseThrow();
@@ -99,7 +99,11 @@ public class OwnerNoticeController {
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
-        List<Map<String, Object>> rows = jdbc.sql("select n.*, (select count(*) from notice_views v where v.notice_id = n.id) as view_count" + where + " order by n.created_at desc, n.id desc limit :limit offset :offset")
+        List<Map<String, Object>> rows = jdbc.sql("select n.*, (select count(*) from notice_views v where v.notice_id = n.id) as view_count" + where + " order by " + switch (rules.filled("sort") ? rules.get("sort") : "recent") {
+                    case "oldest" -> "n.created_at, n.id";
+                    case "views" -> "view_count desc, n.id desc";
+                    default -> "n.created_at desc, n.id desc";
+                } + " limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
         List<Map<String, Object>> base = notices.resources(rows);
         List<Map<String, Object>> items = new ArrayList<>();
@@ -110,7 +114,7 @@ public class OwnerNoticeController {
             m.put("view_count", ((Number) rows.get(i).get("view_count")).longValue());
             items.add(m);
         }
-        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
     }
 
     // OwnerResource (작성한 대표, 탈퇴한 대표도 보인다). 본인이면 지금 센터, 다른 대표는 저장된 센터
