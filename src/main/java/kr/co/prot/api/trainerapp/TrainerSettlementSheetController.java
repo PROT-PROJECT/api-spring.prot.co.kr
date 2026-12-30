@@ -49,7 +49,7 @@ public class TrainerSettlementSheetController {
         rules.dateYm("month");
         rules.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
-        YearMonth month = params.containsKey("month") ? YearMonth.parse(value) : YearMonth.now(Dates.SEOUL).minusMonths(1);
+        YearMonth month = rules.get("month") != null ? YearMonth.parse(rules.get("month")) : YearMonth.now(Dates.SEOUL).minusMonths(1);
         return ok(view(trainerCenter.current(trainer, request.getHeader("X-Center-Id")), trainer.id(), month));
     }
 

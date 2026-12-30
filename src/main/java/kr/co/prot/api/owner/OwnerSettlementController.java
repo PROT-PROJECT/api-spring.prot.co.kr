@@ -53,7 +53,7 @@ public class OwnerSettlementController {
         rules.dateYm("month");
         rules.validate();
         long centerId = centerId(request);
-        YearMonth month = params.containsKey("month") ? YearMonth.parse(value) : YearMonth.now(Dates.SEOUL);
+        YearMonth month = rules.get("month") != null ? YearMonth.parse(rules.get("month")) : YearMonth.now(Dates.SEOUL);
         return ok(view(centerId, month));
     }
 
@@ -223,7 +223,8 @@ public class OwnerSettlementController {
             // 월 합계를 한 번만 반올림하게, 마감 대상은 (확정 + 대상) 합계에서 확정액을 뺀다
             long confirmedAmount = Settlement.total(confirmed);
             long readyAmount = Settlement.total(payable) - confirmedAmount;
-            long heldAmount = Settlement.total(held);
+            // 빠진 금액도 월 합계에서 빼야 셋의 합이 트레이너 정산표의 월 합계와 같다
+            long heldAmount = Settlement.total(lines) - Settlement.total(payable);
             confirmedSum += confirmedAmount;
             readySum += readyAmount;
             heldSum += heldAmount;
@@ -248,7 +249,7 @@ public class OwnerSettlementController {
             boolean sheetConfirmed = confirmation != null && confirmation.covers(lines);
             trainer.put("sheet_confirmed", sheetConfirmed);
             trainer.put("sheet_confirmed_at", sheetConfirmed ? Dates.plain(confirmation.at()) : null);
-            putBreakdown(trainer, held);
+            putBreakdown(trainer, payable, held);
             trainer.put("lessons", lines.stream().map(OwnerSettlementController::lessonView).toList());
             trainers.add(trainer);
         }
@@ -267,13 +268,13 @@ public class OwnerSettlementController {
     }
 
     // 빠진 금액을 수강 확인 대기, 회원 이의, 트레이너 이의, 대표 보류로 나눈다. 누적 합계의 차로 구해 넷의 합이 held_amount 와 같다
-    private static void putBreakdown(Map<String, Object> trainer, List<Line> held) {
+    private static void putBreakdown(Map<String, Object> trainer, List<Line> payable, List<Line> held) {
         Map<String, java.util.function.Predicate<Line>> kinds = new LinkedHashMap<>();
         kinds.put("pending", line -> line.state() == State.PENDING);
         kinds.put("disputed", line -> line.state() == State.DISPUTED);
         kinds.put("objected", line -> line.state() == State.HELD && line.objected());
         kinds.put("hold", line -> line.state() == State.HELD && !line.objected());
-        List<Line> counted = new ArrayList<>();
+        List<Line> counted = new ArrayList<>(payable);
         kinds.forEach((kind, matches) -> {
             long before = Settlement.total(counted);
             List<Line> own = held.stream().filter(matches).toList();

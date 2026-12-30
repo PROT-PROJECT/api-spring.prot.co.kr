@@ -271,8 +271,8 @@ class SettlementTest {
 
         // 확인 대기, 이의, 대표 보류를 나눠 주고 넷의 합이 빠진 금액과 같다 (회당 33333.33..원)
         month(prev).andExpect(jsonPath("$.data.trainers[0].sheet_confirmed").value(false))
-                .andExpect(jsonPath("$.data.trainers[0].pending_count").value(1)).andExpect(jsonPath("$.data.trainers[0].pending_amount").value(33333))
-                .andExpect(jsonPath("$.data.trainers[0].disputed_count").value(1)).andExpect(jsonPath("$.data.trainers[0].disputed_amount").value(33334))
+                .andExpect(jsonPath("$.data.trainers[0].pending_count").value(1)).andExpect(jsonPath("$.data.trainers[0].pending_amount").value(33334))
+                .andExpect(jsonPath("$.data.trainers[0].disputed_count").value(1)).andExpect(jsonPath("$.data.trainers[0].disputed_amount").value(33333))
                 .andExpect(jsonPath("$.data.trainers[0].objected_count").value(0))
                 .andExpect(jsonPath("$.data.trainers[0].hold_count").value(1)).andExpect(jsonPath("$.data.trainers[0].hold_amount").value(33333))
                 .andExpect(jsonPath("$.data.trainers[0].held_amount").value(100000));
@@ -292,6 +292,12 @@ class SettlementTest {
         sheet(active).andExpect(jsonPath("$.data.confirmed").value(false)).andExpect(jsonPath("$.data.total_amount").value(66667))
                 .andExpect(jsonPath("$.data.payable_amount").value(33333)).andExpect(jsonPath("$.data.lessons.length()").value(2))
                 .andExpect(jsonPath("$.data.lessons[0].unit_price").value(33333)).andExpect(jsonPath("$.data.lessons[0].pay_rate").value(100));
+
+        // 확정, 대상, 빠진 금액의 합은 트레이너 정산표의 월 합계와 같다 (따로 반올림하면 1원이 빈다)
+        month(prev).andExpect(jsonPath("$.data.trainers[0].ready_amount").value(33333)).andExpect(jsonPath("$.data.trainers[0].held_amount").value(33334));
+        // 주소 끝에 공백이 붙어도 그 달로 읽는다
+        call(get(java.net.URI.create("/api/owner/settlements?month=" + prev + "%20")), AccountType.OWNER, owner, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.month").value(prev.toString()));
+        call(get(java.net.URI.create("/api/trainer/settlement-sheet?month=" + prev + "%20")), AccountType.TRAINER, active, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.month").value(prev.toString()));
 
         confirmSheet(active, prev, 33333).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("그 사이 수업이 바뀌었어요. 금액을 다시 확인해 주세요."));
         confirmSheet(active, now, 0).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("끝나지 않은 달의 정산표입니다."));
