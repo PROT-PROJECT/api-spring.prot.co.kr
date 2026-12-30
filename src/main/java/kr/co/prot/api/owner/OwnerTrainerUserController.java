@@ -76,7 +76,7 @@ public class OwnerTrainerUserController {
     @GetMapping("/api/owner/center-trainers/{id}/users")
     Map<String, Object> users(@PathVariable("id") String id, @RequestParam Map<String, String> params, HttpServletRequest request) {
         Map<String, Object> ct = centerTrainer(id, request);
-        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "word", "검색어", "status", "상태")).in("status", STATUSES).string("word", 50)
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "word", "검색어", "status", "상태", "sort", "정렬")).in("status", STATUSES).in("sort", TrainerUserController.SORTS).string("word", 50)
                 .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         checkMine(ct, request);

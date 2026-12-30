@@ -492,7 +492,8 @@ public class OwnerCatalogController {
         int page = Paginator.pageOf(params.get("page"));
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
         List<Map<String, Object>> items = new ArrayList<>();
-        for (Map<String, Object> r : jdbc.sql("select e.*, exists (select 1 from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c) as is_owned" + where + " order by e.`order`, e.id limit :limit offset :offset")
+        for (Map<String, Object> r : jdbc.sql("select e.*, exists (select 1 from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c) as is_owned, "
+                + "(select ce.quantity from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c) as quantity" + where + " order by e.`order`, e.id limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", ((Number) r.get("id")).longValue());
@@ -501,12 +502,14 @@ public class OwnerCatalogController {
             m.put("part", r.get("part"));
             m.put("order", ((Number) r.get("order")).longValue());
             m.put("is_owned", asInt(r.get("is_owned")));
+            m.put("quantity", r.get("quantity") == null ? null : ((Number) r.get("quantity")).intValue());
             items.add(m);
         }
         Map<String, Object> body = Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
         Map<String, Object> counts = new LinkedHashMap<>();
         counts.put("total", jdbc.sql("select count(*)" + search).params(bind).query(Long.class).single());
         counts.put("owned", jdbc.sql("select count(*)" + search + owned).params(bind).query(Long.class).single());
+        counts.put("total_quantity", jdbc.sql("select coalesce(sum((select ce.quantity from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c)), 0)" + search + owned).params(bind).query(Long.class).single());
         body.put("counts", counts);
         return body;
     }

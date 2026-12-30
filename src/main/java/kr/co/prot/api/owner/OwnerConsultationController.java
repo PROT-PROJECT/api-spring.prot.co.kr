@@ -21,8 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class OwnerConsultationController {
 
-    private static final Map<String, String> ATTRS = Map.of("per_page", "페이지 크기", "started_at", "시작일", "ended_at", "종료일", "status", "상태", "word", "검색어");
-    private static final List<String> STATUSES = List.of("PENDING", "ACCEPTED", "REJECTED");
+    private static final Map<String, String> ATTRS = Map.of("per_page", "페이지 크기", "started_at", "시작일", "ended_at", "종료일", "status", "상태", "word", "검색어", "sort", "정렬");
+    private static final List<String> SORTS = List.of("recent", "oldest", "visit", "name");
+    private static final List<String> STATUSES = List.of("PENDING", "ACCEPTED", "REJECTED", "CANCELED");
     private static final List<String> PURPOSES = List.of("MEMBERSHIP", "PT");
 
     private final JdbcClient jdbc;
@@ -75,7 +76,7 @@ public class OwnerConsultationController {
     private Rules filterRules(Map<String, String> params, boolean tabs) {
         Rules r = new Rules(params, ATTRS);
         if (tabs) {
-            r.in("status", STATUSES).in("purpose", PURPOSES);
+            r.in("status", STATUSES).in("purpose", PURPOSES).in("sort", SORTS);
         }
         return r.string("word", 500).date("started_at").date("ended_at").afterOrEqual("ended_at", "started_at");
     }
@@ -102,6 +103,16 @@ public class OwnerConsultationController {
         return items;
     }
 
+    /** 목록 정렬: 접수 최신순(기본), 접수 오래된 순, 방문 희망 시각순, 회원 이름순 */
+    private static String order(String sort) {
+        return switch (sort) {
+            case "oldest" -> "c.created_at, c.id";
+            case "visit" -> "c.visited_at, c.id";
+            case "name" -> "(select cu.name from center_users cu where cu.id = c.center_user_id), c.id";
+            default -> "c.created_at desc, c.id desc";
+        };
+    }
+
     @GetMapping("/api/owner/consultations")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = filterRules(params, true).integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
@@ -113,9 +124,9 @@ public class OwnerConsultationController {
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
-        List<Map<String, Object>> rows = jdbc.sql("select c.*" + where + " order by c.created_at desc, c.id desc limit :limit offset :offset")
+        List<Map<String, Object>> rows = jdbc.sql("select c.*" + where + " order by " + order(rules.filled("sort") ? rules.get("sort") : "recent") + " limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
-        return Paginator.of(render(rows), total, page, perPage, request.getRequestURL().toString());
+        return Paginator.of(render(rows), total, page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
     }
 
     @GetMapping("/api/owner/consultations/counts")

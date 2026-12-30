@@ -157,6 +157,42 @@ public class ConsultationController {
         return body;
     }
 
+    /** 상담 취소 (회원). 아직 대기 중인 내 상담만 취소하고, 상태는 CANCELED 가 된다 (그 시각은 다시 신청할 수 있고 대표의 처리할 일에서도 빠진다) */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/consultations/{id}/cancel")
+    Map<String, Object> cancel(@PathVariable("id") String idText) {
+        Account user = CurrentAccount.get().orElseThrow();
+        Long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : null;
+        String rejected = tx.execute(st -> {
+            List<Map<String, Object>> found = id == null ? List.of() : jdbc.sql("select * from consultations where id = :id for update").param("id", id).query().listOfRows();
+            if (found.isEmpty()) {
+                throw new ModelNotFoundException("App\\Models\\Consultation", idText);
+            }
+            Object owner = jdbc.sql("select user_id from center_users where id = :cu").param("cu", ((Number) found.get(0).get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
+            if (owner == null || ((Number) owner).longValue() != user.id()) {
+                return "본인 상담 신청이 아닙니다.";
+            }
+            String status = (String) found.get(0).get("status");
+            if ("CANCELED".equals(status)) {
+                return "이미 취소한 상담입니다.";
+            }
+            if (!"PENDING".equals(status)) {
+                return "센터가 이미 처리한 상담은 직접 취소할 수 없어요. 센터에 문의해 주세요.";
+            }
+            jdbc.sql("update consultations set status = 'CANCELED', updated_at = :now where id = :id").param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        Map<String, Object> canceled = item(jdbc.sql(FROM + " where c.id = :id").param("id", id).query().listOfRows().get(0));
+        canceled.remove("center");
+        out.put("data", canceled);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
     /** PHP ConsultationController::store — 상담 신청. 대표 웹 알림 목록에도 남긴다 */
     @PostMapping("/api/consultations")
     Map<String, Object> store(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
