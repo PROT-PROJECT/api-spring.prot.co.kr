@@ -584,6 +584,57 @@ class BundleAndBranchRulesTest {
         assertEquals(end.plusDays(60), dateOf(behindC, "ended_on"));
     }
 
+    /** 다른 지점이 판 통합권: 판매 행은 그 지점, 이용 행은 A. {판매 행 id, 이용 행 id} */
+    private long[] bundleSoldBy(long seller, long sellerCu, long cuA, LocalDate from, LocalDate to) {
+        long sale = insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + seller + ", " + sellerCu + ", '제휴 통합권', 1, 100000, '" + from + "', '" + to + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        jdbc.sql("update memberships set bundle_id = id where id = :id").param("id", sale).update();
+        long usage = insert("insert into memberships (center_id, center_user_id, bundle_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cuA + ", " + sale + ", '제휴 통합권', 1, 0, '" + from + "', '" + to + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        return new long[] {sale, usage};
+    }
+
+    @Test
+    void pauseAlsoPushesTheBundleSoldByThePartnerThatFollowsAtThisCenter() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long cuA = sell("01077791125");
+        long cuB = partnerRow("01077791125");
+        LocalDate end = ((java.sql.Date) memberships(cuA).get(0).get("ended_on")).toLocalDate();
+        // A 통합권 → A 일반권 → B 통합권 → B 일반권
+        long plain = insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cuA + ", 'A 일반', 1, 0, '" + end.plusDays(1) + "', '" + end.plusDays(30) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        long[] soldByB = bundleSoldBy(centerB, cuB, cuA, end.plusDays(31), end.plusDays(60));
+        long after = partnerMembership(cuB, "B 일반", end.plusDays(61), end.plusDays(90));
+        Map<String, Object> made = data(call(asOwner(post("/api/owner/membership-pauses"), centerA, pauseBody(cuA, 7)), 200));
+        assertEquals(end.plusDays(8), dateOf(plain, "started_on"));
+        assertEquals(end.plusDays(38), dateOf(soldByB[0], "started_on"));
+        assertEquals(end.plusDays(38), dateOf(soldByB[1], "started_on"));
+        assertEquals(end.plusDays(68), dateOf(after, "started_on"));
+        assertNull(tx.execute(st -> pauses.release(pauses.find(num(made.get("id"))))));
+        assertEquals(end.plusDays(1), dateOf(plain, "started_on"));
+        assertEquals(end.plusDays(31), dateOf(soldByB[0], "started_on"));
+        assertEquals(end.plusDays(31), dateOf(soldByB[1], "started_on"));
+        assertEquals(end.plusDays(61), dateOf(after, "started_on"));
+    }
+
+    @Test
+    void earlyReleaseReturnsEachCenterByItsOwnOverlap() throws Exception {
+        long cuA = sell("01077791126");
+        long cuB = partnerRow("01077791126");
+        jdbc.sql("update memberships set started_on = :d where center_user_id in (:cus) and bundle_id is not null").param("d", today.minusDays(10)).param("cus", List.of(cuA, cuB)).update();
+        LocalDate end = ((java.sql.Date) memberships(cuA).get(0).get("ended_on")).toLocalDate();
+        long centerC = center(owner);
+        long cuC = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerC + ", '세 번째', '01077791126', '" + today + "', '" + now + "', '" + now + "')");
+        // 휴회 지점(A)에는 이틀 떨어진 곳에 C 가 판 통합권이, 이용 지점(B)에는 맞닿은 곳에 회원권이 있다
+        long[] soldByC = bundleSoldBy(centerC, cuC, cuA, end.plusDays(3), end.plusDays(32));
+        long first = partnerMembership(cuB, "B 다음", end.plusDays(1), end.plusDays(30));
+        long pause = num(data(call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cuA + ",\"started_on\":\"" + today.minusDays(1) + "\",\"ended_on\":\"" + today.plusDays(5) + "\",\"retro_reason\":\"테스트\"}"), 200)).get("id"));
+        assertEquals(end.plusDays(8), dateOf(first, "started_on"));
+        assertEquals(end.plusDays(8), dateOf(soldByC[1], "started_on"));
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        // 1일만 쉬었으니 맞닿은 회원권은 1일, 이틀 떨어져 있던 통합권은 원래 날짜
+        assertEquals(end.plusDays(2), dateOf(first, "started_on"));
+        assertEquals(end.plusDays(3), dateOf(soldByC[0], "started_on"));
+        assertEquals(end.plusDays(3), dateOf(soldByC[1], "started_on"));
+    }
+
     private void checkIn(long user, long center, int expected) throws Exception {
         String code = jdbc.sql("select check_in_code from centers where id = :id").param("id", center).query(String.class).single();
         Map<String, Object> res = call(post("/api/check-ins").header("Authorization", "Bearer " + jwt.issue(AccountType.USER, user, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement())

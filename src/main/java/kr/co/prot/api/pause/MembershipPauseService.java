@@ -293,10 +293,11 @@ public class MembershipPauseService {
 
     /**
      * 통합 회원권은 판매 지점의 휴회로 이용 지점 행의 종료일도 같이 늘어난다 (아직 시작 전이라 밀리기만 하는 통합권도 이용 지점 행이 같이 밀린다).
-     * 늘어난 날이 이용 지점의 다음 회원권과 겹치면 겹친 일수만큼 그 회원권을 뒤로 민다. 다음 회원권이 밀려 그 뒤 회원권과 겹치면 그 뒤 것도 같은 식으로 민다 (사이가 비어 있으면 거기서 멈춘다).
-     * 밀린 회원권이 통합권(판매 행)이면 그 이용 지점 행도 같이 밀리므로 그쪽 지점의 다음 회원권도 같은 식으로 본다. 이용 지점 행(다른 통합권의 이용 행)은 그 판매 행이 정하므로 건드리지 않는다.
-     * 같은 회원권이 여러 출발점에서 밀리면 가장 많이 밀린 한 항목만 남긴다. 판매 지점에서 같이 밀리는 회원권(items)은 이미 휴회 일수만큼 밀리므로 넣지 않는다.
-     * 조기 해제로 돌려줄 때 얼마나 되돌릴지 알도록 pushed_days(민 일수)와 pushed_by(출발점이 된 판매 회원권 id)를 남긴다
+     * 늘어난 날이 다음 회원권과 겹치면 겹친 일수만큼 그 회원권을 뒤로 민다. 다음 회원권이 밀려 그 뒤 회원권과 겹치면 그 뒤 것도 같은 식으로 민다 (사이가 비어 있으면 거기서 멈춘다).
+     * 늘거나 밀린 회원권이 있는 모든 지점(휴회한 지점과 이용 지점)을 본다. 뒤에 있는 것이 통합권의 이용 지점 행이면 그 판매 행을 민다 (이용 행은 판매 행을 따라 움직인다).
+     * 밀린 것이 통합권이면 두 지점 행이 같이 밀리므로 양쪽 지점의 다음 회원권도 같은 식으로 본다.
+     * 같은 회원권이 여러 출발점에서 밀리면 가장 많이 밀린 한 항목만 남긴다. 휴회한 지점에서 같이 밀리는 회원권(items)은 이미 휴회 일수만큼 밀리므로 넣지 않는다.
+     * 조기 해제로 돌려줄 때 얼마나 되돌릴지 알도록 pushed_days(민 일수), pushed_by(출발점이 된 판매 회원권 id), pushed_on(겹침이 생긴 명부 id)을 남긴다
      */
     private List<Map<String, Object>> partnerPushes(List<Map<String, Object>> items, boolean lock) {
         Map<Long, Map<String, Object>> out = new LinkedHashMap<>();
@@ -313,14 +314,14 @@ public class MembershipPauseService {
             long sale = (Long) start[0];
             LocalDate oldEnd = (LocalDate) start[1];
             LocalDate newEnd = (LocalDate) start[2];
-            for (Long partnerCu : jdbc.sql("select center_user_id from memberships where bundle_id = :s and id <> :s and deleted_at is null and refunded_at is null order by id").param("s", sale).query(Long.class).list()) {
+            for (Long timeline : jdbc.sql("select center_user_id from memberships where (id = :s or bundle_id = :s) and deleted_at is null and refunded_at is null order by id").param("s", sale).query(Long.class).list()) {
                 long carry = ChronoUnit.DAYS.between(oldEnd, newEnd);
                 LocalDate prevEnd = newEnd;
                 for (Map<String, Object> next : jdbc.sql("""
                         select id, name, started_on, ended_on, bundle_id from memberships
-                        where center_user_id = :c and deleted_at is null and refunded_at is null and (bundle_id is null or bundle_id = id) and started_on > :e
-                        order by started_on, id""" + (lock ? " for update" : "")).param("c", partnerCu).param("e", oldEnd.toString()).query().listOfRows()) {
-                    long id = lng(next.get("id"));
+                        where center_user_id = :c and deleted_at is null and refunded_at is null and started_on > :e
+                        order by started_on, id""" + (lock ? " for update" : "")).param("c", timeline).param("e", oldEnd.toString()).query().listOfRows()) {
+                    long id = lng(next.get("bundle_id") == null ? next.get("id") : next.get("bundle_id"));
                     LocalDate started = LocalDate.parse(s(next.get("started_on")));
                     LocalDate ended = LocalDate.parse(s(next.get("ended_on")));
                     long pushed = Math.min(carry, ChronoUnit.DAYS.between(started, prevEnd) + 1);
@@ -343,6 +344,7 @@ public class MembershipPauseService {
                         m.put("new_started_on", started.plusDays(pushed).toString());
                         m.put("pushed_days", pushed);
                         m.put("pushed_by", sale);
+                        m.put("pushed_on", timeline);
                         out.remove(id);
                         out.put(id, m);
                         if (next.get("bundle_id") != null) {
@@ -557,19 +559,20 @@ public class MembershipPauseService {
         long returnedDays = days(today, endedOn);
         LocalDateTime now = now();
         List<Map<String, Object>> items = new ArrayList<>();
-        // 이용 지점에서 민 회원권은 앞 회원권이 돌려받은 일수 안에서, 밀었던 일수만큼만 되돌린다 (판매 회원권별로 이어서)
-        Map<Long, Long> chain = new java.util.HashMap<>();
+        // 겹쳐서 민 회원권은 앞 회원권이 돌려받은 일수 안에서, 밀었던 일수만큼만 되돌린다 (출발 회원권과 지점별로 이어서)
+        Map<String, Long> chain = new java.util.HashMap<>();
         for (Map<String, Object> item : items(pause)) {
             long returned = returnedDays;
             if (item.get("pushed_days") != null) {
-                long by = lng(item.get("pushed_by"));
-                returned = Math.min(lng(item.get("pushed_days")), chain.getOrDefault(by, returnedDays));
-                chain.put(by, returned);
+                String by = String.valueOf(item.get("pushed_by"));
+                String lane = by + "@" + item.get("pushed_on");
+                returned = Math.min(lng(item.get("pushed_days")), chain.getOrDefault(lane, chain.getOrDefault(by, returnedDays)));
+                chain.put(lane, returned);
                 item.put("pushed_days", lng(item.get("pushed_days")) - returned);
             }
-            // 이 회원권이 통합권이라 그 이용 지점의 다음 회원권을 밀었다면, 그쪽은 이 회원권이 돌려받은 일수 안에서만 되돌린다
+            // 이 회원권이 다른 회원권을 밀었다면, 그쪽은 이 회원권이 돌려받은 일수 안에서만 되돌린다
             if ("membership".equals(item.get("kind"))) {
-                chain.put(lng(item.get("id")), returned);
+                chain.put(String.valueOf(item.get("id")), returned);
             }
             boolean membership = "membership".equals(item.get("kind"));
             String table = membership ? "memberships" : "pt_tickets";
