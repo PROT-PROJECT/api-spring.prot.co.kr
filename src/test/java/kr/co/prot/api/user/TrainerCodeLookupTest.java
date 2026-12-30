@@ -34,7 +34,7 @@ class TrainerCodeLookupTest {
     @Autowired JwtIssuer jwt;
 
     long owner, center, otherCenter, user, centerUser, trainer, awayTrainer;
-    String centerCode, trainerCode, awayCode;
+    String centerCode, otherCenterCode, trainerCode, awayCode;
     final String now = LocalDateTime.now().withNano(0).toString().replace('T', ' ');
 
     long insert(String sql) {
@@ -55,7 +55,8 @@ class TrainerCodeLookupTest {
         owner = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '01000008811', '" + TAG + "@x.kr', 'x')");
         centerCode = unique("centers", "code", "V");
         center = insert("insert into centers (owner_id, name, code, business_number, address) values (" + owner + ", '조회 센터', '" + centerCode + "', '9999999881', '서울')");
-        otherCenter = insert("insert into centers (owner_id, name, code, business_number, address) values (" + owner + ", '다른 센터', '" + unique("centers", "code", "W") + "', '9999999882', '서울')");
+        otherCenterCode = unique("centers", "code", "W");
+        otherCenter = insert("insert into centers (owner_id, name, code, business_number, address) values (" + owner + ", '다른 센터', '" + otherCenterCode + "', '9999999882', '서울')");
         jdbc.sql("insert into center_subscriptions (center_id, customer_key, is_exempt, status) values (:c, :k, 1, 'PENDING')").param("c", center).param("k", TAG + System.nanoTime()).update();
         user = insert("insert into users (name, contact, center_id, created_at, updated_at) values ('" + TAG + "', '01099880991', " + center + ", '" + now + "', '" + now + "')");
         centerUser = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at) values (" + center + ", " + user + ", '회원', '01099880991', '2026-01-01', '" + now + "')");
@@ -111,14 +112,36 @@ class TrainerCodeLookupTest {
     }
 
     @Test
+    void anotherCentersCodeIsRefusedLikeAnUnknownCode() throws Exception {
+        MockHttpServletResponse other = lookup(otherCenterCode);
+        MockHttpServletResponse unknown = lookup("ZZZZ9");
+        assertEquals(403, other.getStatus(), text(other));
+        assertEquals(text(unknown), text(other));
+        assertFalse(text(other).contains("다른 센터"), text(other));
+    }
+
+    @Test
     void unknownCodesAndTrainersOfOtherCentersAreRefused() throws Exception {
         MockHttpServletResponse r = lookup("ZZZZ9");
         assertEquals(403, r.getStatus(), text(r));
         assertTrue(text(r).contains("트레이너 코드를 다시 확인해주세요."), text(r));
-        r = lookup(awayCode);
-        assertEquals(403, r.getStatus(), text(r));
-        assertTrue(text(r).contains("이 헬스장에서 활동 중인 트레이너가 아닙니다."), text(r));
-        assertFalse(text(r).contains("다른 센터 트레이너"), text(r));
+        // 다른 헬스장 트레이너 코드도 없는 코드와 같은 응답이다
+        MockHttpServletResponse away = lookup(awayCode);
+        assertEquals(403, away.getStatus(), text(away));
+        assertEquals(text(r), text(away));
+        assertFalse(text(away).contains("다른 센터 트레이너"), text(away));
+    }
+
+    @Test
+    void tryingCodesOneAfterAnotherIsStopped() throws Exception {
+        int refused = 0;
+        for (int i = 0; i < 25; i++) {
+            MockHttpServletResponse r = lookup("ZZZ" + String.format("%02d", i));
+            if (text(r).contains("잠시 후 다시 시도해주세요.")) {
+                refused++;
+            }
+        }
+        assertTrue(refused >= 4, "1분에 20번을 넘으면 막힌다: " + refused);
     }
 
     @Test

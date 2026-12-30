@@ -51,7 +51,7 @@ class ConversationReportHistoryTest {
 
     @BeforeEach
     void seed() {
-        owner = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '01000008821', '" + TAG + "@x.kr', 'x')");
+        owner = insert("insert into owners (name, contact, email, password) values ('신고 대표', '01000008821', '" + TAG + "@x.kr', 'x')");
         center = insert("insert into centers (owner_id, name, code, business_number, address) values (" + owner + ", '" + TAG + "', '" + unique("centers", "code", "J") + "', '9999999821', '서울')");
         jdbc.sql("insert into center_subscriptions (center_id, customer_key, is_exempt, status) values (:c, :k, 1, 'PENDING')").param("c", center).param("k", TAG + System.nanoTime()).update();
         user = insert("insert into users (name, contact, center_id, created_at, updated_at) values ('" + TAG + "', '01099880821', " + center + ", '" + now + "', '" + now + "')");
@@ -66,7 +66,7 @@ class ConversationReportHistoryTest {
 
     @AfterEach
     void clean() {
-        jdbc.sql("delete from conversation_reports where conversation_id in (:c)").param("c", List.of(conversation, otherConversation)).update();
+        jdbc.sql("delete from conversation_reports where conversation_id in (select id from conversations where center_id = :c)").param("c", center).update();
         jdbc.sql("delete from conversations where center_id = :c").param("c", center).update();
         jdbc.sql("delete from center_trainers where trainer_id = :t").param("t", trainer).update();
         jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
@@ -114,6 +114,37 @@ class ConversationReportHistoryTest {
         String body = text(r);
         assertTrue(body.contains("\"reason\":\"FRAUD\"") && body.contains("\"counterpart_name\":\"신고 회원\"") && body.contains("\"status\":\"RECEIVED\""), body);
         assertFalse(body.contains("\"reason\":\"ABUSE\""), body);
+    }
+
+    @Test
+    void reportsOnConversationsWithTheOwnerShowTheOwnersName() throws Exception {
+        long ownerUser = insert("insert into conversations (center_id, type, center_user_id, created_at, updated_at) values (" + center + ", 'OWNER_USER', " + centerUser + ", '" + now + "', '" + now + "')");
+        long ownerTrainer = insert("insert into conversations (center_id, type, trainer_id, created_at, updated_at) values (" + center + ", 'OWNER_TRAINER', " + trainer + ", '" + now + "', '" + now + "')");
+        report(ownerUser, "user_id", user, "ABUSE", false);
+        report(ownerTrainer, "trainer_id", trainer, "SPAM", false);
+        MockHttpServletResponse r = call("/api/conversation-reports", AccountType.USER, user);
+        assertEquals(200, r.getStatus(), text(r));
+        assertTrue(text(r).contains("\"counterpart_name\":\"신고 대표\""), text(r));
+        r = call("/api/trainer/conversation-reports", AccountType.TRAINER, trainer);
+        assertEquals(200, r.getStatus(), text(r));
+        assertTrue(text(r).contains("\"counterpart_name\":\"신고 대표\""), text(r));
+    }
+
+    @Test
+    void olderReportsCanBeReadPageByPage() throws Exception {
+        for (int i = 0; i < 53; i++) {
+            report(conversation, "user_id", user, "ABUSE", false);
+        }
+        MockHttpServletResponse r = call("/api/conversation-reports", AccountType.USER, user);
+        String first = text(r);
+        assertEquals(200, r.getStatus(), first);
+        assertTrue(first.contains("\"has_more\":true"), first);
+        java.util.regex.Matcher next = java.util.regex.Pattern.compile("\"next_before_id\":(\\d+)").matcher(first);
+        assertTrue(next.find(), first);
+        assertEquals(50, first.split("\"conversation_id\"", -1).length - 1);
+        String second = text(call("/api/conversation-reports?before_id=" + next.group(1), AccountType.USER, user));
+        assertEquals(3, second.split("\"conversation_id\"", -1).length - 1);
+        assertTrue(second.contains("\"has_more\":false") && second.contains("\"next_before_id\":null"), second);
     }
 
     @Test
