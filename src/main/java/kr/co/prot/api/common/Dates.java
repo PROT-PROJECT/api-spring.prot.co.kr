@@ -8,6 +8,8 @@ import java.time.format.DateTimeFormatter;
 public final class Dates {
 
     public static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    /** 예약, 상담을 받는 기간(오늘부터 며칠). PHP Availability::BOOKING_DAYS 와 같게 둔다 */
+    public static final int BOOKING_DAYS = 14;
 
     private Dates() {
     }

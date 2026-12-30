@@ -137,7 +137,7 @@ public class AvailabilityController {
     }
 
     /**
-     * PHP AvailabilityController::slots — 오늘부터 7일, 날짜마다 예약할 수 있는 시작 시각 (시간 칸). 고른 상품 또는 이용권의 1회 시간으로 만든다.
+     * PHP AvailabilityController::slots — 오늘부터 BOOKING_DAYS 일, 날짜마다 예약할 수 있는 시작 시각 (시간 칸). 고른 상품 또는 이용권의 1회 시간으로 만든다.
      * 다회권이면 이용권 기간 밖의 날짜는 칸 없이 내려 준다
      */
     @GetMapping("/api/trainers/{trainer}/availabilities/slots")
@@ -166,7 +166,7 @@ public class AvailabilityController {
         LocalDate today = LocalDate.now(Dates.SEOUL);
 
         List<Map<String, Object>> days = new ArrayList<>();
-        for (int offset = 0; offset < 7; offset++) {
+        for (int offset = 0; offset < Dates.BOOKING_DAYS; offset++) {
             LocalDate date = today.plusDays(offset);
             boolean outOfTicket = isTicket && (date.isBefore(((java.sql.Date) choice.get("started_on")).toLocalDate()) || date.isAfter(((java.sql.Date) choice.get("expired_on")).toLocalDate()));
             Map<String, Object> day = new LinkedHashMap<>();

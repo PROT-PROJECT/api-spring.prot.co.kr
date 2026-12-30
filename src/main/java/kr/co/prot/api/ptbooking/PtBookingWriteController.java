@@ -174,7 +174,7 @@ public class PtBookingWriteController {
             }
         }
         LocalDate today = LocalDate.now(Dates.SEOUL);
-        boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(7));
+        boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(Dates.BOOKING_DAYS));
         if (!within || !availability.freeSlots(trainerId, centerId, date, minutes, null).contains(startTime)) {
             return "예약할 수 없는 시간입니다. 다른 시간을 골라 주세요.";
         }

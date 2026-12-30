@@ -279,7 +279,7 @@ public class TrainerController {
         return out;
     }
 
-    // 오늘부터 7일 안의 예약 가능 시작 시각 앞 3개 (카드 칩). 예약할 수 없는 트레이너는 칸이 없다
+    // 오늘부터 BOOKING_DAYS 일 안의 예약 가능 시작 시각 앞 3개 (카드 칩). 예약할 수 없는 트레이너는 칸이 없다
     private List<String> nextSlots(long trainerId, long centerId, Integer startHour, Integer endHour) {
         boolean bookable = jdbc.sql("select count(*) from center_trainers ct join trainers t on t.id = ct.trainer_id and t.deleted_at is null and t.suspended_at is null where ct.center_id = :c and ct.trainer_id = :t and ct.status = 'ACTIVE'")
                 .param("c", centerId).param("t", trainerId).query(Long.class).single() > 0;
@@ -288,7 +288,7 @@ public class TrainerController {
             return out;
         }
         LocalDate today = LocalDate.now(Dates.SEOUL);
-        for (Map.Entry<LocalDate, List<String>> day : availability.freeSlotsByDay(trainerId, centerId, today, 7, null).entrySet()) {
+        for (Map.Entry<LocalDate, List<String>> day : availability.freeSlotsByDay(trainerId, centerId, today, Dates.BOOKING_DAYS, null).entrySet()) {
             if (out.size() >= NEXT_SLOT_COUNT) {
                 break;
             }
