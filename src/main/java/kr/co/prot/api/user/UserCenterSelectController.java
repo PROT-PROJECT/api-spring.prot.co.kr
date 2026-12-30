@@ -126,16 +126,21 @@ public class UserCenterSelectController {
             throw new Stop("헬스장을 찾을 수 없습니다.");
         }
         List<Map<String, Object>> same = jdbc.sql("select * from center_users where center_id = :c and contact = :ct and deleted_at is null order by id for update").param("c", centerId).param("ct", contact).query().listOfRows();
+        long userId = ((Number) user.get("id")).longValue();
         for (Map<String, Object> row : same) {
-            if (row.get("user_id") == null) {
+            // 동의를 철회해 연결이 끊긴 행은 원래 계정만 이어받는다 (다른 계정은 아래에서 새 명부를 받는다)
+            if (row.get("user_id") == null && (row.get("withdrawn_user_id") == null || ((Number) row.get("withdrawn_user_id")).longValue() == userId)) {
                 long id = ((Number) row.get("id")).longValue();
-                jdbc.sql("update center_users set user_id = :u, linked_at = :now, updated_at = :now where id = :id").param("u", ((Number) user.get("id")).longValue()).param("now", now).param("id", id).update();
+                jdbc.sql("update center_users set user_id = :u, withdrawn_user_id = null, linked_at = :now, updated_at = :now where id = :id").param("u", userId).param("now", now).param("id", id).update();
                 return jdbc.sql("select * from center_users where id = :id").param("id", id).query().listOfRows().get(0);
             }
         }
         for (Map<String, Object> row : same) {
             Long owner = row.get("user_id") == null ? null : ((Number) row.get("user_id")).longValue();
-            if (owner != null && jdbc.sql("select count(*) from users where id = :id and deleted_at is not null").param("id", owner).query(Long.class).single() > 0) {
+            if (owner == null && row.get("withdrawn_user_id") != null) {
+                // 다른 계정이 철회하고 남긴 행: 같은 번호의 새 명부와 겹치지 않게 지운 행으로 돌린다
+                jdbc.sql("update center_users set deleted_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ((Number) row.get("id")).longValue()).update();
+            } else if (owner != null && jdbc.sql("select count(*) from users where id = :id and deleted_at is not null").param("id", owner).query(Long.class).single() > 0) {
                 jdbc.sql("update center_users set deleted_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ((Number) row.get("id")).longValue()).update();
             }
         }

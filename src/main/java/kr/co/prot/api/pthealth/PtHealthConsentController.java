@@ -52,7 +52,7 @@ public class PtHealthConsentController {
         Map<Long, Map<String, Object>> byTicket = new HashMap<>();
         if (!tickets.isEmpty()) {
             List<Long> ids = tickets.stream().map(t -> ((Number) t.get("id")).longValue()).toList();
-            for (Map<String, Object> r : jdbc.sql("select * from pt_health_records where pt_ticket_id in (:ids)").param("ids", ids).query().listOfRows()) {
+            for (Map<String, Object> r : jdbc.sql("select * from pt_health_records where pt_ticket_id in (:ids) and user_id = :u").param("ids", ids).param("u", user.id()).query().listOfRows()) {
                 byTicket.put(((Number) r.get("pt_ticket_id")).longValue(), r);
             }
         }
@@ -101,6 +101,10 @@ public class PtHealthConsentController {
             long centerId = ((Number) ticket.get("center_id")).longValue();
             List<Map<String, Object>> found = jdbc.sql("select * from pt_health_records where pt_ticket_id = :t").param("t", ticketId).query().listOfRows();
             Map<String, Object> record = found.isEmpty() ? null : found.get(0);
+            // 다른 계정이 남긴 기록은 읽거나 바꾸거나 지우지 못한다
+            if (record != null && !equalLong(record.get("user_id"), user.id())) {
+                return false;
+            }
             LocalDateTime now = PtHealthRecords.now();
             if (agreed) {
                 // 같은 담당자에게 다시 보낸 동의는 기록을 늘리지 않는다

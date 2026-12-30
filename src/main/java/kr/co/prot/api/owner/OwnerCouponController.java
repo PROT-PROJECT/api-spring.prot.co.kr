@@ -368,6 +368,45 @@ public class OwnerCouponController {
         return ok(userCouponItem(row, today));
     }
 
+    /** 직원 확인 뒤 사용: 대표가 회원 앱의 쿠폰 번호와 결제 금액을 확인하고 사용 처리한다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/user-coupons/{id}/use")
+    Map<String, Object> use(@PathVariable("id") String idText, HttpServletRequest request) {
+        List<Map<String, Object>> found = idText.matches("\\d{1,18}")
+                ? jdbc.sql("select * from user_coupons where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
+        if (found.isEmpty()) {
+            throw new ModelNotFoundException("App\\Models\\UserCoupon", idText);
+        }
+        long centerId = center(request);
+        Map<String, Object> uc = found.get(0);
+        if (((Number) uc.get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 헬스장 쿠폰만 사용 처리할 수 있습니다.");
+        }
+        long id = ((Number) uc.get("id")).longValue();
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        String rejected = tx.execute(status -> {
+            Map<String, Object> locked = jdbc.sql("select * from user_coupons where id = :id for update").param("id", id).query().listOfRows().get(0);
+            LocalDate validUntil = locked.get("valid_until") instanceof java.sql.Date dt ? dt.toLocalDate() : LocalDate.parse(locked.get("valid_until").toString());
+            if (locked.get("revoked_at") != null) {
+                return "회수된 쿠폰은 사용할 수 없습니다.";
+            }
+            if (locked.get("used_at") != null) {
+                return "이미 사용한 쿠폰입니다.";
+            }
+            if (validUntil.isBefore(today)) {
+                return "기간이 지난 쿠폰은 사용할 수 없습니다.";
+            }
+            jdbc.sql("update user_coupons set used_at = :now, updated_at = :now where id = :id").param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> row = jdbc.sql("select uc.*, (select cu.name from center_users cu where cu.center_id = uc.center_id and cu.user_id = uc.user_id order by cu.id limit 1) as center_user_name, "
+                + "p.product_name as p_name, p.amount as p_amount, p.paid_at as p_paid_at, ro.name as revoked_owner_name from user_coupons uc left join payments p on p.id = uc.payment_id left join owners ro on ro.id = uc.revoked_owner_id where uc.id = :id")
+                .param("id", id).query().listOfRows().get(0);
+        return ok(userCouponItem(row, today));
+    }
+
     @GetMapping("/api/owner/points")
     Map<String, Object> points(@RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = new Rules(params, ATTRS).string("word", 50).integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, 50);
@@ -516,8 +555,16 @@ public class OwnerCouponController {
         period(rules, bind);
         String where = " from user_coupons uc where uc.center_id = :c" + tabWhere(tab);
         if (rules.filled("word")) {
-            where += " and uc.user_id in (select user_id from center_users where center_id = :c and name like :w)";
-            bind.put("w", "%" + rules.get("word") + "%");
+            java.util.regex.Matcher number = CODE.matcher(rules.get("word").trim());
+            if (number.matches()) {
+                // 쿠폰 번호(PT-월일-번호)로 찾는다
+                where += " and uc.id = :codeId and date_format(uc.issued_at, '%m%d') = :codeDay";
+                bind.put("codeId", Long.parseLong(number.group(2)));
+                bind.put("codeDay", number.group(1));
+            } else {
+                where += " and uc.user_id in (select user_id from center_users where center_id = :c and name like :w)";
+                bind.put("w", "%" + rules.get("word") + "%");
+            }
         }
         String order = switch (tab) { case "issued" -> "uc.issued_at"; case "used" -> "uc.used_at"; default -> "uc.valid_until"; };
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
@@ -536,12 +583,16 @@ public class OwnerCouponController {
         return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
     }
 
+    /** 쿠폰 번호: PT-발급 월일-쿠폰 id (네 자리 이상). 회원 앱 화면에 보이고 대표가 확인한다 */
+    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("(?i)PT-(\\d{4})-(\\d{1,18})");
+
     private static Map<String, Object> userCouponItem(Map<String, Object> r, LocalDate today) {
         String target = (String) r.get("target");
         List<String> names = names(r.get("pt_products"));
         LocalDate validUntil = r.get("valid_until") instanceof java.sql.Date dt ? dt.toLocalDate() : LocalDate.parse(r.get("valid_until").toString());
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", ((Number) r.get("id")).longValue());
+        m.put("code", kr.co.prot.api.coupon.CouponCodes.of(r));
         m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
         m.put("name", r.get("name"));
         m.put("required_point", ((Number) r.get("required_point")).intValue());

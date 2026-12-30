@@ -18,6 +18,18 @@ public final class Paginator {
     }
 
 
+    /** 요청 쿼리(page 만 뺀 정렬, 검색, 필터, 페이지 크기)를 그대로 이어 붙인 링크를 만든다 (Laravel withQueryString) */
+    public static java.util.function.IntFunction<String> keepQuery(String path, Map<String, String> params) {
+        StringBuilder query = new StringBuilder();
+        params.forEach((k, v) -> {
+            if (!"page".equals(k) && v != null) {
+                query.append(java.net.URLEncoder.encode(k, java.nio.charset.StandardCharsets.UTF_8)).append('=')
+                        .append(java.net.URLEncoder.encode(v, java.nio.charset.StandardCharsets.UTF_8)).append('&');
+            }
+        });
+        return p -> path + "?" + query + "page=" + p;
+    }
+
     private static final int ON_EACH_SIDE = 3;
 
     private Paginator() {

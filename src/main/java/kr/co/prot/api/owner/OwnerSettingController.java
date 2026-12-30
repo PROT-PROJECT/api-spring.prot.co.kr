@@ -192,8 +192,9 @@ public class OwnerSettingController {
 
     @PatchMapping("/api/owner/center/point")
     Map<String, Object> point(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Rules rules = Rules.ofBody(body, Map.of("is_point_enabled", "포인트 제공"));
+        Rules rules = Rules.ofBody(body, Map.of("is_point_enabled", "포인트 제공", "check_in_point", "출석 포인트"));
         rules.required("is_point_enabled").integerWithin("is_point_enabled", Integer.MIN_VALUE, Integer.MAX_VALUE).inAlso("is_point_enabled", List.of("0", "1"));
+        rules.integerBetween("check_in_point", 0, 10000);
         rules.validate();
         Account owner = CurrentAccount.get().orElseThrow();
         long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
@@ -202,8 +203,10 @@ public class OwnerSettingController {
         if (enable && prod && !hasKey) {
             throw new FailedException("회원앱 결제를 받는 센터만 포인트를 제공할 수 있습니다. 설정에서 토스페이먼츠 연동 키를 먼저 등록해주세요.");
         }
-        jdbc.sql("update centers set updated_at = if(is_point_enabled <=> :e, updated_at, :now), is_point_enabled = :e where id = :id")
-                .param("e", enable ? 1 : 0).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).update();
+        // check_in_point 를 안 보내면 그대로 둔다
+        Integer checkInPoint = rules.filled("check_in_point") ? Integer.valueOf(rules.get("check_in_point").replaceFirst("^\\+", "")) : null;
+        jdbc.sql("update centers set updated_at = if(is_point_enabled <=> :e and :p is null or is_point_enabled <=> :e and check_in_point <=> :p, updated_at, :now), is_point_enabled = :e, check_in_point = coalesce(:p, check_in_point) where id = :id")
+                .param("e", enable ? 1 : 0).param("p", checkInPoint, java.sql.Types.INTEGER).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).update();
         return ok(view.withTossKey(centerId));
     }
 
