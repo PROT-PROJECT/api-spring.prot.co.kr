@@ -68,7 +68,7 @@ public final class MediaRules {
         }
     }
 
-    /** mediaRules($value): 파일이면 파일 규칙(nullable), 아니면 nullable array */
+    /** mediaRules($value): 파일이면 파일 규칙(nullable), 아니면 nullable array. 배열은 남길 사진 {id, name, url} 만 받는다 */
     public static void media(Rules r, String field, Object value, Uploads uploads) {
         if (value == null) {
             return;
@@ -77,7 +77,19 @@ public final class MediaRules {
             imageFile(r, field, value, uploads, false, false);
         } else if (!(value instanceof List || value instanceof Map)) {
             r.addErrorAlso(field, name(r, field), ":attribute(은)는 배열이어야 합니다.");
+        } else if (hasFile(value, uploads)) {
+            r.addErrorAlso(field, "", "올릴 수 없는 파일 형식입니다.");
         }
+    }
+
+    private static boolean hasFile(Object value, Uploads uploads) {
+        if (value instanceof List<?> l) {
+            return l.stream().anyMatch(v -> hasFile(v, uploads));
+        }
+        if (value instanceof Map<?, ?> m) {
+            return m.values().stream().anyMatch(v -> hasFile(v, uploads));
+        }
+        return uploads.resolve(value) != null;
     }
 
     /**

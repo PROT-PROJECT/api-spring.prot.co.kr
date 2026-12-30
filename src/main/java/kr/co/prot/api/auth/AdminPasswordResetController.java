@@ -83,10 +83,7 @@ public class AdminPasswordResetController {
         String email = rules.get("email").toLowerCase(Locale.ROOT);
         String key = "admin-password-code:" + email;
         // RateLimiter::attempt — 한도 안이면 세고 진행한다
-        if (rates.tooMany(key, MAX_PER_HOUR)) {
-            throw new FailedException(TOO_MANY);
-        }
-        rates.hit(key, HOUR_SECONDS);
+        reserve(key);
         List<Map<String, Object>> found = jdbc.sql("select id, email from admins where email = :e and deleted_at is null limit 1").param("e", email).query().listOfRows();
         // 계정이 있든 없든 같은 일을 한다 (번호와 해시를 만든다). 응답 시간으로 계정이 있는지 새지 않게 하고, 있으면 응답 전에 이전 번호를 바꿔 둔다
         String code = String.valueOf(100000 + RANDOM.nextInt(900000));
@@ -133,9 +130,8 @@ public class AdminPasswordResetController {
         String email = rules.get("email").toLowerCase(Locale.ROOT);
         // 틀린 횟수는 인증번호를 새로 받아도 이어서 센다
         String failKey = "admin-password-fail:" + email;
-        if (rates.tooMany(failKey, MAX_PER_HOUR)) {
-            throw new FailedException(TOO_MANY);
-        }
+        // 먼저 세고 비교한다. 맞으면 지운다
+        reserve(failKey);
         List<Map<String, Object>> found = jdbc.sql("select id from admins where email = :e and deleted_at is null limit 1").param("e", email).query().listOfRows();
         Long id = found.isEmpty() ? null : ((Number) found.get(0).get("id")).longValue();
         Code code = id == null ? null : codes.get(id);
@@ -148,7 +144,6 @@ public class AdminPasswordResetController {
         boolean ok = bcrypt.matches(given, code != null ? code.hash : dummyHash) && code != null;
         // 같은 인증번호를 동시에 두 번 쓰지 못하게 지우는 쪽이 이긴다
         if (!ok || !codes.remove(id, code)) {
-            rates.hit(failKey, HOUR_SECONDS);
             throw new FailedException(WRONG_CODE);
         }
         rates.clear(failKey);
@@ -156,6 +151,16 @@ public class AdminPasswordResetController {
         jdbc.sql("update admins set password = :p, password_changed_at = :now, updated_at = :now where id = :id")
                 .param("p", "$2y$" + bcrypt.encode((String) rawPw).substring(4)).param("now", now).param("id", id).update();
         return success();
+    }
+
+    /** 한도 확인과 세기를 한 번에 한다 */
+    private void reserve(String key) {
+        synchronized (rates) {
+            if (rates.tooMany(key, MAX_PER_HOUR)) {
+                throw new FailedException(TOO_MANY);
+            }
+            rates.hit(key, HOUR_SECONDS);
+        }
     }
 
     // required, email, max:254 (email 규칙에는 string 규칙이 없다. 글자가 아닌 값은 형식 오류다)
