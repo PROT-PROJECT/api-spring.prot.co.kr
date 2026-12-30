@@ -180,4 +180,61 @@ class OwnerCenterPtProductTest {
         assertEquals(404, mine(patch("/api/owner/center-pt-products/99999999"), product("x", "")).getStatus());
         assertEquals(1, jdbc.sql("select count(*) from center_pt_products where id = :id and deleted_at is not null").param("id", id).query(Long.class).single());
     }
+
+    @Test
+    void eventDatesMustBeExactlyYearMonthDay() throws Exception {
+        String ok = "\"event_enabled\":1,\"bonus_count\":2,";
+        for (String[] bad : new String[][] {{"2027-01-02", "2027-01-01T24:00:00"}, {"2027-01-02T00:00:00", "2027-01-09"}, {"2027-1-2", "2027-01-09"}, {"2027-01-02", "2027-02-30"}}) {
+            String extra = "," + ok + "\"event_started_on\":\"" + bad[0] + "\",\"event_ended_on\":\"" + bad[1] + "\"";
+            assertEquals(422, mine(post("/api/owner/center-pt-products"), product("날짜", extra)).getStatus(), extra);
+            long id = create(product("날짜 수정", ""));
+            assertEquals(422, mine(patch("/api/owner/center-pt-products/" + id), product("날짜 수정", extra)).getStatus(), extra);
+        }
+        // 형식이 맞으면 보낸 값 그대로 저장한다
+        MockHttpServletResponse r = mine(post("/api/owner/center-pt-products"), product("날짜", "," + ok + "\"event_started_on\":\"2027-01-02\",\"event_ended_on\":\"2027-01-09\""));
+        assertEquals(200, r.getStatus(), text(r));
+        assertTrue(text(r).contains("\"started_on\":\"2027-01-02\"") && text(r).contains("\"ended_on\":\"2027-01-09\""), text(r));
+    }
+
+    @Test
+    void parallelCreatesEachGetTheirOwnProductBack() throws Exception {
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+        try {
+            List<java.util.concurrent.Future<String>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                String name = "동시" + i;
+                results.add(pool.submit(() -> name + "|" + text(mine(post("/api/owner/center-pt-products"), product(name, "")))));
+            }
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (java.util.concurrent.Future<String> f : results) {
+                String[] parts = f.get().split("\\|", 2);
+                assertTrue(parts[1].contains("\"name\":\"" + parts[0] + "\""), parts[1]);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"data\":\\{\"id\":(\\d+)").matcher(parts[1]);
+                assertTrue(m.find(), parts[1]);
+                ids.add(m.group(1));
+            }
+            assertEquals(6, ids.size());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void anEditWithoutTheEventNeverRevivesAnEndedEvent() throws Exception {
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            for (int i = 0; i < 6; i++) {
+                long id = create(product("겹침" + i, ",\"event_enabled\":1,\"event_started_on\":\"" + today.minusDays(3) + "\",\"event_ended_on\":\"" + today.plusDays(9) + "\",\"bonus_count\":2"));
+                var edit = pool.submit(() -> mine(patch("/api/owner/center-pt-products/" + id), product("수정", "")).getStatus());
+                var end = pool.submit(() -> mine(post("/api/owner/center-pt-products/" + id + "/end-event"), null).getStatus());
+                assertEquals(200, edit.get());
+                assertEquals(200, end.get());
+                String body = text(mine(get("/api/owner/center-pt-products"), null));
+                String mineItem = body.substring(body.indexOf("\"id\":" + id + ","));
+                assertTrue(mineItem.substring(0, mineItem.indexOf("\"created_at\"")).contains("\"status\":\"ENDED\""), mineItem);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 }

@@ -13,6 +13,8 @@ import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -34,10 +36,12 @@ class OwnerCenterPtProductController {
 
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
+    private final TransactionTemplate tx;
 
-    OwnerCenterPtProductController(JdbcClient jdbc, OwnerCenter ownerCenter) {
+    OwnerCenterPtProductController(JdbcClient jdbc, OwnerCenter ownerCenter, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
+        this.tx = tx;
     }
 
     private long centerId(HttpServletRequest request) {
@@ -88,13 +92,14 @@ class OwnerCenterPtProductController {
         return today.isBefore(started) ? "SCHEDULED" : today.isAfter(ended) ? "ENDED" : "ACTIVE";
     }
 
-    private static Map<String, Object> item(Map<String, Object> r) {
+    /** today 는 요청마다 한 번만 구해 넘긴다 (자정에 걸쳐도 한 응답 안의 상태가 같게) */
+    private static Map<String, Object> item(Map<String, Object> r, LocalDate today) {
         long unit = ((Number) r.get("unit_price")).longValue();
         long lessons = ((Number) r.get("lesson_count")).longValue();
         long bonus = ((Number) r.get("bonus_count")).longValue();
         LocalDate started = date(r.get("event_started_on"));
         LocalDate ended = date(r.get("event_ended_on"));
-        String status = eventStatus(started, ended, today());
+        String status = eventStatus(started, ended, today);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", ((Number) r.get("id")).longValue());
         m.put("name", r.get("name"));
@@ -122,15 +127,16 @@ class OwnerCenterPtProductController {
         return m;
     }
 
-    private Map<String, Object> itemById(long id) {
-        return item(jdbc.sql("select * from center_pt_products where id = :id").param("id", id).query().listOfRows().get(0));
+    private Map<String, Object> itemById(long id, LocalDate today) {
+        return item(jdbc.sql("select * from center_pt_products where id = :id").param("id", id).query().listOfRows().get(0), today);
     }
 
     @GetMapping("/api/owner/center-pt-products")
     Map<String, Object> index(HttpServletRequest request) {
         List<Map<String, Object>> items = new ArrayList<>();
+        LocalDate today = today();
         for (Map<String, Object> r : jdbc.sql("select * from center_pt_products where center_id = :c and deleted_at is null order by id").param("c", centerId(request)).query().listOfRows()) {
-            items.add(item(r));
+            items.add(item(r, today));
         }
         return Map.of("data", items);
     }
@@ -142,7 +148,7 @@ class OwnerCenterPtProductController {
                 .required("lesson_count").integerBetween("lesson_count", 1, 999).required("unit_price").integerBetween("unit_price", 0, 100_000_000)
                 .bool("event_enabled");
         if ("1".equals(r.get("event_enabled"))) {
-            r.required("event_started_on").date("event_started_on").required("event_ended_on").date("event_ended_on").afterOrEqual("event_ended_on", "event_started_on")
+            r.required("event_started_on").dateYmd("event_started_on").required("event_ended_on").dateYmd("event_ended_on").afterOrEqual("event_ended_on", "event_started_on")
                     .required("bonus_count").integerBetween("bonus_count", 1, 999);
         }
         r.validate();
@@ -154,11 +160,12 @@ class OwnerCenterPtProductController {
         Rules r = rules(body, true);
         long centerId = centerId(request);
         boolean event = "1".equals(r.get("event_enabled"));
+        GeneratedKeyHolder keys = new GeneratedKeyHolder();
         jdbc.sql("insert into center_pt_products (center_id, name, valid_months, lesson_count, unit_price, bonus_count, event_started_on, event_ended_on, is_visible, created_at, updated_at) values (:c, :n, :vm, :lc, :up, :b, :s, :e, 1, :now, :now)")
                 .param("c", centerId).param("n", r.get("name")).param("vm", num(r.get("valid_months"))).param("lc", num(r.get("lesson_count"))).param("up", num(r.get("unit_price")))
-                .param("b", event ? num(r.get("bonus_count")) : 0).param("s", event ? r.get("event_started_on").substring(0, 10) : null, java.sql.Types.VARCHAR)
-                .param("e", event ? r.get("event_ended_on").substring(0, 10) : null, java.sql.Types.VARCHAR).param("now", now()).update();
-        return done(itemById(jdbc.sql("select max(id) from center_pt_products where center_id = :c").param("c", centerId).query(Long.class).single()));
+                .param("b", event ? num(r.get("bonus_count")) : 0).param("s", event ? r.get("event_started_on") : null, java.sql.Types.VARCHAR)
+                .param("e", event ? r.get("event_ended_on") : null, java.sql.Types.VARCHAR).param("now", now()).update(keys);
+        return done(itemById(keys.getKey().longValue(), today()));
     }
 
     @PatchMapping("/api/owner/center-pt-products/{id}")
@@ -168,15 +175,20 @@ class OwnerCenterPtProductController {
         Rules r = rules(body, false);
         long id = ((Number) product.get("id")).longValue();
         String enabled = r.get("event_enabled");
-        // 이벤트: 켜면 새 값, 끄면 지움, 안 보내면 그대로
-        Object started = enabled == null ? product.get("event_started_on") : "1".equals(enabled) ? r.get("event_started_on").substring(0, 10) : null;
-        Object ended = enabled == null ? product.get("event_ended_on") : "1".equals(enabled) ? r.get("event_ended_on").substring(0, 10) : null;
-        long bonus = enabled == null ? ((Number) product.get("bonus_count")).longValue() : "1".equals(enabled) ? num(r.get("bonus_count")) : 0;
+        if (enabled == null) {
+            // 이벤트를 보내지 않으면 이벤트 칸은 건드리지 않는다 (겹친 이벤트 종료를 되돌리지 않게 읽어 둔 값을 다시 쓰지 않는다)
+            jdbc.sql("update center_pt_products set name = :n, valid_months = :vm, lesson_count = :lc, unit_price = :up, updated_at = :now where id = :id")
+                    .param("n", r.get("name")).param("vm", num(r.get("valid_months"))).param("lc", num(r.get("lesson_count"))).param("up", num(r.get("unit_price")))
+                    .param("now", now()).param("id", id).update();
+            return done(itemById(id, today()));
+        }
+        // 이벤트: 켜면 새 값, 끄면 지움
+        boolean on = "1".equals(enabled);
         jdbc.sql("update center_pt_products set name = :n, valid_months = :vm, lesson_count = :lc, unit_price = :up, bonus_count = :b, event_started_on = :s, event_ended_on = :e, updated_at = :now where id = :id")
-                .param("n", r.get("name")).param("vm", num(r.get("valid_months"))).param("lc", num(r.get("lesson_count"))).param("up", num(r.get("unit_price"))).param("b", bonus)
-                .param("s", started == null ? null : started.toString(), java.sql.Types.VARCHAR).param("e", ended == null ? null : ended.toString(), java.sql.Types.VARCHAR)
+                .param("n", r.get("name")).param("vm", num(r.get("valid_months"))).param("lc", num(r.get("lesson_count"))).param("up", num(r.get("unit_price"))).param("b", on ? num(r.get("bonus_count")) : 0)
+                .param("s", on ? r.get("event_started_on") : null, java.sql.Types.VARCHAR).param("e", on ? r.get("event_ended_on") : null, java.sql.Types.VARCHAR)
                 .param("now", now()).param("id", id).update();
-        return done(itemById(id));
+        return done(itemById(id, today()));
     }
 
     @PatchMapping("/api/owner/center-pt-products/{id}/visibility")
@@ -186,28 +198,34 @@ class OwnerCenterPtProductController {
         Map<String, Object> product = find(idText, centerId(request));
         long id = ((Number) product.get("id")).longValue();
         jdbc.sql("update center_pt_products set is_visible = :v, updated_at = :now where id = :id").param("v", num(r.get("is_visible"))).param("now", now()).param("id", id).update();
-        return done(itemById(id));
+        return done(itemById(id, today()));
     }
 
     /** 이벤트를 지금 끝낸다. 진행 중이면 어제까지로 줄이고(시작이 오늘이면 이벤트를 지운다), 예정이면 지운다 */
     @PostMapping("/api/owner/center-pt-products/{id}/end-event")
     Map<String, Object> endEvent(@PathVariable("id") String idText, HttpServletRequest request) {
-        Map<String, Object> product = find(idText, centerId(request));
-        long id = ((Number) product.get("id")).longValue();
-        LocalDate started = date(product.get("event_started_on"));
-        String status = eventStatus(started, date(product.get("event_ended_on")), today());
-        if (status == null) {
-            throw new FailedException("진행 중이거나 예정된 이벤트가 없습니다.");
-        }
-        if ("ENDED".equals(status)) {
-            throw new FailedException("이미 끝난 이벤트입니다.");
-        }
-        LocalDate yesterday = today().minusDays(1);
-        boolean clear = "SCHEDULED".equals(status) || yesterday.isBefore(started);
-        jdbc.sql("update center_pt_products set bonus_count = :b, event_started_on = :s, event_ended_on = :e, updated_at = :now where id = :id")
-                .param("b", clear ? 0 : ((Number) product.get("bonus_count")).longValue()).param("s", clear ? null : started.toString(), java.sql.Types.VARCHAR)
-                .param("e", clear ? null : yesterday.toString(), java.sql.Types.VARCHAR).param("now", now()).param("id", id).update();
-        return done(itemById(id));
+        Map<String, Object> found = find(idText, centerId(request));
+        long id = ((Number) found.get("id")).longValue();
+        LocalDate today = today();
+        // 상품 행을 잠그고 상태를 다시 확인한 뒤 바꾼다 (겹친 요청이 같은 이벤트를 두 번 줄이거나 되살리지 않게)
+        tx.executeWithoutResult(st -> {
+            Map<String, Object> product = jdbc.sql("select * from center_pt_products where id = :id and deleted_at is null for update").param("id", id).query().listOfRows().stream().findFirst()
+                    .orElseThrow(() -> new ModelNotFoundException("App\\Models\\CenterPtProduct", idText));
+            LocalDate started = date(product.get("event_started_on"));
+            String status = eventStatus(started, date(product.get("event_ended_on")), today);
+            if (status == null) {
+                throw new FailedException("진행 중이거나 예정된 이벤트가 없습니다.");
+            }
+            if ("ENDED".equals(status)) {
+                throw new FailedException("이미 끝난 이벤트입니다.");
+            }
+            LocalDate yesterday = today.minusDays(1);
+            boolean clear = "SCHEDULED".equals(status) || yesterday.isBefore(started);
+            jdbc.sql("update center_pt_products set bonus_count = :b, event_started_on = :s, event_ended_on = :e, updated_at = :now where id = :id")
+                    .param("b", clear ? 0 : ((Number) product.get("bonus_count")).longValue()).param("s", clear ? null : started.toString(), java.sql.Types.VARCHAR)
+                    .param("e", clear ? null : yesterday.toString(), java.sql.Types.VARCHAR).param("now", now()).param("id", id).update();
+        });
+        return done(itemById(id, today));
     }
 
     @DeleteMapping("/api/owner/center-pt-products/{id}")
