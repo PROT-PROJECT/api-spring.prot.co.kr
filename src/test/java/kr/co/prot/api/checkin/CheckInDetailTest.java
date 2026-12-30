@@ -89,4 +89,21 @@ class CheckInDetailTest {
         // 운동하지 않은 날은 빈 목록
         assertTrue(body.contains("\"routine_title\":null,\"workouts\":[]"), body);
     }
+
+    @Test
+    void theTitleIsTheFirstWorkoutsRoutineEvenWhenALaterOneHasOne() throws Exception {
+        jdbc.sql("insert into check_ins (center_id, center_user_id, checked_in_at, checked_in_on) values (:c, :m, :a, :d)").param("c", center).param("m", centerUser).param("a", today + " 08:50:00").param("d", today.toString()).update();
+        long routine = insert("insert into routines (center_id, center_user_id, trainer_id, title) values (" + center + ", " + centerUser + ", " + trainer + ", '나중 루틴')");
+        long first = insert("insert into workouts (center_id, center_user_id, started_at, ended_at) values (" + center + ", " + centerUser + ", '" + today + " 09:00:00', '" + today + " 09:30:00')");
+        long second = insert("insert into workouts (center_id, center_user_id, routine_id, started_at, ended_at) values (" + center + ", " + centerUser + ", " + routine + ", '" + today + " 09:00:00', '" + today + " 10:00:00')");
+        for (long w : new long[] {first, second}) {
+            jdbc.sql("insert into workout_sets (workout_id, exercise_id, weight, reps) values (:w, :e, 50.0, 10)").param("w", w).param("e", exercise).update();
+        }
+        MockHttpServletResponse r = mvc.perform(get("/api/check-ins").header("X-Center-Id", center).header("Authorization", "Bearer " + jwt.issue(AccountType.USER, user, "http://x/"))
+                .header("X-Real-IP", "10.9.5." + IP.getAndIncrement())).andReturn().getResponse();
+        String body = r.getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(200, r.getStatus(), body);
+        // 시작 시각이 같으면 먼저 만든 운동이 먼저다. 첫 운동에 루틴이 없으면 제목도 없다
+        assertTrue(body.contains("\"routine_title\":null,\"workouts\":[{") && body.contains("나중 루틴"), body);
+    }
 }

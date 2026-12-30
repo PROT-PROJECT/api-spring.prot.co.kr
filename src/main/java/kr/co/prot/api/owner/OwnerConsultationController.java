@@ -126,7 +126,7 @@ public class OwnerConsultationController {
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
         List<Map<String, Object>> rows = jdbc.sql("select c.*" + where + " order by " + order(rules.filled("sort") ? rules.get("sort") : "recent") + " limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
-        return Paginator.of(render(rows), total, page, perPage, request.getRequestURL().toString());
+        return Paginator.of(render(rows), total, page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
     }
 
     @GetMapping("/api/owner/consultations/counts")

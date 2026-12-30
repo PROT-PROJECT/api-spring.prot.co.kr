@@ -117,7 +117,7 @@ public class OwnerMemberController {
                     .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows();
         }
         List<Map<String, Object>> items = boardItems(rows, today);
-        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
     }
 
     /** 대표 회원 표의 한 행 (CenterUser::withBoardValues + CenterUserResource). 등록, 수정 응답이 쓴다 */

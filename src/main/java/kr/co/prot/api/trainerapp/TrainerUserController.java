@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TrainerUserController {
 
     private static final List<String> STATUSES = List.of("ACTIVE", "EXPIRING", "EXPIRED", "NEW");
+    public static final List<String> SORTS = List.of("recent", "name", "schedule", "expiring");
     private static final String NOT_MANAGED = "담당 회원이 아닙니다.";
 
     // 한 담당 회원 행과 상태 계산값 (CenterUser::withAliveValues, TrainerUser::withActivityValues)
@@ -57,7 +58,7 @@ public class TrainerUserController {
 
     @GetMapping("/api/trainer/users")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "word", "검색어", "status", "상태")).in("status", STATUSES).string("word", 50)
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "word", "검색어", "status", "상태", "sort", "정렬")).in("status", STATUSES).in("sort", SORTS).string("word", 50)
                 .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
@@ -93,7 +94,7 @@ public class TrainerUserController {
         for (Map<String, Object> r : list.stream().skip((long) (page - 1) * perPage).limit(perPage).toList()) {
             items.add(resource(r, false, null));
         }
-        Map<String, Object> body = Paginator.of(items, list.size(), page, perPage, request.getRequestURL().toString());
+        Map<String, Object> body = Paginator.of(items, list.size(), page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
         body.put("total_count", (long) all.size());
         body.put("status_counts", counts);
         return body;
@@ -206,6 +207,7 @@ public class TrainerUserController {
         m.put("status", statusOf(r));
         m.put("last_activity_at", Dates.plain(r.get("last_activity_at")));
         m.put("next_lesson_at", Dates.plain(r.get("next_lesson_at")));
+        m.put("next_end_on", Dates.plain(r.get("next_end_on")));
         m.put("lesson_number", ((Number) r.get("completed_count")).longValue() + 1);
         if (detail) {
             m.put("today_lesson", todayLesson);

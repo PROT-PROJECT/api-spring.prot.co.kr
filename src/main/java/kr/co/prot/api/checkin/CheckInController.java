@@ -93,7 +93,7 @@ public class CheckInController {
             m.put("workout_seconds", day.isEmpty() ? null : day.stream().mapToLong(w -> elapsed(w, now)).sum());
             // 출석 상세: 그날 끝낸 운동마다 루틴 이름과 한 운동 목록
             List<Map<String, Object>> dayDetails = day.stream().map(w -> details.get(((Number) w.get("id")).longValue())).toList();
-            m.put("routine_title", dayDetails.stream().map(d -> d.get("routine_title")).filter(t -> t != null).findFirst().orElse(null));
+            m.put("routine_title", dayDetails.isEmpty() ? null : dayDetails.get(0).get("routine_title"));
             m.put("workouts", dayDetails);
             List<Map<String, Object>> xpRows = xp.getOrDefault(id, List.of());
             m.put("reward_xp", xpRows.stream().mapToLong(x -> ((Number) x.get("xp")).longValue()).sum());
@@ -199,7 +199,7 @@ public class CheckInController {
         }
         LocalDate min = checkIns.stream().map(r -> LocalDate.parse(Dates.plain(r.get("checked_in_on")))).min(LocalDate::compareTo).get();
         LocalDate max = checkIns.stream().map(r -> LocalDate.parse(Dates.plain(r.get("checked_in_on")))).max(LocalDate::compareTo).get();
-        List<Map<String, Object>> workouts = jdbc.sql("select * from workouts where center_user_id = :cu and ended_at is not null and started_at between :f and :t order by started_at")
+        List<Map<String, Object>> workouts = jdbc.sql("select * from workouts where center_user_id = :cu and ended_at is not null and started_at between :f and :t order by started_at, id")
                 .param("cu", centerUserId).param("f", min.atStartOfDay()).param("t", max.atTime(23, 59, 59)).query().listOfRows();
         for (Map<String, Object> c : checkIns) {
             String day = Dates.plain(c.get("checked_in_on"));

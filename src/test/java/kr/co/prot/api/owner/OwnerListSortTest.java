@@ -1,6 +1,7 @@
 package kr.co.prot.api.owner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.nio.charset.StandardCharsets;
@@ -144,5 +145,72 @@ class OwnerListSortTest {
         assertEquals(List.of("공지A", "공지B", "공지C"), order("/api/owner/notices?sort=oldest", "title", "공지"));
         assertEquals(List.of("공지B", "공지C", "공지A"), order("/api/owner/notices?sort=views", "title", "공지"));
         assertEquals(422, list("/api/owner/notices?sort=nope").getStatus());
+    }
+
+    /** 응답의 links.next 를 그대로 따라가며 모은 값의 순서 */
+    List<String> pagedOrder(String path, String key, String prefix) throws Exception {
+        List<String> out = new ArrayList<>();
+        String next = path;
+        for (int i = 0; i < 10 && next != null; i++) {
+            MockHttpServletResponse r = list(next);
+            String body = r.getContentAsString(StandardCharsets.UTF_8);
+            assertEquals(200, r.getStatus(), body);
+            Matcher m = Pattern.compile("\"" + key + "\":\"(" + prefix + "[^\"]*)\"").matcher(body.substring(0, body.indexOf("\"links\"")));
+            while (m.find()) {
+                out.add(m.group(1));
+            }
+            Matcher link = Pattern.compile("\"next\":\"([^\"]*)\"").matcher(body.substring(body.indexOf("\"links\"")));
+            if (link.find()) {
+                java.net.URI uri = java.net.URI.create(link.group(1).replace("\\/", "/"));
+                next = uri.getRawPath() + "?" + uri.getRawQuery();
+            } else {
+                next = null;
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void theNextPageLinkKeepsTheSortAndTheFilters() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            member("회원" + i, "2026-0" + i + "-01", null);
+        }
+        assertEquals(List.of("회원1", "회원2", "회원3", "회원4", "회원5"), pagedOrder("/api/owner/center-users?sort=oldest&per_page=2", "name", "회원"));
+        assertEquals(List.of("회원5", "회원4", "회원3", "회원2", "회원1"), pagedOrder("/api/owner/center-users?per_page=2", "name", "회원"));
+        for (int i = 1; i <= 5; i++) {
+            long cu = member("상담" + i, "2026-01-01", null);
+            jdbc.sql("insert into consultations (center_id, center_user_id, purpose, visited_at, status, created_at, updated_at) values (:c, :m, 'MEMBERSHIP', :v, 'PENDING', :n, :n)")
+                    .param("c", center).param("m", cu).param("v", "2026-07-0" + i + " 10:00:00").param("n", "2026-05-0" + i + " 10:00:00").update();
+        }
+        assertEquals(List.of("상담1", "상담2", "상담3", "상담4", "상담5"), pagedOrder("/api/owner/consultations?sort=oldest&per_page=2", "name", "상담"));
+        assertEquals(List.of("상담5", "상담4", "상담3", "상담2", "상담1"), pagedOrder("/api/owner/consultations?sort=visit&per_page=2", "name", "상담").stream().sorted(java.util.Comparator.reverseOrder()).toList());
+        for (int i = 0; i < 5; i++) {
+            insert("insert into notices (center_id, owner_id, type, title, audiences, published_at, created_at, updated_at) values (" + center + ", " + owner + ", 'NOTICE', '공지" + (char) ('A' + i) + "', '[\"USER\"]', '2026-05-0" + (i + 1) + " 10:00:00', '2026-05-0" + (i + 1) + " 10:00:00', '" + now + "')");
+        }
+        assertEquals(List.of("공지A", "공지B", "공지C", "공지D", "공지E"), pagedOrder("/api/owner/notices?sort=oldest&per_page=2", "title", "공지"));
+    }
+
+    @Test
+    void trainerUserListsRefuseABadSortAndCarryTheNextEndDate() throws Exception {
+        long trainer = insert("insert into trainers (name, contact, trainer_code) values ('" + TAG + "', '01000007778', 'Q" + (IP.get() % 9000 + 1000) + "')");
+        long centerTrainer = insert("insert into center_trainers (center_id, trainer_id, status, joined_on) values (" + center + ", " + trainer + ", 'ACTIVE', '2026-01-01')");
+        long cu = member("담당회원", "2026-01-01", 12);
+        jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source, created_at, updated_at) values (:t, :c, 'CODE', :n, :n)").param("t", trainer).param("c", cu).param("n", now).update();
+        try {
+            String owner = "/api/owner/center-trainers/" + centerTrainer + "/users";
+            assertEquals(422, list(owner + "?sort=nope").getStatus());
+            for (String sort : List.of("recent", "name", "schedule", "expiring")) {
+                assertEquals(200, list(owner + "?sort=" + sort).getStatus(), sort);
+            }
+            String body = list(owner + "?sort=expiring").getContentAsString(StandardCharsets.UTF_8);
+            assertTrue(body.contains("\"next_end_on\":\"" + today.plusDays(12) + "\""), body);
+            MockHttpServletResponse own = mvc.perform(get("/api/trainer/users?sort=nope").header("X-Center-Id", center).header("Authorization", "Bearer " + jwt.issue(AccountType.TRAINER, trainer, "http://x/"))
+                    .header("X-Real-IP", "10.9.7." + IP.getAndIncrement())).andReturn().getResponse();
+            assertEquals(422, own.getStatus(), own.getContentAsString(StandardCharsets.UTF_8));
+        } finally {
+            jdbc.sql("delete from trainer_users where trainer_id = :t").param("t", trainer).update();
+            jdbc.sql("delete from center_trainers where trainer_id = :t").param("t", trainer).update();
+            jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
+        }
     }
 }

@@ -114,7 +114,7 @@ public class OwnerNoticeController {
             m.put("view_count", ((Number) rows.get(i).get("view_count")).longValue());
             items.add(m);
         }
-        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
+        return Paginator.of(items, total, page, perPage, request.getRequestURL().toString(), Paginator.keepQuery(request.getRequestURL().toString(), params));
     }
 
     // OwnerResource (작성한 대표, 탈퇴한 대표도 보인다). 본인이면 지금 센터, 다른 대표는 저장된 센터
