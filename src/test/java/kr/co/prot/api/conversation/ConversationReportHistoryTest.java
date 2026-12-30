@@ -1,0 +1,125 @@
+package kr.co.prot.api.conversation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import kr.co.prot.api.auth.AccountType;
+import kr.co.prot.api.auth.JwtIssuer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** 내가 한 대화 신고의 처리 내역: 내 신고만, 접수와 처리 완료를 가려서 */
+@SpringBootTest
+@AutoConfigureMockMvc
+class ConversationReportHistoryTest {
+
+    static final String TAG = "report-history-test";
+    static final AtomicInteger IP = new AtomicInteger(1);
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+    @Autowired JwtIssuer jwt;
+
+    long owner, center, user, other, centerUser, otherCenterUser, trainer, conversation, otherConversation;
+    final String now = LocalDateTime.now().withNano(0).toString().replace('T', ' ');
+
+    long insert(String sql) {
+        jdbc.sql(sql).update();
+        return jdbc.sql("select last_insert_id()").query(Long.class).single();
+    }
+
+    String unique(String table, String column, String prefix) {
+        String code;
+        do {
+            code = prefix + String.format("%04d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10000));
+        } while (jdbc.sql("select count(*) from " + table + " where " + column + " = :c").param("c", code).query(Long.class).single() > 0);
+        return code;
+    }
+
+    @BeforeEach
+    void seed() {
+        owner = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '01000008821', '" + TAG + "@x.kr', 'x')");
+        center = insert("insert into centers (owner_id, name, code, business_number, address) values (" + owner + ", '" + TAG + "', '" + unique("centers", "code", "J") + "', '9999999821', '서울')");
+        jdbc.sql("insert into center_subscriptions (center_id, customer_key, is_exempt, status) values (:c, :k, 1, 'PENDING')").param("c", center).param("k", TAG + System.nanoTime()).update();
+        user = insert("insert into users (name, contact, center_id, created_at, updated_at) values ('" + TAG + "', '01099880821', " + center + ", '" + now + "', '" + now + "')");
+        other = insert("insert into users (name, contact, center_id, created_at, updated_at) values ('" + TAG + "', '01099880822', " + center + ", '" + now + "', '" + now + "')");
+        centerUser = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at) values (" + center + ", " + user + ", '신고 회원', '01099880821', '2026-01-01', '" + now + "')");
+        otherCenterUser = insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at) values (" + center + ", " + other + ", '다른 회원', '01099880822', '2026-01-01', '" + now + "')");
+        trainer = insert("insert into trainers (name, contact, trainer_code) values ('신고 트레이너', '01000008822', '" + unique("trainers", "trainer_code", "R") + "')");
+        jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on) values (:c, :t, 'ACTIVE', '2026-01-01')").param("c", center).param("t", trainer).update();
+        conversation = insert("insert into conversations (center_id, type, center_user_id, trainer_id, created_at, updated_at) values (" + center + ", 'USER_TRAINER', " + centerUser + ", " + trainer + ", '" + now + "', '" + now + "')");
+        otherConversation = insert("insert into conversations (center_id, type, center_user_id, trainer_id, created_at, updated_at) values (" + center + ", 'USER_TRAINER', " + otherCenterUser + ", " + trainer + ", '" + now + "', '" + now + "')");
+    }
+
+    @AfterEach
+    void clean() {
+        jdbc.sql("delete from conversation_reports where conversation_id in (:c)").param("c", List.of(conversation, otherConversation)).update();
+        jdbc.sql("delete from conversations where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from center_trainers where trainer_id = :t").param("t", trainer).update();
+        jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
+        jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from center_subscriptions where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from users where id in (:u)").param("u", List.of(user, other)).update();
+        jdbc.sql("delete from centers where id = :c").param("c", center).update();
+        jdbc.sql("delete from owners where id = :o").param("o", owner).update();
+    }
+
+    long report(long conv, String column, long id, String reason, boolean handled) {
+        return insert("insert into conversation_reports (conversation_id, " + column + ", reason, handled_at, created_at, updated_at) values (" + conv + ", " + id + ", '" + reason + "', "
+                + (handled ? "'" + now + "'" : "null") + ", '" + now + "', '" + now + "')");
+    }
+
+    MockHttpServletResponse call(String path, AccountType type, long id) throws Exception {
+        return mvc.perform(get(path).header("X-Center-Id", center).header("Authorization", "Bearer " + jwt.issue(type, id, "http://x/")).header("X-Real-IP", "10.9.5." + IP.getAndIncrement())).andReturn().getResponse();
+    }
+
+    static String text(MockHttpServletResponse r) throws Exception {
+        return r.getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void memberSeesOnlyOwnReportsWithReceivedAndHandled() throws Exception {
+        long handled = report(conversation, "user_id", user, "ABUSE", true);
+        long pending = report(conversation, "user_id", user, "SPAM", false);
+        report(otherConversation, "user_id", other, "ETC", false);
+        report(conversation, "trainer_id", trainer, "FRAUD", false);
+        MockHttpServletResponse r = call("/api/conversation-reports", AccountType.USER, user);
+        assertEquals(200, r.getStatus(), text(r));
+        String body = text(r);
+        assertTrue(body.indexOf("\"id\":" + pending) < body.indexOf("\"id\":" + handled), "최근 순: " + body);
+        assertTrue(body.contains("\"status\":\"HANDLED\"") && body.contains("\"status\":\"RECEIVED\""), body);
+        assertTrue(body.contains("\"counterpart_name\":\"신고 트레이너\""), body);
+        assertFalse(body.contains("\"reason\":\"ETC\"") || body.contains("\"reason\":\"FRAUD\""), body);
+    }
+
+    @Test
+    void trainerSeesOnlyOwnReportsWithTheMembersName() throws Exception {
+        report(conversation, "trainer_id", trainer, "FRAUD", false);
+        report(conversation, "user_id", user, "ABUSE", true);
+        MockHttpServletResponse r = call("/api/trainer/conversation-reports", AccountType.TRAINER, trainer);
+        assertEquals(200, r.getStatus(), text(r));
+        String body = text(r);
+        assertTrue(body.contains("\"reason\":\"FRAUD\"") && body.contains("\"counterpart_name\":\"신고 회원\"") && body.contains("\"status\":\"RECEIVED\""), body);
+        assertFalse(body.contains("\"reason\":\"ABUSE\""), body);
+    }
+
+    @Test
+    void noReportsGivesAnEmptyList() throws Exception {
+        MockHttpServletResponse r = call("/api/conversation-reports", AccountType.USER, other);
+        assertEquals(200, r.getStatus(), text(r));
+        assertTrue(text(r).contains("\"data\":[]"), text(r));
+    }
+}
