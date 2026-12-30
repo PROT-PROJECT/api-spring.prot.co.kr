@@ -1600,6 +1600,23 @@ CREATE TABLE `subscription_payments` (
   CONSTRAINT `subscription_payments_center_subscription_id_foreign` FOREIGN KEY (`center_subscription_id`) REFERENCES `center_subscriptions` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `support_channels`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `support_channels` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `audience` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `inquiry_enabled` tinyint NOT NULL,
+  `phone_enabled` tinyint NOT NULL,
+  `email_enabled` tinyint NOT NULL,
+  `department` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `admin_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `support_channels_audience_unique` (`audience`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `trainer_blocks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
