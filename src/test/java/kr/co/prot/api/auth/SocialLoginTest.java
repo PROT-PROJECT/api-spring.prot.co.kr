@@ -1524,6 +1524,37 @@ class SocialLoginTest {
     }
 
     @Test
+    void sameEmailOnTwoMembersIsNotLinkedEvenWhenOneHasUnlinked() throws Exception {
+        kakaoMail("t-mail-two-a", "two@example.com");
+        kakao("t-mail-two-a", AG, 200);
+        long first = memberOf(kakaoId("t-mail-two-a"));
+        appleMail("apple-e22", "other@example.com");
+        apple("apple-e22", AG, 200);
+        jdbc.sql("update user_social_accounts set email = 'two@example.com' where provider_user_id = 'apple-e22'").update();
+        jdbc.sql("insert into user_social_unlinks (user_id, created_at) values (:u, :n)").param("u", first).param("n", seoul()).update();
+        kakaoMail("t-mail-two-c", "two@example.com");
+        assertEquals("agree_required", data(kakao("t-mail-two-c", "", 200)).get("result"));
+    }
+
+    @Test
+    void suspensionCoversEveryAccountWithTheSameContact() throws Exception {
+        long withdrawn = newUser("테스트소셜", "01077770011", false);
+        jdbc.sql("update users set deleted_at = :d where id = :i").param("d", seoul()).param("i", withdrawn).update();
+        long active = newUser("테스트소셜", "01077770011", false);
+        jdbc.sql("insert into admins (email, name, password, role, created_at, updated_at) values ('social-test@t.kr', 'x', 'x', 'GENERAL', :n, :n)").param("n", seoul()).update();
+        long admin = jdbc.sql("select id from admins where email = 'social-test@t.kr'").query(Long.class).single();
+        try {
+            for (boolean suspend : new boolean[] {true, false}) {
+                mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/users/" + active + "/suspension").contentType("application/json").content("{\"is_suspended\":" + suspend + "}")
+                        .header("Authorization", "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/")).header("X-Real-IP", "10.9.9." + ip.getAndIncrement())).andExpect(status().isOk());
+                assertEquals(suspend ? 2 : 0, userCount("id in (" + withdrawn + "," + active + ") and suspended_at is not null"));
+            }
+        } finally {
+            jdbc.sql("delete from admins where id = :i").param("i", admin).update();
+        }
+    }
+
+    @Test
     void liftingSuspensionOnAnErasedMemberWithoutContactRemovesTheKeptLinks() throws Exception {
         long id = newUser("테스트소셜", null, true);
         jdbc.sql("update users set deleted_at = :d, personal_info_erased_at = :d where id = :i").param("d", seoul()).param("i", id).update();
