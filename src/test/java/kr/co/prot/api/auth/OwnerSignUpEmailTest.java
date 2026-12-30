@@ -6,6 +6,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +46,9 @@ class OwnerSignUpEmailTest {
         when(checker.rejectedMessage(any())).thenReturn(null);
         int n = seq.getAndIncrement();
         String contact = "0107777" + String.format("%04d", n);
-        jdbc.sql("insert into contact_verifications (contact, account_type, code, verified_at, created_at, updated_at) values (:c, 'owner', '1', now(), now(), now())").param("c", contact).update();
+        // 서버는 서울 시각으로 읽는다 (CI 의 MySQL 은 UTC)
+        String now = LocalDateTime.now(ZoneId.of("Asia/Seoul")).withNano(0).toString().replace('T', ' ');
+        jdbc.sql("insert into contact_verifications (contact, account_type, code, verified_at, created_at, updated_at) values (:c, 'owner', '1', :n, :n, :n)").param("c", contact).param("n", now).update();
         String body = "{\"center_name\":\"시험점\",\"business_number\":\"1111111111\",\"address\":\"서울\",\"name\":\"대표\",\"contact\":\"" + contact + "\"," + email
                 + "\"password\":\"Test1234!\",\"password_confirmation\":\"Test1234!\",\"agrees\":{\"terms\":1,\"privacy\":1}}";
         return mvc.perform(post("/api/owner/sign-up").contentType("application/json").content(body.getBytes(StandardCharsets.UTF_8)).header("X-Real-IP", "10.7.8." + n))
