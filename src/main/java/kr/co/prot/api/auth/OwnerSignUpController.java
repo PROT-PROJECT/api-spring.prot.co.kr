@@ -82,8 +82,7 @@ public class OwnerSignUpController {
         centerRules(rules, body);
         contact(rules, body);
         string(rules, body, "name", 50);
-        // 이메일 규칙 순서: required, email, max (각각 따로 검사해 둘 다 실패하면 오류가 2개)
-        rules.required("email");
+        // 이메일은 받지 않아도 된다. 규칙 순서: email, max (각각 따로 검사해 둘 다 실패하면 오류가 2개)
         if (rules.filled("email")) {
             if (!(body.get("email") instanceof String) || !PasswordLoginController.EMAIL.matcher(rules.get("email")).matches() || rules.get("email").indexOf('@') > 64) {
                 rules.addErrorAlso("email", "이메일", ":attribute(은)는 이메일 형태여야 합니다.");
@@ -97,6 +96,8 @@ public class OwnerSignUpController {
         accepted(rules, body, "privacy", "개인정보 수집 및 이용");
         rules.validate();
         String contact = rules.get("contact").replaceAll("[^0-9]", "");
+        // 빈 값은 null 로 저장한다. 빈 문자열은 unique 에 걸린다
+        String email = rules.filled("email") ? rules.get("email") : null;
         if (!auth.isVerified(AccountType.OWNER, contact)) {
             throw new FailedException("휴대폰 인증을 완료해 주세요.");
         }
@@ -104,7 +105,7 @@ public class OwnerSignUpController {
         if (rejected == null) {
             rejected = checker.rejectedMessage(rules.get("business_number"));
         }
-        if (rejected == null && jdbc.sql("select count(*) from owners where email = :e").param("e", rules.get("email")).query(Long.class).single() > 0) {
+        if (rejected == null && email != null && jdbc.sql("select count(*) from owners where email = :e").param("e", email).query(Long.class).single() > 0) {
             rejected = EMAIL_TAKEN;
         }
         if (rejected != null) {
@@ -119,7 +120,7 @@ public class OwnerSignUpController {
                 LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
                 GeneratedKeyHolder keys = new GeneratedKeyHolder();
                 jdbc.sql("insert into owners (name, contact, email, password, terms_agreed_at, created_at, updated_at) values (:n, :c, :e, :p, :now, :now, :now)")
-                        .param("n", rules.get("name")).param("c", contact).param("e", rules.get("email"))
+                        .param("n", rules.get("name")).param("c", contact).param("e", email)
                         .param("p", new BCryptPasswordEncoder(12).encode((String) body.get("password"))).param("now", now).update(keys);
                 long ownerId = keys.getKey().longValue();
                 addCenter(ownerId, rules, now);

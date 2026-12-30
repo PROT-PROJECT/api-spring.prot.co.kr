@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class CenterTransferController {
 
-    public static final String NO_RECEIVER = "같은 사업자번호의 지점이 있는 대표 계정을 찾을 수 없어요. 이메일을 확인해 주세요.";
+    public static final String NO_RECEIVER = "같은 사업자번호의 지점이 있는 대표 계정을 찾을 수 없어요. 휴대폰 번호를 확인해 주세요.";
     static final String ALREADY_REQUESTED = "이 지점은 이미 이관 확인을 기다리고 있어요.";
     static final String NOT_PENDING = "처리할 수 있는 이관 요청이 아니에요.";
     static final String CENTER_CHANGED = "확인하신 지점과 지금 지점이 달라요. 화면을 새로 고친 뒤 다시 시도해 주세요.";
@@ -52,7 +52,7 @@ public class CenterTransferController {
     Map<String, Object> index() {
         long me = CurrentAccount.get().orElseThrow().id();
         List<Map<String, Object>> rows = jdbc.sql("""
-                select t.id, t.center_id, c.name center_name, f.name from_name, o.name to_name, o.email to_email, t.status,
+                select t.id, t.center_id, c.name center_name, f.name from_name, o.name to_name, if(t.to_owner_id = :me, o.email, null) to_email, concat(left(o.contact, 3), '-••••-', right(o.contact, 4)) to_contact, t.status,
                        if(t.to_owner_id = :me, 1, 0) is_received,
                        date_format(t.created_at, '%Y-%m-%d %H:%i') requested_at, date_format(t.responded_at, '%Y-%m-%d %H:%i') responded_at
                 from center_transfers t join centers c on c.id = t.center_id join owners f on f.id = t.from_owner_id join owners o on o.id = t.to_owner_id
@@ -66,8 +66,11 @@ public class CenterTransferController {
     /** 지금 지점의 이관 요청 */
     @PostMapping("/api/owner/center-transfers")
     Map<String, Object> store(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Rules rules = Rules.ofBody(body == null ? Map.of() : body, Map.of("email", "새 대표 이메일", "center_id", "지점"));
-        rules.required("email").string("email", 255);
+        Rules rules = Rules.ofBody(body == null ? Map.of() : body, Map.of("contact", "새 대표 휴대폰", "email", "새 대표 이메일", "center_id", "지점"));
+        // 예전 화면은 email 을 보낸다
+        boolean byEmail = rules.filled("email") && !rules.filled("contact");
+        String key = byEmail ? "email" : "contact";
+        rules.required(key).string(key, 255);
         rules.integerBetween("center_id", 1, Long.MAX_VALUE);
         rules.validate();
         Account owner = CurrentAccount.get().orElseThrow();
@@ -89,10 +92,11 @@ public class CenterTransferController {
                 throw new FailedException(ALREADY_REQUESTED);
             }
             List<Long> receiver = jdbc.sql("""
-                    select o.id from owners o where o.email = :e and o.deleted_at is null and o.id != :me
-                      and exists (select 1 from centers c where c.owner_id = o.id and c.deleted_at is null and c.business_number = :b)""")
-                    .param("e", rules.get("email").strip()).param("me", owner.id()).param("b", center.get("business_number")).query(Long.class).list();
-            if (receiver.isEmpty()) {
+                    select o.id from owners o where o.%s = :e and o.deleted_at is null and o.id != :me
+                      and exists (select 1 from centers c where c.owner_id = o.id and c.deleted_at is null and c.business_number = :b)""".formatted(key))
+                    .param("e", byEmail ? rules.get("email").strip() : rules.get("contact").replaceAll("[^0-9]", "")).param("me", owner.id()).param("b", center.get("business_number")).query(Long.class).list();
+            // owners.contact 에는 유일 제약이 없어 둘 이상이면 누구인지 알 수 없다
+            if (receiver.size() != 1) {
                 throw new FailedException(NO_RECEIVER);
             }
             LocalDateTime now = now();
