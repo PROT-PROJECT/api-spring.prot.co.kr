@@ -911,6 +911,8 @@ class BundleAndBranchRulesTest {
         assertEquals(LocalDate.of(2027, 2, 5), PtPeriod.expiredOn(start, null, 1));
         assertEquals(PtPeriod.NO_END, PtPeriod.expiredOn(start, 0, 0));
 
+        // 상품 응답에 담당 트레이너 연락처가 들어간다. 가입한 계정에는 항상 있다
+        jdbc.sql("update trainers set contact = '01077770000' where id = :id").param("id", trainer).update();
         insert("insert into center_trainers (center_id, trainer_id, status, joined_on, created_at, updated_at) values (" + centerA + ", " + trainer + ", 'ACTIVE', '" + today + "', '" + now + "', '" + now + "')");
         String product = "{\"trainer_id\":" + trainer + ",\"name\":\"30일권\",\"lesson_count\":10,\"price\":100000,\"valid_days\":";
         Map<String, Object> days = data(call(asOwner(post("/api/owner/pt-products"), centerA, product + "30}"), 200));
