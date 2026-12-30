@@ -654,6 +654,10 @@ class BundleAndBranchRulesTest {
     /** A, B 에 같은 날(end) 끝나는 회원권과, 그 뒤 gap 일을 비우고 B 가 판 통합권. {A 명부, B 명부, 통합권 판매 행, 통합권 이용 행} */
     private long[] nextBundleSharedBy(int member, LocalDate end, int gap) throws Exception {
         call(asOwner(patch("/api/owner/center/branch-rules"), centerB, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        return bundleRowsSharedBy(member, end, gap);
+    }
+
+    private long[] bundleRowsSharedBy(int member, LocalDate end, int gap) {
         long[] cu = new long[2];
         for (int i = 0; i < 2; i++) {
             long center = i == 0 ? centerA : centerB;
@@ -760,6 +764,140 @@ class BundleAndBranchRulesTest {
         assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
         assertEquals(today.plusDays(3), dateOf(next, "started_on"));
         assertEquals(today.plusDays(32), dateOf(next, "ended_on"));
+    }
+
+    /** 두 지점의 일반 회원권 중 늦게 끝나는 날의 다음 날 (사이를 비우지 않은 통합권이 시작해야 하는 날) */
+    private LocalDate dayAfterLatestPlain(long[] m) {
+        return jdbc.sql("select max(ended_on) from memberships where center_user_id in (:cu) and id not in (:b)")
+                .param("cu", List.of(m[0], m[1])).param("b", List.of(m[2], m[3])).query(java.sql.Date.class).single().toLocalDate().plusDays(1);
+    }
+
+    @Test
+    void pausingAgainAfterAnEarlyReleaseLeavesNoGapBeforeTheBundle() throws Exception {
+        LocalDate end = today.plusDays(30);
+        int member = 20;
+        for (boolean otherFirst : new boolean[] {false, true}) {
+            for (boolean saleCenter : new boolean[] {true, false}) {
+                for (int elapsed : new int[] {0, 3}) {
+                    for (int again : new int[] {0, 3, 10}) {
+                        long[] m = nextBundleSharedBy(member++, end, 0);
+                        long cu = saleCenter ? m[1] : m[0];
+                        long center = saleCenter ? centerB : centerA;
+                        String message = "otherFirst=" + otherFirst + " saleCenter=" + saleCenter + " elapsed=" + elapsed + " again=" + again;
+                        if (otherFirst) {
+                            approvePause(saleCenter ? centerA : centerB, saleCenter ? m[0] : m[1], 0);
+                        }
+                        long first = approvePause(center, cu, 0);
+                        assertBundle(m, end.plusDays(8), message + " 첫 휴회");
+                        if (elapsed > 0) {
+                            // 휴회를 시작하고 며칠이 지난 셈으로 당긴다
+                            jdbc.sql("update membership_pauses set started_on = date_sub(started_on, interval :n day), ended_on = date_sub(ended_on, interval :n day) where id = :id")
+                                    .param("n", elapsed).param("id", first).update();
+                        }
+                        assertNull(tx.execute(st -> pauses.release(pauses.find(first))));
+                        assertBundle(m, dayAfterLatestPlain(m), message + " 조기 해제");
+                        approvePause(center, cu, again);
+                        assertBundle(m, dayAfterLatestPlain(m), message + " 다시 휴회");
+                    }
+                }
+            }
+        }
+    }
+
+    /** approvePause 와 같지만 거절되면 null (HTTP 를 거치지 않아 요청 제한에 걸리지 않는다) */
+    private Long tryApprovePause(long center, long cu, int from) {
+        return tx.execute(st -> {
+            pauses.lock(pauses.linked(cu));
+            String started = today.plusDays(from).toString();
+            String ended = today.plusDays(from + 6).toString();
+            if (pauses.rejectedMessage(cu, started, ended, null) != null) {
+                return null;
+            }
+            jdbc.sql("insert into membership_pauses (center_id, center_user_id, status, started_on, ended_on, created_at, updated_at) values (:c, :u, 'PENDING', :s, :e, :n, :n)")
+                    .param("c", center).param("u", cu).param("s", started).param("e", ended).param("n", now).update();
+            long id = jdbc.sql("select last_insert_id()").query(Long.class).single();
+            if (pauses.approve(pauses.find(id)) != null) {
+                st.setRollbackOnly();
+                return null;
+            }
+            return id;
+        });
+    }
+
+    private String dump(long[] m) {
+        StringBuilder sb = new StringBuilder();
+        for (Object row : jdbc.sql("select id, center_id, started_on, ended_on from memberships where center_user_id in (:cu) order by id").param("cu", List.of(m[0], m[1])).query().listOfRows()) {
+            sb.append(row).append(';');
+        }
+        for (Object row : jdbc.sql("select id, center_id, status, started_on, ended_on from membership_pauses where center_user_id in (:cu) order by id").param("cu", List.of(m[0], m[1])).query().listOfRows()) {
+            sb.append("P").append(row).append(';');
+        }
+        return sb.toString();
+    }
+
+    /** 휴회 등록, 조기 해제를 어떤 순서로 해도 사이를 비우지 않은 통합권이 두 지점의 일반 회원권 바로 다음 날에서 시작한다 */
+    @Test
+    void anyOrderOfPausesAndEarlyReleasesKeepsTheBundleRightAfterTheLongestMembership() throws Exception {
+        String[] ops = {"PA0", "PB0", "PA10", "PB10", "RA", "RB"};
+        LocalDate end = today.plusDays(30);
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerB, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        List<String> broken = new java.util.ArrayList<>();
+        int member = 100;
+        java.util.ArrayDeque<List<String>> queue = new java.util.ArrayDeque<>();
+        queue.add(List.of());
+        while (!queue.isEmpty() && broken.size() < 3) {
+            List<String> seq = queue.poll();
+            long[] m = bundleRowsSharedBy(member++, end, 0);
+            Long[] active = new Long[2];
+            boolean[] future = new boolean[2];
+            boolean valid = true;
+            StringBuilder trace = new StringBuilder();
+            int step = 0;
+            for (String op : seq) {
+                step++;
+                int c = op.charAt(1) == 'A' ? 0 : 1;
+                if (op.charAt(0) == 'P') {
+                    int from = op.endsWith("10") ? 10 : 0;
+                    if (from == 10 ? future[c] : active[c] != null) {
+                        valid = false;
+                        break;
+                    }
+                    Long id = tryApprovePause(c == 0 ? centerA : centerB, m[c], from);
+                    if (id == null) {
+                        valid = false;
+                        break;
+                    }
+                    if (from == 10) {
+                        future[c] = true;
+                    } else {
+                        active[c] = id;
+                    }
+                } else {
+                    if (active[c] == null) {
+                        valid = false;
+                        break;
+                    }
+                    long id = active[c];
+                    assertNull(tx.execute(st -> pauses.release(pauses.find(id))));
+                    active[c] = null;
+                }
+                trace.append(op).append(" => ").append(dump(m)).append("\n");
+                LocalDate want = dayAfterLatestPlain(m);
+                if (!want.equals(dateOf(m[2], "started_on")) || !want.equals(dateOf(m[3], "started_on"))) {
+                    broken.add(String.join(",", seq.subList(0, step)) + " 통합권 " + dateOf(m[2], "started_on") + "/" + dateOf(m[3], "started_on") + " 기대 " + want + "\n" + trace + " NOW " + dump(m));
+                    valid = false;
+                    break;
+                }
+            }
+            if (valid && seq.size() < 4) {
+                for (String op : ops) {
+                    List<String> next = new java.util.ArrayList<>(seq);
+                    next.add(op);
+                    queue.add(next);
+                }
+            }
+        }
+        assertEquals(List.of(), broken);
     }
 
     @Test

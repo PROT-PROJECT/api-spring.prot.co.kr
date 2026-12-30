@@ -243,7 +243,17 @@ public class MembershipPauseService {
         }
         // 지난 날짜부터면 그동안 이용한 기록이 없어야 한다 (소급 등록, 며칠 뒤에 하는 승인)
         List<String> usedDates = startedOn.compareTo(today().toString()) < 0 ? usedDates(cuId, startedOn, endedOn) : List.of();
-        return usedDates.isEmpty() ? null : "이용 기록이 있어 보류했어요: " + String.join(", ", usedDates);
+        if (!usedDates.isEmpty()) {
+            return "이용 기록이 있어 보류했어요: " + String.join(", ", usedDates);
+        }
+        // 탈퇴한 회원의 출석은 분리 보관돼 날짜별로 확인할 수 없다. 마지막 방문일 이전부터 소급하면 이용 여부를 알 수 없어 보류한다
+        if (startedOn.compareTo(today().toString()) < 0) {
+            Object lastVisited = jdbc.sql("select last_visited_on from center_users where id = :id").param("id", cuId).query().listOfRows().stream().findFirst().map(r -> r.get("last_visited_on")).orElse(null);
+            if (lastVisited != null && startedOn.compareTo(lastVisited.toString().substring(0, 10)) <= 0) {
+                return "탈퇴한 회원은 출석 기록을 분리 보관해 그 기간의 이용 여부를 확인할 수 없어 보류했어요.";
+            }
+        }
+        return null;
     }
 
     /** 이용권별 남은 휴회 한도. null 은 제한 없음 */
@@ -322,10 +332,11 @@ public class MembershipPauseService {
 
     /**
      * 시작 전 회원권을 뒤로 미는 일수. 보통은 휴회 일수 그대로다.
-     * 다른 지점의 휴회가 이미 밀어 둔 회원권은 '처음 시작일 + 이 지점에서 쉬는 일수 합'에 모자란 만큼만 더 민다 (두 번 밀면 두 지점에 빈 날이 생긴다)
+     * 다른 지점의 휴회가 이미 밀어 둔 회원권은 '처음 시작일 + 이 지점에서 쉬는 일수 합'에 모자란 만큼만 더 민다 (두 번 밀면 두 지점에 빈 날이 생긴다).
+     * 한 지점이 쉬었다가 조기 해제해도 다른 지점 휴회 때문에 제자리로 못 당겨진 회원권은 같은 식으로 본다 (해제 뒤 다시 휴회해도 빈 날이 생기지 않는다)
      */
     private static long shiftDays(Moved moved, LocalDate started, long days) {
-        if (moved == null || !moved.pushed()) {
+        if (moved == null) {
             return days;
         }
         return Math.max(0, Math.min(days, ChronoUnit.DAYS.between(started, moved.original().plusDays(moved.held() + days))));
