@@ -635,6 +635,156 @@ class BundleAndBranchRulesTest {
         assertEquals(end.plusDays(3), dateOf(soldByC[1], "started_on"));
     }
 
+    /** A, B 에 같은 날(end) 끝나는 회원권과, 그 뒤 gap 일을 비우고 B 가 판 통합권. {A 명부, B 명부, 통합권 판매 행, 통합권 이용 행} */
+    private long[] nextBundleSharedBy(int member, LocalDate end, int gap) throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerB, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long[] cu = new long[2];
+        for (int i = 0; i < 2; i++) {
+            long center = i == 0 ? centerA : centerB;
+            cu[i] = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + center + ", '두 지점', '0107779" + (3000 + member) + "', '" + today + "', '" + now + "', '" + now + "')");
+            insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + center + ", " + cu[i] + ", '일반', 1, 0, '" + today.minusDays(5) + "', '" + end + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        }
+        long[] bundle = bundleSoldBy(centerB, cu[1], cu[0], end.plusDays(1 + gap), end.plusDays(30 + gap));
+        return new long[] {cu[0], cu[1], bundle[0], bundle[1]};
+    }
+
+    /** 오늘+from 부터 7일 휴회를 직접 등록(승인)한다 */
+    private long approvePause(long center, long cu, int from) throws Exception {
+        return num(data(call(asOwner(post("/api/owner/membership-pauses"), center, "{\"center_user_id\":" + cu + ",\"started_on\":\"" + today.plusDays(from) + "\",\"ended_on\":\"" + today.plusDays(from + 6) + "\"}"), 200)).get("id"));
+    }
+
+    private void assertBundle(long[] m, LocalDate startedOn, String message) {
+        for (long id : new long[] {m[2], m[3]}) {
+            assertEquals(startedOn, dateOf(id, "started_on"), message);
+            assertEquals(startedOn.plusDays(29), dateOf(id, "ended_on"), message);
+        }
+    }
+
+    @Test
+    void twoCentersPausingPushTheNextBundleOnceInEitherOrder() throws Exception {
+        LocalDate end = today.plusDays(30);
+        int member = 0;
+        // 같은 기간, 일부 겹침, 안 겹침
+        for (int bFrom : new int[] {0, 4, 10}) {
+            for (boolean aFirst : new boolean[] {true, false}) {
+                long[] m = nextBundleSharedBy(member++, end, 0);
+                if (aFirst) {
+                    approvePause(centerA, m[0], 0);
+                }
+                approvePause(centerB, m[1], bFrom);
+                if (!aFirst) {
+                    approvePause(centerA, m[0], 0);
+                }
+                assertBundle(m, end.plusDays(8), "bFrom=" + bFrom + " aFirst=" + aFirst);
+            }
+        }
+    }
+
+    @Test
+    void releasingEitherCenterKeepsTheBundleRightAfterTheLongerMembership() throws Exception {
+        LocalDate end = today.plusDays(30);
+        int member = 0;
+        for (boolean aFirst : new boolean[] {true, false}) {
+            for (boolean releaseAFirst : new boolean[] {true, false}) {
+                long[] m = nextBundleSharedBy(member++, end, 0);
+                long[] pause = new long[2];
+                pause[aFirst ? 0 : 1] = approvePause(aFirst ? centerA : centerB, m[aFirst ? 0 : 1], 0);
+                pause[aFirst ? 1 : 0] = approvePause(aFirst ? centerB : centerA, m[aFirst ? 1 : 0], 0);
+                String message = "aFirst=" + aFirst + " releaseAFirst=" + releaseAFirst;
+                long first = pause[releaseAFirst ? 0 : 1];
+                long second = pause[releaseAFirst ? 1 : 0];
+                assertNull(tx.execute(st -> pauses.release(pauses.find(first))));
+                assertBundle(m, end.plusDays(8), message + " 다른 지점은 아직 휴회 중");
+                assertNull(tx.execute(st -> pauses.release(pauses.find(second))));
+                assertBundle(m, end.plusDays(1), message);
+            }
+        }
+    }
+
+    @Test
+    void aGapBeforeTheBundleIsKeptAndALaterPauseMovesItByItsWholeLength() throws Exception {
+        LocalDate end = today.plusDays(30);
+        long[] m = nextBundleSharedBy(0, end, 2);
+        approvePause(centerA, m[0], 0);
+        assertBundle(m, end.plusDays(8), "겹친 5일만");
+        approvePause(centerB, m[1], 0);
+        assertBundle(m, end.plusDays(10), "B 는 이틀 사이를 지키는 데 모자란 2일만");
+        approvePause(centerB, m[1], 10);
+        assertBundle(m, end.plusDays(17), "B 의 두 번째 휴회는 7일 모두");
+    }
+
+    @Test
+    void aBundleAlreadyInUseIsNotMovedByARetroactivePauseAtTheOtherCenter() throws Exception {
+        long cuA = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '소급', '01077794000', '" + today + "', '" + now + "', '" + now + "')");
+        long cuB = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerB + ", '소급', '01077794000', '" + today + "', '" + now + "', '" + now + "')");
+        long plain = insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + centerA + ", " + cuA + ", '일반', 1, 0, '" + today.minusDays(40) + "', '" + today.minusDays(3) + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+        long[] bundle = bundleSoldBy(centerB, cuB, cuA, today.minusDays(2), today.plusDays(27));
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cuA + ",\"started_on\":\"" + today.minusDays(9) + "\",\"ended_on\":\"" + today.minusDays(3) + "\",\"retro_reason\":\"사유\"}"), 200);
+        assertEquals(today.plusDays(4), dateOf(plain, "ended_on"));
+        assertEquals(today.minusDays(2), dateOf(bundle[0], "started_on"));
+        assertEquals(today.minusDays(2), dateOf(bundle[1], "started_on"));
+        assertEquals(today.plusDays(27), dateOf(bundle[1], "ended_on"));
+    }
+
+    private long memberRow(long center, String contact) {
+        return insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + center + ", '휴회', '" + contact + "', '" + today + "', '" + now + "', '" + now + "')");
+    }
+
+    private long plainMembership(long center, long cu, LocalDate from, LocalDate to) {
+        return insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + center + ", " + cu + ", '일반', 1, 0, '" + from + "', '" + to + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+    }
+
+    @Test
+    void anEarlyReleasePutsBackAMembershipThatAlreadyOverlapped() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerA, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        long cu = memberRow(centerA, "01077794100");
+        plainMembership(centerA, cu, today.minusDays(5), today.plusDays(5));
+        long next = plainMembership(centerA, cu, today.plusDays(3), today.plusDays(32));
+        long pause = approvePause(centerA, cu, 0);
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        assertEquals(today.plusDays(3), dateOf(next, "started_on"));
+        assertEquals(today.plusDays(32), dateOf(next, "ended_on"));
+    }
+
+    @Test
+    void releasingTheLaterOfTwoSeparatePausesBringsTheBundleBack() throws Exception {
+        LocalDate end = today.plusDays(30);
+        long[] m = nextBundleSharedBy(0, end, 0);
+        long first = approvePause(centerB, m[1], 0);
+        long second = approvePause(centerA, m[0], 10);
+        assertNull(tx.execute(st -> pauses.release(pauses.find(first))));
+        assertBundle(m, end.plusDays(8), "A 의 휴회가 남아 있다");
+        // 열흘이 지난 셈으로 두 휴회를 당겨 두 번째를 진행 중으로 만든다
+        jdbc.sql("update membership_pauses set started_on = date_sub(started_on, interval 10 day), ended_on = date_sub(ended_on, interval 10 day) where id in (:ids)").param("ids", List.of(first, second)).update();
+        assertNull(tx.execute(st -> pauses.release(pauses.find(second))));
+        assertBundle(m, end.plusDays(1), "둘 다 해제");
+    }
+
+    @Test
+    void aMembershipShiftedByLessStillStartsAfterTheBundleThatGrew() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerB, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        LocalDate end = today.plusDays(10);
+        int member = 0;
+        for (boolean aFirst : new boolean[] {true, false}) {
+            String contact = "0107779420" + member++;
+            long cuA = memberRow(centerA, contact);
+            long cuB = memberRow(centerB, contact);
+            plainMembership(centerB, cuB, today.minusDays(5), end);
+            long[] bundle = bundlePair(cuA, cuB, end.plusDays(1), end.plusDays(30));
+            long after = plainMembership(centerB, cuB, end.plusDays(31), end.plusDays(60));
+            // A 는 통합권을 쓰는 날짜를, B 는 오늘부터 7일을 쉰다
+            if (aFirst) {
+                approvePause(centerA, cuA, 18);
+            }
+            approvePause(centerB, cuB, 0);
+            if (!aFirst) {
+                approvePause(centerA, cuA, 18);
+            }
+            assertEquals(end.plusDays(44), dateOf(bundle[1], "ended_on"), "aFirst=" + aFirst);
+            assertEquals(end.plusDays(45), dateOf(after, "started_on"), "aFirst=" + aFirst);
+        }
+    }
+
     private void checkIn(long user, long center, int expected) throws Exception {
         String code = jdbc.sql("select check_in_code from centers where id = :id").param("id", center).query(String.class).single();
         Map<String, Object> res = call(post("/api/check-ins").header("Authorization", "Bearer " + jwt.issue(AccountType.USER, user, "http://x/")).header("X-Real-IP", "10.9.9." + IP.getAndIncrement())

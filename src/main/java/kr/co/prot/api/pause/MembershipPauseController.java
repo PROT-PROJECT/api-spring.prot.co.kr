@@ -193,7 +193,11 @@ public class MembershipPauseController {
             throw new FailedException("내 휴회만 해제할 수 있어요.");
         }
         long id = ((Number) pause.get("id")).longValue();
-        String rejected = tx.execute(st -> pauses.release(jdbc.sql("select * from membership_pauses where id = :id for update").param("id", id).query().listOfRows().get(0)));
+        List<Long> linked = pauses.linked(((Number) cu.get("id")).longValue());
+        String rejected = tx.execute(st -> {
+            pauses.lock(linked);
+            return pauses.release(jdbc.sql("select * from membership_pauses where id = :id for update").param("id", id).query().listOfRows().get(0));
+        });
         if (rejected != null) {
             throw new FailedException(rejected);
         }
@@ -288,8 +292,9 @@ public class MembershipPauseController {
         String retro = r.get("started_on").compareTo(MembershipPauseService.today().toString()) < 0 ? r.get("retro_reason") : null;
         // 거절되면 방금 만든 행까지 남기지 않는다
         Object[] out = new Object[2];
+        List<Long> linked = pauses.linked(cuId);
         tx.executeWithoutResult(st -> {
-            jdbc.sql("select id from center_users where id = :id for update").param("id", cuId).query().listOfRows();
+            pauses.lock(linked);
             String rejected = pauses.rejectedMessage(cuId, r.get("started_on"), r.get("ended_on"), null);
             if (rejected != null) {
                 out[0] = rejected;
@@ -337,7 +342,9 @@ public class MembershipPauseController {
             throw new FailedException(NOT_CURRENT_CENTER_MESSAGE);
         }
         long id = ((Number) pause.get("id")).longValue();
+        List<Long> linked = pauses.linked(((Number) pause.get("center_user_id")).longValue());
         String rejected = tx.execute(st -> {
+            pauses.lock(linked);
             Map<String, Object> locked = jdbc.sql("select * from membership_pauses where id = :id for update").param("id", id).query().listOfRows().get(0);
             if (!MembershipPauseService.PENDING.equals(locked.get("status"))) {
                 return DECIDED_MESSAGE;
