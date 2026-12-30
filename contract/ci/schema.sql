@@ -352,6 +352,7 @@ CREATE TABLE `center_users` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `last_visited_on` date DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `center_users_user_id_foreign` (`user_id`),
   KEY `center_users_center_id_user_id_index` (`center_id`,`user_id`),
