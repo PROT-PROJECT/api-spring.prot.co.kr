@@ -127,8 +127,8 @@ class OwnerCenterPtProductTest {
         }
         MockHttpServletResponse r = mine(post("/api/owner/center-pt-products"), product("이벤트", ",\"event_enabled\":1,\"event_started_on\":\"" + start + "\",\"event_ended_on\":\"" + end + "\",\"bonus_count\":2"));
         assertEquals(200, r.getStatus(), text(r));
-        // 진행 중인 이벤트: 판매는 (기본 + 추가) 횟수
-        assertTrue(text(r).contains("\"status\":\"ACTIVE\"") && text(r).contains("\"sale_lesson_count\":22") && text(r).contains("\"sale_price\":1210000") && text(r).contains("\"price\":1100000"), text(r));
+        // 진행 중인 이벤트: 추가 횟수는 덤이라 금액은 그대로이고 판매 횟수만 기본 + 추가
+        assertTrue(text(r).contains("\"status\":\"ACTIVE\"") && text(r).contains("\"sale_lesson_count\":22") && text(r).contains("\"sale_price\":1100000") && text(r).contains("\"total_price\":1100000") && text(r).contains("\"total_lesson_count\":22"), text(r));
     }
 
     @Test

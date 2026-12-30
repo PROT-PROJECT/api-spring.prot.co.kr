@@ -101,10 +101,10 @@ class OwnerCenterPtProductController {
         m.put("valid_months", ((Number) r.get("valid_months")).intValue());
         m.put("lesson_count", lessons);
         m.put("unit_price", unit);
-        // 기본 금액. 진행 중인 이벤트가 있으면 판매 금액(sale_price)과 판매 횟수(sale_lesson_count)는 (기본 + 추가) 횟수 기준이다
+        // 추가 횟수는 덤이라 금액은 늘지 않는다. 판매 금액(price, sale_price)은 단가 × 기본 횟수이고, 진행 중인 이벤트가 있으면 판매 횟수(sale_lesson_count)만 기본 + 추가 횟수다
         m.put("price", unit * lessons);
         m.put("sale_lesson_count", "ACTIVE".equals(status) ? lessons + bonus : lessons);
-        m.put("sale_price", unit * ("ACTIVE".equals(status) ? lessons + bonus : lessons));
+        m.put("sale_price", unit * lessons);
         m.put("is_visible", Boolean.TRUE.equals(r.get("is_visible")) || r.get("is_visible") instanceof Number n && n.intValue() == 1 ? 1 : 0);
         if (status == null) {
             m.put("event", null);
@@ -115,7 +115,7 @@ class OwnerCenterPtProductController {
             e.put("ended_on", ended.toString());
             e.put("bonus_count", bonus);
             e.put("total_lesson_count", lessons + bonus);
-            e.put("total_price", unit * (lessons + bonus));
+            e.put("total_price", unit * lessons);
             m.put("event", e);
         }
         m.put("created_at", Dates.plain(r.get("created_at")));
