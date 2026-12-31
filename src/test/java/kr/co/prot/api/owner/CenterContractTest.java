@@ -1,6 +1,7 @@
 package kr.co.prot.api.owner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.ModelNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 지점별 이용요금 계약 조건: 관리자 등록, 대표 동의 (PHP CenterContractTest) */
 @SpringBootTest
@@ -29,6 +32,8 @@ class CenterContractTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired SubscriptionBilling billing;
+    @Autowired TransactionTemplate tx;
 
     long owner, center, subscription, admin;
     final LocalDate today = LocalDate.now(Dates.SEOUL);
@@ -87,6 +92,22 @@ class CenterContractTest {
         save(70000).andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(first)).andExpect(jsonPath("$.data.agreed_at").isNotEmpty());
         save(80000).andExpect(status().isOk()).andExpect(jsonPath("$.data.agreed_at").isEmpty());
         agree(first).andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value(SubscriptionBilling.CONTRACT_CHANGED_MESSAGE));
+    }
+
+    @Test
+    void 지점_확인_뒤에_삭제된_지점에는_계약을_등록하거나_동의하지_않는다() throws Exception {
+        save(70000).andExpect(status().isOk());
+        long contract = current();
+        jdbc.sql("update centers set deleted_at = now() where id = :c").param("c", center).update();
+        jdbc.sql("update center_subscriptions set monthly_price = null where id = :s").param("s", subscription).update();
+        var terms = new SubscriptionBilling.ContractTerms(today.plusDays(10).toString(), 2, 0, null, 80000);
+
+        assertThrows(ModelNotFoundException.class, () -> tx.executeWithoutResult(st -> billing.registerContract(subscription, terms, admin)));
+        assertEquals(SubscriptionBilling.NOT_MY_CENTER_MESSAGE, tx.execute(st -> billing.agreeContract(subscription, contract, owner)));
+
+        assertEquals(contract, current());
+        assertEquals(1L, jdbc.sql("select count(*) from center_contracts where center_id = :c and agreed_at is null").param("c", center).query(Long.class).single());
+        assertEquals(1L, jdbc.sql("select count(*) from center_subscriptions where id = :s and monthly_price is null").param("s", subscription).query(Long.class).single());
     }
 
     @Test

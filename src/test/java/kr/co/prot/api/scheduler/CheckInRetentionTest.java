@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -97,6 +98,31 @@ class CheckInRetentionTest {
         retention.separate(List.of(centerUser));
 
         assertEquals(now.minusDays(1).toLocalDate().toString(), lastVisitedOn());
+    }
+
+    @Test
+    void 두_번째_묶음에서_실패하면_그_묶음은_원본에_남고_다시_돌려도_두_번_쌓이지_않는다() {
+        for (int i = 1; i <= 501; i++) {
+            checkIn(i, false);
+        }
+        // 501번째 원본을 다른 표가 붙들고 있으면 두 번째 묶음의 삭제가 실패한다
+        jdbc.sql("create table retention_test_hold (check_in_id bigint unsigned not null, foreign key (check_in_id) references check_ins (id))").update();
+        try {
+            jdbc.sql("insert into retention_test_hold select max(id) from check_ins where center_id = :c").param("c", center).update();
+
+            assertThrows(DataIntegrityViolationException.class, () -> retention.separate(List.of(centerUser)));
+
+            assertEquals(500, kept().size());
+            assertEquals(1L, jdbc.sql("select count(*) from check_ins where center_id = :c").param("c", center).query(Long.class).single());
+        } finally {
+            jdbc.sql("drop table retention_test_hold").update();
+        }
+
+        retention.separate(List.of(centerUser));
+
+        assertEquals(501, kept().size());
+        assertEquals(501L, jdbc.sql("select count(distinct checked_in_at) from check_in_retentions where center_id = :c").param("c", center).query(Long.class).single());
+        assertEquals(0L, jdbc.sql("select count(*) from check_ins where center_id = :c").param("c", center).query(Long.class).single());
     }
 
     void keptRow(int daysAgo) {

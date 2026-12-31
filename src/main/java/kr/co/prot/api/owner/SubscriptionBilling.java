@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import kr.co.prot.api.auth.SmsSender;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.NotInSpringException;
 import kr.co.prot.api.notification.Notifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -131,6 +132,10 @@ public class SubscriptionBilling {
     private boolean isOwnedBy(Map<String, Object> s, Long ownerId) {
         return ownerId == null || jdbc.sql("select count(*) from centers where id = :c and owner_id = :o and deleted_at is null lock in share mode")
                 .param("c", num(s.get("center_id"))).param("o", ownerId).query(Long.class).single() > 0;
+    }
+
+    private boolean isAlive(long centerId) {
+        return jdbc.sql("select count(*) from centers where id = :c and deleted_at is null lock in share mode").param("c", centerId).query(Long.class).single() > 0;
     }
 
     public String cancel(long subscriptionId, boolean isByAdmin) {
@@ -269,6 +274,10 @@ public class SubscriptionBilling {
      */
     public String registerContract(long subscriptionId, ContractTerms terms, long adminId) {
         Map<String, Object> s = lock(subscriptionId);
+        // 지점을 확인한 뒤 잠금을 기다리는 사이 삭제됐으면, 삭제가 비운 요금을 다시 채우지 않고 없는 지점으로 답한다 (PHP 에는 이 확인이 없다)
+        if (!isAlive(num(s.get("center_id")))) {
+            throw new ModelNotFoundException("App\\Models\\Center", String.valueOf(s.get("center_id")));
+        }
         if (hasConfirmingPayment(subscriptionId)) {
             return CONFIRMING_MESSAGE;
         }
@@ -307,10 +316,11 @@ public class SubscriptionBilling {
 
     /** 대표가 화면에서 본 계약 조건에 동의한다. 동의할 수 없으면 거절 문구 */
     public String agreeContract(long subscriptionId, long contractId, long ownerId) {
-        long centerId = num(lock(subscriptionId).get("center_id"));
-        if (ownerIdOf(centerId) != ownerId) {
+        Map<String, Object> s = lock(subscriptionId);
+        if (!isOwnedBy(s, ownerId)) {
             return NOT_MY_CENTER_MESSAGE;
         }
+        long centerId = num(s.get("center_id"));
         Map<String, Object> contract = currentContract(centerId);
         if (contract == null || num(contract.get("id")) != contractId) {
             return CONTRACT_CHANGED_MESSAGE;
