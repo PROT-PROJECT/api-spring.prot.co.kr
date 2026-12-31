@@ -75,6 +75,7 @@ public final class OwnerRoutes {
             "/api/owner/membership-products/*/visibility", "/api/owner/membership-products/*/pause-rule", "/api/owner/pt-products/*/pause-rule",
             "/api/owner/pt-products",
             "/api/owner/pt-products/*",
+            "/api/owner/center-pt-products", "/api/owner/center-pt-products/*", "/api/owner/center-pt-products/*/visibility", "/api/owner/center-pt-products/*/end-event",
             "/api/owner/exercises",
             "/api/owner/dashboard/trainer-timetable",
             "/api/owner/dashboard/lesson-journals",
