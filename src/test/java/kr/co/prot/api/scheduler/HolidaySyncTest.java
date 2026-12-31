@@ -38,6 +38,7 @@ class HolidaySyncTest {
     static final String FAR = "2098";
 
     @Autowired JdbcClient jdbc;
+    @Autowired kr.co.prot.api.notification.Notifier notifier;
 
     HttpServer server;
     final List<Map<String, String>> requests = Collections.synchronizedList(new ArrayList<>());
@@ -122,6 +123,32 @@ class HolidaySyncTest {
     void clean() {
         int year = LocalDate.now(Dates.SEOUL).getYear();
         jdbc.sql("delete from holidays where date like '2098-%' or date in (:a, :b)").param("a", LocalDate.of(year, 12, 31)).param("b", LocalDate.of(year + 1, 12, 31)).update();
+    }
+
+    @Test
+    void 새_공휴일에_이미_받은_상담_신청은_대표에게_알린다() {
+        String tag = "holiday-consult-test";
+        jdbc.sql("insert into owners (name, contact, email, password) values (:t, '01000008831', :e, 'x')").param("t", tag).param("e", tag + System.nanoTime() + "@x.kr").update();
+        long owner = jdbc.sql("select last_insert_id()").query(Long.class).single();
+        jdbc.sql("insert into centers (owner_id, name, code, business_number, address) values (:o, :t, :c, '9999999831', '서울')").param("o", owner).param("t", tag).param("c", "H" + (System.nanoTime() % 10000)).update();
+        long center = jdbc.sql("select last_insert_id()").query(Long.class).single();
+        jdbc.sql("insert into center_users (center_id, name, contact, joined_on) values (:c, '상담 회원', '01099880831', '2026-01-01')").param("c", center).update();
+        long member = jdbc.sql("select last_insert_id()").query(Long.class).single();
+        try {
+            jdbc.sql("insert into consultations (center_id, center_user_id, purpose, visited_at, status) values (:c, :m, '상담', '2098-05-05 10:00:00', 'ACCEPTED')").param("c", center).param("m", member).update();
+            handler = q -> items("20980505", "어린이날");
+            HolidaySync sync = sync();
+            sync.setNotifier(notifier);
+            sync.sync(2098);
+            sync.sync(2098);
+            assertEquals(List.of("상담 회원 · 5월 5일 10:00"), jdbc.sql("select message from notifications where account_type = 'owner' and account_id = :o").param("o", owner).query(String.class).list());
+        } finally {
+            jdbc.sql("delete from notifications where account_type = 'owner' and account_id = :o").param("o", owner).update();
+            jdbc.sql("delete from consultations where center_id = :c").param("c", center).update();
+            jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
+            jdbc.sql("delete from centers where id = :c").param("c", center).update();
+            jdbc.sql("delete from owners where id = :o").param("o", owner).update();
+        }
     }
 
     @Test
