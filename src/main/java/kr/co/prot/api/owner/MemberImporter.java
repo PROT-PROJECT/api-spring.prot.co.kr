@@ -259,6 +259,9 @@ public class MemberImporter {
         }
         Map<String, Object> center = jdbc.sql("select * from centers where id = :id and deleted_at is null" + (dryRun ? "" : " for update")).param("id", centerId).query().listOfRows()
                 .stream().findFirst().orElseThrow(() -> invalid("rows", OwnerCenter.NOT_SELECTED));
+        if (!dryRun && ProcessingAgreement.blocksLocked(jdbc, centerId)) {
+            throw new FailedException(ProcessingAgreement.MESSAGE);
+        }
         if (!dryRun && !contacts.isEmpty()) {
             jdbc.sql("select id from center_users where center_id = :c and contact in (:p) and deleted_at is null order by id for update").param("c", centerId).param("p", contacts).query().listOfRows();
         }

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import kr.co.prot.api.center.ProcessingAgreement;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.auth.SmsSender;
 import kr.co.prot.api.common.Dates;
@@ -67,6 +68,10 @@ public class OwnerLinkRequestController {
         if (centerUsers.size() != unique.size()) {
             throw new FailedException("자기 센터 회원만 고를 수 있습니다.");
         }
+        // 합의 대기 지점은 회원이 문자를 받아도 연결할 수 없으니 보내지 않는다 (24시간 제한도 기록하지 않는다)
+        if (ProcessingAgreement.blocks(jdbc, centerId)) {
+            throw new FailedException(ProcessingAgreement.MESSAGE);
+        }
         long now = System.currentTimeMillis();
         List<Map<String, Object>> targets = new ArrayList<>();
         for (Map<String, Object> r : centerUsers) {
@@ -117,6 +122,9 @@ public class OwnerLinkRequestController {
         if (!rows.keySet().containsAll(unique)) {
             throw new FailedException("자기 센터 회원만 고를 수 있습니다.");
         }
+        if (ProcessingAgreement.blocks(jdbc, centerId)) {
+            throw new FailedException(ProcessingAgreement.MESSAGE);
+        }
         List<Map<String, Object>> results = new ArrayList<>();
         int linked = 0;
         for (Long id : unique) {
@@ -150,7 +158,8 @@ public class OwnerLinkRequestController {
             "LINKED", "연동했어요.",
             "ALREADY", "이미 연동된 회원이에요.",
             "NEED_REQUEST", "바로 연동할 수 없어요. 연동 요청 문자를 보내 주세요.",
-            "CONFLICT", "이 회원은 이 헬스장에 다른 회원 정보로 이미 연동되어 있어요.");
+            "CONFLICT", "이 회원은 이 헬스장에 다른 회원 정보로 이미 연동되어 있어요.",
+            "BLOCKED", ProcessingAgreement.MESSAGE);
 
     /** 한 행을 연결한다. 회원 행, 명부 행 순서로 잠근다 (회원이 앱에서 직접 연동하는 요청과 같은 순서) */
     private String link(long centerId, long centerUserId, long userId) {
@@ -163,6 +172,10 @@ public class OwnerLinkRequestController {
             }
             if (locked.get(0).get("user_id") != null) {
                 return "ALREADY";
+            }
+            // 그 사이 합의 표시가 취소됐으면 연결하지 않는다 (명부 행, 센터 순서로 잠근다)
+            if (ProcessingAgreement.blocksLocked(jdbc, centerId)) {
+                return "BLOCKED";
             }
             // 철회하고 남은 행은 원래 계정만 이어받는다
             Object withdrawnBy = locked.get(0).get("withdrawn_user_id");

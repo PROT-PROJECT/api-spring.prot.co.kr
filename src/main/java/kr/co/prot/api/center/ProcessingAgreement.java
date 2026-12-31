@@ -11,8 +11,14 @@ public final class ProcessingAgreement {
     private ProcessingAgreement() {
     }
 
+    private static final String BLOCKED = "select count(*) from centers where id = :id and processing_agreement_required = 1 and processing_agreed_at is null";
+
     public static boolean blocks(JdbcClient jdbc, long centerId) {
-        return jdbc.sql("select count(*) from centers where id = :id and processing_agreement_required = 1 and processing_agreed_at is null")
-                .param("id", centerId).query(Long.class).single() > 0;
+        return jdbc.sql(BLOCKED).param("id", centerId).query(Long.class).single() > 0;
+    }
+
+    /** 저장 트랜잭션 안에서 부른다. 지점 행을 잡고 최신 값을 읽어, 합의 표시 취소와 겹쳐도 저장하지 않는다 (일반 조회는 앞의 스냅샷을 볼 수 있다) */
+    public static boolean blocksLocked(JdbcClient jdbc, long centerId) {
+        return jdbc.sql(BLOCKED + " lock in share mode").param("id", centerId).query(Long.class).single() > 0;
     }
 }
