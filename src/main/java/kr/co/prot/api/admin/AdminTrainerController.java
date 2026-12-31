@@ -475,10 +475,15 @@ public class AdminTrainerController {
     @DeleteMapping("/api/admin/reviews")
     Map<String, Object> reviewDestroy(@RequestBody(required = false) Map<String, Object> body) {
         // 처리 전(이의제기 포함) 신고가 있는 후기는 신고한 사람에게 결과를 알리지 않은 채 지우지 않는다
-        if (jdbc.sql("select count(*) from review_reports where review_id in (:ids) and handled_at is null").param("ids", AdminCatalogController.validateIds(body)).query(Long.class).single() > 0) {
-            throw new FailedException("처리하지 않은 신고가 있는 후기는 신고를 먼저 처리해 주세요.");
-        }
-        return hardDelete("reviews", body);
+        // 확인과 삭제 사이에 신고가 들어오지 않게 신고 등록과 같은 후기 행을 잠근다
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        return tx.execute(s -> {
+            jdbc.sql("select id from reviews where id in (:ids) order by id for update").param("ids", ids).query().listOfRows();
+            if (jdbc.sql("select count(*) from review_reports where review_id in (:ids) and handled_at is null").param("ids", ids).query(Long.class).single() > 0) {
+                throw new FailedException("처리하지 않은 신고가 있는 후기는 신고를 먼저 처리해 주세요.");
+            }
+            return hardDelete("reviews", body);
+        });
     }
 
     @RequestMapping(value = "/api/admin/trainer-certificates/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})

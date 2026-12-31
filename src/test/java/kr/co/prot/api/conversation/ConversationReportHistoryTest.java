@@ -29,6 +29,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class ConversationReportHistoryTest {
 
+    @Autowired
+    org.springframework.transaction.support.TransactionTemplate tx;
+
     static final String TAG = "report-history-test";
     static final AtomicInteger IP = new AtomicInteger(1);
 
@@ -194,12 +197,14 @@ class ConversationReportHistoryTest {
             // 담당자가 상세를 열면 최초 확인 시각이 남고, 이의제기는 답 없이 닫을 수 없다
             r = send(get("/api/admin/conversations/" + conversation + "?opened=1"), AccountType.ADMIN, admin, "");
             assertTrue(text(r).contains("\"first_checked_at\":\"") && text(r).contains("\"appeal_reason\":\"다시 봐 주세요\""), text(r));
+            assertTrue(text(r).contains("\"result_reason\":\"운영 기준에 따라\""), text(r));
             // 이의제기를 보지 못한 화면에서는 처리할 수 없다
             assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"다시 확인했습니다.\",\"result_reason\":\"같은 기준\"}").getStatus());
             String seen = "{\"last_report_id\":" + report + ",\"appealed_report_ids\":[" + report + "]";
             assertEquals(422, send(patch(handle), AccountType.ADMIN, admin, seen + "}").getStatus());
             r = send(patch(handle), AccountType.ADMIN, admin, seen + ",\"result_message\":\" 다시 확인했습니다. \",\"result_reason\":\"같은 기준\"}");
             assertEquals(200, r.getStatus(), text(r));
+            assertTrue(text(send(get("/api/admin/conversations/" + conversation), AccountType.ADMIN, admin, "")).contains("\"appeal_result_reason\":\"같은 기준\""));
             body = text(call("/api/conversation-reports", AccountType.USER, user));
             assertTrue(body.contains("\"result_message\":\"확인하고 조치했습니다.\"") && body.contains("\"result_reason\":\"운영 기준에 따라\"") && body.contains("\"appeal_result_message\":\"다시 확인했습니다.\"") && body.contains("\"appeal_result_reason\":\"같은 기준\""), body);
         } finally {
@@ -239,19 +244,42 @@ class ConversationReportHistoryTest {
             assertTrue(reviews.contains("\"result_message\":\"비공개 처리\"") && reviews.contains("\"result_reason\":\"운영 기준\"") && reviews.contains("\"first_checked_at\":\"")
                     && reviews.contains("\"can_appeal\":true") && !reviews.contains("후기 본문"), body);
 
+            // 처리를 마친 같은 후기는 다시 신고할 수 있고, 새 신고가 처리 전이면 또 신고할 수 없다
+            assertEquals(200, send(post(report).header("X-Center-Id", center), AccountType.USER, user, "").getStatus());
+            assertEquals(403, send(post(report).header("X-Center-Id", center), AccountType.USER, user, "").getStatus());
+            long again = jdbc.sql("select max(id) from review_reports where review_id = :r").param("r", review).query(Long.class).single();
+
+            // 그 뒤에도 앞 신고의 이의제기는 할 수 있고, 두 건은 함께 처리한다
             String appeal = "/api/conversation-reports/" + id + "/appeal";
             assertEquals(403, send(post(appeal), AccountType.USER, other, "{\"reason\":\"다시\",\"target\":\"REVIEW\"}").getStatus());
             assertEquals(200, send(post(appeal), AccountType.USER, user, "{\"reason\":\"다시\",\"target\":\"REVIEW\"}").getStatus());
             assertEquals(403, send(post(appeal), AccountType.USER, user, "{\"reason\":\"또\",\"target\":\"REVIEW\"}").getStatus());
             assertEquals(0L, jdbc.sql("select count(*) from conversation_reports where id = :id and appealed_at is not null").param("id", id).query(Long.class).single());
             // 보지 못한 이의제기는 처리하지 않는다
-            String answer = "{\"report_last_id\":" + id + ",\"report_result_message\":\"유지\",\"report_result_reason\":\"같은 기준\"";
+            String answer = "{\"report_last_id\":" + again + ",\"report_result_message\":\"유지\",\"report_result_reason\":\"같은 기준\"";
             assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, answer + "}").getStatus());
             assertEquals(200, send(patch(handle), AccountType.ADMIN, admin, answer + ",\"report_appealed_ids\":[" + id + "]}").getStatus());
+            assertEquals(0L, jdbc.sql("select count(*) from review_reports where review_id = :r and handled_at is null").param("r", review).query(Long.class).single());
 
             // 처리를 마친 뒤에는 다시 신고할 수 있고, 처리 전에 후기가 지워지면 끝난 것으로 보인다
             jdbc.sql("delete from reviews where id = :id").param("id", review).update();
             review = insert(written);
+            // 신고 등록이 후기 행을 잠근 동안 온 삭제는 기다렸다가 새 신고를 보고 거절한다
+            long locked = review;
+            var deleting = tx.execute(s -> {
+                jdbc.sql("select id from reviews where id = :r for update").param("r", locked).query().listOfRows();
+                var answer2 = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return send(delete("/api/admin/reviews"), AccountType.ADMIN, admin, "{\"ids\":[" + locked + "]}").getStatus();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+                java.util.concurrent.locks.LockSupport.parkNanos(java.time.Duration.ofMillis(500).toNanos());
+                jdbc.sql("insert into review_reports (review_id, user_id, created_at, updated_at) values (:r, :u, :now, :now)").param("r", locked).param("u", user).param("now", now).update();
+                return answer2;
+            });
+            assertEquals(403, deleting.get(10, java.util.concurrent.TimeUnit.SECONDS));
             report = "/api/trainer/reviews/" + review + "/reports";
             assertEquals(200, send(post(report), AccountType.TRAINER, trainer, "").getStatus());
             jdbc.sql("delete from reviews where id = :id").param("id", review).update();

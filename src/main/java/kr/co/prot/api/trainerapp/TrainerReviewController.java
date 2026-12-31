@@ -161,7 +161,9 @@ public class TrainerReviewController {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         // 처리 전 신고가 있으면 막는다 (처리를 마친 뒤에는 다시 신고할 수 있다). 두 기기에서 동시에 눌러도 한 건만 남게 후기 행을 잠근다
         tx.executeWithoutResult(status -> {
-            jdbc.sql("select id from reviews where id = :r for update").param("r", id).query().listOfRows();
+            if (jdbc.sql("select id from reviews where id = :r for update").param("r", id).query().listOfRows().isEmpty()) {
+                throw new ModelNotFoundException("App\\Models\\Review", idText);
+            }
             if (jdbc.sql("select count(*) from review_reports where review_id = :r and trainer_id = :t and handled_at is null").param("r", id).param("t", me).query(Long.class).single() > 0) {
                 throw new FailedException("이미 신고한 리뷰입니다.");
             }
