@@ -27,7 +27,7 @@ public class TrainerAccess {
         if (jdbc.sql("select count(*) from trainers where id = :id and deleted_at is null").param("id", trainerId).query(Long.class).single() == 0) {
             throw new ModelNotFoundException("App\\Models\\Trainer", trainerText);
         }
-        long centerId = currentCenter.centerIdOrFail(user, centerHeader);
+        long centerId = currentCenter.idOrFail(user, centerHeader);
         boolean viewable = isViewable(user.id(), trainerId, centerId);
         if (!viewable) {
             throw new FailedException(NOT_CENTER_TRAINER);

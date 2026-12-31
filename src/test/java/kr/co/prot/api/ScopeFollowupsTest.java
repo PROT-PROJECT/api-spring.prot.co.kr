@@ -1,6 +1,7 @@
 package kr.co.prot.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -88,7 +89,7 @@ class ScopeFollowupsTest {
         String centers = "(select id from centers where name = '" + TAG + "')";
         String trainers = "(select id from trainers where name like '" + TAG + "%')";
         String users = "(select id from users where name = '" + TAG + "')";
-        for (String table : List.of("routines", "lessons", "pt_bookings", "conversations", "pt_tickets")) {
+        for (String table : List.of("routines", "lessons", "pt_bookings", "conversations", "inquiries", "pt_tickets")) {
             jdbc.sql("delete from " + table + " where center_id in " + centers).update();
         }
         jdbc.sql("delete from notifications where account_type = 'user' and account_id in " + users).update();
@@ -222,6 +223,48 @@ class ScopeFollowupsTest {
         assertEquals(1, found(settlement, TAG));
         assertEquals(1, found(general, codeOfCenter));
         assertEquals(0, found(general, TAG + "-none"));
+    }
+
+    @Test
+    void removedMemberNoLongerSeesTheCentersTrainers() throws Exception {
+        String member = token(AccountType.USER, user);
+        String[] urls = {"/api/trainers", "/api/trainers/" + trainer, "/api/trainers/" + trainer + "/reviews"};
+        for (String url : urls) {
+            send(get(url), member, null, 200);
+        }
+        jdbc.sql("update center_users set deleted_at = now() where id = " + centerUser).update();
+        for (String url : urls) {
+            assertEquals("선택한 헬스장이 없습니다.", send(get(url), member, null, 403).get("message"));
+        }
+    }
+
+    @Test
+    void inquiriesAreDeletedByTheAssigneeOrSuperAdmin() throws Exception {
+        long general = admin("a", "GENERAL");
+        long other = admin("b", "GENERAL");
+        long top = admin("c", "SUPER");
+        long mine = inquiry(general);
+        long others = inquiry(other);
+        long unassigned = inquiry(null);
+        String all = "select count(*) from inquiries where center_id = " + center;
+
+        for (String ids : new String[] {"" + unassigned, mine + "," + others}) {
+            assertEquals("배정된 담당자나 최고 관리자만 문의를 삭제할 수 있습니다.",
+                    send(delete("/api/admin/inquiries"), token(AccountType.ADMIN, general), "{\"ids\":[" + ids + "]}", 403).get("message"));
+        }
+        assertEquals(3, count(all));
+        send(delete("/api/admin/inquiries"), token(AccountType.ADMIN, general), "{\"ids\":[" + mine + "]}", 200);
+        send(delete("/api/admin/inquiries"), token(AccountType.ADMIN, top), "{\"ids\":[" + others + "," + unassigned + "]}", 200);
+        assertEquals(0, count(all));
+    }
+
+    long admin(String mail, String role) {
+        return insert("insert into admins (email, password, name, role) values ('" + TAG + mail + "@t.kr', 'x', '" + TAG + "', '" + role + "')");
+    }
+
+    long inquiry(Long assignee) {
+        return insert("insert into inquiries (center_id, center_user_id, type, title, description, assigned_admin_id) values ("
+                + center + ", " + centerUser + ", 'ETC', '문의', '내용', " + assignee + ")");
     }
 
     int found(long admin, String word) throws Exception {

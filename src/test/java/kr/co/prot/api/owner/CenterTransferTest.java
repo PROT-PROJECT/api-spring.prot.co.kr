@@ -7,12 +7,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
+import kr.co.prot.api.common.Dates;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,7 +96,9 @@ class CenterTransferTest {
     void clean() {
         jdbc.sql("delete from notifications where account_type = 'owner' and account_id in (:o)").param("o", owners).update();
         jdbc.sql("update owners set center_id = null where id in (:o)").param("o", owners).update();
-        for (String t : List.of("center_transfers", "lessons", "pt_tickets", "center_users", "center_trainers", "center_subscriptions")) {
+        jdbc.sql("delete from messages where conversation_id in (select id from conversations where center_id in (:c))").param("c", centers).update();
+        jdbc.sql("delete from subscription_payments where center_subscription_id in (select id from center_subscriptions where center_id in (:c))").param("c", centers).update();
+        for (String t : List.of("center_transfers", "conversations", "notices", "lessons", "pt_tickets", "center_users", "center_trainers", "center_subscriptions")) {
             jdbc.sql("delete from " + t + " where center_id in (:c)").param("c", centers).update();
         }
         jdbc.sql("delete from centers where id in (:c)").param("c", centers).update();
@@ -209,6 +213,52 @@ class CenterTransferTest {
         assertTrue(!summary.contains("이전 대표에게만") && summary.contains(TAG), summary);
         String list = body(call(get("/api/owner/center-transfers"), to, null));
         assertTrue(list.contains("\"status\":\"ACCEPTED\"") && list.contains("\"is_received\":1"), list);
+    }
+
+    @Test
+    void newOwnerDoesNotSeeThePreviousOwnersContactOrCard() throws Exception {
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        insert("insert into notices (center_id, owner_id, type, title, audiences) values (" + moved + ", " + from + ", 'NOTICE', '지난 공지', '[]')");
+        long talk = insert("insert into conversations (center_id, type, trainer_id) values (" + moved + ", 'OWNER_TRAINER', " + trainer + ")");
+        insert("insert into messages (conversation_id, sender_type, sender_id, type, body) values (" + talk + ", 'owner', " + from + ", 'TEXT', '지난 메시지')");
+        payment("first", now.minusDays(3));
+
+        assertEquals(200, request("to").getStatus());
+        long first = pending();
+        assertEquals(200, call(patch("/api/owner/center-transfers/" + first + "/accept"), to, null).getStatus());
+        jdbc.sql("update center_transfers set responded_at = :at where id = :id").param("at", now.minusDays(2)).param("id", first).update();
+        payment("second", now.minusDays(1));
+
+        for (String url : new String[] {"/api/owner/notices", "/api/owner/conversations/" + talk + "/messages"}) {
+            String seen = body(call(get(url), to, moved));
+            assertTrue(seen.contains("지난 ") && seen.contains("\"name\":\"" + TAG + "\""), seen);
+            assertTrue(!seen.contains("from@" + TAG) && !seen.contains(phone("from")), seen);
+        }
+        assertCards(to, "second", "first");
+
+        // 다시 돌려받으면 그때 내가 낸 결제는 보인다
+        assertEquals(200, call(post("/api/owner/center-transfers").contentType("application/json").content("{\"email\":\"from@" + TAG + ".kr\"}"), to, moved).getStatus());
+        assertEquals(200, call(patch("/api/owner/center-transfers/" + pending() + "/accept"), from, null).getStatus());
+        assertCards(from, "first", "second");
+        assertTrue(body(call(get("/api/owner/notices"), from, moved)).contains("from@" + TAG));
+    }
+
+    void payment(String mark, LocalDateTime at) {
+        jdbc.sql("""
+                insert into subscription_payments (center_subscription_id, order_id, is_scheduled, period_started_on, period_ended_on, supply_amount, tax_amount, amount, status,
+                        receipt_url, card_company, card_number, card_approval_number, paid_at, created_at)
+                select id, :o, 0, '2026-01-01', '2026-01-31', 100, 10, 110, 'PAID', :url, :company, :number, :approval, :at, :at from center_subscriptions where center_id = :c""")
+                .param("o", TAG + "-" + mark + "-" + moved).param("url", "https://receipt.test/" + mark).param("company", mark + "-card").param("number", mark + "-1234")
+                .param("approval", mark + "-ok").param("at", at).param("c", moved).update();
+    }
+
+    // 내 결제는 카드 정보가 보이고, 다른 대표의 결제는 금액과 날짜만 남는다
+    void assertCards(long viewer, String mine, String theirs) throws Exception {
+        String list = body(call(get("/api/owner/subscription/payments"), viewer, moved));
+        assertTrue(list.contains(mine + "-card") && list.contains(mine + "-1234") && list.contains(mine + "-ok") && list.contains("receipt.test/" + mine), list);
+        assertTrue(!list.contains(theirs + "-card") && !list.contains(theirs + "-1234") && !list.contains(theirs + "-ok") && !list.contains("receipt.test/" + theirs), list);
+        assertEquals(2, list.split("\"amount\":110", -1).length - 1, list);
+        assertTrue(list.contains("\"card_number\":null") && list.contains("\"receipt_url\":null"), list);
     }
 
     void paying(long centerId) {
