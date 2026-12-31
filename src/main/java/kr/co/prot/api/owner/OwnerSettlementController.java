@@ -89,9 +89,9 @@ public class OwnerSettlementController {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             for (Line line : ready) {
                 jdbc.sql("""
-                        insert into settlement_items (lesson_id, center_id, trainer_id, month, price, lesson_count, pay_rate, owner_id, closed_at)
-                        values (:l, :c, :t, :m, :p, :n, :r, :o, :now)""")
-                        .param("l", line.lessonId()).param("c", centerId).param("t", line.trainerId()).param("m", month.toString())
+                        insert into settlement_items (lesson_id, center_id, trainer_id, month, type, price, lesson_count, pay_rate, owner_id, closed_at)
+                        values (:l, :c, :t, :m, :type, :p, :n, :r, :o, :now)""")
+                        .param("l", line.lessonId()).param("c", centerId).param("t", line.trainerId()).param("m", month.toString()).param("type", line.type())
                         .param("p", line.price()).param("n", line.lessonCount()).param("r", line.payRate()).param("o", owner.id()).param("now", now).update();
             }
         });

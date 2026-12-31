@@ -34,6 +34,11 @@ public class OwnerCenter {
         return id != null && canUse(owner.id(), id) ? id : null;
     }
 
+    /** 잠금을 잡은 뒤 다시 본다. 그사이 지점 이관이 끝났거나 지점이 지워졌으면 false */
+    public boolean isStillOwned(long centerId, long ownerId) {
+        return !jdbc.sql("select id from centers where id = :c and owner_id = :o and deleted_at is null lock in share mode").param("c", centerId).param("o", ownerId).query().listOfRows().isEmpty();
+    }
+
     public long currentOrFail(Account owner, String header) {
         Long id = current(owner, header);
         if (id == null) {

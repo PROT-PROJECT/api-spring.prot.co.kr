@@ -186,7 +186,8 @@ class SettlementTest {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("이미 마감해 확정한 수업입니다."));
         jdbc.sql("update lessons set is_late_canceled = 0, restored_at = now() where id = " + lateCancel).update();
         month(prev).andExpect(jsonPath("$.data.trainers[0].confirmed_amount").value(113333))
-                .andExpect(jsonPath("$.data.trainers[0].lessons[?(@.id == " + lateCancel + ")].is_changed").value(true));
+                .andExpect(jsonPath("$.data.trainers[0].lessons[?(@.id == " + lateCancel + ")].is_changed").value(true))
+                .andExpect(jsonPath("$.data.trainers[0].lessons[?(@.id == " + lateCancel + ")].type").value("LATE_CANCEL"));
     }
 
     ResultActions closeExpecting(YearMonth month, String expectedAmount, String expectedCount) throws Exception {

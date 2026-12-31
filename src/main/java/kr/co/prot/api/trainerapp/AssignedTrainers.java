@@ -10,8 +10,7 @@ public final class AssignedTrainers {
     private static final String TICKET = "select 1 from pt_tickets o where o.trainer_id = tu.trainer_id and o.center_user_id = tu.center_user_id and o.deleted_at is null";
 
     /** trainer_users 별칭 tu 와 :today 를 쓰는 조건 */
-    public static final String ONGOING = " ((not exists (" + TICKET + ")"
-            + " and (tu.source = 'CODE' or not exists (select 1 from lessons al where al.trainer_id = tu.trainer_id and al.center_user_id = tu.center_user_id and al.status != 'CANCELED')))"
+    public static final String ONGOING = " ((tu.source = 'CODE' and not exists (" + TICKET + "))"
             + " or exists (" + TICKET + " and o.refunded_at is null and o.expired_on >= :today"
             + " and (select count(*) from lessons ul where ul.pt_ticket_id = o.id and (ul.status != 'CANCELED' or ul.is_late_canceled = 1)) < o.lesson_count)"
             + " or exists (select 1 from lessons ol where ol.trainer_id = tu.trainer_id and ol.center_user_id = tu.center_user_id and ol.status in ('SCHEDULED', 'IN_PROGRESS'))"
