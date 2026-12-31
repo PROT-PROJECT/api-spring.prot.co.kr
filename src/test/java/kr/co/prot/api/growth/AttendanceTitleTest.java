@@ -2,6 +2,7 @@ package kr.co.prot.api.growth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -160,6 +161,27 @@ class AttendanceTitleTest {
         assertEquals(3, (int) JsonPath.read(second, "$.data.reward.title_days"), second);
         assertNull(JsonPath.read(second, "$.data.reward.new_title"), second);
         assertEquals(10, growth(1, "xp"));
+    }
+
+    @Test
+    void theStreakBonusIsGivenOnceWhenTheThirdDayIsReachedAcrossBothBranches() throws Exception {
+        // 오늘이 그 주 3번째 출석이 되려면 이번 주에 지난 날이 이틀 있어야 해서 월, 화에는 건너뛴다
+        assumeTrue(!today.isBefore(monday.plusDays(2)));
+        long sale = membership(0, null, monday.minusWeeks(1), today.plusMonths(3));
+        jdbc.sql("update memberships set bundle_id = id where id = :id").param("id", sale).update();
+        membership(1, sale, monday.minusWeeks(1), today.plusMonths(3));
+        for (int day = 0; day < 3; day++) {
+            attend(0, monday.minusWeeks(1).plusDays(day));
+        }
+        attend(0, monday);
+        attend(1, monday.plusDays(1));
+
+        String first = checkIn(1);
+        assertEquals(2, (int) JsonPath.read(first, "$.data.reward.bonus_weeks"), first);
+        assertEquals(20, (int) JsonPath.read(first, "$.data.reward.bonus_xp"), first);
+        String second = checkIn(0);
+        assertNull(JsonPath.read(second, "$.data.reward.bonus_weeks"), second);
+        assertEquals(30, growth(0, "xp"));
     }
 
     @Test
