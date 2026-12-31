@@ -703,6 +703,34 @@
   "before": "update trainers set location_agreed_at='2026-12-01 10:00:00' where id=1; insert into location_usages (account_type, account_id, type, created_at, updated_at) values ('trainer', 1, 'NEARBY_CENTERS', '2026-12-01 10:00:00', '2026-12-01 10:00:00');"
  },
  {
+  "name": "admin 처리위탁 합의 표시",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/processing-agreement",
+  "as": "admin",
+  "json": {
+   "agreed": true
+  },
+  "before": "update centers set processing_agreement_required=1, processing_agreed_at=null where id=1;"
+ },
+ {
+  "name": "admin 처리위탁 합의 표시 값 없음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/processing-agreement",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "owner 합의 전 새 지점 회원 추가",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "새회원",
+   "contact": "01098765432"
+  },
+  "before": "update centers set processing_agreement_required=1, processing_agreed_at=null;"
+ },
+ {
   "name": "user 차단하기",
   "method": "POST",
   "path": "/api/blocks",

@@ -55,6 +55,7 @@ GET /api/admin/center-users
 GET /api/admin/center-users/{}
 GET /api/admin/centers
 GET /api/admin/centers/{}
+GET /api/admin/centers/{}/processing-agreement
 GET /api/admin/check-ins
 GET /api/admin/check-ins/{}
 GET /api/admin/consultations
@@ -78,6 +79,7 @@ GET /api/admin/owners
 GET /api/admin/owners/{}
 GET /api/admin/payments
 GET /api/admin/payments/{}
+GET /api/admin/processing-agreements
 GET /api/admin/pt-bookings
 GET /api/admin/pt-bookings/{}
 GET /api/admin/pt-products
@@ -442,6 +444,7 @@ PUT /api/admin/admins/{}
 PUT /api/admin/center-trainers/{}
 PUT /api/admin/center-users/{}
 PUT /api/admin/centers/{}
+PUT /api/admin/centers/{}/processing-agreement
 PUT /api/admin/check-ins/{}
 PUT /api/admin/consultations/{}
 PUT /api/admin/exercises/{}
