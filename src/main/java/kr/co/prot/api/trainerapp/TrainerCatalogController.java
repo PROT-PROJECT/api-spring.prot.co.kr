@@ -272,8 +272,14 @@ public class TrainerCatalogController {
         String platform = header != null && List.of("IOS", "ANDROID", "WEB").contains(header) ? header : null;
         Object result = tx.execute(status -> {
             jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
-            if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
+            List<Map<String, Object>> locked = jdbc.sql("select coalesce(trainer_invite_code, code) as valid_code, coalesce(coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) < :now, 0) as expired "
+                    + "from centers where id = :id and deleted_at is null for update").param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).query().listOfRows();
+            if (locked.isEmpty()) {
                 return "헬스장을 찾을 수 없습니다.";
+            }
+            // 코드를 확인한 뒤 대표가 새 코드를 발급했으면 받지 않는다
+            if (!code.equalsIgnoreCase((String) locked.get(0).get("valid_code")) || ((Number) locked.get(0).get("expired")).intValue() == 1) {
+                return INVITE_EXPIRED;
             }
             List<Map<String, Object>> existing = jdbc.sql("select status from center_trainers where center_id = :c and trainer_id = :t").param("c", centerId).param("t", trainer.id()).query().listOfRows();
             if (!existing.isEmpty()) {

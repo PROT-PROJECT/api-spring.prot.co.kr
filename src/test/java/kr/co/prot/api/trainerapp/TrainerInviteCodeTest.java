@@ -38,6 +38,7 @@ class TrainerInviteCodeTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired org.springframework.transaction.support.TransactionTemplate tx;
 
     long owner;
     long center;
@@ -103,6 +104,30 @@ class TrainerInviteCodeTest {
         return jdbc.sql("select coalesce(trainer_invite_expires_at, 'none') from centers where id = :id").param("id", center).query(String.class).single();
     }
 
+    // 코드를 확인한 뒤 저장하기 전에 새 코드가 발급되면 받지 않는다
+    @Test
+    void aCodeReplacedWhileJoiningIsRefused() throws Exception {
+        long trainer = trainer();
+        var joining = new java.util.concurrent.CompletableFuture<Map<String, Object>>();
+        tx.executeWithoutResult(status -> {
+            // 센터 줄을 잡은 채 코드를 바꾼다. 가입 요청은 바뀌기 전 코드를 읽고 줄 잠금에서 기다린다
+            jdbc.sql("update centers set trainer_invite_code = :c, trainer_invite_expires_at = date_add(now(), interval 7 day) where id = :id").param("c", code()).param("id", center).update();
+            new Thread(() -> {
+                try {
+                    joining.complete(join(trainer, centerCode, 403));
+                } catch (Throwable e) {
+                    joining.completeExceptionally(e);
+                }
+            }).start();
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertEquals(EXPIRED, joining.get(10, java.util.concurrent.TimeUnit.SECONDS).get("message"));
+    }
+
     @Test
     void joiningWithOneCodeAfterAnotherIsStopped() throws Exception {
         long trainer = trainer();
@@ -116,8 +141,8 @@ class TrainerInviteCodeTest {
     void reissueExpiresThePreviousCodeAndCopyingDoesNotExtend() throws Exception {
         String first = issue();
         String issuedExpiry = expiry();
-        // 예전 화면이 복사할 때 부르던 경로는 기간을 늘리지 않는다
-        call(as(post("/api/owner/center/trainer-invite"), AccountType.OWNER, owner, null), 200);
+        // 예전 화면의 복사 경로는 기간을 늘리지 않고, 새 코드가 발급된 뒤에는 거절한다
+        call(as(post("/api/owner/center/trainer-invite"), AccountType.OWNER, owner, null), 403);
         assertEquals(issuedExpiry, expiry());
 
         String second = issue();
