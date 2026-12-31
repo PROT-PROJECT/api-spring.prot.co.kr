@@ -124,10 +124,16 @@ public class LessonRequestController {
         Map<String, Object> b = myBooking(id, idText);
         String rejected = tx.execute(st -> {
             // 요청 행만 잠근다. 승인과 겹치면 먼저 끝난 쪽이 남는다
-            List<Map<String, Object>> pending = jdbc.sql("select id from lesson_requests where pt_booking_id = :b and type = 'RESCHEDULE' and status = 'PENDING' for update")
-                    .param("b", id).query().listOfRows();
+            String waiting = "select id from lesson_requests where pt_booking_id = :b and type = 'RESCHEDULE' and status = 'PENDING' for update";
+            List<Map<String, Object>> pending = jdbc.sql(waiting).param("b", id).query().listOfRows();
             if (pending.isEmpty()) {
                 return "철회할 요청이 없어요. 이미 처리됐을 수 있어요.";
+            }
+            // 마감이 지난 요청은 철회가 아니라 만료로 남긴다 (정기 작업이 꺼져 있어도)
+            pending.forEach(r -> expire(number(r.get("id"))));
+            pending = jdbc.sql(waiting).param("b", id).query().listOfRows();
+            if (pending.isEmpty()) {
+                return "승인 마감이 지난 요청이에요.";
             }
             LocalDateTime now = now();
             pending.forEach(r -> close(number(r.get("id")), "WITHDRAWN", null, now));

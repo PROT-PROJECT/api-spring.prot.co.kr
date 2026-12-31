@@ -109,7 +109,7 @@ class LessonChangeRequestTest {
     void clean() {
         String centers = " (select id from centers where name = '" + TAG + "')";
         jdbc.sql("delete from notifications where title = '" + TAG + "'").update();
-        for (String table : List.of("lesson_requests", "lessons", "pt_bookings", "pt_tickets", "availabilities", "center_trainers", "center_users", "center_subscriptions")) {
+        for (String table : List.of("settlement_items", "lesson_requests", "lessons", "pt_bookings", "pt_tickets", "availabilities", "center_trainers", "center_users", "center_subscriptions")) {
             jdbc.sql("delete from " + table + " where center_id in" + centers).update();
         }
         jdbc.sql("delete from trainer_profiles where trainer_id in (select id from trainers where name = '" + TAG + "')").update();
@@ -211,6 +211,40 @@ class LessonChangeRequestTest {
         requests.expire(id);
         assertEquals("EXPIRED", status(id));
         assertEquals(original.format(SQL), startsAt());
+    }
+
+    // 정기 작업이 꺼져 있어도 마감이 지난 요청은 조회·승인·철회에서 만료로 다룬다
+    @Test
+    void pastDeadlineIsExpiredWithoutTheScheduler() throws Exception {
+        long id = request();
+        jdbc.sql("update lesson_requests set requested_started_at = :s where id = " + id).param("s", LocalDateTime.now(Dates.SEOUL).plusMinutes(20)).update();
+        @SuppressWarnings("unchecked")
+        var data = (Map<String, Object>) call(as(get("/api/pt-bookings/" + booking), AccountType.USER, user, null), 200).get("data");
+        assertEquals("EXPIRED", ((Map<?, ?>) data.get("change_request")).get("status"));
+        @SuppressWarnings("unchecked")
+        var row = ((List<Map<String, Object>>) call(as(get("/api/trainer/change-requests"), AccountType.TRAINER, trainer, null), 200).get("data")).get(0);
+        assertEquals("EXPIRED", row.get("status"));
+        assertEquals("PENDING", status(id));
+
+        call(as(post("/api/trainer/change-requests/" + id + "/approve"), AccountType.TRAINER, trainer, null), 403);
+        assertEquals("EXPIRED", status(id));
+        assertEquals(original.format(SQL), startsAt());
+
+        jdbc.sql("update lesson_requests set status = 'PENDING' where id = " + id).update();
+        call(as(delete("/api/pt-bookings/" + booking + "/change-requests"), AccountType.USER, user, null), 403);
+        assertEquals("EXPIRED", status(id));
+    }
+
+    // 닫히지 않고 남은 시간 변경 요청이 그 수업의 회차 복구 요청을 막지 않는다
+    @Test
+    void leftoverChangeRequestDoesNotBlockRestoreRequest() throws Exception {
+        request();
+        jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1 where id = " + lesson).update();
+        jdbc.sql("insert into settlement_items (lesson_id, center_id, trainer_id, month, price, lesson_count, pay_rate, owner_id, closed_at) values ("
+                + lesson + ", " + center + ", " + trainer + ", '2027-01', 1000, 10, 50, " + owner + ", now())").update();
+        String body = "{\"reason\":\"착오\"}";
+        call(as(post("/api/trainer/lessons/" + lesson + "/restore-requests"), AccountType.TRAINER, trainer, body), 200);
+        call(as(post("/api/trainer/lessons/" + lesson + "/restore-requests"), AccountType.TRAINER, trainer, body), 403);
     }
 
     @Test
