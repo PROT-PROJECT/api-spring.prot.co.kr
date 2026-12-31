@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** 트레이너 초대(헬스장 코드)는 7일 동안만 받고, 대표가 초대 문구를 복사하면 다시 7일이다 */
+/** 트레이너 초대 코드는 7일 동안만 받는다. 복사할 때 부르던 경로는 늘리지 않고, 새 코드를 발급해야 다시 받는다 */
 @SpringBootTest
 @AutoConfigureMockMvc
 class TrainerInviteExpiryTest {
@@ -58,12 +58,16 @@ class TrainerInviteExpiryTest {
     }
 
     MockHttpServletResponse join() throws Exception {
-        return mvc.perform(post("/api/trainer/center-trainers").contentType("application/json").content("{\"code\":\"" + CODE + "\",\"agrees\":{\"third_party\":true}}")
+        return join(CODE);
+    }
+
+    MockHttpServletResponse join(String code) throws Exception {
+        return mvc.perform(post("/api/trainer/center-trainers").contentType("application/json").content("{\"code\":\"" + code + "\",\"agrees\":{\"third_party\":true}}")
                 .header("Authorization", "Bearer " + jwt.issue(AccountType.TRAINER, trainer, "http://x/")).header("X-Real-IP", "10.6.7.1")).andReturn().getResponse();
     }
 
     @Test
-    void expiredInviteWorksAgainAfterTheOwnerRenewsIt() throws Exception {
+    void expiredInviteWorksAgainOnlyWithANewCode() throws Exception {
         MockHttpServletResponse expired = join();
         assertEquals(403, expired.getStatus());
         assertTrue(expired.getContentAsString(StandardCharsets.UTF_8).contains("초대 코드가 만료됐어요"), expired.getContentAsString(StandardCharsets.UTF_8));
@@ -71,8 +75,14 @@ class TrainerInviteExpiryTest {
         MockHttpServletResponse renewed = mvc.perform(post("/api/owner/center/trainer-invite")
                 .header("Authorization", "Bearer " + jwt.issue(AccountType.OWNER, owner, "http://x/")).header("X-Real-IP", "10.6.7.2")).andReturn().getResponse();
         assertEquals(200, renewed.getStatus(), renewed.getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(403, join().getStatus());
 
-        MockHttpServletResponse joined = join();
+        MockHttpServletResponse issued = mvc.perform(post("/api/owner/center/trainer-invite-code")
+                .header("Authorization", "Bearer " + jwt.issue(AccountType.OWNER, owner, "http://x/")).header("X-Real-IP", "10.6.7.3")).andReturn().getResponse();
+        assertEquals(200, issued.getStatus(), issued.getContentAsString(StandardCharsets.UTF_8));
+        String code = issued.getContentAsString(StandardCharsets.UTF_8).replaceAll("(?s).*\"code\":\"([A-Z0-9]{5})\".*", "$1");
+
+        MockHttpServletResponse joined = join(code);
         assertEquals(200, joined.getStatus(), joined.getContentAsString(StandardCharsets.UTF_8));
     }
 }
