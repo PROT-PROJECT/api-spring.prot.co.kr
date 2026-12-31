@@ -142,11 +142,9 @@ public class InquiryController {
                 .requiredWith("longitude", "latitude");
         rules.validate();
         Account user = CurrentAccount.get().orElseThrow();
-        Double latitude = centers.isLocationRefused(user) ? null : rules.decimal("latitude");
-        Double longitude = latitude == null ? null : rules.decimal("longitude");
-        if (latitude != null) {
-            centers.recordLocationUsage(user, "CENTER_DISTANCES");
-        }
+        boolean usable = rules.decimal("latitude") == null || centers.recordLocationUsage(user, "CENTER_DISTANCES");
+        Double latitude = usable ? rules.decimal("latitude") : null;
+        Double longitude = usable ? rules.decimal("longitude") : null;
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", centers.inquiryCenters(user.id(), request.getHeader("X-Center-Id"), latitude, longitude));

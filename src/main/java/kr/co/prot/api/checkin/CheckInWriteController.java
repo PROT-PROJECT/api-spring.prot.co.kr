@@ -155,7 +155,11 @@ public class CheckInWriteController {
         Integer rssi = has(in, "beacon_rssi") && !qr ? Integer.valueOf(in.get("beacon_rssi").toString().replaceFirst("^\\+", "")) : null;
 
         Map<String, Object> data = tx.execute(st -> {
-            jdbc.sql("select id from users where id = :id for update").param("id", user.id()).query().listOfRows();
+            Map<String, Object> locked = jdbc.sql("select location_agreed_at from users where id = :id for update").param("id", user.id()).query().listOfRows().get(0);
+            // 잠금을 기다리는 사이 위치 동의를 철회했으면 비콘 값을 남기지 않는다
+            if (!qr && locked.get("location_agreed_at") == null) {
+                throw new FailedException("위치기반서비스 이용약관에 동의해야 비콘으로 체크인할 수 있어요.");
+            }
             jdbc.sql("select id from center_users where id = :id for update").param("id", centerUserId).query().listOfRows();
             if (jdbc.sql("select count(*) from check_ins where center_user_id = :cu and checked_in_on = :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0) {
                 return null;

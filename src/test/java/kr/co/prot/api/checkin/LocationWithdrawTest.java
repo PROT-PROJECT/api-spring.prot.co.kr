@@ -61,7 +61,7 @@ class LocationWithdrawTest {
     @AfterEach
     void clean() {
         jdbc.sql("delete from consent_records where account_type = 'user' and account_id = :u").param("u", user).update();
-        jdbc.sql("delete from location_usages where account_type = 'user' and account_id = :u").param("u", user).update();
+        jdbc.sql("delete from location_usages where account_id = :u").param("u", user).update();
         for (String t : java.util.List.of("check_ins", "center_users", "center_subscriptions")) {
             jdbc.sql("delete from " + t + " where center_id = :c").param("c", center).update();
         }
@@ -81,6 +81,9 @@ class LocationWithdrawTest {
 
     @Test
     void withdrawalStopsBeaconCheckInAndDeviceLocation() throws Exception {
+        // 번호가 같은 트레이너의 이용 기록은 남아야 한다
+        jdbc.sql("insert into location_usages (account_type, account_id, type, created_at, updated_at) values ('trainer', :u, 'NEARBY_CENTERS', :n, :n)").param("u", user).param("n", now).update();
+
         MockHttpServletResponse withdrawn = call(delete("/api/users/me/location-agreement"));
         String body = withdrawn.getContentAsString(StandardCharsets.UTF_8);
         assertEquals(200, withdrawn.getStatus(), body);
@@ -88,6 +91,7 @@ class LocationWithdrawTest {
         assertEquals(0, count("select count(*) from users where id = :u and location_agreed_at is not null"));
         assertEquals(0, count("select count(*) from consent_records where account_type = 'user' and account_id = :u and withdrawn_at is null"));
         assertEquals(0, count("select count(*) from location_usages where account_type = 'user' and account_id = :u"));
+        assertEquals(1, count("select count(*) from location_usages where account_type = 'trainer' and account_id = :u"));
         assertEquals(0, jdbc.sql("select count(*) from check_ins where center_id = :c and (beacon_minor is not null or beacon_rssi is not null)").param("c", center).query(Long.class).single());
 
         MockHttpServletResponse checkIn = call(post("/api/check-ins").contentType("application/json").content("{\"beacon_uuid\":\"E2C56DB5-DFFB-48D2-B060-D0F5A71096E0\"}"));
