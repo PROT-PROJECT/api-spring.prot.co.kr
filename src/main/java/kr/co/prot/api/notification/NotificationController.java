@@ -32,7 +32,8 @@ public class NotificationController {
     private static final Map<String, String> CATEGORY_OF = new LinkedHashMap<>();
     static {
         for (String t : List.of("LESSON_REMINDER", "LESSON_ENDED", "JOURNAL_WRITTEN", "JOURNAL_MISSING", "PT_BOOKING_REQUESTED", "PT_BOOKING_CANCELED",
-                "PT_BOOKING_RESCHEDULED", "PT_BOOKING_ACCEPTED", "PT_BOOKING_REJECTED", "AVAILABILITY_CHANGED", "CONSULTATION_ACCEPTED", "CONSULTATION_REJECTED", "USER_ASSIGNED")) {
+                "PT_BOOKING_RESCHEDULED", "PT_BOOKING_ACCEPTED", "PT_BOOKING_REJECTED", "AVAILABILITY_CHANGED", "CONSULTATION_ACCEPTED", "CONSULTATION_REJECTED", "USER_ASSIGNED",
+                "LESSON_CANCELED", "LESSON_RESCHEDULED")) {
             CATEGORY_OF.put(t, "PT");
         }
         CATEGORY_OF.put("NOTICE_PUBLISHED", "NOTICE");
@@ -288,7 +289,8 @@ public class NotificationController {
     }
 
     private static final java.util.Set<String> TRAINER_CENTER_SCREEN = java.util.Set.of("LESSON_REMINDER", "JOURNAL_MISSING", "CHECK_IN", "USER_ASSIGNED",
-            "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED", "LESSON_CONFIRM_DISPUTED");
+            "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED", "LESSON_CONFIRM_DISPUTED",
+            "LESSON_CANCELED", "LESSON_RESCHEDULED");
 
     // NotificationType::getCenterId — 트레이너의 지금 센터만 여는 화면이면 그 센터 (그 트레이너가 쓸 수 있는 센터일 때만)
     Long trainerCenterId(String type, String url, String notifiableType, Long id, long trainerId) {
@@ -329,6 +331,7 @@ public class NotificationController {
             case "LESSON_CONFIRM_REQUESTED": return "/home";
             case "LESSON_CONFIRM_DISPUTED": return "/mypage/confirmations";
             case "LESSON_NO_SHOW", "LESSON_RESTORED", "LESSON_REGISTERED": return "/pt";
+            case "LESSON_CANCELED", "LESSON_RESCHEDULED": return trainerApp ? "/schedule" : "/pt";
             case "SATISFACTION_RECEIVED": return "/mypage/satisfaction";
             case "REVIEW_CREATED": return "/mypage/reviews";
             case "ROUTINE_REMINDER": return "/routine";

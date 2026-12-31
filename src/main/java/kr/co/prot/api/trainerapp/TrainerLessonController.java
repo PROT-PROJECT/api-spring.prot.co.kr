@@ -185,12 +185,20 @@ public class TrainerLessonController {
 
     /** PHP Trainer\\LessonAttendanceController::change — 잠금 뒤 변경, 거절 문구는 403 */
     private Map<String, Object> attendance(String idText, HttpServletRequest request, java.util.function.Function<Map<String, Object>, String> change) {
+        return attendance(idText, request, false, change);
+    }
+
+    private Map<String, Object> attendance(String idText, HttpServletRequest request, boolean locksCenter, java.util.function.Function<Map<String, Object>, String> change) {
         Map<String, Object> r = lessonOrFail(idText);
         checkMine(r, request);
         long id = ((Number) r.get("id")).longValue();
         String rejected = tx.execute(status -> {
             jdbc.sql("select id from trainers where id = :id lock in share mode").param("id", ((Number) r.get("trainer_id")).longValue()).query().listOfRows();
             jdbc.sql("select id from center_users where id = :id for update").param("id", ((Number) r.get("center_user_id")).longValue()).query().listOfRows();
+            // 정산 마감과 겹치지 않게 지점 줄을 잠근다. 마감과 같이 수업보다 먼저 잡는다
+            if (locksCenter) {
+                jdbc.sql("select id from centers where id = :id for update").param("id", ((Number) r.get("center_id")).longValue()).query().listOfRows();
+            }
             return change.apply(jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0));
         });
         if (rejected != null) {
@@ -220,6 +228,19 @@ public class TrainerLessonController {
         });
     }
 
+    /** 취소 마감이 지난 뒤 회원이 미리 연락한 수업을 기한 후 취소로 남긴다. 노쇼가 아니고 1회가 차감된다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/late-cancel")
+    Map<String, Object> lateCancel(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        return attendance(id, request, l -> {
+            if (!"SCHEDULED".equals(l.get("status")) || ((java.time.LocalDateTime) l.get("scheduled_started_at")).isAfter(now())) {
+                return "기한 후 취소로 처리할 수 있는 수업이 아닙니다.";
+            }
+            jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1, is_no_show = 0, updated_at = :now where id = :id").param("now", now()).param("id", ((Number) l.get("id")).longValue()).update();
+            notifyMember(l, "LESSON_CANCELED", "기한 후 취소로 처리되어 PT 1회가 차감됐어요");
+            return null;
+        });
+    }
+
     @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/restore")
     Map<String, Object> restore(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         lessonOrFail(id);
@@ -232,7 +253,7 @@ public class TrainerLessonController {
         }
         rules.validate();
         String reason = rules.get("reason");
-        return attendance(id, request, l -> {
+        return attendance(id, request, true, l -> {
             Object tid = l.get("pt_ticket_id");
             Map<String, Object> t = tid == null ? null : jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ((Number) tid).longValue()).query().listOfRows().stream().findFirst().orElse(null);
             Object late = l.get("is_late_canceled");
@@ -242,6 +263,10 @@ public class TrainerLessonController {
             }
             if (!kr.co.prot.api.ptbooking.CancelChange.restorableNow(t)) {
                 return "이 이용권은 회차를 복구할 수 없습니다.";
+            }
+            // 확정한 정산 금액과 어긋나지 않게 마감에 들어간 수업은 트레이너가 되돌리지 않는다. 마감 직후의 값을 읽게 잠금 읽기를 한다
+            if (!jdbc.sql("select lesson_id from settlement_items where lesson_id = :l lock in share mode").param("l", ((Number) l.get("id")).longValue()).query().listOfRows().isEmpty()) {
+                return "정산을 마감한 수업은 복구할 수 없습니다.";
             }
             java.time.LocalDateTime now = now();
             long lessonId = ((Number) l.get("id")).longValue();

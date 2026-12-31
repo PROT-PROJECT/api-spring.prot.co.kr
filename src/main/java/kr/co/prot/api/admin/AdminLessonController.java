@@ -40,8 +40,11 @@ public class AdminLessonController {
     private final kr.co.prot.api.center.CenterService centerService;
     private final kr.co.prot.api.notification.Notifier notifier;
     private final AdminCenterController adminCenters;
+    private final kr.co.prot.api.conversation.ConversationWriter conversations;
 
-    public AdminLessonController(JdbcClient jdbc, AdminAccountController accounts, AdminMemberController members, TransactionTemplate tx, kr.co.prot.api.center.CenterService centerService, kr.co.prot.api.notification.Notifier notifier, AdminCenterController adminCenters) {
+    public AdminLessonController(JdbcClient jdbc, AdminAccountController accounts, AdminMemberController members, TransactionTemplate tx, kr.co.prot.api.center.CenterService centerService, kr.co.prot.api.notification.Notifier notifier, AdminCenterController adminCenters,
+            kr.co.prot.api.conversation.ConversationWriter conversations) {
+        this.conversations = conversations;
         this.adminCenters = adminCenters;
         this.notifier = notifier;
         this.tx = tx;
@@ -246,6 +249,8 @@ public class AdminLessonController {
             jdbc.sql("select id from trainers where id = :id for update").param("id", id(first.get("trainer_id"))).query().listOfRows();
             Map<String, Object> booking = first.get("pt_booking_id") == null ? null
                     : jdbc.sql("select * from pt_bookings where id = :id for update").param("id", id(first.get("pt_booking_id"))).query().listOfRows().stream().findFirst().orElseThrow(() -> new ModelNotFoundException("App\\Models\\PtBooking", String.valueOf(first.get("pt_booking_id"))));
+            // 완료로 바꾸면 수업 종료 카드가 대화를 연다. 수락과 같은 순서(트레이너, 신청, 명부 행, 이용권)로 잡는다
+            jdbc.sql("select id from center_users where id = :id for update").param("id", id(first.get("center_user_id"))).query().listOfRows();
             long ticketId = id(first.get("pt_ticket_id"));
             Map<String, Object> ticket = jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ticketId).query().listOfRows().get(0);
             Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", lessonId).query().listOfRows().get(0);
@@ -393,6 +398,19 @@ public class AdminLessonController {
                         && jdbc.sql("select count(*) from pt_bookings where pt_ticket_id = :t and status = 'PENDING'").param("t", ticketId).query(Long.class).single() == 0) {
                     jdbc.sql("update pt_tickets set deleted_at = :now, updated_at = :now where id = :t").param("now", now).param("t", ticketId).update();
                 }
+            }
+            // 회원 신청내역과 예약 상세는 신청의 시각을 보여 주므로 승인된 신청도 같이 옮긴다. 회원의 1회 변경(rescheduled_at)은 쓰지 않은 것으로 둔다
+            if (booking != null && "ACCEPTED".equals(booking.get("status")) && (startChanged || endChanged)) {
+                jdbc.sql("update pt_bookings set scheduled_started_at = :s, scheduled_ended_at = :e, updated_at = :now where id = :id")
+                        .param("s", newSchedStart).param("e", newSchedEnd).param("now", now).param("id", id(booking.get("id"))).update();
+            }
+            if (wasUnfinished && "CANCELED".equals(newStatus)) {
+                String suffix = late == 1 ? " PT 수업이 취소되어 1회가 차감됐어요" : " PT 수업이 취소됐어요";
+                notifier.sendLessonChange(lessonId, "LESSON_CANCELED", label -> label + suffix);
+            } else if ("SCHEDULED".equals(newStatus) && startChanged) {
+                notifier.sendLessonChange(lessonId, "LESSON_RESCHEDULED", label -> "PT 수업 시간이 바뀌었어요 · " + label);
+            } else if ("COMPLETED".equals(newStatus) && !newStatus.equals(oldStatus)) {
+                conversations.sendLessonNotice(lesson, "LESSON_ENDED");
             }
             return null;
         });

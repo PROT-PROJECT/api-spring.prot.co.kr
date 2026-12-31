@@ -153,6 +153,9 @@ public class PtBookingController {
             m.put("trainer_allows_reschedule", blockedByTrainer ? 0 : 1);
             m.put("is_start_passed", !startedAt.isAfter(now) ? 1 : 0);
             m.put("approval_deadline_at", Dates.plain(startedAt.minusMinutes(30)));
+            // 신청 때 앱에서 한 결제의 상태 (환불 안내). 결제 없는 신청은 null
+            m.put("payment", jdbc.sql("select status, amount, refund_amount from payments where pt_booking_id = :id order by id limit 1").param("id", id).query().listOfRows().stream().findFirst()
+                    .map(PtBookingController::paymentSummary).orElse(null));
             m.put("trainer", trainerById.get(trainerId));
             if (withCenter) {
                 m.put("center", centerCache.computeIfAbsent(centerId, c -> centers.basic(c, responded)));
@@ -160,6 +163,14 @@ public class PtBookingController {
             out.add(m);
         }
         return out;
+    }
+
+    private static Map<String, Object> paymentSummary(Map<String, Object> p) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("status", p.get("status"));
+        m.put("amount", ((Number) p.get("amount")).longValue());
+        m.put("refund_amount", p.get("refund_amount") == null ? null : ((Number) p.get("refund_amount")).longValue());
+        return m;
     }
 
     // PtBooking::getRescheduleRejectedMessage — 바꿀 수 없는 이유, 바꿀 수 있으면 null
@@ -281,7 +292,7 @@ public class PtBookingController {
     private LocalDate productLastDay(Map<String, Object> booking) {
         Map<String, Object> period = jdbc.sql("select valid_days, valid_months from pt_booking_orders where pt_booking_id = :id limit 1").param("id", ((Number) booking.get("id")).longValue())
                 .query().listOfRows().stream().findFirst()
-                .orElseGet(() -> jdbc.sql("select valid_days, valid_months from pt_products where id = :id").param("id", ((Number) booking.get("pt_product_id")).longValue()).query().listOfRows().get(0));
+                .orElseGet(() -> ProductSnapshot.apply(booking, jdbc.sql("select valid_days, valid_months from pt_products where id = :id").param("id", ((Number) booking.get("pt_product_id")).longValue()).query().listOfRows().get(0)));
         return pauses.expiryIfIssuedToday(((Number) booking.get("center_user_id")).longValue(), period.get("valid_days"), period.get("valid_months"));
     }
 

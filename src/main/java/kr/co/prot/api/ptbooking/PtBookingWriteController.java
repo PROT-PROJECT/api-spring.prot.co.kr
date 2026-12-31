@@ -312,8 +312,9 @@ public class PtBookingWriteController {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
         jdbc.sql("""
-                insert into pt_bookings (center_id, center_user_id, trainer_id, pt_product_id, pt_ticket_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, purposes, description, cancel_policy, cancel_hours, status, created_at, updated_at)
-                values (:c, :cu, :t, :p, :tk, :name, :m, :s, :e, cast(:purposes as json), :desc, :policy, :hours, 'PENDING', :now, :now)""")
+                insert into pt_bookings (center_id, center_user_id, trainer_id, pt_product_id, pt_ticket_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, purposes, description, cancel_policy, cancel_hours, status, product_snapshot, created_at, updated_at)
+                values (:c, :cu, :t, :p, :tk, :name, :m, :s, :e, cast(:purposes as json), :desc, :policy, :hours, 'PENDING', cast(:snapshot as json), :now, :now)""")
+                .param("snapshot", product == null ? null : ProductSnapshot.of(product), java.sql.Types.VARCHAR)
                 .param("c", t.centerId()).param("cu", t.centerUserId()).param("t", t.trainerId()).param("p", product == null ? null : product.get("id"), java.sql.Types.BIGINT)
                 .param("tk", ticket == null ? null : ticket.get("id"), java.sql.Types.BIGINT).param("name", name).param("m", minutes).param("s", startedAt).param("e", startedAt.plusMinutes(minutes))
                 .param("purposes", purposesJson, java.sql.Types.VARCHAR).param("desc", r.get("description") == null ? null : r.get("description"), java.sql.Types.VARCHAR)

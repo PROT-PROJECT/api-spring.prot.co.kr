@@ -317,6 +317,7 @@ PATCH /api/trainer/conversations/{}/read
 PATCH /api/trainer/lesson-records/{}/confirm
 PATCH /api/trainer/lessons/{}/end
 PATCH /api/trainer/lessons/{}/journal
+PATCH /api/trainer/lessons/{}/late-cancel
 PATCH /api/trainer/lessons/{}/memo
 PATCH /api/trainer/lessons/{}/no-show
 PATCH /api/trainer/lessons/{}/restore

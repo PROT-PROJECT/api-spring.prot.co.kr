@@ -31,6 +31,7 @@ public final class TrainerLessonView {
         boolean isLate = late instanceof Boolean b ? b : ((Number) late).intValue() == 1;
         // 복구 실행(CancelChange.restorableNow)과 같이, 동의해 적용된 규정 변경을 반영한다
         return t != null && isLate && r.get("restored_at") == null
+                && jdbc.sql("select count(*) from settlement_items where lesson_id = :l").param("l", ((Number) r.get("id")).longValue()).query(Long.class).single() == 0
                 && jdbc.sql("select is_restorable, cancel_change from pt_tickets where id = :id").param("id", ((Number) t).longValue()).query().listOfRows().stream().findFirst()
                         .map(kr.co.prot.api.ptbooking.CancelChange::restorableNow).orElse(false);
     }
