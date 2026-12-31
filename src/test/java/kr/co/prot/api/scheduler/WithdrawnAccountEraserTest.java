@@ -6,12 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import kr.co.prot.api.auth.AccountType;
+import kr.co.prot.api.auth.JwtIssuer;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.media.MediaStorage;
 import org.junit.jupiter.api.AfterEach;
@@ -20,12 +26,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 
 /** accounts:erase-withdrawn — 탈퇴 7일이 지난 계정의 개인정보 삭제 (PHP ErasesPersonalInfo). 지울 계정은 id 로 골라 부른다 (DB 에 있는 다른 탈퇴 계정은 건드리지 않는다) */
 @SpringBootTest
+@AutoConfigureMockMvc
 @TestPropertySource(properties = {"prot.media.storage=local", "prot.media.local-root=build/test-media", "prot.media.disk=public"})
 class WithdrawnAccountEraserTest {
 
@@ -34,6 +43,8 @@ class WithdrawnAccountEraserTest {
     @Autowired JdbcClient jdbc;
     @Autowired WithdrawnAccountEraser eraser;
     @Autowired MediaStorage storage;
+    @Autowired MockMvc mvc;
+    @Autowired JwtIssuer jwt;
 
     final LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
     long owner, center, trainer, user, centerUser, conversation;
@@ -60,8 +71,8 @@ class WithdrawnAccountEraserTest {
     }
 
     long withdrawnUser(String c, int daysAgo) {
-        return insert("insert into users (name, nickname, contact, withdraw_reason, deleted_at, created_at, updated_at) values ('탈퇴회원', '닉네임', :c, :r, :d, :n, :n)",
-                Map.of("c", c, "r", REASON, "d", now.minusDays(daysAgo), "n", now));
+        return insert("insert into users (name, nickname, contact, withdraw_reason, deleted_at, created_at, updated_at) values ('탈퇴회원', :nick, :c, :r, :d, :n, :n)",
+                Map.of("nick", "닉" + c, "c", c, "r", REASON, "d", now.minusDays(daysAgo), "n", now));
     }
 
     @AfterEach
@@ -79,6 +90,8 @@ class WithdrawnAccountEraserTest {
         jdbc.sql("delete from push_tokens where account_id in (:u, :t)").param("u", user).param("t", trainer).update();
         jdbc.sql("delete from user_social_accounts where user_id = :u").param("u", user).update();
         jdbc.sql("delete from trainer_social_accounts where trainer_id = :t").param("t", trainer).update();
+        jdbc.sql("delete from xp_histories where user_id = :u").param("u", user).update();
+        jdbc.sql("delete from check_ins where center_id = :c").param("c", center).update();
         jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
         jdbc.sql("delete from users where id = :u").param("u", user).update();
         jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
@@ -160,6 +173,65 @@ class WithdrawnAccountEraserTest {
         // 몇 번을 불러도 같은 결과, 통계는 한 번만 센다
         eraser.erase("user", row("users", user));
         assertEquals(1, statCount());
+    }
+
+    void addGrowth() {
+        long checkIn = insert("insert into check_ins (center_id, center_user_id, checked_in_at, checked_in_on, created_at, updated_at) values (:c, :cu, :n, :d, :n, :n)",
+                Map.of("c", center, "cu", centerUser, "n", now.minusDays(20), "d", now.minusDays(20).toLocalDate()));
+        jdbc.sql("insert into xp_histories (user_id, reason, xp, check_in_id, earned_on, created_at, updated_at) values (:u, 'CHECK_IN', 10, :ci, :d, :n, :n)")
+                .param("u", user).param("ci", checkIn).param("d", now.minusDays(20).toLocalDate()).param("n", now).update();
+        jdbc.sql("update users set xp = 10, attendance_count = 1, representative_title = 'STARTER' where id = :u").param("u", user).update();
+    }
+
+    void assertGrowthErased() {
+        Map<String, Object> erased = row("users", user);
+        assertEquals(0L, ((Number) erased.get("xp")).longValue());
+        assertEquals(0L, ((Number) erased.get("attendance_count")).longValue());
+        assertNull(erased.get("representative_title"));
+        assertEquals(0, count("select count(*) from xp_histories where user_id = :p0", user));
+        assertEquals(1, count("select count(*) from check_ins where center_user_id = :p0", centerUser));   // 헬스장 출석 기록은 남는다
+    }
+
+    @Test
+    void 출석_횟수와_경험치를_지우고_헬스장_출석_기록은_남긴다() {
+        addGrowth();
+
+        eraser.erase("user", row("users", user));
+
+        assertGrowthErased();
+    }
+
+    @Test
+    void 지운_뒤_관리자가_출석_기록을_고치거나_지워도_다시_세지_않는다() throws Exception {
+        addGrowth();
+        LocalDateTime second = now.minusDays(19);
+        long other = insert("insert into check_ins (center_id, center_user_id, checked_in_at, checked_in_on, created_at, updated_at) values (:c, :cu, :a, :d, :n, :n)",
+                Map.of("c", center, "cu", centerUser, "a", second, "d", second.toLocalDate(), "n", now));
+        eraser.erase("user", row("users", user));
+        long admin = insert("insert into admins (email, name, password, role, created_at, updated_at) values (:e, '삭제시험', 'x', 'SUPER', :n, :n)", Map.of("e", contact + "@t.kr", "n", now));
+        String token = "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/");
+
+        try {
+            mvc.perform(patch("/api/admin/check-ins/" + other).header("Authorization", token).header("X-Real-IP", "10.7.7.2").contentType("application/json")
+                    .content("{\"checked_in_at\":\"" + second.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + "\"}")).andExpect(status().isOk());
+            assertEquals(0L, ((Number) row("users", user).get("attendance_count")).longValue());
+
+            mvc.perform(delete("/api/admin/check-ins").header("Authorization", token).header("X-Real-IP", "10.7.7.2").contentType("application/json")
+                    .content("{\"ids\":[" + other + "]}")).andExpect(status().isOk());
+            assertGrowthErased();
+        } finally {
+            jdbc.sql("delete from admins where id = :id").param("id", admin).update();
+        }
+    }
+
+    @Test
+    void 이미_개인정보를_지운_회원의_경험치도_지운다() {
+        addGrowth();
+        jdbc.sql("update users set name = '알 수 없음', personal_info_erased_at = :n where id = :u").param("n", now).param("u", user).update();
+
+        eraser.eraseAll();
+
+        assertGrowthErased();
     }
 
     @Test

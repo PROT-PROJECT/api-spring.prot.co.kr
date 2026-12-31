@@ -56,7 +56,8 @@ public class OwnerMemberController {
                or exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today and %1$s < t.lesson_count)) as alive,
               (exists (select 1 from memberships m where m.center_user_id = cu.id and m.deleted_at is null and m.refunded_at is null and m.ended_on > :expiring)
                or exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.expired_on > :expiring and %1$s < t.lesson_count)) as ends_after,
-              (select max(ci.checked_in_on) from check_ins ci where ci.center_user_id = cu.id) as last_in
+              coalesce(greatest((select max(ci.checked_in_on) from check_ins ci where ci.center_user_id = cu.id), cu.last_visited_on),
+                       (select max(ci.checked_in_on) from check_ins ci where ci.center_user_id = cu.id), cu.last_visited_on) as last_in
             """.formatted(USED);
     private static final String BASE = SELECT + "from center_users cu where cu.center_id = :c and cu.deleted_at is null";
 

@@ -55,8 +55,12 @@ public class OwnerMemberView {
     }
 
     public Map<Long, Map<String, Object>> users(List<Long> ids) {
-        Map<Long, List<Map<String, Object>>> imgs = media.forModels("user", "img", ids);
         Map<Long, Map<String, Object>> out = new LinkedHashMap<>();
+        // 빈 목록을 넣으면 SQL 이 깨진다 (회원 메시지가 아직 없는 대화)
+        if (ids.isEmpty()) {
+            return out;
+        }
+        Map<Long, List<Map<String, Object>>> imgs = media.forModels("user", "img", ids);
         for (Map<String, Object> r : jdbc.sql("select * from users where id in (:ids)").param("ids", ids).query().listOfRows()) {
             long id = ((Number) r.get("id")).longValue();
             List<Map<String, Object>> img = imgs.getOrDefault(id, List.of());
