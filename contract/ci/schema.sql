@@ -423,6 +423,21 @@ CREATE TABLE `centers` (
   CONSTRAINT `centers_owner_id_foreign` FOREIGN KEY (`owner_id`) REFERENCES `owners` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `check_in_retentions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `check_in_retentions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `center_id` bigint unsigned NOT NULL,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `checked_in_at` datetime NOT NULL,
+  `checked_out_at` datetime DEFAULT NULL,
+  `archived_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `check_in_retentions_center_id_index` (`center_id`),
+  KEY `check_in_retentions_archived_at_index` (`archived_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `check_ins`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -828,6 +843,31 @@ CREATE TABLE `lesson_keywords` (
   CONSTRAINT `lesson_keywords_lesson_id_foreign` FOREIGN KEY (`lesson_id`) REFERENCES `lessons` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lesson_requests`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lesson_requests` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `center_id` bigint unsigned NOT NULL,
+  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `lesson_id` bigint unsigned NOT NULL,
+  `pt_booking_id` bigint unsigned DEFAULT NULL,
+  `center_user_id` bigint unsigned NOT NULL,
+  `trainer_id` bigint unsigned NOT NULL,
+  `reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `requested_started_at` datetime DEFAULT NULL,
+  `is_late` tinyint(1) NOT NULL DEFAULT '0',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
+  `reject_reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `lesson_requests_center_id_status_index` (`center_id`,`status`),
+  KEY `lesson_requests_lesson_id_index` (`lesson_id`),
+  KEY `lesson_requests_pt_booking_id_index` (`pt_booking_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `lessons`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1026,7 +1066,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=140 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=148 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1165,6 +1205,8 @@ CREATE TABLE `payments` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `seller_trainer_id` bigint unsigned DEFAULT NULL,
+  `refund_failed_at` datetime DEFAULT NULL,
+  `refund_failure` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `payments_toss_payment_key_unique` (`toss_payment_key`),
   KEY `payments_center_user_id_foreign` (`center_user_id`),
@@ -1310,6 +1352,7 @@ CREATE TABLE `pt_bookings` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `expired_at` datetime DEFAULT NULL,
+  `product_snapshot` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `pt_bookings_pt_product_id_foreign` (`pt_product_id`),
   KEY `pt_bookings_trainer_id_status_scheduled_started_at_index` (`trainer_id`,`status`,`scheduled_started_at`),
