@@ -208,9 +208,13 @@ public class OwnerLessonController {
         }
         long id = ((Number) found.get(0).get("id")).longValue();
         boolean deducted = "1".equals(r.get("is_deducted"));
+        long ownerId = CurrentAccount.get().orElseThrow().id();
         String rejected = tx.execute(st -> {
             jdbc.sql("select id from center_users where id = :id for update").param("id", ((Number) found.get(0).get("center_user_id")).longValue()).query().listOfRows();
             Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0);
+            if (!ownerCenter.isStillOwned(centerId, ownerId)) {
+                return "지점을 관리할 수 없어요. 새로고침해 주세요.";
+            }
             if (!"DISPUTED".equals(lesson.get("member_confirm_status"))) {
                 return "이미 처리한 수업입니다.";
             }
