@@ -3,6 +3,7 @@ package kr.co.prot.api.owner;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
@@ -71,6 +72,11 @@ class OwnerWithdrawalTest {
     @Test
     void unconfirmedPaymentAndUnsettledLessonsBlock() throws Exception {
         end();
+        // 끝난 지점은 환불과 정산만 열고 새 결제 등록은 막는다
+        assertEquals(200, as(get("/api/owner/payments")).getStatus());
+        assertEquals(422, as(post("/api/owner/payments/999999999/refund-records").content("{}")).getStatus());
+        assertEquals(403, as(post("/api/owner/payments").content("{}")).getStatus());
+        assertEquals(403, as(get("/api/owner/center-users")).getStatus());
         long payment = insert("insert into subscription_payments (center_subscription_id, order_id, is_scheduled, period_started_on, period_ended_on, supply_amount, tax_amount, amount, status) "
                 + "select id, concat('" + TAG + "', id), 0, curdate(), curdate(), 0, 0, 0, 'CONFIRMING' from center_subscriptions where center_id = " + center);
         assertTrue(text(as(get("/api/owner/withdrawal"))).contains("PAYMENT_CHECKING"));
@@ -79,9 +85,9 @@ class OwnerWithdrawalTest {
         long member = insert("insert into center_users (center_id, name, contact, joined_on) values (" + center + ", '" + TAG + "', '01000006902', curdate())");
         long trainer = insert("insert into trainers (name, gender, trainer_code, contact) values ('" + TAG + "', 'MALE', 'QW6T1', '01000006903')");
         long ticket = insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on) values ("
-                + center + ", " + member + ", " + trainer + ", '" + TAG + "', 'PAID', 1, 50, 0, date_sub(curdate(), interval 9 day), date_sub(curdate(), interval 1 day))");
+                + center + ", " + member + ", " + trainer + ", '" + TAG + "', 'PAID', 1, 50, 0, date_sub(curdate(), interval 60 day), date_sub(curdate(), interval 1 day))");
         insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, scheduled_started_at, scheduled_ended_at, status) values ("
-                + center + ", " + member + ", " + trainer + ", " + ticket + ", 1, date_sub(now(), interval 2 day), date_sub(now(), interval 2 day), 'COMPLETED')");
+                + center + ", " + member + ", " + trainer + ", " + ticket + ", 1, date_sub(now(), interval 40 day), date_sub(now(), interval 40 day), 'COMPLETED')");
         try {
             // 정산을 쓴 적 없는 지점의 수업은 막지 않는다
             assertTrue(text(as(get("/api/owner/withdrawal"))).contains("\"can_withdraw\":true"));
@@ -92,8 +98,16 @@ class OwnerWithdrawalTest {
             jdbc.sql("delete from center_settlement_settings where center_id = :c").param("c", center).update();
             jdbc.sql("insert into trainer_pay_settings (center_id, trainer_id, employment_type) values (:c, :t, 'FREELANCE')").param("c", center).param("t", trainer).update();
             assertTrue(text(as(get("/api/owner/withdrawal"))).contains("SETTLEMENT"));
+            // 이용이 끝난 지점에서도 지급률을 정하고 마감하면 풀린다
+            jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on) values (:c, :t, 'ACTIVE', date_sub(curdate(), interval 60 day))").param("c", center).param("t", trainer).update();
+            MockHttpServletResponse rate = as(patch("/api/owner/settlement-setting/trainers/" + trainer).content("{\"employment_type\":\"FREELANCE\",\"pay_rate\":50}"));
+            assertEquals(200, rate.getStatus(), text(rate));
+            String month = jdbc.sql("select date_format(date_sub(now(), interval 40 day), '%Y-%m')").query(String.class).single();
+            MockHttpServletResponse closed = as(post("/api/owner/settlements/close").content("{\"month\":\"" + month + "\"}"));
+            assertEquals(200, closed.getStatus(), text(closed));
+            assertTrue(text(as(get("/api/owner/withdrawal"))).contains("\"can_withdraw\":true"));
         } finally {
-            for (String table : new String[]{"trainer_pay_settings", "center_settlement_settings", "lessons", "pt_tickets", "center_users"}) {
+            for (String table : new String[]{"settlement_items", "trainer_pay_settings", "center_settlement_settings", "center_trainers", "lessons", "pt_tickets", "center_users"}) {
                 jdbc.sql("delete from " + table + " where center_id = :c").param("c", center).update();
             }
             jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();

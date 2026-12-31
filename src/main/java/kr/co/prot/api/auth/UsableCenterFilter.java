@@ -32,6 +32,9 @@ public class UsableCenterFilter extends OncePerRequestFilter {
             "/api/owner/withdrawal", "/api/owner/support-channels", "/api/owner/support-inquiries",
             "/api/owner/consent-records", "/api/owner/consent-records/pending", "/api/owner/consent-records/reagree");
     private static final Pattern EXEMPT_PATCH = Pattern.compile("^/api/owner/(centers/[^/]+/select|notifications/[^/]+/read|center-transfers/[^/]+/(accept|close))$");
+    // 탈퇴를 막는 남은 일(월 정산 마감, 환불)은 이용이 끝난 지점의 대표도 할 수 있어야 한다. 새 결제 등록은 열지 않는다. "메서드 경로" 로 맞춰 본다
+    private static final Pattern EXEMPT_CLOSING = Pattern.compile("^(\\S+ /api/owner/(settlements(/close|/lessons/[^/]+/hold)?|settlement-setting(/trainers/[^/]+)?)"
+            + "|GET /api/owner/payments(/summary|/[^/]+(/refund-records|/receipt)?)?|POST /api/owner/payments/[^/]+/refund-records|PATCH /api/owner/payments/[^/]+/refund)$");
     private static final String BODY = "{\"message\":\"이용요금을 결제한 뒤 이용하실 수 있습니다.\",\"status_code\":403}";
 
     private final JdbcClient jdbc;
@@ -47,6 +50,7 @@ public class UsableCenterFilter extends OncePerRequestFilter {
         String path = RequestPaths.of(request);
         // 센터 정보 조회(GET)는 이용요금 화면이 쓰지만 저장(PATCH)은 이용할 수 있는 센터만 한다
         boolean exempt = (EXEMPT.contains(path) && !("/api/owner/center".equals(path) && !"GET".equals(request.getMethod())))
+                || EXEMPT_CLOSING.matcher(request.getMethod() + " " + path).matches()
                 || ("PATCH".equals(request.getMethod()) && EXEMPT_PATCH.matcher(path).matches());
         return !path.startsWith("/api/owner/") || exempt;
     }
