@@ -38,6 +38,13 @@ class AdminSupportChannelTest {
     void clean() {
         jdbc.sql("delete from support_channels").update();
         jdbc.sql("delete from admins where name = :n").param("n", TAG).update();
+        jdbc.sql("delete from users where name = :n").param("n", TAG).update();
+        jdbc.sql("delete from trainers where name = :n").param("n", TAG).update();
+    }
+
+    String appToken(AccountType type, String insert) {
+        jdbc.sql(insert).param("n", TAG).update();
+        return "Bearer " + jwt.issue(type, jdbc.sql("select last_insert_id()").query(Long.class).single(), "http://x/");
     }
 
     @Test
@@ -55,5 +62,14 @@ class AdminSupportChannelTest {
         mvc.perform(put(url).header("Authorization", general).contentType(MediaType.APPLICATION_JSON).content(body.replace("CENTER_SUPPORT", "ELSEWHERE")))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(get(url).header("Authorization", token("SETTLEMENT"))).andExpect(status().isForbidden());
+
+        // 회원앱, 트레이너앱은 저장한 전화·이메일만 받고, 저장한 적이 없으면 null 이다
+        String member = appToken(AccountType.USER, "insert into users (name, contact) values (:n, '01099997777')");
+        String trainer = appToken(AccountType.TRAINER, "insert into trainers (name, contact, trainer_code) values (:n, '01099996666', 'Y9777')");
+        mvc.perform(get("/api/support-channels").header("Authorization", member))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.phone_enabled").value(1)).andExpect(jsonPath("$.data.email_enabled").value(1)).andExpect(jsonPath("$.data.inquiry_enabled").doesNotExist());
+        mvc.perform(get("/api/trainer/support-channels").header("Authorization", trainer)).andExpect(status().isOk()).andExpect(jsonPath("$.data.phone_enabled").value(1));
+        jdbc.sql("delete from support_channels").update();
+        mvc.perform(get("/api/support-channels").header("Authorization", member)).andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
     }
 }

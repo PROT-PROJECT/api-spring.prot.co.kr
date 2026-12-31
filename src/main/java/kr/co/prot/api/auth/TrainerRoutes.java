@@ -7,6 +7,7 @@ package kr.co.prot.api.auth;
 public final class TrainerRoutes {
 
     public static final String[] PATTERNS = {
+            "/api/trainer/support-channels",
             "/api/trainer/trainers/me",
             "/api/trainer/notification-settings",
             "/api/trainer/notifications/read-all",
