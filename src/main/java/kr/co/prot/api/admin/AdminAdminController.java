@@ -34,10 +34,12 @@ public class AdminAdminController {
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
+    private final AdminActivityLog activityLog;
 
-    public AdminAdminController(JdbcClient jdbc, TransactionTemplate tx) {
+    public AdminAdminController(JdbcClient jdbc, TransactionTemplate tx, AdminActivityLog activityLog) {
         this.jdbc = jdbc;
         this.tx = tx;
+        this.activityLog = activityLog;
     }
 
     private static long id(Object v) {
@@ -132,7 +134,9 @@ public class AdminAdminController {
             org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
             jdbc.sql("insert into admins (name, email, password, role, created_at, updated_at) values (:n, :e, :p, :r, :now, :now)")
                     .param("n", r.get("name")).param("e", r.get("email")).param("p", passwordHash).param("r", r.get("role")).param("now", now).update(keys);
-            return keys.getKey().longValue();
+            long newId = keys.getKey().longValue();
+            activityLog.record("ADMIN_CREATED", actorId, newId, null, r.get("role"), ip());
+            return newId;
         });
         return adminBody(created);
     }
@@ -184,6 +188,12 @@ public class AdminAdminController {
             } else {
                 jdbc.sql("update admins set updated_at = if(name <=> :n and role <=> :r, updated_at, :now), name = :n, role = :r where id = :id").param("now", now).param("n", r.get("name")).param("r", newRole).param("id", id).update();
             }
+            if (!newRole.equals(target.get("role"))) {
+                activityLog.record("ROLE_CHANGED", actorId, id, (String) target.get("role"), newRole, ip());
+            }
+            if (password != null) {
+                activityLog.record("PASSWORD_CHANGED", actorId, id, null, null, ip());
+            }
             if (!List.of("SUPER", "GENERAL").contains(newRole)) {
                 releaseOpenCases(List.of(id), now);
             }
@@ -193,6 +203,11 @@ public class AdminAdminController {
             throw new FailedException(rejected);
         }
         return adminBody(id);
+    }
+
+    private static String ip() {
+        var attributes = (org.springframework.web.context.request.ServletRequestAttributes) org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        return attributes == null ? null : kr.co.prot.api.auth.AuthThrottle.clientIp(attributes.getRequest());
     }
 
     private void releaseOpenCases(List<Long> adminIds, LocalDateTime now) {
@@ -230,6 +245,7 @@ public class AdminAdminController {
             releaseOpenCases(targets, now);
             if (!targets.isEmpty()) {
                 jdbc.sql("update admins set deleted_at = :now, updated_at = :now where id in (:ids)").param("now", now).param("ids", targets).update();
+                locked.stream().filter(a -> targets.contains(id(a.get("id")))).forEach(a -> activityLog.record("ADMIN_DELETED", actorId, id(a.get("id")), (String) a.get("role"), null, ip()));
             }
             return null;
         });

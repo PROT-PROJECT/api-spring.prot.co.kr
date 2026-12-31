@@ -40,8 +40,10 @@ public class PasswordLoginController {
     private final long defaultTtl;
     private final SignInController auth;
     private final org.springframework.transaction.support.TransactionTemplate tx;
+    private final kr.co.prot.api.admin.AdminActivityLog activityLog;
 
     public PasswordLoginController(JdbcClient jdbc, JwtIssuer jwt, LoginThrottle throttle, OwnerAccountController owners, AdminCenterController admins, SignInController auth, org.springframework.transaction.support.TransactionTemplate tx,
+                                   kr.co.prot.api.admin.AdminActivityLog activityLog,
                                    @org.springframework.beans.factory.annotation.Value("${prot.jwt.ttl:43200}") long defaultTtl) {
         this.jdbc = jdbc;
         this.jwt = jwt;
@@ -51,6 +53,7 @@ public class PasswordLoginController {
         this.defaultTtl = defaultTtl;
         this.auth = auth;
         this.tx = tx;
+        this.activityLog = activityLog;
     }
 
     @PostMapping("/api/admin/login")
@@ -78,6 +81,7 @@ public class PasswordLoginController {
             throw new ValidationFailedException(errors);
         }
         throttle.clear(key);
+        activityLog.recordSignIn(id, AuthThrottle.clientIp(request));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("token", jwt.issue(AccountType.ADMIN, id, request.getRequestURL().toString(), defaultTtl));
         data.put("admin", admins.resource(new Account(AccountType.ADMIN, id)));
