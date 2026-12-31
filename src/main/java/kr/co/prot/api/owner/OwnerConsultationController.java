@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** PHP Api\Owner\ConsultationController 의 목록, 건수, 캘린더 (수락·반려는 PHP) */
+/** PHP Api\Owner\ConsultationController 의 목록, 건수, 캘린더, 수락, 반려. 상담 완료와 결과는 Spring 에만 있다 */
 @RestController
 public class OwnerConsultationController {
 
@@ -96,6 +96,9 @@ public class OwnerConsultationController {
             m.put("status", r.get("status"));
             m.put("reject_reason", r.get("reject_reason"));
             m.put("answered_at", Dates.plain(r.get("answered_at")));
+            m.put("completed_at", Dates.plain(r.get("completed_at")));
+            m.put("result", r.get("result"));
+            m.put("result_recorded_at", Dates.plain(r.get("result_recorded_at")));
             m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at") instanceof java.sql.Timestamp t ? t.toLocalDateTime() : r.get("created_at"))));
             m.put("center_user", OwnerMemberView.withUser(cu.get(cuId)));
             items.add(m);
@@ -196,6 +199,72 @@ public class OwnerConsultationController {
         return answer(String.valueOf(consultation.get("id")), r.get("reject_reason"), request, false);
     }
 
+    /** 상담 완료. 수락한 상담의 방문일부터 누를 수 있고, 다시 눌러도 처음 완료한 시각 그대로다. 결과는 나중에 적어도 된다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/consultations/{id}/complete")
+    Map<String, Object> complete(@org.springframework.web.bind.annotation.PathVariable("id") String idText, HttpServletRequest request) {
+        return record(idText, request, (row, now) -> {
+            if (((LocalDateTime) row.get("visited_at")).toLocalDate().isAfter(now.toLocalDate())) {
+                return "방문일 전에는 상담을 완료할 수 없어요.";
+            }
+            jdbc.sql("update consultations set completed_at = :now, updated_at = :now where id = :id and completed_at is null").param("now", now).param("id", row.get("id")).update();
+            return null;
+        });
+    }
+
+    /** 상담 결과 저장과 고쳐 쓰기. 완료한 상담에만 적고, 적은 글은 회원에게 보인다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/consultations/{id}/result")
+    Map<String, Object> result(@org.springframework.web.bind.annotation.PathVariable("id") String idText,
+                               @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        Map<String, Object> in = body == null ? Map.of() : body;
+        Rules r = Rules.ofBody(in, Map.of("result", "상담 결과"));
+        if (in.get("result") != null && !(in.get("result") instanceof String)) {
+            r.addError("result", "상담 결과", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.required("result").string("result", 1000);
+        }
+        r.validate();
+        return record(idText, request, (row, now) -> {
+            if (row.get("completed_at") == null) {
+                return "상담 완료를 먼저 눌러 주세요.";
+            }
+            jdbc.sql("update consultations set result = :r, result_recorded_at = :now, updated_at = :now where id = :id").param("r", r.get("result")).param("now", now).param("id", row.get("id")).update();
+            return null;
+        });
+    }
+
+    // 지금 센터의 수락한 상담을 잠그고 고친다. step 은 막을 이유를 돌려주고, 없으면 null 이다
+    private Map<String, Object> record(String idText, HttpServletRequest request, java.util.function.BiFunction<Map<String, Object>, LocalDateTime, String> step) {
+        long id = ((Number) findOwnOrFail(idText, request).get("id")).longValue();
+        String rejected = tx.execute(st -> {
+            Map<String, Object> row = jdbc.sql("select * from consultations where id = :id for update").param("id", id).query().listOfRows().get(0);
+            if (!"ACCEPTED".equals(row.get("status"))) {
+                return "수락한 상담만 완료할 수 있어요.";
+            }
+            return step.apply(row, LocalDateTime.now(Dates.SEOUL).withNano(0));
+        });
+        if (rejected != null) {
+            throw new kr.co.prot.api.common.FailedException(rejected);
+        }
+        return one(id);
+    }
+
+    private Map<String, Object> findOwnOrFail(String idText, HttpServletRequest request) {
+        Map<String, Object> consultation = findOrFail(idText);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) consultation.get("center_id")).longValue() != centerId) {
+            throw new kr.co.prot.api.common.FailedException("자기 센터 상담 신청만 처리할 수 있습니다.");
+        }
+        return consultation;
+    }
+
+    private Map<String, Object> one(long id) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", render(jdbc.sql("select * from consultations where id = :id").param("id", id).query().listOfRows()).get(0));
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
     private Map<String, Object> findOrFail(String idText) {
         List<Map<String, Object>> found = idText.matches("\\d{1,18}") ? jdbc.sql("select * from consultations where id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
         if (found.isEmpty()) {
@@ -206,11 +275,8 @@ public class OwnerConsultationController {
 
     // 수락, 반려가 같이 쓰는 처리 순서. 지금 센터의 상담인지 보고, 상담 행을 잠근 뒤 다시 읽은 상태가 미응답일 때만 처리한다
     private Map<String, Object> answer(String idText, String rejectReason, jakarta.servlet.http.HttpServletRequest request, boolean accept) {
-        Map<String, Object> consultation = findOrFail(idText);
-        long centerId = ownerCenter.currentOrFail(kr.co.prot.api.auth.CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
-        if (((Number) consultation.get("center_id")).longValue() != centerId) {
-            throw new kr.co.prot.api.common.FailedException("자기 센터 상담 신청만 처리할 수 있습니다.");
-        }
+        Map<String, Object> consultation = findOwnOrFail(idText, request);
+        long centerId = ((Number) consultation.get("center_id")).longValue();
         long id = ((Number) consultation.get("id")).longValue();
         String rejected = tx.execute(st -> {
             Map<String, Object> pending = jdbc.sql("select * from consultations where id = :id for update").param("id", id).query().listOfRows().get(0);
@@ -238,10 +304,6 @@ public class OwnerConsultationController {
         if (rejected != null) {
             throw new kr.co.prot.api.common.FailedException(rejected);
         }
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("success", true);
-        out.put("data", render(jdbc.sql("select * from consultations where id = :id").param("id", id).query().listOfRows()).get(0));
-        out.put("message", "성공적으로 처리되었습니다.");
-        return out;
+        return one(id);
     }
 }

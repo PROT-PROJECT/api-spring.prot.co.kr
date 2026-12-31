@@ -271,6 +271,7 @@ CREATE TABLE `center_pt_products` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `lesson_minutes` smallint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `center_pt_products_center_id_foreign` (`center_id`),
   CONSTRAINT `center_pt_products_center_id_foreign` FOREIGN KEY (`center_id`) REFERENCES `centers` (`id`)
@@ -533,6 +534,10 @@ CREATE TABLE `consultations` (
   `answered_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `completed_at` datetime DEFAULT NULL,
+  `result` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `result_recorded_at` datetime DEFAULT NULL,
+  `result_viewed_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `consultations_center_id_visited_at_index` (`center_id`,`visited_at`),
   KEY `consultations_center_id_status_index` (`center_id`,`status`),
@@ -1538,6 +1543,13 @@ CREATE TABLE `refund_records` (
   `owner_id` bigint unsigned NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `received_on` date DEFAULT NULL,
+  `charge_center_id` bigint unsigned DEFAULT NULL,
+  `review_result` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `used_portion` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `deduction_basis` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `refund_amount` bigint unsigned DEFAULT NULL,
+  `processed_on` date DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `refund_records_payment_id_index` (`payment_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
