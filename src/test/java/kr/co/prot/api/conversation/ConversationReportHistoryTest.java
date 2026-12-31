@@ -190,8 +190,11 @@ class ConversationReportHistoryTest {
             // 담당자가 상세를 열면 최초 확인 시각이 남고, 이의제기는 답 없이 닫을 수 없다
             r = send(get("/api/admin/conversations/" + conversation + "?opened=1"), AccountType.ADMIN, admin, "");
             assertTrue(text(r).contains("\"first_checked_at\":\"") && text(r).contains("\"appeal_reason\":\"다시 봐 주세요\""), text(r));
-            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + "}").getStatus());
-            r = send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"다시 확인했습니다.\"}");
+            // 이의제기를 보지 못한 화면에서는 처리할 수 없다
+            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"다시 확인했습니다.\"}").getStatus());
+            String seen = "{\"last_report_id\":" + report + ",\"appealed_report_ids\":[" + report + "]";
+            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, seen + "}").getStatus());
+            r = send(patch(handle), AccountType.ADMIN, admin, seen + ",\"result_message\":\" 다시 확인했습니다. \"}");
             assertEquals(200, r.getStatus(), text(r));
             body = text(call("/api/conversation-reports", AccountType.USER, user));
             assertTrue(body.contains("\"result_message\":\"확인하고 조치했습니다.\"") && body.contains("\"appeal_result_message\":\"다시 확인했습니다.\""), body);

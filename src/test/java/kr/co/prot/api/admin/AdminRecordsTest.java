@@ -99,6 +99,10 @@ class AdminRecordsTest {
     void anAdminCanConfirmAReviewTheTrainerAlreadyHid() throws Exception {
         String path = "/api/trainer/reviews/" + review + "/private";
         assertEquals(200, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":true}"));
+        // 목록 토글로 켜도 관리자 비공개가 된다
+        assertEquals(200, call(patch("/api/admin/update"), AccountType.ADMIN, admin, "{\"model_url\":\"/reviews/" + review + "\",\"is_private\":1}"));
+        assertEquals(403, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":false}"));
+        jdbc.sql("update reviews set hidden_by_admin = 0 where id = :r").param("r", review).update();
         assertEquals(200, call(patch("/api/admin/reviews/" + review), AccountType.ADMIN, admin, "{\"hidden_by_admin\":1}"));
         assertEquals(403, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":false}"));
         assertEquals("후기", jdbc.sql("select content from reviews where id = :r").param("r", review).query(String.class).single());
