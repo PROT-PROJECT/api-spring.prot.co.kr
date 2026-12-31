@@ -1,6 +1,7 @@
 package kr.co.prot.api.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -9,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.owner.MemberImporter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,7 @@ class ProcessingAgreementTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired MemberImporter importer;
 
     long owner, center, admin;
     int ip = 1;
@@ -78,6 +82,25 @@ class ProcessingAgreementTest {
 
         MockHttpServletResponse ok = call(post("/api/owner/center-users").content(member), AccountType.OWNER, owner);
         assertEquals(200, ok.getStatus(), ok.getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(1, jdbc.sql("select count(*) from center_users where center_id = :c").param("c", center).query(Long.class).single());
+    }
+
+    @Test
+    void revokedAgreementBlocksLinkingAndImport() throws Exception {
+        long memberRow = insert("insert into center_users (center_id, name, contact, joined_on) values (" + center + ", '새회원', '01098765432', current_date())");
+
+        String ids = "{\"ids\":[" + memberRow + "]}";
+        for (String path : java.util.List.of("/api/owner/center-users/link-now", "/api/owner/center-users/link-requests")) {
+            String response = call(post(path).content(ids), AccountType.OWNER, owner).getContentAsString(StandardCharsets.UTF_8);
+            assertTrue(response.contains("처리위탁 합의"), path + " " + response);
+        }
+
+        // 시작할 때는 합의돼 있었고 저장 트랜잭션 안에서 취소된 경우: 지점 행을 잠근 뒤 다시 본다
+        jdbc.sql("update centers set processing_agreed_at = now() where id = :c").param("c", center).update();
+        java.util.Map<String, Object> body = java.util.Map.of("dry_run", false, "rows", java.util.List.of(java.util.Map.of("name", "엑셀회원", "contact", "01012340000")));
+        FailedException stopped = assertThrows(FailedException.class, () -> importer.run(center, body,
+                () -> jdbc.sql("update centers set processing_agreed_at = null where id = :c").param("c", center).update()));
+        assertTrue(stopped.getMessage().contains("처리위탁 합의"), stopped.getMessage());
         assertEquals(1, jdbc.sql("select count(*) from center_users where center_id = :c").param("c", center).query(Long.class).single());
     }
 }

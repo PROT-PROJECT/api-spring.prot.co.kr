@@ -129,6 +129,9 @@ public class UserCenterSelectController {
         if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
             throw new Stop("헬스장을 찾을 수 없습니다.");
         }
+        if (ProcessingAgreement.blocksLocked(jdbc, centerId)) {
+            throw new Stop(ProcessingAgreement.MEMBER_MESSAGE);
+        }
         List<Map<String, Object>> same = jdbc.sql("select * from center_users where center_id = :c and contact = :ct and deleted_at is null order by id for update").param("c", centerId).param("ct", contact).query().listOfRows();
         long userId = ((Number) user.get("id")).longValue();
         for (Map<String, Object> row : same) {
