@@ -38,7 +38,7 @@ public final class UserRoutes {
             "/api/growth/representative-title",
             "/api/check-ins",
             "/api/center-users",
-            "/api/trainer-users",
+            "/api/trainer-users", "/api/trainer-users/lookup", "/api/conversation-reports",
             "/api/check-ins/reward",
             "/api/pt-bookings",
             "/api/pt-bookings/*",
