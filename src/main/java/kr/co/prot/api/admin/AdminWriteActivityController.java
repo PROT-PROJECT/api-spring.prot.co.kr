@@ -119,12 +119,12 @@ public class AdminWriteActivityController {
             throw new ModelNotFoundException("App\\Models\\Conversation", idText);
         }
         Map<String, Object> in = body == null ? Map.of() : body;
-        Rules r = Rules.ofBody(in, Map.of("result_message", "처리 결과", "result_reason", "처리 사유"));
+        Rules r = Rules.ofBody(in, Map.of("result_message", "안내 내용", "result_reason", "처리 사유"));
         r.required("last_report_id").integerBetween("last_report_id", Long.MIN_VALUE, Long.MAX_VALUE);
         // 신고한 사람에게 보여 줄 결과와 사유는 꼭 적는다
         for (String field : List.of("result_message", "result_reason")) {
             if (in.get(field) != null && !(in.get(field) instanceof String)) {
-                r.addError(field, "result_message".equals(field) ? "처리 결과" : "처리 사유", ":attribute(은)는 문자열이어야 합니다.");
+                r.addError(field, "result_message".equals(field) ? "안내 내용" : "처리 사유", ":attribute(은)는 문자열이어야 합니다.");
             } else {
                 r.required(field).string(field, 1000);
             }
