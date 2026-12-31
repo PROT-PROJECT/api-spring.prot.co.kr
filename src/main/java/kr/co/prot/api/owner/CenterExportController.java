@@ -64,7 +64,17 @@ public class CenterExportController {
                                 when l.status = 'CANCELED' then '취소' else l.status end,
                            floor(t.price / nullif(t.lesson_count, 0))
                     from lessons l join trainers tr on tr.id = l.trainer_id join center_users cu on cu.id = l.center_user_id
-                    left join pt_tickets t on t.id = l.pt_ticket_id where l.center_id = :c order by l.scheduled_started_at, l.id"""));
+                    left join pt_tickets t on t.id = l.pt_ticket_id where l.center_id = :c order by l.scheduled_started_at, l.id"""),
+            "contracts", new Sheet(List.of("이용 시작일", "무료 개월", "할인 개월", "할인 공급가액", "정상 공급가액", "동의 일시", "해지 일시"), """
+                    select cast(usage_started_on as char), free_months, discount_months, discount_supply_amount, regular_supply_amount,
+                           date_format(agreed_at, '%Y-%m-%d %H:%i'), date_format(canceled_at, '%Y-%m-%d %H:%i')
+                    from center_contracts where center_id = :c order by usage_started_on, id"""),
+            "settlements", new Sheet(List.of("정산 월", "트레이너", "수업일시", "회원", "휴대폰 번호", "이용권", "이용권 가격", "이용권 횟수", "지급 비율(%)", "마감일시"), """
+                    select s.month, tr.name, date_format(l.scheduled_started_at, '%Y-%m-%d %H:%i'), cu.name, cu.contact, t.name, s.price, s.lesson_count, s.pay_rate,
+                           date_format(s.closed_at, '%Y-%m-%d %H:%i')
+                    from settlement_items s join trainers tr on tr.id = s.trainer_id
+                    left join lessons l on l.id = s.lesson_id left join center_users cu on cu.id = l.center_user_id left join pt_tickets t on t.id = l.pt_ticket_id
+                    where s.center_id = :c order by s.month, tr.name, l.scheduled_started_at, s.lesson_id"""));
 
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;

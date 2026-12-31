@@ -40,8 +40,9 @@ public class SocialLoginController {
     private final SignupTicket tickets;
     private final SocialTokenCrypto crypto;
     private final SocialRevoker revoker;
+    private final kr.co.prot.api.scheduler.WithdrawnAccountEraser eraser;
 
-    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto, SocialRevoker revoker) {
+    public SocialLoginController(JdbcClient jdbc, TransactionTemplate tx, SignInController auth, KakaoClient kakao, AppleVerifier apple, SignupTicket tickets, SocialTokenCrypto crypto, SocialRevoker revoker, kr.co.prot.api.scheduler.WithdrawnAccountEraser eraser) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.auth = auth;
@@ -50,6 +51,7 @@ public class SocialLoginController {
         this.tickets = tickets;
         this.crypto = crypto;
         this.revoker = revoker;
+        this.eraser = eraser;
     }
 
     @PostMapping("/api/social/kakao")
@@ -211,6 +213,10 @@ public class SocialLoginController {
                 // 복구해도 예전 주소가 남지 않게 이번에 확인한 이메일로 맞춘다 (탈퇴 계정에 새 토큰은 남기지 않는다)
                 remember(new SocialIdentity(who.provider(), who.id(), who.phone(), who.name(), null, who.email()));
                 return w;
+            }
+            // 신고를 확인 중인 계정의 연결은 개인정보 삭제처럼 남겨 둔다 (트레이너 쪽과 같다)
+            if (eraser.hasPendingReport("user", ((Number) u.get("id")).longValue())) {
+                throw new FailedException("지금은 이 계정으로 가입할 수 없습니다. 고객센터에 문의해 주세요.");
             }
             // 탈퇴 7일이 지난 계정의 연결은 끊고 새로 가입시킨다
             jdbc.sql("delete from user_social_accounts where provider = :p and provider_user_id = :i").param("p", who.provider()).param("i", who.id()).update();

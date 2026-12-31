@@ -316,6 +316,9 @@ public class TrainerCatalogController {
                 return "대기 중인 예약 신청이 있는 헬스장은 삭제할 수 없습니다.";
             }
             jdbc.sql("delete from center_trainers where id = :id").param("id", id).update();
+            // 그 센터 제3자 제공 동의는 철회로 남긴다
+            jdbc.sql("update consent_records set withdrawn_at = :now, updated_at = :now where account_type = 'trainer' and account_id = :t and document = 'CENTER_THIRD_PARTY' and center_id = :c and withdrawn_at is null")
+                    .param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL).withNano(0)).param("t", trainer.id()).param("c", centerId).update();
             membership.reassignCurrentCenter(trainer.id());
             return null;
         });
