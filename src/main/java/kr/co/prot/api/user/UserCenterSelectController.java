@@ -1,5 +1,6 @@
 package kr.co.prot.api.user;
 
+import kr.co.prot.api.center.ProcessingAgreement;
 import kr.co.prot.api.common.ConsentVersions;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
@@ -84,6 +85,9 @@ public class UserCenterSelectController {
                 Map<String, Object> cu;
                 LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
                 if (mine.isEmpty()) {
+                    if (ProcessingAgreement.blocks(jdbc, centerId)) {
+                        throw new Stop(ProcessingAgreement.MEMBER_MESSAGE);
+                    }
                     if (!agrees) {
                         throw new Stop("헬스장에 개인정보를 제공하는 데 동의해주세요.");
                     }

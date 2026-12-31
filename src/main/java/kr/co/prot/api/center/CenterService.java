@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** PHP Api\CenterController + CenterResource 와 같은 응답을 만든다 (누구나 보는 센터 목록, 자세히보기) */
 @Service
@@ -24,9 +25,12 @@ public class CenterService {
     private final JdbcClient jdbc;
     private final MediaUrls mediaUrls;
 
-    public CenterService(JdbcClient jdbc, MediaUrls mediaUrls) {
+    private final TransactionTemplate tx;
+
+    public CenterService(JdbcClient jdbc, MediaUrls mediaUrls, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.mediaUrls = mediaUrls;
+        this.tx = tx;
     }
 
     public record Page(List<Map<String, Object>> items, long total) {
@@ -163,15 +167,26 @@ public class CenterService {
 
     // ---- 로그인한 계정이 필요한 부분 ----
 
-    /** 내 주변 헬스장 조회 이용 기록 (LocationUsage::record). 사람의 위치로 목록을 볼 때만 남긴다 */
-    public void recordNearbyCentersUsage(kr.co.prot.api.auth.Account account) {
-        recordLocationUsage(account, "NEARBY_CENTERS");
-    }
-
-    public void recordLocationUsage(kr.co.prot.api.auth.Account account, String type) {
-        LocalDateTime now = LocalDateTime.now(SEOUL);
-        jdbc.sql("insert into location_usages (account_type, account_id, type, created_at, updated_at) values (:t, :id, :type, :now, :now)")
-                .param("t", account.type().morph()).param("id", account.id()).param("type", type).param("now", now).update();
+    /**
+     * PHP LocationUsage::record — 동의를 확인하고 이용 사실을 남긴다. false 면 보낸 위치를 쓰지 않는다 (위치 동의를 하지 않았거나 철회한 회원, 트레이너).
+     * 철회와 겹쳐도 지운 뒤에 다시 남지 않게 계정 행을 잠근다 (UserController.withdrawLocationTerms 도 계정 행부터 잠근다)
+     */
+    public boolean recordLocationUsage(kr.co.prot.api.auth.Account account, String type) {
+        String table = switch (account.type().morph()) {
+            case "user" -> "users";
+            case "trainer" -> "trainers";
+            default -> null;
+        };
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            if (table != null && jdbc.sql("select location_agreed_at from " + table + " where id = :id for update").param("id", account.id()).query().listOfRows()
+                    .stream().anyMatch(row -> row.get("location_agreed_at") == null)) {
+                return false;
+            }
+            LocalDateTime now = LocalDateTime.now(SEOUL);
+            jdbc.sql("insert into location_usages (account_type, account_id, type, created_at, updated_at) values (:t, :id, :type, :now, :now)")
+                    .param("t", account.type().morph()).param("id", account.id()).param("type", type).param("now", now).update();
+            return true;
+        }));
     }
 
     /** InquiryController::centers — 내 명부 행이 있는 이용 가능한 센터, 지금 센터 먼저, 나머지는 가입이 최근인 센터부터 (페이지 없음) */
