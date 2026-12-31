@@ -156,6 +156,10 @@ public class PtBookingController {
             // 신청 때 앱에서 한 결제의 상태 (환불 안내). 결제 없는 신청은 null
             m.put("payment", jdbc.sql("select status, amount, refund_amount from payments where pt_booking_id = :id order by id limit 1").param("id", id).query().listOfRows().stream().findFirst()
                     .map(PtBookingController::paymentSummary).orElse(null));
+            // 확정된 예약의 변경·취소는 대표 승인을 거친다. 가장 최근 요청 하나를 같이 싣는다
+            m.put("approval_required", accepted ? 1 : 0);
+            m.put("change_request", !accepted ? null : jdbc.sql("select type, status, requested_started_at, reject_reason from lesson_requests where pt_booking_id = :id order by id desc limit 1")
+                    .param("id", id).query().listOfRows().stream().findFirst().map(PtBookingController::changeRequest).orElse(null));
             m.put("trainer", trainerById.get(trainerId));
             if (withCenter) {
                 m.put("center", centerCache.computeIfAbsent(centerId, c -> centers.basic(c, responded)));
@@ -163,6 +167,15 @@ public class PtBookingController {
             out.add(m);
         }
         return out;
+    }
+
+    private static Map<String, Object> changeRequest(Map<String, Object> r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("type", r.get("type"));
+        m.put("status", r.get("status"));
+        m.put("requested_started_at", Dates.plain(r.get("requested_started_at")));
+        m.put("reject_reason", r.get("reject_reason"));
+        return m;
     }
 
     private static Map<String, Object> paymentSummary(Map<String, Object> p) {
@@ -174,7 +187,7 @@ public class PtBookingController {
     }
 
     // PtBooking::getRescheduleRejectedMessage — 바꿀 수 없는 이유, 바꿀 수 있으면 null
-    private String rescheduleRejected(Map<String, Object> r) {
+    String rescheduleRejected(Map<String, Object> r) {
         String status = (String) r.get("status");
         boolean accepted = "ACCEPTED".equals(status);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
@@ -296,6 +309,61 @@ public class PtBookingController {
         return pauses.expiryIfIssuedToday(((Number) booking.get("center_user_id")).longValue(), period.get("valid_days"), period.get("valid_months"));
     }
 
+    static final String APPROVAL_REQUIRED = "확정된 예약은 대표 승인이 있어야 바뀌어요. 변경·취소 요청을 보내 주세요.";
+
+    // 새 시각을 이 신청에 잡을 수 있는지. 잡을 수 없으면 이유
+    String moveRejected(Map<String, Object> b, Map<String, Object> ticket, LocalDate date, String start) {
+        long id = ((Number) b.get("id")).longValue();
+        long trainerId = ((Number) b.get("trainer_id")).longValue();
+        long centerUserId = ((Number) b.get("center_user_id")).longValue();
+        int minutes = ((Number) b.get("lesson_minutes")).intValue();
+        LocalDateTime startedAt = startOf(date, start);
+        LocalDateTime endedAt = startedAt.plusMinutes(minutes);
+        if (startedAt.equals(b.get("scheduled_started_at"))) {
+            return "지금 예약과 같은 시간입니다.";
+        }
+        if (ticket == null && pauses.blocked(centerUserId, date)) {
+            return "휴회 중인 날짜입니다.";
+        }
+        if (ticket == null && date.isAfter(productLastDay(b))) {
+            return "상품 이용 기간 밖의 날짜입니다.";
+        }
+        if (ticket != null) {
+            if (pauses.blocked(((Number) ticket.get("center_user_id")).longValue(), date) || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
+                return "이용권 기간 밖의 날짜입니다.";
+            }
+        }
+        LocalDate today = LocalDate.now(Dates.SEOUL);
+        boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(Dates.BOOKING_DAYS));
+        long centerId = ((Number) b.get("center_id")).longValue();
+        boolean free = within && availability.freeSlots(trainerId, centerId, date, minutes, id).contains(start);
+        if (!free) {
+            return "예약할 수 없는 시간입니다. 다른 시간을 골라 주세요.";
+        }
+        boolean overlapped = jdbc.sql("select count(*) from pt_bookings where center_user_id = :c and status = 'PENDING' and scheduled_started_at < :e and scheduled_ended_at > :s and id != :id")
+                .param("c", centerUserId).param("e", endedAt).param("s", startedAt).param("id", id).query(Long.class).single() > 0
+                || jdbc.sql("select count(*) from lessons where center_user_id = :c and status != 'CANCELED' and scheduled_started_at < :e and scheduled_ended_at > :s and (pt_booking_id is null or pt_booking_id != :id)")
+                .param("c", centerUserId).param("e", endedAt).param("s", startedAt).param("id", id).query(Long.class).single() > 0;
+        return overlapped ? "같은 시간에 신청한 예약이 있습니다." : null;
+    }
+
+    /** 신청(과 승인된 신청의 수업)을 새 시각으로 옮긴다. 회원의 1회 변경을 쓴 것으로 남긴다 */
+    void move(Map<String, Object> b, Map<String, Object> lesson, LocalDate date, String start) {
+        LocalDateTime startedAt = startOf(date, start);
+        LocalDateTime endedAt = startedAt.plusMinutes(((Number) b.get("lesson_minutes")).intValue());
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        jdbc.sql("update pt_bookings set scheduled_started_at = :s, scheduled_ended_at = :e, rescheduled_at = :now, updated_at = :now where id = :id")
+                .param("s", startedAt).param("e", endedAt).param("now", now).param("id", ((Number) b.get("id")).longValue()).update();
+        if (lesson != null) {
+            jdbc.sql("update lessons set scheduled_started_at = :s, scheduled_ended_at = :e, rescheduled_at = :now, updated_at = :now where id = :id")
+                    .param("s", startedAt).param("e", endedAt).param("now", now).param("id", ((Number) lesson.get("id")).longValue()).update();
+        }
+    }
+
+    static LocalDateTime startOf(LocalDate date, String start) {
+        return date.atTime(Integer.parseInt(start.substring(0, 2)), Integer.parseInt(start.substring(3, 5)));
+    }
+
     /** PtBookingController::reschedule — 예약 시간 변경. 승인된 신청은 수업 시각도 같이 옮기고 트레이너에게 알린다 */
     @PatchMapping("/api/pt-bookings/{id}/reschedule")
     Map<String, Object> reschedule(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
@@ -329,10 +397,6 @@ public class PtBookingController {
                 ticket = jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ((Number) b.get("pt_ticket_id")).longValue()).query().listOfRows().get(0);
             }
             boolean accepted = "ACCEPTED".equals(b.get("status"));
-            Map<String, Object> lesson = null;
-            if (accepted) {
-                lesson = jdbc.sql("select * from lessons where pt_booking_id = :id for update").param("id", id).query().listOfRows().get(0);
-            }
             boolean mine = jdbc.sql("select count(*) from center_users where id = :id and user_id = :u").param("id", centerUserId).param("u", user.id()).query(Long.class).single() > 0;
             if (!mine) {
                 return "내 신청만 바꿀 수 있습니다.";
@@ -341,45 +405,15 @@ public class PtBookingController {
             if (blocked != null) {
                 return blocked;
             }
-            int minutes = ((Number) b.get("lesson_minutes")).intValue();
-            LocalDate date = LocalDate.parse(rules.get("date"));
-            LocalDateTime startedAt = date.atTime(Integer.parseInt(rules.get("start_time").substring(0, 2)), Integer.parseInt(rules.get("start_time").substring(3, 5)));
-            LocalDateTime endedAt = startedAt.plusMinutes(minutes);
-            if (startedAt.equals(b.get("scheduled_started_at"))) {
-                return "지금 예약과 같은 시간입니다.";
-            }
-            if (ticket == null && pauses.blocked(centerUserId, date)) {
-                return "휴회 중인 날짜입니다.";
-            }
-            if (ticket == null && date.isAfter(productLastDay(b))) {
-                return "상품 이용 기간 밖의 날짜입니다.";
-            }
-            if (ticket != null) {
-                if (pauses.blocked(((Number) ticket.get("center_user_id")).longValue(), date) || date.toString().compareTo(String.valueOf(ticket.get("started_on"))) < 0 || date.toString().compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {
-                    return "이용권 기간 밖의 날짜입니다.";
-                }
-            }
-            LocalDate today = LocalDate.now(Dates.SEOUL);
-            boolean within = !date.isBefore(today) && date.isBefore(today.plusDays(Dates.BOOKING_DAYS));
-            long centerId = ((Number) b.get("center_id")).longValue();
-            boolean free = within && availability.freeSlots(trainerId, centerId, date, minutes, id).contains(rules.get("start_time"));
-            if (!free) {
-                return "예약할 수 없는 시간입니다. 다른 시간을 골라 주세요.";
-            }
-            boolean overlapped = jdbc.sql("select count(*) from pt_bookings where center_user_id = :c and status = 'PENDING' and scheduled_started_at < :e and scheduled_ended_at > :s and id != :id")
-                    .param("c", centerUserId).param("e", endedAt).param("s", startedAt).param("id", id).query(Long.class).single() > 0
-                    || jdbc.sql("select count(*) from lessons where center_user_id = :c and status != 'CANCELED' and scheduled_started_at < :e and scheduled_ended_at > :s and (pt_booking_id is null or pt_booking_id != :id)")
-                    .param("c", centerUserId).param("e", endedAt).param("s", startedAt).param("id", id).query(Long.class).single() > 0;
-            if (overlapped) {
-                return "같은 시간에 신청한 예약이 있습니다.";
-            }
-            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-            jdbc.sql("update pt_bookings set scheduled_started_at = :s, scheduled_ended_at = :e, rescheduled_at = :now, updated_at = :now where id = :id")
-                    .param("s", startedAt).param("e", endedAt).param("now", now).param("id", id).update();
             if (accepted) {
-                jdbc.sql("update lessons set scheduled_started_at = :s, scheduled_ended_at = :e, rescheduled_at = :now, updated_at = :now where id = :id")
-                        .param("s", startedAt).param("e", endedAt).param("now", now).param("id", ((Number) lesson.get("id")).longValue()).update();
+                return APPROVAL_REQUIRED;
             }
+            LocalDate date = LocalDate.parse(rules.get("date"));
+            String moveBlocked = moveRejected(b, ticket, date, rules.get("start_time"));
+            if (moveBlocked != null) {
+                return moveBlocked;
+            }
+            move(b, null, date, rules.get("start_time"));
             String memberName = jdbc.sql("select name from center_users where id = :id").param("id", centerUserId).query(String.class).single();
             notifier.send("trainer", List.of(trainerId), "PT_BOOKING_RESCHEDULED", memberName, "PT 예약 시간을 바꿨어요", "pt_booking", id);
             return null;

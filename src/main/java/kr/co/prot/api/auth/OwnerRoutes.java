@@ -23,6 +23,7 @@ public final class OwnerRoutes {
             "/api/owner/lessons/*",
             "/api/owner/lessons/*/confirmation",
             "/api/owner/lesson-confirmations",
+            "/api/owner/lesson-requests", "/api/owner/lesson-requests/*/approve", "/api/owner/lesson-requests/*/reject",
             "/api/owner/center/app-stats",
             "/api/owner/inquiries",
             "/api/owner/inquiries/summary",
