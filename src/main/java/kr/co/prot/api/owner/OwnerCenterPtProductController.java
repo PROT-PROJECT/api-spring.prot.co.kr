@@ -139,7 +139,8 @@ class OwnerCenterPtProductController {
         for (Map<String, Object> r : jdbc.sql("select * from center_pt_products where center_id = :c and deleted_at is null order by id").param("c", centerId(request)).query().listOfRows()) {
             items.add(item(r, today));
         }
-        return Map.of("data", items);
+        // extended: 수업 시간을 받는 서버라는 표시 (화면은 있을 때만 칸을 보인다)
+        return Map.of("data", items, "extended", true);
     }
 
     /** 입력 검사. 이벤트 칸은 event_enabled 가 1 일 때만 필수다 (수정에서 event_enabled 를 보내지 않으면 이벤트는 그대로) */

@@ -43,6 +43,8 @@ public class UrgentReportAlert {
     private static final int STOP_FORCE_WAIT_SECONDS = 5;
     // 처음 켠 날 밀린 옛 신고까지 한꺼번에 보내지 않는다
     private static final int LOOKBACK_HOURS = 24;
+    // 주말, 공휴일로 밀린 재알림을 보낼 수 있는 기간. 문자가 계속 실패해도 끝없이 다시 보내지 않는다
+    private static final int REMINDER_LOOKBACK_DAYS = 14;
 
     private final JdbcClient jdbc;
     private final SmsSender sms;
@@ -121,8 +123,9 @@ public class UrgentReportAlert {
                         left join trainers t on t.id = c.trainer_id
                         left join center_users cu on cu.id = c.center_user_id
                         left join urgent_report_alerts a on a.report_id = r.id
-                        where r.handled_at is null and (r.created_at >= :since or a.admin_sent_at is not null and a.reminded_at is null) and r.reason in\s""" + ReportUrgency.SQL_IN + " order by r.id")
+                        where r.handled_at is null and (r.created_at >= :since or a.admin_sent_at >= :remindSince and a.reminded_at is null) and r.reason in\s""" + ReportUrgency.SQL_IN + " order by r.id")
                 .param("since", now.minusHours(LOOKBACK_HOURS))
+                .param("remindSince", now.minusDays(REMINDER_LOOKBACK_DAYS))
                 .query().listOfRows();
         LocalDateTime since = now.minusHours(LOOKBACK_HOURS);
         for (Map<String, Object> report : reports) {
@@ -155,9 +158,9 @@ public class UrgentReportAlert {
         }
     }
 
-    // datetime 열은 LocalDateTime, timestamp 열(created_at)은 Timestamp 로 온다
+    // datetime 열은 LocalDateTime, timestamp 열(created_at)은 Timestamp 로 온다. JVM 시간대가 서울이 아니어도 서울 시각이 되게 바꾼다
     private static LocalDateTime time(Object value) {
-        return value instanceof java.sql.Timestamp t ? t.toLocalDateTime() : (LocalDateTime) value;
+        return value instanceof java.sql.Timestamp t ? t.toInstant().atZone(Dates.SEOUL).toLocalDateTime() : (LocalDateTime) value;
     }
 
     // 대표와의 대화(OWNER_USER, OWNER_TRAINER)는 대표가 신고당한 쪽이다. 대표가 트레이너나 회원으로 신고당한 경우도 번호로 거른다
@@ -178,7 +181,7 @@ public class UrgentReportAlert {
         if (Thread.currentThread().isInterrupted()) {
             return;
         }
-        // 대표 발송만 실패 횟수를 센다. 대표 번호가 계속 실패해도 관리자 알림과 재알림은 24시간 안에서 계속 다시 보낸다
+        // 대표 발송만 실패 횟수를 센다. 대표 번호가 계속 실패해도 관리자 알림은 24시간, 재알림은 14일 안에서 계속 다시 보낸다
         boolean capped = "owner_sent_at".equals(column);
         // 먼저 표시해 여러 대가 떠 있어도 한 곳만 보낸다
         int claimed = jdbc.sql("update urgent_report_alerts set " + column + " = :now where report_id = :id and " + column + " is null"

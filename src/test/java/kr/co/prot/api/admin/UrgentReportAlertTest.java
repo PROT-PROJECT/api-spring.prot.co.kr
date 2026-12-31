@@ -159,6 +159,16 @@ class UrgentReportAlertTest {
     }
 
     @Test
+    void reminderIsGivenUpAfterTwoWeeks() {
+        report("OWNER_USER", "SEXUAL", now);
+        var alert = alert("prod", "");
+        alert.run(now);
+        alert.run(now.plusDays(15));
+        verify(sms).send(List.of(adminContact), ADMIN_MESSAGE);
+        verifyNoMoreInteractions(sms);
+    }
+
+    @Test
     void outsideProductionOnlyTestNumbersAreTexted() {
         report("USER_TRAINER", "SEXUAL", now);
 

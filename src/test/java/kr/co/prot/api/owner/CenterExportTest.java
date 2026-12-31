@@ -160,6 +160,9 @@ class CenterExportTest {
             assertTrue(res.getContentAsString(StandardCharsets.UTF_8).contains(CenterExportController.REAUTH));
         }
         assertEquals(200, download("members", owner).getStatus());
+        // 해지 예약인데 결제한 기간이 지난 지점도 끝난 지점이다
+        end("CANCEL_RESERVED", "period_ended_on", 1);
+        assertEquals(403, download("members", owner, null).getStatus());
     }
 
     @Test
