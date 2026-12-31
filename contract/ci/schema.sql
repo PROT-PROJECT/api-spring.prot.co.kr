@@ -412,6 +412,8 @@ CREATE TABLE `centers` (
   `owner_id` bigint unsigned NOT NULL,
   `name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `code` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `trainer_invite_code` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `trainer_invite_previous_code` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `beacon_uuid` varchar(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `business_number` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
   `contact` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -440,6 +442,7 @@ CREATE TABLE `centers` (
   UNIQUE KEY `centers_code_unique` (`code`),
   UNIQUE KEY `centers_check_in_code_unique` (`check_in_code`),
   UNIQUE KEY `centers_beacon_uuid_beacon_major_unique` (`beacon_uuid`,`beacon_major`),
+  UNIQUE KEY `centers_trainer_invite_code_unique` (`trainer_invite_code`),
   KEY `centers_owner_id_foreign` (`owner_id`),
   CONSTRAINT `centers_owner_id_foreign` FOREIGN KEY (`owner_id`) REFERENCES `owners` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1099,7 +1102,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=159 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=160 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

@@ -1327,7 +1327,10 @@ class BundleAndBranchRulesTest {
         // 해제하면 기간 밖이 되는 수업이 있으면 아무것도 바꾸지 않는다
         long late = lesson(centerA, cu, ticket, 1, today.plusDays(36));
         String membershipEnd = jdbc.sql("select cast(ended_on as char) from memberships where center_user_id = :c").param("c", cu).query(String.class).single();
-        assertTrue(release(now5).startsWith("해제하면 이용 기간이 지난 뒤가 되는 PT 수업이 있어요"));
+        // 새 만료일과 걸리는 예약의 일시, 항목을 알려 준다
+        String held = release(now5);
+        assertTrue(held.startsWith("휴회를 끝내기 전에 예약을 확인해 주세요."), held);
+        assertTrue(held.contains(today.plusDays(36).getDayOfMonth() + "일(") && held.contains(" 수업 (새 만료일 " + today.plusDays(32).getMonthValue() + "월 " + today.plusDays(32).getDayOfMonth() + "일)"), held);
         assertEquals(today.plusDays(37).toString(), expiredOn(ticket));
         assertEquals(membershipEnd, jdbc.sql("select cast(ended_on as char) from memberships where center_user_id = :c").param("c", cu).query(String.class).single());
         assertEquals(today.plusDays(4).toString(), jdbc.sql("select cast(ended_on as char) from membership_pauses where id = :id").param("id", now5).query(String.class).single());
