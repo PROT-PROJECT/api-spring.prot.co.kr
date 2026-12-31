@@ -47,7 +47,7 @@ final class ReRegistration {
     private static Map<String, Object> group(JdbcClient jdbc, long centerId, YearMonth month, LocalDate today, boolean pt) {
         String ended = pt
                 ? "case when t.expired_on = '9999-12-31' then (select case when count(*) >= t.lesson_count then date(max(coalesce(l.ended_at, l.scheduled_started_at))) end"
-                        + " from lessons l where l.pt_ticket_id = t.id and (l.status = 'COMPLETED' or l.is_late_canceled = 1)) else t.expired_on end"
+                        + " from lessons l where l.pt_ticket_id = t.id and " + OwnerMemberController.DEDUCTED_LESSON + ") else t.expired_on end"
                 : "t.ended_on";
         Map<Long, Target> members = new HashMap<>();
         for (Map<String, Object> r : jdbc.sql("select t.id, t.center_user_id, " + (pt ? "null" : "t.bundle_id") + " bundle_id, " + ended + " ended_on, t.refunded_at, p.amount, p.refunded, "
@@ -83,7 +83,8 @@ final class ReRegistration {
         // 통합 회원권은 두 지점의 명부가 같은 사람이다
         List<Long> people = target.bundleId() == null ? List.of(target.centerUserId())
                 : jdbc.sql("select center_user_id from memberships where bundle_id = :b").param("b", target.bundleId()).query(Long.class).list();
-        return jdbc.sql("select count(*)" + tickets(pt) + " and t.center_user_id in (:people) and t.id <> :id and " + BOUGHT + " > :bought and " + BOUGHT + " <= :until"
+        // 같은 날 산 것은 뒤에 판 것(id 가 큰 것)만 다음 이용권이다
+        return jdbc.sql("select count(*)" + tickets(pt) + " and t.center_user_id in (:people) and (" + BOUGHT + " > :bought or " + BOUGHT + " = :bought and t.id > :id) and " + BOUGHT + " <= :until"
                         + " and (t.refunded_at is null or p.refunded < p.amount)")
                 .param("people", people).param("id", target.id()).param("bought", target.boughtOn()).param("until", target.base().plusDays(GRACE_DAYS))
                 .query(Long.class).single() > 0;

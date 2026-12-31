@@ -82,7 +82,9 @@ public class OwnerConsultationController {
     }
 
     private List<Map<String, Object>> render(List<Map<String, Object>> rows) {
-        Map<Long, Map<String, Object>> cu = members.byIds(rows.stream().map(r -> ((Number) r.get("center_user_id")).longValue()).distinct().toList());
+        List<Long> ids = rows.stream().map(r -> ((Number) r.get("center_user_id")).longValue()).distinct().toList();
+        Map<Long, Map<String, Object>> cu = members.byIds(ids);
+        java.util.Set<Long> withdrawn = withdrawnAmong(ids);
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
             long cuId = ((Number) r.get("center_user_id")).longValue();
@@ -90,6 +92,7 @@ public class OwnerConsultationController {
             m.put("id", ((Number) r.get("id")).longValue());
             m.put("center_id", ((Number) r.get("center_id")).longValue());
             m.put("center_user_id", cuId);
+            m.put("member_withdrawn", withdrawn.contains(cuId));
             m.put("purpose", r.get("purpose"));
             m.put("visited_at", Dates.plain(r.get("visited_at")));
             m.put("description", r.get("description"));
@@ -211,7 +214,7 @@ public class OwnerConsultationController {
         });
     }
 
-    /** 상담 결과 저장과 고쳐 쓰기. 완료한 상담에만 적고, 적은 글은 회원에게 보인다 */
+    /** 상담 결과 저장과 고쳐 쓰기. 완료한 상담에만 적고, 적은 글은 회원에게 보인다. 탈퇴한 회원의 결과는 적지 않는다 */
     @org.springframework.web.bind.annotation.PatchMapping("/api/owner/consultations/{id}/result")
     Map<String, Object> result(@org.springframework.web.bind.annotation.PathVariable("id") String idText,
                                @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
@@ -226,6 +229,9 @@ public class OwnerConsultationController {
         return record(idText, request, (row, now) -> {
             if (row.get("completed_at") == null) {
                 return "상담 완료를 먼저 눌러 주세요.";
+            }
+            if (!withdrawnAmong(List.of(((Number) row.get("center_user_id")).longValue())).isEmpty()) {
+                return "탈퇴한 회원의 상담 결과는 적을 수 없어요.";
             }
             jdbc.sql("update consultations set result = :r, result_recorded_at = :now, updated_at = :now where id = :id").param("r", r.get("result")).param("now", now).param("id", row.get("id")).update();
             return null;
@@ -246,6 +252,12 @@ public class OwnerConsultationController {
             throw new kr.co.prot.api.common.FailedException(rejected);
         }
         return one(id);
+    }
+
+    // 명부에 이어진 계정(지점 제공 동의를 철회해 끊긴 계정 포함)이 탈퇴한 명부. 삭제 작업이 지우는 범위와 같다
+    private java.util.Set<Long> withdrawnAmong(List<Long> centerUserIds) {
+        return centerUserIds.isEmpty() ? java.util.Set.of() : new java.util.HashSet<>(jdbc.sql("select cu.id from center_users cu join users u on u.id in (cu.user_id, cu.withdrawn_user_id) where cu.id in (:ids) and u.deleted_at is not null")
+                .param("ids", centerUserIds).query(Long.class).list());
     }
 
     private Map<String, Object> findOwnOrFail(String idText, HttpServletRequest request) {

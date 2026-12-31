@@ -94,10 +94,14 @@ class ReRegistrationTest {
         jdbc.sql("update memberships set bundle_id = id where id = " + sold).update();
         jdbc.sql("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, bundle_id) values (" + other + ", " + user + ", '일반', 1, 0, '2027-01-25', '2027-02-25', " + sold + ")").update();
         membership(other, user, "2027-03-25", "2027-02-20");
+        // 같은 날 다음 달 것까지 두 번 산 회원
+        long twice = person(center);
+        membership(center, twice, "2027-02-08", "2027-01-08");
+        membership(center, twice, "2027-03-08", "2027-01-08");
 
-        assertEquals(4, group(center, "membership").get("target_count"));
-        assertEquals(3L, group(center, "membership").get("re_count"));
-        assertEquals(75L, group(center, "membership").get("rate"));
+        assertEquals(5, group(center, "membership").get("target_count"));
+        assertEquals(4L, group(center, "membership").get("re_count"));
+        assertEquals(80L, group(center, "membership").get("rate"));
         assertEquals(true, group(center, "membership").get("provisional"));
         assertEquals(0, group(other, "membership").get("target_count"));
 
@@ -110,6 +114,11 @@ class ReRegistrationTest {
         ticket(renewed, 10, "2027-05-15", "2027-02-15");
         long stillLeft = person(center);
         ticket(stillLeft, 10, "9999-12-31", "2027-01-05");
+        // 마지막 수업에 회원이 이의를 낸 기간 없는 PT 는 아직 다 쓴 것이 아니다
+        long disputed = person(center);
+        long held = ticket(disputed, 1, "9999-12-31", "2027-01-05");
+        insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, status, member_confirm_status, scheduled_started_at, scheduled_ended_at, ended_at) values ("
+                + center + ", " + disputed + ", " + trainer + ", " + held + ", 1, 'COMPLETED', 'DISPUTED', '2027-02-06 10:00:00', '2027-02-06 11:00:00', '2027-02-06 11:00:00')");
 
         assertEquals(2, group(center, "pt").get("target_count"));
         assertEquals(1L, group(center, "pt").get("re_count"));
