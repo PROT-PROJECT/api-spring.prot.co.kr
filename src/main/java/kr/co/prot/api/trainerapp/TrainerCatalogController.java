@@ -32,7 +32,10 @@ public class TrainerCatalogController {
     private final kr.co.prot.api.trainer.CenterTrainerService membership;
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public TrainerCatalogController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, kr.co.prot.api.trainer.CenterTrainerService membership, org.springframework.transaction.support.TransactionTemplate tx) {
+    private final kr.co.prot.api.auth.RateCounter counter;
+
+    public TrainerCatalogController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, kr.co.prot.api.trainer.CenterTrainerService membership, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.auth.RateCounter counter) {
+        this.counter = counter;
         this.membership = membership;
         this.tx = tx;
         this.jdbc = jdbc;
@@ -242,6 +245,9 @@ public class TrainerCatalogController {
         r.integerBetween("center_id", Long.MIN_VALUE, Long.MAX_VALUE);
         r.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
+        if (!counter.tryCode("trainer:" + trainer.id(), kr.co.prot.api.auth.AuthThrottle.clientIp(request))) {
+            throw new FailedException("잠시 후 다시 시도해주세요.");
+        }
         String code = r.get("code").toUpperCase().replaceAll("[^A-Z0-9]", "");
         // 초대 코드를 발급하기 전의 센터는 헬스장 코드로 받는다 (PHP Center::findByTrainerInviteCode)
         List<Map<String, Object>> found = jdbc.sql("select id from centers where deleted_at is null and (trainer_invite_code = :c or (trainer_invite_code is null and code = :c)) order by trainer_invite_code is null").param("c", code).query().listOfRows();

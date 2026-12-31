@@ -104,6 +104,15 @@ class TrainerInviteCodeTest {
     }
 
     @Test
+    void joiningWithOneCodeAfterAnotherIsStopped() throws Exception {
+        long trainer = trainer();
+        for (int i = 0; i < 20; i++) {
+            join(trainer, "ZZZ" + String.format("%02d", i), 403);
+        }
+        assertEquals("잠시 후 다시 시도해주세요.", join(trainer, "ZZZ20", 403).get("message"));
+    }
+
+    @Test
     void reissueExpiresThePreviousCodeAndCopyingDoesNotExtend() throws Exception {
         String first = issue();
         String issuedExpiry = expiry();
