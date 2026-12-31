@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""대표 승인 요청(예약 변경·취소, 마감한 수업 복구)과 대체 수업을 떠 있는 Spring 과 MySQL 에 대고 확인한다.
+"""대표 승인 요청(예약 변경·취소, 마감한 수업 복구), 대체 수업, 같이 바꾼 알림·메모·휴회 동작을 떠 있는 Spring 과 MySQL 에 대고 확인한다.
 시드한 DB 의 수업·예약을 고치므로 버려도 되는 컨테이너에만 돌린다.
 사용: DB_CONTAINER=<컨테이너> DB_PORT=<포트> PHP_API_DIR=<PHP 저장소> BASE=http://127.0.0.1:<포트> python3 contract/lesson_requests_check.py
 PHP 저장소의 마이그레이션과 시더(migrate --seed)를 적용한 DB 이고 Spring 과 JWT_SECRET 이 같아야 한다."""
@@ -14,6 +14,7 @@ echo json_encode([
     "trainer2" => auth("trainer")->login(App\Models\Trainer::find(2)),
     "owner" => auth("owner")->login(App\Models\Owner::find(1)),
     "owner2" => auth("owner")->login(App\Models\Owner::find(2)),
+    "admin" => auth("admin")->login(App\Models\Admin::find(1)),
 ]);
 """
 
@@ -182,6 +183,71 @@ expect("복구 승인", call("owner", "POST", f"/api/owner/lesson-requests/{requ
 check("복구됨", lesson_row(l5, "is_late_canceled, restored_at is not null") == ["0", "1"], lesson_row(l5, "is_late_canceled, restored_at"))
 check("확정한 정산 줄은 그대로", sql(f"select * from settlement_items where lesson_id={l5}") == item)
 expect("정산표", call("owner", "GET", f"/api/owner/settlements?month={past[:7]}"), 200)
+
+
+
+# ---- 대체 트레이너가 담당 회원이 아니었어도 루틴을 보고 수업을 시작, 종료하고 정산은 그 트레이너에게
+sql("delete from trainer_users where trainer_id=2 and center_user_id=1")
+soon = NOW + datetime.timedelta(minutes=2)
+b6, l6 = booking(soon, 10)
+expect("담당 아닌 트레이너는 루틴을 볼 수 없다", call("trainer2", "GET", "/api/trainer/routines?center_user_id=1"), 403, "담당")
+expect("오늘 수업의 트레이너 바꾸기", call("owner", "PATCH", f"/api/owner/lessons/{l6}/trainer", {"trainer_id": 2}), 200)
+expect("대체 트레이너가 루틴을 본다", call("trainer2", "GET", "/api/trainer/routines?center_user_id=1"), 200)
+routine = one("insert into routines (center_id,center_user_id,trainer_id,title,is_draft,created_at,updated_at) values (1,1,2,'확인용',0,now(),now()); select last_insert_id()")
+item = one(f"insert into routine_exercises (routine_id,exercise_id,`order`,created_at,updated_at) select {routine}, id, 1, now(), now() from exercises limit 1; select last_insert_id()")
+sql(f"insert into routine_sets (routine_exercise_id,`order`,type,weight,reps,created_at,updated_at) values ({item},1,'NORMAL',10,10,now(),now())")
+expect("대체 트레이너가 수업 시작", call("trainer2", "PATCH", f"/api/trainer/lessons/{l6}/start", {"routine_id": int(routine)}), 200)
+expect("대체 트레이너가 수업 종료", call("trainer2", "PATCH", f"/api/trainer/lessons/{l6}/end"), 200)
+body = expect("대체 트레이너의 정산표", call("trainer2", "GET", f"/api/trainer/settlement-sheet?month={NOW:%Y-%m}"), 200)
+check("정산표에 대체한 수업", f'"lesson_id": {l6},' in json.dumps(body) or f'"id": {l6},' in json.dumps(body), json.dumps(body)[:600])
+
+# ---- 기한 후 취소
+_, l7 = booking(NOW - datetime.timedelta(minutes=30), 11)
+expect("기한 후 취소", call("trainer", "PATCH", f"/api/trainer/lessons/{l7}/late-cancel"), 200)
+check("1회 차감, 노쇼 아님", lesson_row(l7, "status,is_late_canceled,is_no_show") == ["CANCELED", "1", "0"], lesson_row(l7, "status,is_late_canceled,is_no_show"))
+
+# ---- 담당이 끝난 회원의 메모는 트레이너에게만 감춘다
+sql(f"delete from trainer_users where trainer_id=2 and center_user_id=2;"
+    f"delete from pt_bookings where trainer_id=2 and center_user_id=2 and status='PENDING';"
+    f"update pt_tickets set deleted_at=now() where trainer_id=2 and center_user_id=2;"
+    f"insert into trainer_users (trainer_id,center_user_id,source,coaching_memo,memo_updated_at,created_at,updated_at) values (2,2,'TICKET','지난 메모',now(),now(),now());"
+    f"insert into pt_tickets (center_id,center_user_id,trainer_id,name,type,lesson_count,lesson_minutes,price,started_on,expired_on,is_restorable,created_at,updated_at) values (1,2,2,'끝난 이용권','NORMAL',1,60,1,'2026-01-01','2026-02-01',1,now(),now())")
+body = expect("끝난 회원 상세(트레이너)", call("trainer2", "GET", "/api/trainer/users/2"), 200)
+check("메모 감춤", body["data"]["coaching_memo"] is None and body["data"]["is_memo_locked"] == 1, body["data"])
+expect("메모 고치기 막음", call("trainer2", "PATCH", "/api/trainer/users/2/coaching-memo", {"coaching_memo": "새 메모"}), 403, "담당이 끝난")
+expect("트레이너 회원 목록", call("trainer2", "GET", "/api/trainer/users"), 200)
+ct2 = one("select id from center_trainers where center_id=1 and trainer_id=2")
+body = expect("끝난 회원 상세(대표)", call("owner", "GET", f"/api/owner/center-trainers/{ct2}/users/2"), 200)
+check("대표는 메모를 본다", body["data"]["coaching_memo"] == "지난 메모", body["data"])
+
+# ---- 휴회 처리 알림은 담당 트레이너에게
+sql("""update memberships set pause_rule='{"is_allowed":1}' where center_user_id=1""")
+for action in ("reject", "approve"):
+    pause = one(f"insert into membership_pauses (center_id,center_user_id,status,started_on,ended_on,created_at,updated_at) values (1,1,'PENDING','{NOW.date() + datetime.timedelta(days=20)}','{NOW.date() + datetime.timedelta(days=26)}',now(),now()); select last_insert_id()")
+    before = int(one("select count(*) from notifications where type='MEMBER_PAUSED'"))
+    expect(f"휴회 {action}", call("owner", "POST", f"/api/owner/membership-pauses/{pause}/{action}", {"reason": "확인"}), 200)
+    check(f"휴회 {action} 알림", int(one("select count(*) from notifications where type='MEMBER_PAUSED'")) > before)
+    sql(f"delete from membership_pauses where id={pause}")
+
+# ---- 정산 문의와 답변 알림 (지난 달 수업)
+last_month = (NOW.replace(day=1) - datetime.timedelta(days=3)).replace(hour=10, minute=0, second=0)
+l8 = one(f"insert into lessons (center_id,center_user_id,trainer_id,pt_ticket_id,round,scheduled_started_at,scheduled_ended_at,status,member_confirm_status,created_at,updated_at) values (1,1,1,{ticket},12,'{fmt(last_month)}','{fmt(last_month + datetime.timedelta(hours=1))}','COMPLETED','CONFIRMED',now(),now()); select last_insert_id()")
+expect("정산 문의", call("trainer", "POST", f"/api/trainer/settlement-sheet/lessons/{l8}/objection", {"reason": "확인"}), 200)
+check("대표에게 문의 알림", int(one("select count(*) from notifications where type='OWNER_SETTLEMENT_OBJECTED'")) == 1)
+expect("보류 해제", call("owner", "DELETE", f"/api/owner/settlements/lessons/{l8}/hold"), 200)
+check("트레이너에게 답변 알림", int(one("select count(*) from notifications where type='SETTLEMENT_ANSWERED'")) == 1)
+
+# ---- 관리자가 확정 예약의 시각을 바꾸면 신청 시각도 같이
+b9, l9 = booking(at(8, 10), 13)
+moved = at(9, 15)
+expect("관리자 시각 변경", call("admin", "PATCH", f"/api/admin/lessons/{l9}", {"status": "SCHEDULED", "scheduled_started_at": fmt(moved), "scheduled_ended_at": fmt(moved + datetime.timedelta(hours=1))}), 200)
+check("신청 시각도 바뀜", one(f"select scheduled_started_at from pt_bookings where id={b9}") == fmt(moved))
+
+# ---- 상품 신청은 신청 때 값을 남긴다
+sql("update pt_products set price=0 where id=2 and trainer_id=1")
+body = call("user", "POST", "/api/pt-bookings", {"trainer_id": 1, "pt_product_id": 2, "date": str(at(10, 9).date()), "start_time": "09:00", "cancel_policy": "PREVIOUS_DAY"})
+expect("상품 신청", body, 200)
+check("신청 때 상품 값", int(one("select count(*) from pt_bookings where center_user_id=1 and status='PENDING' and pt_product_id=2 and product_snapshot is not null")) == 1)
 
 print(f"실패 {len(FAILS)}건")
 sys.exit(1 if FAILS else 0)

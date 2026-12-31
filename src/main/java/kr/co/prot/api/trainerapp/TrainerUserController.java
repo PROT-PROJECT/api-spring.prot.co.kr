@@ -209,8 +209,8 @@ public class TrainerUserController {
         m.put("trainer_id", ((Number) r.get("trainer_id")).longValue());
         m.put("center_user_id", ((Number) r.get("center_user_id")).longValue());
         m.put("source", r.get("source"));
-        // 담당이 끝난 회원의 메모는 내려주지 않는다 (지우지 않아 담당이 다시 이어지면 보인다)
-        boolean ongoing = isOngoing(((Number) r.get("id")).longValue());
+        // 담당이 끝난 회원의 메모는 트레이너에게 내려주지 않는다 (대표는 본다. 지우지 않아 담당이 다시 이어지면 트레이너에게도 보인다)
+        boolean ongoing = CurrentAccount.get().orElseThrow().type() != kr.co.prot.api.auth.AccountType.TRAINER || isOngoing(((Number) r.get("id")).longValue());
         m.put("coaching_memo", ongoing ? r.get("coaching_memo") : null);
         m.put("is_memo_locked", ongoing ? 0 : 1);
         m.put("memo_updated_at", Dates.plain(r.get("memo_updated_at")));

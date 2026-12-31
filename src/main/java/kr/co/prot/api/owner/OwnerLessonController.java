@@ -156,6 +156,9 @@ public class OwnerLessonController {
             if (bookingId != null) {
                 jdbc.sql("update pt_bookings set trainer_id = :t, updated_at = :now where id = :id").param("t", to).param("now", now).param("id", ((Number) bookingId).longValue()).update();
             }
+            // 대체 트레이너도 루틴을 쓰고 수업을 시작할 수 있게 담당 회원으로 잇는다 (건강정보 열람은 이용권 트레이너만이라 넓어지지 않는다)
+            jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source, created_at, updated_at) select :t, :cu, 'TICKET', :now, :now from dual where not exists (select 1 from trainer_users where trainer_id = :t and center_user_id = :cu)")
+                    .param("t", to).param("cu", centerUserId).param("now", now).update();
             Map<String, Object> member = jdbc.sql("select name, user_id from center_users where id = :id").param("id", centerUserId).query().singleRow();
             String newName = jdbc.sql("select name from trainers where id = :id").param("id", to).query(String.class).single();
             String when = startedAt.format(java.time.format.DateTimeFormatter.ofPattern("M월 d일 HH:mm"));
