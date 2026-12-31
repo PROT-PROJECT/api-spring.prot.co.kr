@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import kr.co.prot.api.center.ProcessingAgreement;
 import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.center.CenterService;
@@ -320,6 +321,9 @@ public class OwnerMemberWriteController {
 
     /** 이용 지점이 지금도 같은 대표의 지점인가 (센터 행을 잠근 뒤에 부른다) */
     private String partnerRejected(long centerId, long partnerId) {
+        if (ProcessingAgreement.blocks(jdbc, partnerId)) {
+            return ProcessingAgreement.MESSAGE;
+        }
         return jdbc.sql("select count(*) from centers p join centers c on c.owner_id = p.owner_id where p.id = :p and c.id = :c and p.id <> c.id and p.deleted_at is null and c.deleted_at is null")
                 .param("p", partnerId).param("c", centerId).query(Long.class).single() > 0 ? null : PARTNER_GONE;
     }
@@ -489,6 +493,9 @@ public class OwnerMemberWriteController {
             }
             if (!centerFound) {
                 return OwnerCenter.NOT_SELECTED;
+            }
+            if (ProcessingAgreement.blocks(jdbc, centerId)) {
+                return ProcessingAgreement.MESSAGE;
             }
             if (!sameContactLocked(centerId, contact).isEmpty()) {
                 return DUPLICATE_CONTACT;

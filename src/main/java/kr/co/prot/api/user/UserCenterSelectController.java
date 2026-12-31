@@ -1,5 +1,6 @@
 package kr.co.prot.api.user;
 
+import kr.co.prot.api.center.ProcessingAgreement;
 import kr.co.prot.api.common.ConsentVersions;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
@@ -84,6 +85,9 @@ public class UserCenterSelectController {
                 Map<String, Object> cu;
                 LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
                 if (mine.isEmpty()) {
+                    if (ProcessingAgreement.blocks(jdbc, centerId)) {
+                        throw new Stop(ProcessingAgreement.MEMBER_MESSAGE);
+                    }
                     if (!agrees) {
                         throw new Stop("헬스장에 개인정보를 제공하는 데 동의해주세요.");
                     }
@@ -124,6 +128,9 @@ public class UserCenterSelectController {
         jdbc.sql("select id from center_users where center_id = :c and contact = :ct and deleted_at is null order by id for update").param("c", centerId).param("ct", contact).query().listOfRows();
         if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
             throw new Stop("헬스장을 찾을 수 없습니다.");
+        }
+        if (ProcessingAgreement.blocksLocked(jdbc, centerId)) {
+            throw new Stop(ProcessingAgreement.MEMBER_MESSAGE);
         }
         List<Map<String, Object>> same = jdbc.sql("select * from center_users where center_id = :c and contact = :ct and deleted_at is null order by id for update").param("c", centerId).param("ct", contact).query().listOfRows();
         long userId = ((Number) user.get("id")).longValue();

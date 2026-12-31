@@ -682,6 +682,55 @@
   "as": null
  },
  {
+  "name": "user 위치약관 철회",
+  "method": "DELETE",
+  "path": "/api/users/me/location-agreement",
+  "as": "user",
+  "before": "update users set location_agreed_at='2026-12-01 10:00:00' where id=1; insert into consent_records (account_type, account_id, document, version, agreed_at, created_at, updated_at) values ('user', 1, 'LOCATION_TERMS', '2027-01-06', '2026-12-01 10:00:00', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); insert into location_usages (account_type, account_id, type, created_at, updated_at) values ('user', 1, 'NEARBY_CENTERS', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); update check_ins set beacon_minor=1, beacon_rssi=-60 where center_user_id in (select id from center_users where user_id=1);"
+ },
+ {
+  "name": "user 위치약관 동의 없이 철회",
+  "method": "DELETE",
+  "path": "/api/users/me/location-agreement",
+  "as": "user",
+  "before": "update users set location_agreed_at=null where id=1;"
+ },
+ {
+  "name": "trainer 위치약관 철회",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers/me/location-agreement",
+  "as": "trainer",
+  "before": "update trainers set location_agreed_at='2026-12-01 10:00:00' where id=1; insert into location_usages (account_type, account_id, type, created_at, updated_at) values ('trainer', 1, 'NEARBY_CENTERS', '2026-12-01 10:00:00', '2026-12-01 10:00:00');"
+ },
+ {
+  "name": "admin 처리위탁 합의 표시",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/processing-agreement",
+  "as": "admin",
+  "json": {
+   "agreed": true
+  },
+  "before": "update centers set processing_agreement_required=1, processing_agreed_at=null where id=1;"
+ },
+ {
+  "name": "admin 처리위탁 합의 표시 값 없음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/processing-agreement",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "owner 합의 전 새 지점 회원 추가",
+  "method": "POST",
+  "path": "/api/owner/center-users",
+  "as": "owner",
+  "json": {
+   "name": "새회원",
+   "contact": "01098765432"
+  },
+  "before": "update centers set processing_agreement_required=1, processing_agreed_at=null;"
+ },
+ {
   "name": "user 차단하기",
   "method": "POST",
   "path": "/api/blocks",

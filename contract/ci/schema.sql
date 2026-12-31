@@ -64,6 +64,23 @@ CREATE TABLE `admin_access_requests` (
   CONSTRAINT `admin_access_requests_approver_admin_id_foreign` FOREIGN KEY (`approver_admin_id`) REFERENCES `admins` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `admin_activity_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_activity_logs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `admin_id` bigint unsigned NOT NULL,
+  `action` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_admin_id` bigint unsigned DEFAULT NULL,
+  `old_role` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `new_role` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `admin_activity_logs_admin_id_index` (`admin_id`),
+  KEY `admin_activity_logs_created_at_index` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `admins`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -415,6 +432,8 @@ CREATE TABLE `centers` (
   `multi_pause_rule` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BLOCK',
   `refund_policy` text COLLATE utf8mb4_unicode_ci,
   `check_in_point` int unsigned NOT NULL DEFAULT '100',
+  `processing_agreement_required` tinyint(1) NOT NULL DEFAULT '0',
+  `processing_agreed_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `centers_code_unique` (`code`),
   UNIQUE KEY `centers_check_in_code_unique` (`check_in_code`),
@@ -552,6 +571,13 @@ CREATE TABLE `conversation_reports` (
   `handled_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `first_checked_at` datetime DEFAULT NULL,
+  `result_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `result_notified_at` datetime DEFAULT NULL,
+  `appeal_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appealed_at` datetime DEFAULT NULL,
+  `appeal_result_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appeal_result_notified_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `conversation_reports_user_id_foreign` (`user_id`),
   KEY `conversation_reports_trainer_id_foreign` (`trainer_id`),
@@ -1066,7 +1092,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=148 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1530,6 +1556,7 @@ CREATE TABLE `reviews` (
   `is_private` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `hidden_by_admin` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `reviews_lesson_id_unique` (`lesson_id`),
   KEY `reviews_center_id_foreign` (`center_id`),

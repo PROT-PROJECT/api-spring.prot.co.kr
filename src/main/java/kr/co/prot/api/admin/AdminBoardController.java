@@ -245,7 +245,7 @@ public class AdminBoardController {
             m.put("center_id", id(r.get("center_id")));
             m.put("center_user_id", id(r.get("center_user_id")));
             m.put("type", r.get("type"));
-            m.put("title", r.get("title"));
+            m.put("title", showContent ? r.get("title") : "");   // 제목도 원문이다. 배포된 화면이 글자를 기대해 빈 글자로 준다
             m.put("description", showContent ? r.get("description") : null);
             m.put("is_anonymous", r.get("is_anonymous") instanceof Boolean b ? (b ? 1 : 0) : ((Number) r.get("is_anonymous")).intValue());
             m.put("answer", showContent ? r.get("answer") : null);
@@ -295,8 +295,10 @@ public class AdminBoardController {
             w.append(" and t.is_anonymous = ").append("1".equals(rules.get("is_anonymous").trim()) ? 1 : 0);
         }
         if (rules.filled("word")) {
-            w.append(" and t.title like :word");   // 가린 내용은 검색어로도 알아낼 수 없게 제목만 찾는다
-            bind.put("word", "%" + rules.get("word") + "%");
+            // 가린 내용은 검색어로도 알아낼 수 없게 사건번호(Q-12, 12)로만 찾는다
+            var number = java.util.regex.Pattern.compile("^\\s*(?:q-?)?(\\d{1,18})\\s*$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(rules.get("word"));
+            w.append(" and t.id = :word");
+            bind.put("word", number.matches() ? Long.parseLong(number.group(1)) : 0L);
         }
         return list("t.*", "inquiries", w.toString(), bind, rules, params, request, rows -> inquiryList(rows, false));
     }
@@ -324,7 +326,7 @@ public class AdminBoardController {
         r.required("type").in("type", List.of("FACILITY", "HYGIENE", "PROGRAM", "MEMBERSHIP", "SUGGESTION", "ETC"));
         for (Object[] f : new Object[][]{{"title", "제목", 50, true}, {"description", "설명", 1000, true}, {"answer", "answer", 1000, false}}) {
             String name = (String) f[0];
-            if (("description".equals(name) || "answer".equals(name)) && !in.containsKey(name)) {
+            if (!in.containsKey(name)) {
                 continue;   // sometimes
             }
             if (in.get(name) != null && !(in.get(name) instanceof String)) {
@@ -353,8 +355,13 @@ public class AdminBoardController {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         String answer = r.filled("answer") && !r.get("answer").isEmpty() ? r.get("answer") : null;
         Object answeredAt = answer == null ? null : (found.get(0).get("answered_at") != null ? found.get(0).get("answered_at") : now);
-        StringBuilder same = new StringBuilder("type <=> :t and title <=> :ti");
-        StringBuilder set = new StringBuilder("type = :t, title = :ti");
+        boolean hasTitle = in.containsKey("title");   // 가려진 제목은 화면이 보내지 않는다. 보내지 않으면 그대로 둔다
+        StringBuilder same = new StringBuilder("type <=> :t");
+        StringBuilder set = new StringBuilder("type = :t");
+        if (hasTitle) {
+            same.append(" and title <=> :ti");
+            set.append(", title = :ti");
+        }
         if (hasDescription) {
             same.append(" and description <=> :d");
             set.append(", description = :d");
@@ -364,7 +371,10 @@ public class AdminBoardController {
             set.append(", answer = :a, answered_at = :aa");
         }
         var upd = jdbc.sql("update inquiries set updated_at = if(" + same + ", updated_at, :now), " + set + " where id = :id")
-                .param("t", r.get("type")).param("ti", r.get("title")).param("now", now).param("id", id);
+                .param("t", r.get("type")).param("now", now).param("id", id);
+        if (hasTitle) {
+            upd = upd.param("ti", r.get("title"));
+        }
         if (hasDescription) {
             upd = upd.param("d", r.get("description"));
         }

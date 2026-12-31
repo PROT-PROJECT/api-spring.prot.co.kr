@@ -77,6 +77,17 @@ public class TrainerMeController {
         return body;
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/trainer/trainers/me/location-agreement")
+    Map<String, Object> withdrawLocation(HttpServletRequest request) {
+        Account account = CurrentAccount.get().orElseThrow();
+        kr.co.prot.api.user.UserController.withdrawLocationTerms(jdbc, tx, "trainer", "trainers", account.id());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("data", resource(account, request.getHeader("X-Center-Id")));
+        body.put("message", "성공적으로 처리되었습니다.");
+        return body;
+    }
+
     /** TrainerResource (본인) */
     public Map<String, Object> resource(Account account, String header) {
         Map<String, Object> t = jdbc.sql("select * from trainers where id = :id").param("id", account.id()).query().listOfRows().get(0);
