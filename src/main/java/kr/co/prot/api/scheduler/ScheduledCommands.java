@@ -49,9 +49,12 @@ public class ScheduledCommands {
     private final HqNoticeController hqNotices;
     private final kr.co.prot.api.pthealth.PtHealthRecords ptHealth;
     private final kr.co.prot.api.notice.NoticePush noticePush;
+    private final kr.co.prot.api.ptbooking.LessonRequestController changeRequests;
 
     public ScheduledCommands(JdbcClient jdbc, TransactionTemplate tx, Notifier notifier, HqNoticeController hqNotices, kr.co.prot.api.pause.MembershipPauseService pauses,
-                             kr.co.prot.api.pthealth.PtHealthRecords ptHealth, kr.co.prot.api.notice.NoticePush noticePush) {
+                             kr.co.prot.api.pthealth.PtHealthRecords ptHealth, kr.co.prot.api.notice.NoticePush noticePush,
+                             kr.co.prot.api.ptbooking.LessonRequestController changeRequests) {
+        this.changeRequests = changeRequests;
         this.ptHealth = ptHealth;
         this.noticePush = noticePush;
         this.pauses = pauses;
@@ -296,6 +299,20 @@ public class ScheduledCommands {
         jdbc.sql("update pt_bookings set status = 'REJECTED', responded_at = :now, expired_at = :now, updated_at = :now where id = :id").param("now", now).param("id", bookingId).update();
         notifier.send("user", java.util.Collections.singletonList(idOrNull(b.get("user_id"))), "PT_BOOKING_REJECTED", b.get("trainer_name") + " 트레이너", "승인 마감이 지나 PT 예약 신청이 종료됐어요", "pt_booking", bookingId);
         notifier.send("trainer", List.of(id(b.get("trainer_id"))), "PT_BOOKING_CANCELED", b.get("member_name") + " 회원", "승인 마감이 지나 PT 예약 신청이 종료됐어요", "pt_booking", bookingId);
+    }
+
+    /** pt-bookings:expire-change-requests (매분) — 승인 마감(원래·바꿀 시각 중 이른 수업 30분 전)이 지난 시간 변경 요청을 끝낸다 */
+    @Scheduled(cron = "0 * * * * *", zone = ZONE)
+    public void expireChangeRequests() {
+        List<Long> ids = jdbc.sql("select r.id from lesson_requests r join lessons l on l.id = r.lesson_id where r.type = 'RESCHEDULE' and r.status = 'PENDING' and (l.status != 'SCHEDULED' or least(l.scheduled_started_at, r.requested_started_at) <= :until) order by r.id")
+                .param("until", now().plusMinutes(APPROVAL_DEADLINE_MINUTES)).query(Long.class).list();
+        for (Long id : ids) {
+            try {
+                changeRequests.expire(id);
+            } catch (RuntimeException e) {
+                LOG.error("시간 변경 요청을 끝내지 못했습니다: id={}", id, kr.co.prot.api.common.SafeLog.scrub(e));
+            }
+        }
     }
 
     /** check-ins:close-open (10분마다) — 입장 후 6시간이 지난 출석의 퇴장을 입장 + 6시간으로 채운다 (자동 퇴장). 그사이 퇴장이 채워졌으면 덮어쓰지 않는다 */

@@ -222,18 +222,10 @@ public class TrainerLessonController {
             if (!"SCHEDULED".equals(l.get("status")) || ((java.time.LocalDateTime) l.get("scheduled_started_at")).isAfter(now())) {
                 return "노쇼로 처리할 수 있는 수업이 아닙니다.";
             }
-            if (hasPendingChange(((Number) l.get("id")).longValue())) {
-                return "회원의 예약 변경·취소 요청이 승인 대기 중이에요. 대표 처리 뒤에 남겨 주세요.";
-            }
             jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1, is_no_show = 1, updated_at = :now where id = :id").param("now", now()).param("id", ((Number) l.get("id")).longValue()).update();
             notifyMember(l, "LESSON_NO_SHOW", "노쇼로 처리되어 PT 1회가 차감됐어요");
             return null;
         });
-    }
-
-    // 제때 낸 취소·변경 요청을 대표가 아직 처리하지 않은 수업을 회원 잘못으로 차감하지 않는다
-    private boolean hasPendingChange(long lessonId) {
-        return !jdbc.sql("select id from lesson_requests where lesson_id = :l and type != 'RESTORE' and status = 'PENDING' for update").param("l", lessonId).query().listOfRows().isEmpty();
     }
 
     /** 취소 마감이 지난 뒤 회원이 미리 연락한 수업을 기한 후 취소로 남긴다. 노쇼가 아니고 1회가 차감된다 */
@@ -242,9 +234,6 @@ public class TrainerLessonController {
         return attendance(id, request, l -> {
             if (!"SCHEDULED".equals(l.get("status")) || ((java.time.LocalDateTime) l.get("scheduled_started_at")).isAfter(now())) {
                 return "기한 후 취소로 처리할 수 있는 수업이 아닙니다.";
-            }
-            if (hasPendingChange(((Number) l.get("id")).longValue())) {
-                return "회원의 예약 변경·취소 요청이 승인 대기 중이에요. 대표 처리 뒤에 남겨 주세요.";
             }
             jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1, is_no_show = 0, updated_at = :now where id = :id").param("now", now()).param("id", ((Number) l.get("id")).longValue()).update();
             notifyMember(l, "LESSON_CANCELED", "기한 후 취소로 처리되어 PT 1회가 차감됐어요");
