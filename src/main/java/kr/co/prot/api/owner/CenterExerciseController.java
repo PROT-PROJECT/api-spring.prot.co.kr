@@ -16,6 +16,8 @@ import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainerapp.TrainerCenter;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -69,7 +71,18 @@ public class CenterExerciseController {
         return out;
     }
 
-    private void add(long centerId, List<Long> ids) {
+    /** quantity: 선택, 정수 1~999 (안 보내면 1대) */
+    private int quantity(Map<String, Object> body, boolean required) {
+        Rules r = Rules.ofBody(body == null ? Map.of() : body, Map.of("quantity", "수량"));
+        if (required) {
+            r.required("quantity");
+        }
+        r.integerBetween("quantity", 1, 999);
+        r.validate();
+        return r.filled("quantity") ? Integer.parseInt(r.get("quantity").replaceFirst("^\\+", "")) : 1;
+    }
+
+    private void add(long centerId, List<Long> ids, int quantity) {
         Set<Long> unique = new LinkedHashSet<>(ids);
         long found = unique.isEmpty() ? 0 : jdbc.sql("select count(*) from exercises where deleted_at is null and id in (:ids)").param("ids", unique).query(Long.class).single();
         if (found != unique.size()) {
@@ -78,17 +91,40 @@ public class CenterExerciseController {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         StringBuilder values = new StringBuilder();
         for (Long id : unique) {
-            values.append(values.length() == 0 ? "" : ", ").append("(").append(centerId).append(", ").append(id).append(", :now, :now)");
+            values.append(values.length() == 0 ? "" : ", ").append("(").append(centerId).append(", ").append(id).append(", :q, :now, :now)");
         }
-        jdbc.sql("insert ignore into center_exercises (center_id, exercise_id, created_at, updated_at) values " + values).param("now", now).update();
+        jdbc.sql("insert ignore into center_exercises (center_id, exercise_id, quantity, created_at, updated_at) values " + values).param("q", quantity).param("now", now).update();
     }
 
     @PostMapping("/api/owner/center-exercises")
     Map<String, Object> ownerStore(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         List<Long> ids = ids(body);
+        int quantity = quantity(body, false);
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
-        add(centerId, ids);
+        add(centerId, ids, quantity);
         return ok();
+    }
+
+    /** 보유 기구의 수량만 바꾼다 (이름, 분류는 전 센터 공용이라 여기서 바꾸지 않는다) */
+    @PatchMapping("/api/owner/center-exercises/{exerciseId}")
+    Map<String, Object> ownerQuantity(@PathVariable("exerciseId") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        int quantity = quantity(body, true);
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (!idText.matches("\\d{1,18}")) {
+            throw new FailedException("보유 중인 기구가 아닙니다.");
+        }
+        long exerciseId = Long.parseLong(idText);
+        if (jdbc.sql("select count(*) from center_exercises where center_id = :c and exercise_id = :e").param("c", centerId).param("e", exerciseId).query(Long.class).single() == 0) {
+            throw new FailedException("보유 중인 기구가 아닙니다.");
+        }
+        jdbc.sql("update center_exercises set updated_at = if(quantity <=> :q, updated_at, :now), quantity = :q where center_id = :c and exercise_id = :e")
+                .param("q", quantity).param("now", LocalDateTime.now(Dates.SEOUL)).param("c", centerId).param("e", exerciseId).update();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("exercise_id", exerciseId);
+        data.put("quantity", quantity);
+        Map<String, Object> out = ok();
+        out.put("data", data);
+        return out;
     }
 
     @DeleteMapping("/api/owner/center-exercises")
@@ -106,7 +142,7 @@ public class CenterExerciseController {
         List<Long> ids = ids(body);
         Account trainer = CurrentAccount.get().orElseThrow();
         long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
-        add(centerId, ids);
+        add(centerId, ids, 1);
         return ok();
     }
 }

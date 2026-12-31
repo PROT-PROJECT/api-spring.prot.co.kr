@@ -70,7 +70,7 @@ public final class TrainerRoutes {
             "/api/trainer/logout", "/api/trainer/renew-token", "/api/trainer/trainers",
             "/api/trainer/link-previews",
             "/api/trainer/pt-bookings/*/reject",
-            "/api/trainer/consent-records",
+            "/api/trainer/consent-records", "/api/trainer/consent-records/pending", "/api/trainer/consent-records/reagree",
             "/api/trainer/marketing-centers", "/api/trainer/marketing-centers/*",
             "/api/trainer/center-users/*/health-records", "/api/trainer/pt-tickets/*/health-record",
             "/api/trainer/social/link",
