@@ -1,6 +1,7 @@
 package kr.co.prot.api.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -92,5 +93,34 @@ class AdminRecordsTest {
         assertEquals(200, call(patch("/api/admin/update"), AccountType.ADMIN, admin, "{\"model_url\":\"/reviews/" + review + "\",\"is_private\":false}"));
         assertEquals(200, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":true}"));
         assertEquals(200, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":false}"));
+    }
+
+    @Test
+    void anAdminCanConfirmAReviewTheTrainerAlreadyHid() throws Exception {
+        String path = "/api/trainer/reviews/" + review + "/private";
+        assertEquals(200, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":true}"));
+        // 목록 토글로 켜도 관리자 비공개가 된다
+        assertEquals(200, call(patch("/api/admin/update"), AccountType.ADMIN, admin, "{\"model_url\":\"/reviews/" + review + "\",\"is_private\":1}"));
+        assertEquals(403, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":false}"));
+        jdbc.sql("update reviews set hidden_by_admin = 0 where id = :r").param("r", review).update();
+        assertEquals(200, call(patch("/api/admin/reviews/" + review), AccountType.ADMIN, admin, "{\"hidden_by_admin\":1}"));
+        assertEquals(403, call(patch(path), AccountType.TRAINER, trainer, "{\"is_private\":false}"));
+        assertEquals("후기", jdbc.sql("select content from reviews where id = :r").param("r", review).query(String.class).single());
+    }
+
+    @Test
+    void onlyOpeningTheDetailScreenMarksAReportAsChecked() throws Exception {
+        long user = insert("insert into users (name, contact) values ('" + TAG + "', '01000007712')");
+        long conversation = insert("insert into conversations (type, center_id, center_user_id, trainer_id, assigned_admin_id) values ('USER_TRAINER', " + center + ", " + member + ", " + trainer + ", " + admin + ")");
+        insert("insert into conversation_reports (conversation_id, user_id, reason, created_at, updated_at) values (" + conversation + ", " + user + ", 'SPAM', now(), now())");
+        String checked = "select count(*) from conversation_reports where conversation_id = " + conversation + " and first_checked_at is not null";
+        assertEquals(200, call(get("/api/admin/conversations/" + conversation), AccountType.ADMIN, admin, ""));
+        assertEquals(0, jdbc.sql(checked).query(Integer.class).single());
+        assertEquals(200, call(get("/api/admin/conversations/" + conversation + "?opened=1"), AccountType.ADMIN, admin, ""));
+        assertEquals(1, jdbc.sql(checked).query(Integer.class).single());
+        for (String table : List.of("conversation_reports", "conversations")) {
+            jdbc.sql("delete from " + table + " where " + (table.equals("conversations") ? "id" : "conversation_id") + " = " + conversation).update();
+        }
+        jdbc.sql("delete from users where id = " + user).update();
     }
 }

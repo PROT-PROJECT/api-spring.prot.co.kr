@@ -65,12 +65,12 @@ class OwnerFindCodeTest {
     }
 
     void verify(String contact) {
-        jdbc.sql("insert into contact_verifications (contact, account_type, code, verified_at, created_at, updated_at) values (:c, :t, '000000', :now, :now, :now) on duplicate key update verified_at = :now")
+        jdbc.sql("insert into contact_verifications (contact, account_type, code, token_hash, verified_at, created_at, updated_at) values (:c, :t, '000000', sha2('find-token', 256), :now, :now, :now) on duplicate key update verified_at = :now, token_hash = sha2('find-token', 256)")
                 .param("c", contact).param("t", AccountType.OWNER.morph()).param("now", LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).update();
     }
 
     MockHttpServletResponse find(String contact) throws Exception {
-        return mvc.perform(post("/api/owner/find-code").contentType(MediaType.APPLICATION_JSON).header("X-Real-IP", "10.9.8." + IP.getAndIncrement())
+        return mvc.perform(post("/api/owner/find-code").contentType(MediaType.APPLICATION_JSON).header("X-Real-IP", "10.9.8." + IP.getAndIncrement()).header("X-Verification-Token", "find-token")
                 .content("{\"contact\":\"" + contact + "\"}")).andReturn().getResponse();
     }
 
@@ -96,6 +96,11 @@ class OwnerFindCodeTest {
         r = find(PHONE);
         assertEquals(403, r.getStatus(), text(r));
         assertTrue(text(r).contains("휴대폰 인증을 완료해 주세요."), text(r));
+        // 확인 값이 저장되지 않은 이전 기록은 받지 않는다
+        verify(PHONE);
+        jdbc.sql("update contact_verifications set token_hash = null where contact = :c").param("c", PHONE).update();
+        assertEquals(403, find(PHONE).getStatus());
+        jdbc.sql("delete from contact_verifications where contact = :c").param("c", PHONE).update();
     }
 
     @Test

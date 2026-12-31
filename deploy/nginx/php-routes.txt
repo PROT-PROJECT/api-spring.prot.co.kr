@@ -3,6 +3,7 @@ DELETE /api/admin/admins
 DELETE /api/admin/center-trainers
 DELETE /api/admin/center-users
 DELETE /api/admin/centers
+DELETE /api/admin/centers/{}/contract
 DELETE /api/admin/check-ins
 DELETE /api/admin/consultations
 DELETE /api/admin/exercises
@@ -55,6 +56,7 @@ GET /api/admin/center-users
 GET /api/admin/center-users/{}
 GET /api/admin/centers
 GET /api/admin/centers/{}
+GET /api/admin/centers/{}/contract
 GET /api/admin/centers/{}/processing-agreement
 GET /api/admin/check-ins
 GET /api/admin/check-ins/{}
@@ -185,6 +187,7 @@ GET /api/owner/points/center-users/{}/histories
 GET /api/owner/points/summary
 GET /api/owner/pt-products
 GET /api/owner/subscription
+GET /api/owner/subscription/contract
 GET /api/owner/subscription/payments
 GET /api/owner/user-coupons
 GET /api/owner/user-coupons/summary
@@ -396,6 +399,7 @@ POST /api/owner/sign-in
 POST /api/owner/sign-up
 POST /api/owner/subscription/cancel
 POST /api/owner/subscription/card
+POST /api/owner/subscription/contract/agreement
 POST /api/owner/subscription/pay
 POST /api/pt-bookings
 POST /api/pt-bookings/orders
@@ -446,6 +450,7 @@ PUT /api/admin/admins/{}
 PUT /api/admin/center-trainers/{}
 PUT /api/admin/center-users/{}
 PUT /api/admin/centers/{}
+PUT /api/admin/centers/{}/contract
 PUT /api/admin/centers/{}/processing-agreement
 PUT /api/admin/check-ins/{}
 PUT /api/admin/consultations/{}

@@ -68,7 +68,7 @@ Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽�
 
 ## 운영 환경 변수 (인증, 문자)
 
-Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
+Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 문자를 보내지 않는다. 인증번호 123456 고정은 `local`, `dev` 로 지정한 곳만이고, 값이 없거나 다른 값이면 매번 새로 만든다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
 
 ## 긴급 신고 문자
 
@@ -98,7 +98,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 ## 운영 띄우기 주의
 
 - 운영은 반드시 `gradle bootJar` 로 만든 jar 를 `java -jar` 로 띄운다. `gradle bootRun`(로컬용)은 DevTools 가 켜져 오류 응답에 스택이 실린다.
-- 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (`PROT_ENVIRONMENT=prod` 가 아니면 인증번호가 123456 으로 고정되어 기동이 거부된다).
+- 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (운영은 `PROT_ENVIRONMENT=prod` 여야 한다. 아니면 인증번호 문자가 나가지 않고, DB 가 다른 서버에 있으면 기동이 거부된다).
 - `prot.scheduler.trigger`(시험용 `/internal/scheduler/**`)는 운영 환경 변수에 넣지 않는다.
 - nginx 서버 설정에 `server_tokens off;` 와 `recursive_error_pages on;` 이 있어야 한다. `/actuator`, `/internal` 은 Spring 으로 넘기지 않는다.
 - **Spring 포트는 nginx 가 있는 같은 서버 안에서만 열린다.** 로그인, 인증번호, 업로드의 횟수 제한은 요청의 `X-Real-IP` 를 믿는데, nginx 가 이 값을 `$remote_addr` 로 덮어쓰기 때문에 안전하다. Spring 포트가 보안 그룹이나 방화벽으로 밖에 열려 있으면 요청자가 이 값을 바꿔 제한을 피할 수 있다. 같은 서버에서 jar 를 띄우면 `SERVER_ADDRESS=127.0.0.1` 로 묶는다 (컨테이너는 포트를 `127.0.0.1:8080:8080` 으로만 내보낸다).
@@ -158,6 +158,12 @@ Apple 탈퇴 철회: `SOCIAL_TOKEN_KEY`(base64 32바이트)가 있으면 Apple �
 `pt_health_records` 의 세 칸(pain_parts, avoid_moves, intensity_notes)은 PHP 가 Laravel `encrypted` 캐스트로 `APP_KEY` 암호화(AES-256-CBC, base64 JSON {iv, value, mac, tag})해 저장한다. Spring 이 같은 값을 읽고 쓰려면 **같은 `APP_KEY` 를 Spring 서버에도 환경 변수로 둬야 한다** (`common/LaravelCrypt`, JDK 내장 암호만 쓴다). 값은 환경 변수로만 받고 로그, 응답, 예외 메시지에 남기지 않는다. 키를 Spring 서버에 두는 것은 결정이 필요한 일이므로 개발 서버에서 먼저 한다.
 `APP_KEY` 가 없으면 이 4개 라우트는 DB 를 바꾸기 전에 501 을 내고 앞단이 PHP 로 되돌린다 (`deploy/nginx/fallback-501.txt`). 파기 작업은 값을 풀지 않으므로 키가 없어도 돈다. `APP_PREVIOUS_KEYS` 는 읽지 않는다 (키를 바꾸면 예전 값은 복호화되지 않아 500 이 된다).
 로컬 비교: PHP 와 Spring 에 같은 `APP_KEY` 를 두고 `APP_KEY=... python3 contract/write_compare_fast.py "건강정보"` (환경 변수가 있으면 비교 도구가 암호문을 풀어 글자로 비교하고, 없으면 `<ENC>` 로 가린다). 시험은 `LaravelCryptTest`(PHP 가 만든 암호문 벡터), `PtHealthRecordsTest`.
+
+## 이용요금 계약 조건
+`GET/PUT/DELETE /api/admin/centers/{id}/contract`, `GET /api/owner/subscription/contract`, `POST /api/owner/subscription/contract/agreement`. 표 `center_contracts` 가 필요하다 (PHP 마이그레이션). 계약 조건 등록은 첫 결제 전 센터에 빌링 키가 남아 있으면 DB 를 바꾸기 전에 501 을 내고 앞단이 PHP 로 되돌린다 (`deploy/nginx/fallback-501.txt`).
+
+## 탈퇴 회원 출석 분리 보관 (check-ins:purge-retained)
+`accounts:erase-withdrawn` 이 탈퇴 회원의 출석을 지점마다 이름과 시각만 `check_in_retentions` 로 옮기고 원본을 지운다. 보관 기간이 지나면 `check-ins:purge-retained`(매일 05:30, `scheduler/CheckInRetention`)가 지운다. 표 `check_in_retentions`, `center_users.last_visited_on` 이 필요하다 (PHP 마이그레이션을 이 버전보다 먼저 배포한다). 보관 일수는 `CHECK_IN_RETENTION_DAYS`(비우면 365). PHP 에 값을 두었으면 Spring 에도 같게 둔다.
 
 ## 탈퇴 계정 개인정보 삭제 (accounts:erase-withdrawn)
 `scheduler/WithdrawnAccountEraser` 가 매일 05:00(서울)에 탈퇴하고 7일이 지난 회원, 트레이너의 개인정보를 지운다 (PHP `EraseWithdrawnAccounts` + `ErasesPersonalInfo`). 대표 계정은 지우지 않는다. 스케줄러는 `PROT_SCHEDULER_ENABLED=true` 일 때만 돈다 (PHP 크론과 겹치지 않게 전환 때 하나만 켠다).

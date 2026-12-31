@@ -72,7 +72,8 @@ public class AdminCenterController {
             }
         }
         if (rules.filled("word")) {
-            where += " and (c.name like :w or c.code like :w)";
+            // 코드를 못 보는 관리자는 코드로 찾지도 못한다
+            where += operation ? " and (c.name like :w or c.code like :w)" : " and c.name like :w";
             bind.put("w", "%" + rules.get("word") + "%");
         }
         if (rules.filled("started_at")) {

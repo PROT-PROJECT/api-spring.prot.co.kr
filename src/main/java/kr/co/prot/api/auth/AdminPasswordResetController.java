@@ -48,6 +48,7 @@ public class AdminPasswordResetController {
     private final JdbcClient jdbc;
     private final RateCounter rates;
     private final Mailer mailer;
+    private final kr.co.prot.api.admin.AdminActivityLog activityLog;
     private final String appName;
     private final long codeMillis;
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder(10);
@@ -57,8 +58,9 @@ public class AdminPasswordResetController {
     private final ThreadPoolExecutor mailers = newMailers();
 
     public AdminPasswordResetController(JdbcClient jdbc, RateCounter rates, Mailer mailer, @Value("${prot.app-name:Laravel}") String appName,
-                                        @Value("${prot.admin-reset.code-minutes:10}") long codeMinutes) {
+                                        @Value("${prot.admin-reset.code-minutes:10}") long codeMinutes, kr.co.prot.api.admin.AdminActivityLog activityLog) {
         this.jdbc = jdbc;
+        this.activityLog = activityLog;
         this.rates = rates;
         this.mailer = mailer;
         this.appName = appName;
@@ -102,7 +104,7 @@ public class AdminPasswordResetController {
     }
 
     @PostMapping("/api/admin/password-reset")
-    Map<String, Object> update(@RequestBody(required = false) Map<String, Object> body) {
+    Map<String, Object> update(@RequestBody(required = false) Map<String, Object> body, jakarta.servlet.http.HttpServletRequest request) {
         Rules rules = SignInController.newRules(body, "email", "code", "password");
         email(rules, body);
         rules.required("code");
@@ -150,6 +152,7 @@ public class AdminPasswordResetController {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         jdbc.sql("update admins set password = :p, password_changed_at = :now, updated_at = :now where id = :id")
                 .param("p", "$2y$" + bcrypt.encode((String) rawPw).substring(4)).param("now", now).param("id", id).update();
+        activityLog.recordPasswordReset(id, AuthThrottle.clientIp(request));
         return success();
     }
 

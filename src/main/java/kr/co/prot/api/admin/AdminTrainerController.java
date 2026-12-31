@@ -285,6 +285,7 @@ public class AdminTrainerController {
             m.put("reply", r.get("reply"));
             m.put("replied_at", Dates.plain(ts(r.get("replied_at"))));
             m.put("is_private", asInt(r.get("is_private")));
+            m.put("hidden_by_admin", asInt(r.get("hidden_by_admin")));
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             if (r.get("lesson_id") != null) {
                 m.put("round", r.get("lesson_round") == null ? null : ((Number) r.get("lesson_round")).intValue());
@@ -368,6 +369,12 @@ public class AdminTrainerController {
     Map<String, Object> reviewUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> review = findRow("reviews", idText, "Review");
         Map<String, Object> in = body == null ? Map.of() : body;
+        // 이미 나만 보기인 후기를 관리자 비공개로 확정한다. 내용과 답글은 그대로 둔다
+        if (List.of("1", "true").contains(String.valueOf(in.get("hidden_by_admin")))) {
+            jdbc.sql("update reviews set updated_at = if(is_private = 1 and hidden_by_admin = 1, updated_at, :now), is_private = 1, hidden_by_admin = 1 where id = :id")
+                    .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id(review.get("id"))).update();
+            return show(REVIEW_FROM, REVIEW_SELECT, idText, "Review", this::reviews);
+        }
         Rules r = Rules.ofBody(in, ATTRS);
         stringRule(r, in, "content", "content", 500, true);
         stringRule(r, in, "reply", "reply", 500, false);

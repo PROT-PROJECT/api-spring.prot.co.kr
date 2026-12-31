@@ -128,10 +128,10 @@ public class SignInController {
             if (!consume(type, contact)) {
                 return false;
             }
-            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-            // Eloquent restore(): deleted_at 을 비우고 updated_at 을 갱신한다. 트레이너는 복구 시각(restored_at)도 남긴다
-            jdbc.sql("update " + type.table() + " set withdraw_reason = null, deleted_at = null"
-                    + (type == AccountType.TRAINER ? ", restored_at = :now" : "") + ", updated_at = :now where id = :id")
+            // 초 아래는 버린다. datetime 열이 반올림하면 바로 발급하는 토큰이 복구 시각보다 앞서게 된다
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            // Eloquent restore(): deleted_at 을 비우고 updated_at 을 갱신한다. 복구 시각(restored_at)도 남긴다
+            jdbc.sql("update " + type.table() + " set withdraw_reason = null, deleted_at = null, restored_at = :now, updated_at = :now where id = :id")
                     .param("now", now).param("id", id).update();
             return true;
         });
@@ -214,6 +214,12 @@ public class SignInController {
         return jdbc.sql("select count(*) from contact_verifications where contact = :c and account_type = :t and verified_at >= :since and (token_hash is null or token_hash = :h)")
                 .param("c", contact).param("t", type.morph()).param("h", requestTokenHash())
                 .param("since", LocalDateTime.now(Dates.SEOUL).minusMinutes(VERIFIED_TTL_MINUTES)).query(Long.class).single() > 0;
+    }
+
+    // 확인할 때 받은 값이 저장된 기록이고 요청의 값이 같은 때
+    boolean hasVerificationToken(AccountType type, String contact) {
+        return jdbc.sql("select count(*) from contact_verifications where contact = :c and account_type = :t and token_hash = :h")
+                .param("c", contact).param("t", type.morph()).param("h", requestTokenHash()).query(Long.class).single() > 0;
     }
 
     // ContactVerification::consume — 행을 잠그고 지운다 (이미 썼으면 false). 트랜잭션 안에서 부른다

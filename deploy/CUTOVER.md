@@ -32,7 +32,7 @@
 1. **[사용자]** 새 Spring 인스턴스를 띄울 곳을 정한다(같은 서버의 컨테이너 또는 systemd. `deploy/README.md` 의 "컨테이너 / systemd" 참고). 메모리는 컨테이너 1GiB 이상 권장(512MiB 는 부하를 오래 주면 OOM 킬이 나 권장하지 않는다), `JAVA_OPTS` 기본값 그대로(측정표와 이유는 README).
 2. **[사용자]** 환경 변수를 PHP `.env` 와 같은 값으로 새 인스턴스에 넣는다. 이름 목록과 확인은 `deploy/preflight.sh` (값은 출력하지 않고 있음/없음만 보여 준다). 반드시 같아야 하는 것:
    - `JWT_SECRET` (PHP 가 발급한 토큰을 Spring 이, 그 반대도 받아야 한다)
-   - `PROT_ENVIRONMENT=prod` (아니면 인증번호가 123456 으로 고정된다. `EnvironmentGuard` 가 시작을 막기도 한다)
+   - `PROT_ENVIRONMENT=prod` (아니면 인증번호 문자가 나가지 않는다. `EnvironmentGuard` 가 시작을 막기도 한다)
    - DB 접속(`SPRING_DATASOURCE_*`), NCP SENS, Firebase, Reverb, 토스(결제) 값
    - 관리자 비밀번호 찾기 메일: `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, 제목의 `APP_NAME` (암호화는 `MAIL_ENCRYPTION` 이 아니라 포트로 정한다)
    - 사진: `AWS_BUCKET`, `PROT_MEDIA_BASE_URL` (S3 키는 서버 IAM 역할이면 `AWS_*` 를 생략할 수 있다)
@@ -59,22 +59,22 @@
 
 | 순서 | 줄 | PHP 라우트 | Spring 처리 | Spring 전용 | 위험 | 비고 |
 |---|---|---|---|---|---|---|
-| R1 | 관리자 읽기 | 55 | 55 | 2 | 가장 낮음 | 사용자가 거의 없음 |
-| R2 | 대표 읽기 | 53 | 53 | 6 | 낮음 | 대표 웹 화면 |
-| R3 | 트레이너앱 읽기 | 38 | 38 | 0 | 중간 | |
-| R4 | 회원앱, 공통 읽기 | 53 | 53 | 1 | 높음(사용자가 가장 많음) | 센터 목록, 트레이너 목록, 예약 가능 시간 등 |
-| W1 | 관리자 쓰기 | 77 | 77 | 3 | 낮음 | 로그인, 비밀번호 찾기 제외(W5) |
-| W2 | 대표 쓰기 | 55 | 48 | 12 | 중간 | 가입, 로그인 제외. 회원 등록, 이용권, 구독 |
-| W3 | 트레이너앱 쓰기 | 55 | 50 | 1 | 중간 | |
-| W4 | 회원앱, 공통 쓰기 | 47 | 42 | 6 | 높음 | 예약, 결제 확인(`spring_x`) |
+| R1 | 관리자 읽기 | 58 | 58 | 4 | 가장 낮음 | 사용자가 거의 없음 |
+| R2 | 대표 읽기 | 54 | 54 | 12 | 낮음 | 대표 웹 화면 |
+| R3 | 트레이너앱 읽기 | 38 | 38 | 3 | 중간 | |
+| R4 | 회원앱, 공통 읽기 | 53 | 53 | 5 | 높음(사용자가 가장 많음) | 센터 목록, 트레이너 목록, 예약 가능 시간 등 |
+| W1 | 관리자 쓰기 | 80 | 80 | 5 | 낮음 | 로그인, 비밀번호 찾기 제외(W5) |
+| W2 | 대표 쓰기 | 57 | 50 | 26 | 중간 | 가입, 로그인 제외. 회원 등록, 이용권, 구독 |
+| W3 | 트레이너앱 쓰기 | 57 | 52 | 6 | 중간 | |
+| W4 | 회원앱, 공통 쓰기 | 48 | 43 | 11 | 높음 | 예약, 결제 확인(`spring_x`) |
 | W5 | 로그인, 가입, 인증번호, 로그아웃, 소셜 로그인(회원, 트레이너), 관리자 비밀번호 찾기 | 24 | 24 | 5 | 마지막 | 로그인 실패 횟수 제한은 서버마다 따로 센다. 켜는 순간 PHP 에서 쌓인 횟수는 이어지지 않는다 |
-| 합계 | | 457 | 440 | 36 | | |
+| 합계 | | 469 | 452 | 77 | | |
 
 **라우트 수의 뜻:** (메서드, 경로) 쌍이다. `deploy/nginx/php-routes.txt`(PHP `route:list`)에서 HEAD 를 빼고 경로 변수를 `{}` 로 합쳐 센다. "Spring 처리"는 지도(`prot-routes.conf`)가 Spring 으로 보내는 수다. 모자란 17개(W2 7, W3 5, W4 5)는 Spring 핸들러가 없는 실시간 채팅 13개(대화 생성, 메시지, 읽음, 신고, `broadcasting/auth`)와 토스 4개(구독 카드, 구독 결제, 토스 키 저장·삭제)이고, 줄을 지워도 PHP 로 간다. 숫자는 전환 때 `python3 deploy/nginx/groups.py` 로 다시 뽑는다.
 
 "Spring 전용"은 PHP 에 없는 경로 36개다. 목록은 `python3 deploy/nginx/groups.py` 가 보여 준다(관리자 접근 요청, 대표 정산·지점 이전·회원 가져오기, 소셜 연결 목록·추가·해제, 연락처 연결 2, 카카오·Apple 로그인과 복구 3, 트레이너 소셜 로그인 `/api/trainer/social/kakao|apple`(W5)과 연결 `/api/trainer/social/link`(W3) 등). 이 경로는 PHP 에 없어서 그 그룹의 줄이 있는 동안에는 PHP 로 가 404 가 난다. 소셜 로그인과 연락처 연결을 쓰는 새 앱을 내기 전에 W3, W4, W5 가 켜져 있어야 한다.
 
-`fallback-501.txt` 의 18줄(토스 14, PT 건강정보 4)은 Spring 이 501 을 내면 PHP 가 받는다(Spring 이 아직 못 하는 경우만 PHP 로 간다. 건강정보 4개는 `APP_KEY` 가 없을 때만). `php-only.txt` 는 비어 있다(영구히 PHP 로 둘 Spring 핸들러가 없다).
+`fallback-501.txt` 의 19줄(토스 15, PT 건강정보 4)은 Spring 이 501 을 내면 PHP 가 받는다(Spring 이 아직 못 하는 경우만 PHP 로 간다. 건강정보 4개는 `APP_KEY` 가 없을 때만). `php-only.txt` 는 비어 있다(영구히 PHP 로 둘 Spring 핸들러가 없다).
 
 **담당:** 각 단계 모두 **[사용자]** 가 서버에서 줄을 지우고 reload 한다. **[AI]** 는 단계마다 사용자가 알려 준 지표(아래)와 로컬 재현으로 판단을 돕는다. 쓰기 그룹은 읽기 그룹이 하루 이상 문제없이 돈 뒤에 켜기를 권한다.
 
@@ -114,11 +114,11 @@
 
 ## 6. 정기 작업 (PHP `schedule:run` → Spring)
 
-PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **18개**다 (모두 꺼짐. `prot.scheduler.enabled=true` 일 때만 돈다).
+PHP 정기 작업 23개 가운데 Spring 이 옮긴 것은 **19개**다 (모두 꺼짐. `prot.scheduler.enabled=true` 일 때만 돈다).
 
-| Spring 에 있음, 꺼짐 (18) | Spring 에 없음, 계속 PHP 가 해야 함 (4) |
+| Spring 에 있음, 꺼짐 (19) | Spring 에 없음, 계속 PHP 가 해야 함 (4) |
 |---|---|
-| lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire, model:prune ×2(알림 04:00, 기록 6모델 04:10), jwt-blacklist-prune(04:20), queue:prune-failed(00:00), holidays:sync(공공데이터포털, `scheduler/HolidaySync`, 키 `NTS_SERVICE_KEY` 는 사업자 확인과 같다), pt-health:purge(건강정보), accounts:erase-withdrawn(`scheduler/WithdrawnAccountEraser`) | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders |
+| lesson-reminders, routine-reminders, notices:push, hq-notices:publish, membership-pauses:notify-ended, points:notify-expiring, coupons:notify-expiring, lessons:auto-confirm, pt-bookings:close-unapproved, check-ins:close-open, points:expire, model:prune ×2(알림 04:00, 기록 6모델 04:10), jwt-blacklist-prune(04:20), queue:prune-failed(00:00), holidays:sync(공공데이터포털, `scheduler/HolidaySync`, 키 `NTS_SERVICE_KEY` 는 사업자 확인과 같다), pt-health:purge(건강정보), accounts:erase-withdrawn(`scheduler/WithdrawnAccountEraser`), check-ins:purge-retained(05:30, `scheduler/CheckInRetention`) | **subscriptions:charge**, subscriptions:confirm-payments, subscriptions:end-canceled, payments:close-unconfirmed-orders |
 
 그래서 **PHP 의 `schedule:run` 크론을 통째로 끄면 구독 청구가 멈춘다.**
 
@@ -126,7 +126,7 @@ PHP 정기 작업 22개 가운데 Spring 이 옮긴 것은 **18개**다 (모두 
 
 - 이 결정이면 **정기 작업 인계 단계는 전환 때 없다.** PHP 크론을 끄지 않고, Spring 에서 스케줄러를 켜지 않는다. 중복도 공백도 생기지 않는다.
 - **[사용자]** 전환 때 확인할 것: Spring 인스턴스 환경에 `PROT_SCHEDULER_ENABLED` 가 없거나 `false` 인지(`preflight.sh` 가 꺼짐/켜짐을 보여 준다), PHP 서버의 `crontab` 이 그대로인지.
-- **[AI]** Spring 의 정기 작업 18개 코드와 `SchedulerLeader` 는 켜지 않은 채 남는다. 나중에 옮길 때 쓰는 시험(`scheduler_compare.py`, 2 인스턴스 중복 0)은 이미 있다.
+- **[AI]** Spring 의 정기 작업 19개 코드와 `SchedulerLeader` 는 켜지 않은 채 남는다. 나중에 옮길 때 쓰는 시험(`scheduler_compare.py`, 2 인스턴스 중복 0)은 이미 있다.
 - 나중에 옮길 때의 순서(참고): 남은 4개를 Spring 에 옮기고 비교 → PHP `Kernel.php` 에서 옮긴 작업을 환경 변수로 끄는 변경(스위치는 `config()` 로 읽는다)을 `main` 에 배포 → PHP `.env` 에서 끄고 `php artisan optimize` (운영은 설정을 캐시해서 `.env` 만 고치면 적용되지 않아 두 곳에서 같이 돈다) → Spring `PROT_SCHEDULER_ENABLED=true` → 로그 확인. "정기 작업 실행" 은 DEBUG 로그라 `LOGGING_LEVEL_KR_CO_PROT_API_SCHEDULER=DEBUG` 를 잠깐 넣어야 보이고, 매분 도는 작업이 4개라 매분 네 줄이 찍힌다. PHP 와 Spring 이 같은 작업을 **동시에** 돌리면 알림이 두 번 가고 구독이 두 번 청구될 수 있다. 되돌리기는 켠 순서의 반대.
 
 ## 7. 전환 직후 정리

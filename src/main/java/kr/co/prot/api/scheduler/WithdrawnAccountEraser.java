@@ -20,7 +20,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * PHP Console\EraseWithdrawnAccounts + Traits\ErasesPersonalInfo (accounts:erase-withdrawn, 매일 05:00).
  * 탈퇴하고 7일(계정 복구 기간)이 지난 회원, 트레이너 계정의 개인정보를 지운다. 계정 행은 다른 기록이 가리켜서 이름, 연락처를 지운 채 남기고,
- * 본인이 쓴 글과 올린 파일은 지운다. 센터 명부, 회원권, 이용권, 예약, 수업, 루틴, 출석, 결제는 센터의 기록이라 남긴다. 대표 계정은 지우지 않는다.
+ * 본인이 쓴 글과 올린 파일은 지운다. 센터 명부, 회원권, 이용권, 예약, 수업, 루틴, 결제는 센터의 기록이라 남긴다. 출석은 이름과 시각만 분리 보관하고 원본을 지운다 (CheckInRetention).
+ * 대표 계정은 지우지 않는다.
  * 저장소의 파일 삭제는 되돌릴 수 없어 트랜잭션으로 묶지 않고 몇 번을 불러도 같은 결과가 되게 한다 (PHP 와 같다).
  * 중간에 오류가 나거나, 신고를 처리하지 않은 대화의 메시지가 남거나, 파일을 지우지 못하면 personal_info_erased_at 이 비어 있어 다음 날 다시 지운다.
  * 한 계정의 오류로 다른 계정이 밀리지 않게 기록만 하고 넘어간다. 로그에는 계정 id 와 예외 종류만 남기고 개인정보는 남기지 않는다 (SafeLog)
@@ -40,14 +41,16 @@ public class WithdrawnAccountEraser {
     private final TransactionTemplate tx;
     private final MediaStorage storage;
     private final PtHealthRecords health;
+    private final CheckInRetention retention;
     /** 이 서버가 파일을 지울 수 있는 저장소 이름 (media.disk, conversions_disk 와 맞춰 본다. PHP MEDIA_DISK) */
     private final String mediaDisk;
 
-    public WithdrawnAccountEraser(JdbcClient jdbc, TransactionTemplate tx, MediaStorage storage, PtHealthRecords health, @Value("${prot.media.disk:s3}") String mediaDisk) {
+    public WithdrawnAccountEraser(JdbcClient jdbc, TransactionTemplate tx, MediaStorage storage, PtHealthRecords health, CheckInRetention retention, @Value("${prot.media.disk:s3}") String mediaDisk) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.storage = storage;
         this.health = health;
+        this.retention = retention;
         this.mediaDisk = mediaDisk;
     }
 
@@ -95,10 +98,15 @@ public class WithdrawnAccountEraser {
                 + " or u.representative_title is not null or exists (select 1 from xp_histories x where x.user_id = u.id))").query(Long.class).list()) {
             eraseGrowth(userId);
         }
+        // 이미 개인정보를 지운 회원의 출석이 남아 있으면 분리해 보관한다 (출석을 분리하기 전에 지운 계정)
+        for (Long userId : jdbc.sql("select u.id from users u where u.deleted_at is not null and u.personal_info_erased_at is not null"
+                + " and exists (select 1 from check_ins c join center_users cu on cu.id = c.center_user_id where cu.user_id = u.id) order by u.id").query(Long.class).list()) {
+            retention.separate(jdbc.sql("select id from center_users where user_id = :id").param("id", userId).query(Long.class).list());
+        }
         return hasFailed;
     }
 
-    /** User::eraseGrowth — 계정에 딸린 출석 횟수, 경험치, 칭호. 헬스장 명부의 출석 기록(check_ins)은 헬스장이 보관하는 기록이라 남긴다 */
+    /** User::eraseGrowth — 계정에 딸린 출석 횟수, 경험치, 칭호. 헬스장 명부의 출석 기록(check_ins)은 eraseCenterUserRecords 가 분리 보관한다 */
     private void eraseGrowth(long userId) {
         jdbc.sql("delete from xp_histories where user_id = :id").param("id", userId).update();
         jdbc.sql("update users set xp = 0, attendance_count = 0, representative_title = null, updated_at = :now where id = :id and (xp <> 0 or attendance_count <> 0 or representative_title is not null)")
@@ -236,7 +244,7 @@ public class WithdrawnAccountEraser {
 
         eraseHealthRecords(id);
 
-        List<Long> centerUserIds = jdbc.sql("select id from center_users where user_id = :id").param("id", id).query(Long.class).list();
+        List<Long> centerUserIds = centerUserIdsOf(id);
         if (!centerUserIds.isEmpty()) {
             eraseCenterUserRecords(centerUserIds, remainingMedia);
         }
@@ -246,7 +254,12 @@ public class WithdrawnAccountEraser {
         jdbc.sql("delete from trainer_blocks where user_id = :id").param("id", id).update();
     }
 
-    /** 회원의 센터 명부(탈퇴한 명부 포함)에 매달린 기록: 문의(사진 포함), 후기, 수업 의견, 운동 기록, 요청 설명 */
+    // 탈퇴한 명부도 포함한다. 지점 제공 동의를 철회해 연결이 끊긴 명부(withdrawn_user_id)에 남긴 기록도 지운다
+    private List<Long> centerUserIdsOf(long userId) {
+        return jdbc.sql("select id from center_users where user_id = :id or withdrawn_user_id = :id").param("id", userId).query(Long.class).list();
+    }
+
+    /** 회원의 센터 명부(탈퇴한 명부 포함)에 매달린 기록: 문의(사진 포함), 후기, 수업 의견, 운동 기록, 출석, 요청 설명 */
     private void eraseCenterUserRecords(List<Long> centerUserIds, List<Long> remainingMedia) {
         long last = 0;
         while (true) {
@@ -268,9 +281,15 @@ public class WithdrawnAccountEraser {
         jdbc.sql("delete from workout_sets where workout_id in (select id from workouts where center_user_id in (:ids))").param("ids", centerUserIds).update();
         jdbc.sql("delete from workouts where center_user_id in (:ids)").param("ids", centerUserIds).update();
 
+        // 출석은 이름과 입장, 퇴장 시각만 분리해 보관 기간 동안 두고 원본은 지운다
+        retention.separate(centerUserIds);
+
         for (String requests : List.of("pt_bookings", "pt_booking_orders", "consultations")) {
             jdbc.sql("update " + requests + " set description = null, updated_at = :now where center_user_id in (:ids) and description is not null").param("now", now()).param("ids", centerUserIds).update();
         }
+
+        // 예약 변경·취소 요청에 회원이 적은 사유 (회차 복구 사유는 트레이너가 적은 글이다)
+        jdbc.sql("update lesson_requests set reason = null where center_user_id in (:ids) and type != 'RESTORE'").param("ids", centerUserIds).update();
     }
 
     /**
@@ -305,6 +324,9 @@ public class WithdrawnAccountEraser {
         }
 
         jdbc.sql("update reviews set reply = null, replied_at = null, updated_at = :now where trainer_id = :id and reply is not null").param("now", now()).param("id", id).update();
+
+        // 회차 복구 요청에 트레이너가 적은 사유
+        jdbc.sql("update lesson_requests set reason = null where trainer_id = :id and type = 'RESTORE'").param("id", id).update();
 
         jdbc.sql("delete from blocks where trainer_id = :id").param("id", id).update();
         jdbc.sql("delete from trainer_blocks where trainer_id = :id").param("id", id).update();

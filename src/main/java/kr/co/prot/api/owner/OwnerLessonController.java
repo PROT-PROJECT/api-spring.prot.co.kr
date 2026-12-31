@@ -109,6 +109,7 @@ public class OwnerLessonController {
         Rules rules = Rules.ofBody(body, Map.of("trainer_id", "트레이너"));
         rules.required("trainer_id").integerBetween("trainer_id", 1, Integer.MAX_VALUE);
         rules.validate();
+        long ownerId = CurrentAccount.get().orElseThrow().id();
         long from = ((Number) first.get("trainer_id")).longValue();
         long to = Long.parseLong(rules.get("trainer_id").trim());
         if (from == to) {
@@ -131,6 +132,9 @@ public class OwnerLessonController {
             java.time.LocalDateTime startedAt = (java.time.LocalDateTime) l.get("scheduled_started_at");
             if (((Number) l.get("trainer_id")).longValue() != from) {
                 return "그 사이 수업이 바뀌었어요. 다시 불러온 뒤 시도해 주세요.";
+            }
+            if (!ownerCenter.isStillOwned(centerId, ownerId)) {
+                return "지점을 관리할 수 없어요. 새로고침해 주세요.";
             }
             if (!"SCHEDULED".equals(l.get("status")) || !startedAt.isAfter(now)) {
                 return "시작 전인 수업만 트레이너를 바꿀 수 있습니다.";
@@ -204,9 +208,13 @@ public class OwnerLessonController {
         }
         long id = ((Number) found.get(0).get("id")).longValue();
         boolean deducted = "1".equals(r.get("is_deducted"));
+        long ownerId = CurrentAccount.get().orElseThrow().id();
         String rejected = tx.execute(st -> {
             jdbc.sql("select id from center_users where id = :id for update").param("id", ((Number) found.get(0).get("center_user_id")).longValue()).query().listOfRows();
             Map<String, Object> lesson = jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0);
+            if (!ownerCenter.isStillOwned(centerId, ownerId)) {
+                return "지점을 관리할 수 없어요. 새로고침해 주세요.";
+            }
             if (!"DISPUTED".equals(lesson.get("member_confirm_status"))) {
                 return "이미 처리한 수업입니다.";
             }

@@ -75,9 +75,9 @@ public class Settlement {
         List<Line> lines = new ArrayList<>();
         // 확정 안 한 수업은 그 달 날짜 범위로, 확정한 수업은 확정한 달로 찾는다 (OR 한 줄로 쓰면 날짜 색인을 쓰기 어려워 둘로 나눈다)
         String select = """
-                select l.id, l.trainer_id, l.status, l.is_late_canceled, l.is_no_show, l.member_confirm_status, l.scheduled_started_at,
+                select l.id, l.trainer_id, l.status, l.is_late_canceled, l.is_no_show, l.member_confirm_status, l.scheduled_started_at, l.restored_at,
                        tr.name as trainer_name, cu.name as member_name, t.price, t.lesson_count, p.pay_rate, h.reason as hold_reason, h.trainer_id as hold_trainer_id,
-                       s.trainer_id as s_trainer_id, s.price as s_price, s.lesson_count as s_lesson_count, s.pay_rate as s_pay_rate, s.closed_at, s.month as s_month
+                       s.trainer_id as s_trainer_id, s.price as s_price, s.lesson_count as s_lesson_count, s.pay_rate as s_pay_rate, s.closed_at, s.month as s_month, s.type as s_type
                 from lessons l
                 join pt_tickets t on t.id = l.pt_ticket_id
                 join center_users cu on cu.id = l.center_user_id
@@ -114,7 +114,10 @@ public class Settlement {
                 continue;
             }
             boolean confirmed = state == State.CONFIRMED;
-            String type = truthy(r.get("is_no_show")) ? "NO_SHOW" : lateCanceled ? "LATE_CANCEL" : "LESSON";
+            // 확정한 줄은 마감한 때의 유형을 보인다 (마감 뒤 회차를 복구해도 그대로)
+            // 유형을 저장하기 전에 마감한 줄은, 복구한 수업이면 기한 후 취소였다
+            boolean wasCanceled = lateCanceled || (confirmed && r.get("restored_at") != null);
+            String type = confirmed && r.get("s_type") != null ? (String) r.get("s_type") : truthy(r.get("is_no_show")) ? "NO_SHOW" : wasCanceled ? "LATE_CANCEL" : "LESSON";
             Object rate = r.get(confirmed ? "s_pay_rate" : "pay_rate");
             lines.add(new Line(number(r.get("id")), number(r.get(confirmed ? "s_trainer_id" : "trainer_id")), (String) r.get("trainer_name"), (String) r.get("member_name"),
                     (LocalDateTime) r.get("scheduled_started_at"), type, state, number(r.get(confirmed ? "s_price" : "price")), number(r.get(confirmed ? "s_lesson_count" : "lesson_count")),

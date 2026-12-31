@@ -131,7 +131,8 @@ public class PasswordLoginController {
         SignInController.addContactRules(rules, body);
         rules.validate();
         String contact = rules.get("contact").replaceAll("[^0-9]", "");
-        if (!auth.isVerified(AccountType.OWNER, contact)) {
+        // 새로 생긴 경로라 이전 인증 기록 예외를 두지 않는다
+        if (!auth.isVerified(AccountType.OWNER, contact) || !auth.hasVerificationToken(AccountType.OWNER, contact)) {
             throw new FailedException("휴대폰 인증을 완료해 주세요.");
         }
         List<Map<String, Object>> centers = tx.execute(s -> {

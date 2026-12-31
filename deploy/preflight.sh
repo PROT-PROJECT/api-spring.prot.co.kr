@@ -20,7 +20,7 @@ if [ -z "$val" ]; then
   if [ -n "${APPLE_CLIENT_ID-}" ]; then echo "경고  SOCIAL_TOKEN_KEY 없음: Apple 로그인은 되지만 탈퇴 때 Apple 토큰 철회가 빠진다"; bad=1; else echo "선택  SOCIAL_TOKEN_KEY 없음 (Apple 로그인을 쓰지 않으면 괜찮다)"; fi
 elif [ "$(printf %s "$val" | base64 -d 2>/dev/null | wc -c | tr -d ' ')" != 32 ]; then echo "경고  SOCIAL_TOKEN_KEY 가 base64 32바이트가 아니다 (없는 것과 같다)"; bad=1
 else echo "있음  SOCIAL_TOKEN_KEY"; fi
-# 정기 작업 스위치: 기본은 꺼짐(정기 작업은 PHP 크론이 돈다). 켜면 PHP 크론이 옮긴 18개를 끈 뒤여야 한다 (deploy/YOUR-TODO.md 5장)
+# 정기 작업 스위치: 기본은 꺼짐(정기 작업은 PHP 크론이 돈다). 켜면 PHP 크론이 옮긴 19개를 끈 뒤여야 한다 (deploy/YOUR-TODO.md 5장)
 case "${PROT_SCHEDULER_ENABLED-}" in
   true|TRUE|True) echo "경고  PROT_SCHEDULER_ENABLED 켜짐: PHP 크론이 옮긴 작업을 끄지 않았으면 알림이 두 번 간다" ;;
   *) echo "있음  PROT_SCHEDULER_ENABLED 꺼짐 (정기 작업은 PHP 크론)" ;;
@@ -39,6 +39,6 @@ for v in $need; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi
 done
-[ "${PROT_ENVIRONMENT-}" = "prod" ] || { echo "경고  PROT_ENVIRONMENT 가 prod 가 아니다 (인증번호 123456 고정)"; bad=1; }
+[ "${PROT_ENVIRONMENT-}" = "prod" ] || { echo "경고  PROT_ENVIRONMENT 가 prod 가 아니다 (인증번호 문자를 보내지 않는다)"; bad=1; }
 [ ${#JWT_SECRET} -ge 32 ] 2>/dev/null || echo "경고  JWT_SECRET 길이 확인 필요"
 exit $bad

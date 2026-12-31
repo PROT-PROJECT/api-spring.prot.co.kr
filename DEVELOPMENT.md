@@ -166,7 +166,7 @@ FAKE_SMTP_OUT=/tmp/fake-smtp.jsonl PHP_CACHE_DIR=<PHP>/storage/framework/cache/d
 | 트레이너 수업(시작, 일시정지, 재개, 메모, 세트, 일지 운동·임시저장), 근무 센터 추가·나가기, 예약 변경 설정, 가능시간 삭제 | 완료 |
 | 관리자: 상품·운동·루틴·후기·자격증·회원권·PT 이용권·상담·문의·체크인·수업·센터 트레이너·센터 회원 수정, 삭제, 회원·트레이너·대표 이름 수정과 정지, 문의·대화 담당자 배정, 관리자 계정 | 완료 (PHP 와 같음) |
 
-PHP 에 남는 것(2026-12-29, 열린 PR 병합 뒤): PHP 라우트 457개 가운데 Spring 핸들러가 없는 17개(실시간 채팅 13, 토스 구독 카드·결제와 토스 키 저장·삭제 4)만 PHP 가 전부 처리한다. 토스 결제, 환불, 구독, 센터 삭제·수정, 대표 계정 삭제 14개와 PT 건강정보 4개는 Spring 이 먼저 받고, 토스나 `APP_KEY` 가 필요할 때만 501 로 PHP 에 넘긴다(`deploy/nginx/fallback-501.txt`). 이전에 이 절에 적어 두었던 공지, 트레이너 프로필, 관리자 비밀번호 찾기, 사진 올리기, PT 신청, 수업 확인, 대화 신고 처리·원문 열람, `app-installs` 등은 모두 Spring 이 처리한다. 수는 `python3 deploy/nginx/groups.py`, 이유와 남은 것은 `MIGRATION-STATUS.md`, `deploy/POST-RELEASE.md` 에 있다.
+PHP 에 남는 것(2026-12-31, 이용요금 계약 5개를 옮긴 뒤): PHP 라우트 469개 가운데 Spring 핸들러가 없는 17개(실시간 채팅 13, 토스 구독 카드·결제와 토스 키 저장·삭제 4)만 PHP 가 전부 처리한다. 토스 결제, 환불, 구독, 센터 삭제·수정, 대표 계정 삭제, 계약 조건 등록 15개와 PT 건강정보 4개는 Spring 이 먼저 받고, 토스나 `APP_KEY` 가 필요할 때만 501 로 PHP 에 넘긴다(`deploy/nginx/fallback-501.txt`). 이전에 이 절에 적어 두었던 공지, 트레이너 프로필, 관리자 비밀번호 찾기, 사진 올리기, PT 신청, 수업 확인, 대화 신고 처리·원문 열람, `app-installs` 등은 모두 Spring 이 처리한다. 수는 `python3 deploy/nginx/groups.py`, 이유와 남은 것은 `MIGRATION-STATUS.md`, `deploy/POST-RELEASE.md` 에 있다.
 
 ## 스키마 검사와 CI 스키마 갱신
 

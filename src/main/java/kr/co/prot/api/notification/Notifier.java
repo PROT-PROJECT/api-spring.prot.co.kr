@@ -237,8 +237,8 @@ public class Notifier {
                 if (!still) {
                     return;
                 }
-                // 광고는 다시 보낼 때도 시각과 동의를 확인한다
-                if (attempt > 1 && marketingCenterId != null && !canSendMarketing(accountType, accountId, marketingCenterId)) {
+                // 광고는 보내기 직전마다 시각과 동의를 확인한다
+                if (marketingCenterId != null && !canSendMarketing(accountType, accountId, marketingCenterId)) {
                     return;
                 }
                 // FCM 이 없어진 토큰이라고 답하면 지우고 끝낸다

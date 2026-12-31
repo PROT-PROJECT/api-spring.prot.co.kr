@@ -391,9 +391,16 @@ public class AdminBoardController {
     @DeleteMapping("/api/admin/inquiries")
     Map<String, Object> inquiryDestroy(@RequestBody(required = false) Map<String, Object> body) {
         List<Long> ids = AdminCatalogController.validateIds(body);
+        long admin = CurrentAccount.get().orElseThrow().id();
+        boolean top = "SUPER".equals(jdbc.sql("select role from admins where id = :id").param("id", admin).query(String.class).single());
         // PHP 는 문의를 하나씩 지워 Spatie 가 첨부 사진(media 행과 파일)도 지운다. 사진은 문의 행이 있을 때 찾으므로 문의보다 먼저 지운다 (파일은 커밋 뒤에 지운다)
         tx.executeWithoutResult(st -> {
-            for (Long id : jdbc.sql("select id from inquiries where id in (:ids) order by id").param("ids", ids).query(Long.class).list()) {
+            // 잠그고 담당자를 확인한다. 하나라도 삭제할 수 없으면 아무것도 지우지 않는다
+            List<Map<String, Object>> found = jdbc.sql("select id, assigned_admin_id from inquiries where id in (:ids) order by id for update").param("ids", ids).query().listOfRows();
+            if (!top && found.stream().anyMatch(q -> q.get("assigned_admin_id") == null || ((Number) q.get("assigned_admin_id")).longValue() != admin)) {
+                throw new kr.co.prot.api.common.FailedException("배정된 담당자나 최고 관리자만 문의를 삭제할 수 있습니다.");
+            }
+            for (Long id : found.stream().map(q -> ((Number) q.get("id")).longValue()).toList()) {
                 mediaService.deleteAllOf(kr.co.prot.api.media.MediaService.INQUIRY_PHOTOS.modelType(), id);
             }
             jdbc.sql("delete from inquiries where id in (:ids)").param("ids", ids).update();

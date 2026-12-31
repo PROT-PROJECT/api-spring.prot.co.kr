@@ -70,6 +70,7 @@ public final class AdminRoutes {
             "/api/admin/sequence", "/api/admin/order", "/api/admin/update", "/api/admin/conversations/*/reports/handle",
             "/api/admin/conversations/*/original", "/api/admin/inquiries/*/original",
             "/api/admin/centers/*/subscription/cancel",
+            "/api/admin/centers/*/contract",
             "/api/admin/subscription-payments/*/refund",
             "/api/admin/access-requests", "/api/admin/access-requests/*",
             "/api/admin/center-metrics",

@@ -174,8 +174,9 @@ public class ScheduledCommands {
             boolean trainerOk = jdbc.sql("""
                     select count(*) from trainers t where t.id = :t and t.deleted_at is null and t.suspended_at is null
                       and exists (select 1 from trainer_users tu where tu.trainer_id = t.id and tu.center_user_id = :cu)
+                      and not""" + kr.co.prot.api.trainerapp.AssignedTrainers.HANDED_OVER + """
                       and exists (select 1 from center_trainers ct where ct.trainer_id = t.id and ct.center_id = :c and ct.status != 'RESIGNED')""")
-                    .param("t", routine.get("trainer_id")).param("cu", routine.get("cu_id")).param("c", routine.get("cu_center_id")).query(Long.class).single() > 0;
+                    .param("t", routine.get("trainer_id")).param("cu", routine.get("cu_id")).param("c", routine.get("cu_center_id")).param("today", now.toLocalDate()).query(Long.class).single() > 0;
             if (!trainerOk) {
                 continue;
             }

@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * PHP Api\ContactVerificationController (회원), Trainer\, Owner\ — 휴대폰 인증번호 발송과 확인. 인증은 계정 표(user, trainer, owner)마다 따로 둔다.
- * 운영(prot.environment=prod)에서만 문자로 보낸다. 그 밖에는 123456 고정 (스토어 심사용 번호는 어느 환경이든 REVIEW_CODE, 문자 없음).
+ * 운영(prot.environment=prod)에서만 문자로 보낸다. local, dev 로 지정한 곳만 123456 고정이고, 그 밖(값 없음 포함)은 새로 만든다
+ * (스토어 심사용 번호는 어느 환경이든 REVIEW_CODE, 문자 없음).
  * 횟수 제한: 발송 IP 당 1분 10번, 운영은 하루 번호당 10번과 IP 당 200번 (RateCounter, 서버 메모리)
  */
 @RestController
@@ -37,18 +38,20 @@ public class ContactVerificationController {
     private final RateCounter counter;
     private final SmsSender sms;
     private final boolean prod;
+    private final boolean fixedCode;
     private final List<String> reviewContacts;
     private final String reviewCode;
     private final SecureRandom random = new SecureRandom();
 
     public ContactVerificationController(JdbcClient jdbc, TransactionTemplate tx, RateCounter counter, SmsSender sms,
-                                         @Value("${prot.environment:local}") String environment,
+                                         @Value("${prot.environment:}") String environment,
                                          @Value("${prot.review.contacts:}") String reviewContacts, @Value("${prot.review.code:}") String reviewCode) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.counter = counter;
         this.sms = sms;
         this.prod = "prod".equals(environment);
+        this.fixedCode = "local".equals(environment) || "dev".equals(environment);
         this.reviewContacts = Arrays.stream(reviewContacts.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
         this.reviewCode = reviewCode;
     }
@@ -112,7 +115,7 @@ public class ContactVerificationController {
         }
 
         boolean review = !reviewCode.isEmpty() && reviewContacts.contains(contact);
-        String code = review ? reviewCode : prod ? String.valueOf(100000 + random.nextInt(900000)) : "123456";
+        String code = review ? reviewCode : fixedCode ? "123456" : String.valueOf(100000 + random.nextInt(900000));
         try {
             tx.executeWithoutResult(s -> {
                 LocalDateTime now = LocalDateTime.now(Dates.SEOUL);

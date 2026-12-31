@@ -82,11 +82,10 @@ public class TrainerController {
         rules.validate();
 
         String header = request.getHeader("X-Center-Id");
-        long centerId = currentCenter.centerIdOrFail(user, header);
+        long centerId = currentCenter.idOrFail(user, header);
         boolean isMine = rules.isTrue("is_mine");
         Long centerUserId = null;
         if (isMine) {
-            currentCenter.idOrFail(user, header);
             centerUserId = jdbc.sql("select id from center_users where center_id = :c and user_id = :u and deleted_at is null").param("c", centerId).param("u", user.id()).query(Long.class).single();
         }
 

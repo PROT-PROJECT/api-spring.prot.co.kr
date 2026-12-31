@@ -122,8 +122,13 @@ public class OwnerAccountController {
         long total = subscriptionId == null ? 0 : jdbc.sql("select count(*) from subscription_payments where center_subscription_id = :s").param("s", subscriptionId).query(Long.class).single();
         List<Map<String, Object>> items = new ArrayList<>();
         if (subscriptionId != null) {
-            for (Map<String, Object> p : jdbc.sql("select * from subscription_payments where center_subscription_id = :s order by id desc limit :limit offset :offset")
-                    .param("s", subscriptionId).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
+            // payer: 결제한 때의 대표 (그 뒤 처음 확정된 이관의 보낸 대표, 없으면 지금 대표)
+            for (Map<String, Object> p : jdbc.sql("""
+                            select p.*, coalesce((select t.from_owner_id from center_transfers t where t.center_id = :c and t.status = 'ACCEPTED' and t.responded_at >= p.created_at
+                                                  order by t.responded_at, t.id limit 1), :me) as payer
+                            from subscription_payments p where p.center_subscription_id = :s order by p.id desc limit :limit offset :offset""")
+                    .param("c", centerId).param("me", owner.id()).param("s", subscriptionId).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
+                boolean mine = ((Number) p.get("payer")).longValue() == owner.id();
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("id", ((Number) p.get("id")).longValue());
                 m.put("status", p.get("status"));
@@ -132,10 +137,10 @@ public class OwnerAccountController {
                 m.put("supply_amount", p.get("supply_amount"));
                 m.put("tax_amount", p.get("tax_amount"));
                 m.put("amount", p.get("amount"));
-                m.put("card_company", p.get("card_company"));
-                m.put("card_number", p.get("card_number"));
-                m.put("receipt_url", p.get("receipt_url"));
-                m.put("card_approval_number", p.get("card_approval_number"));
+                m.put("card_company", mine ? p.get("card_company") : null);
+                m.put("card_number", mine ? p.get("card_number") : null);
+                m.put("receipt_url", mine ? p.get("receipt_url") : null);
+                m.put("card_approval_number", mine ? p.get("card_approval_number") : null);
                 m.put("failure_message", p.get("failure_message"));
                 m.put("paid_at", Dates.plain(p.get("paid_at")));
                 m.put("refund_amount", p.get("refund_amount"));
