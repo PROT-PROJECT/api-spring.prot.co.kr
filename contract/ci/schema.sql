@@ -1209,7 +1209,7 @@ DROP TABLE IF EXISTS `owners`;
 CREATE TABLE `owners` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `contact` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `contact` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `password_changed_at` datetime DEFAULT NULL,
@@ -1218,6 +1218,8 @@ CREATE TABLE `owners` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `personal_info_erased_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `owners_email_unique` (`email`),
   KEY `owners_contact_index` (`contact`)
