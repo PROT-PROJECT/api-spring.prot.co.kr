@@ -1219,9 +1219,21 @@ class BundleAndBranchRulesTest {
         List<Map<String, Object>> list = (List<Map<String, Object>>) call(asOwner(get(url), centerA, null), 200).get("data");
         assertEquals(List.of("RECEIVED", "DONE"), list.stream().map(m -> m.get("status")).toList(), "오래된 순");
         assertEquals("PAID", jdbc.sql("select status from payments where id = :id").param("id", pay).query(String.class).single(), "결제는 바뀌지 않는다");
+        // 검토 항목: 담당 지점은 이 대표의 지점, 날짜와 금액은 형식을 본다. 결제는 그대로다
+        for (String bad : new String[] {"\"charge_center_id\":" + centerX, "\"received_on\":\"2027-02-30\"", "\"refund_amount\":-1"}) {
+            call(asOwner(post(url), centerA, "{\"status\":\"DONE\",\"memo\":\"끝\"," + bad + "}"), 422);
+        }
+        Map<String, Object> detailed = data(call(asOwner(post(url), centerA, "{\"status\":\"DONE\",\"memo\":\"끝\",\"charge_center_id\":" + centerB
+                + ",\"received_on\":\"2027-01-02\",\"processed_on\":\"2027-01-05\",\"review_result\":\"일부 환불\",\"used_portion\":\"10회 중 3회\",\"deduction_basis\":\"사용분 차감\",\"refund_amount\":70000}"), 200));
+        assertEquals("2027-01-02", detailed.get("received_on"));
+        assertEquals("2027-01-05", detailed.get("processed_on"));
+        assertEquals("10회 중 3회", detailed.get("used_portion"));
+        assertEquals(70000L, num(detailed.get("refund_amount")));
+        assertEquals(centerB, num(((Map<String, Object>) detailed.get("charge_center")).get("id")));
+        assertEquals("PAID", jdbc.sql("select status from payments where id = :id").param("id", pay).query(String.class).single());
         // 결제 목록에 건수가 실린다
         List<Map<String, Object>> payments = (List<Map<String, Object>>) call(asOwner(get("/api/owner/payments?per_page=50"), centerA, null), 200).get("data");
-        assertEquals(2L, num(payments.stream().filter(m -> num(m.get("id")) == pay).findFirst().orElseThrow().get("refund_record_count")));
+        assertEquals(3L, num(payments.stream().filter(m -> num(m.get("id")) == pay).findFirst().orElseThrow().get("refund_record_count")));
         assertEquals(0L, num(payments.stream().filter(m -> num(m.get("id")) == quiet).findFirst().orElseThrow().get("refund_record_count")));
     }
 
