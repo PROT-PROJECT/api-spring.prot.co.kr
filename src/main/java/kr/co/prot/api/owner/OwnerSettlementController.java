@@ -179,9 +179,12 @@ public class OwnerSettlementController {
         return ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
     }
 
-    // 마감과 보류가 겹치지 않게 지점 줄을 잠근다
+    // 마감과 보류가 겹치지 않게 지점 줄을 잠근다. 그사이 지점이 이관됐으면 이전 대표의 처리는 멈춘다
     private void lockCenter(long centerId) {
-        jdbc.sql("select id from centers where id = :c for update").param("c", centerId).query(Long.class).single();
+        Long ownerId = jdbc.sql("select owner_id from centers where id = :c and deleted_at is null for update").param("c", centerId).query(Long.class).optional().orElse(null);
+        if (ownerId == null || ownerId != CurrentAccount.get().orElseThrow().id()) {
+            throw new FailedException("지점을 관리할 수 없어요. 새로고침해 주세요.");
+        }
     }
 
     // 이 지점의 아직 확정하지 않은 수업

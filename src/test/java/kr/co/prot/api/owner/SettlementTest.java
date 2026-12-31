@@ -188,6 +188,9 @@ class SettlementTest {
         month(prev).andExpect(jsonPath("$.data.trainers[0].confirmed_amount").value(113333))
                 .andExpect(jsonPath("$.data.trainers[0].lessons[?(@.id == " + lateCancel + ")].is_changed").value(true))
                 .andExpect(jsonPath("$.data.trainers[0].lessons[?(@.id == " + lateCancel + ")].type").value("LATE_CANCEL"));
+        // 유형을 저장하기 전에 마감한 줄도 복구 기록으로 판정한다
+        jdbc.sql("update settlement_items set type = null where lesson_id = " + lateCancel).update();
+        month(prev).andExpect(jsonPath("$.data.trainers[0].lessons[?(@.id == " + lateCancel + ")].type").value("LATE_CANCEL"));
     }
 
     ResultActions closeExpecting(YearMonth month, String expectedAmount, String expectedCount) throws Exception {
