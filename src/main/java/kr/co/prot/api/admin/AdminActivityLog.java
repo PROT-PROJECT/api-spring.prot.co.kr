@@ -33,4 +33,9 @@ public class AdminActivityLog {
             LOG.error("관리자 로그인 기록을 남기지 못했습니다: admin_id={}", adminId, kr.co.prot.api.common.SafeLog.scrub(e));
         }
     }
+
+    /** 메일 인증으로 본인이 비밀번호를 다시 정한 기록 */
+    public void recordPasswordReset(long adminId, String ip) {
+        record("PASSWORD_CHANGED", adminId, adminId, null, null, ip);
+    }
 }

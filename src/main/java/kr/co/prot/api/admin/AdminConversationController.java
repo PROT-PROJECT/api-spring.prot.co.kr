@@ -252,15 +252,15 @@ public class AdminConversationController {
     }
 
     @GetMapping("/api/admin/conversations/{id}")
-    Map<String, Object> show(@PathVariable("id") String idText) {
+    Map<String, Object> show(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestParam(name = "opened", required = false) String opened) {
         List<Map<String, Object>> found = idText.matches("\\d{1,18}")
                 ? jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
         if (found.isEmpty()) {
             throw new ModelNotFoundException("App\\Models\\Conversation", idText);
         }
-        // 담당자가 상세를 처음 연 시각을 아직 확인하지 않은 신고에 남긴다 (최초 확인). 다른 관리자가 본 것은 세지 않는다
+        // 담당자가 상세 화면을 처음 연 시각을 남긴다 (최초 확인, opened=1). 목록이 요약을 받는 요청과 다른 관리자가 본 것은 세지 않는다
         Object assigned = found.get(0).get("assigned_admin_id");
-        if (assigned != null && ((Number) assigned).longValue() == CurrentAccount.get().orElseThrow().id()) {
+        if (List.of("1", "true").contains(String.valueOf(opened)) && assigned != null && ((Number) assigned).longValue() == CurrentAccount.get().orElseThrow().id()) {
             jdbc.sql("update conversation_reports set first_checked_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and first_checked_at is null")
                     .param("now", java.time.LocalDateTime.now(Dates.SEOUL).withNano(0)).param("c", id(found.get(0).get("id"))).update();
         }
@@ -367,6 +367,6 @@ public class AdminConversationController {
         if (rejected != null) {
             throw new kr.co.prot.api.common.FailedException(rejected);
         }
-        return show(String.valueOf(id));
+        return show(String.valueOf(id), null);
     }
 }
