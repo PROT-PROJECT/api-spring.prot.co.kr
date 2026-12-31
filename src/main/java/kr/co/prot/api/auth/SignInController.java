@@ -216,6 +216,12 @@ public class SignInController {
                 .param("since", LocalDateTime.now(Dates.SEOUL).minusMinutes(VERIFIED_TTL_MINUTES)).query(Long.class).single() > 0;
     }
 
+    // 확인할 때 받은 값이 저장된 기록이고 요청의 값이 같은 때
+    boolean hasVerificationToken(AccountType type, String contact) {
+        return jdbc.sql("select count(*) from contact_verifications where contact = :c and account_type = :t and token_hash = :h")
+                .param("c", contact).param("t", type.morph()).param("h", requestTokenHash()).query(Long.class).single() > 0;
+    }
+
     // ContactVerification::consume — 행을 잠그고 지운다 (이미 썼으면 false). 트랜잭션 안에서 부른다
     boolean consume(AccountType type, String contact) {
         List<Map<String, Object>> rows = jdbc.sql("select id from contact_verifications where contact = :c and account_type = :t and verified_at >= :since and (token_hash is null or token_hash = :h) for update")

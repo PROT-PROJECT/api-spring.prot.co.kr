@@ -164,7 +164,14 @@ public class OwnerSignUpController {
             throw new FailedException(ALREADY_REGISTERED);
         }
         Account owner = kr.co.prot.api.auth.CurrentAccount.get().orElseThrow();
-        tx.executeWithoutResult(s -> addCenter(owner.id(), rules, LocalDateTime.now(Dates.SEOUL).withNano(0)));
+        // 두 탭에서 동시에 눌러도 같은 지점이 두 번 생기지 않게 대표 행을 잡고 다시 본다
+        tx.executeWithoutResult(s -> {
+            jdbc.sql("select id from owners where id = :id for update").param("id", owner.id()).query().listOfRows();
+            if (alreadyRegistered(rules)) {
+                throw new FailedException(ALREADY_REGISTERED);
+            }
+            addCenter(owner.id(), rules, LocalDateTime.now(Dates.SEOUL).withNano(0));
+        });
         return success(owners.profile(owner, null));
     }
 
