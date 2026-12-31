@@ -50,6 +50,9 @@ public class WorkoutController {
     // PHP Workout::scopeLatestInProgressToday — 오늘 시작했거나, 자정을 넘겨도 끝낼 수 있게 시작한 지 AUTO_CHECK_OUT_HOURS 가 지나지 않은 운동
     private static final String IN_PROGRESS_SQL = "select * from workouts where center_user_id = :cu and ended_at is null and (started_at between :f and :t or started_at > :since) order by started_at desc, id desc";
 
+    // 오늘 시작해 끝낸 운동과, 자정을 넘겨 이어서 오늘 끝낸 운동
+    private static final String ENDED_TODAY = "ended_at is not null and (started_at between :f and :t or (ended_at >= :f and started_at > :over))";
+
     @GetMapping("/api/workouts/today")
     Map<String, Object> today(HttpServletRequest request) {
         Account user = CurrentAccount.get().orElseThrow();
@@ -72,8 +75,8 @@ public class WorkoutController {
         LocalDateTime to = today.atTime(23, 59, 59);
         Map<String, Object> inProgress = jdbc.sql(IN_PROGRESS_SQL + " limit 1")
                 .param("cu", centerUserId).param("f", from).param("t", to).param("since", now().minusHours(AUTO_CHECK_OUT_HOURS)).query().listOfRows().stream().findFirst().orElse(null);
-        Map<String, Object> ended = inProgress != null ? null : jdbc.sql("select * from workouts where center_user_id = :cu and ended_at is not null and started_at between :f and :t order by ended_at desc, id desc limit 1")
-                .param("cu", centerUserId).param("f", from).param("t", to).query().listOfRows().stream().findFirst().orElse(null);
+        Map<String, Object> ended = inProgress != null ? null : jdbc.sql("select * from workouts where center_user_id = :cu and " + ENDED_TODAY + " order by ended_at desc, id desc limit 1")
+                .param("cu", centerUserId).param("f", from).param("t", to).param("over", from.minusHours(AUTO_CHECK_OUT_HOURS)).query().listOfRows().stream().findFirst().orElse(null);
         data.put("status", inProgress != null ? "IN_PROGRESS" : ended != null ? "ENDED" : "BEFORE");
         if (inProgress == null) {
             data.put("workout", null);
@@ -91,8 +94,8 @@ public class WorkoutController {
         data.put("ended_workout_has_types", ended == null ? null : ended.get("types") != null ? 1 : 0);
         // 오늘 시작해서 끝낸 운동 전부 (진행 중인 운동이 있어도 담긴다)
         List<Map<String, Object>> endedWorkouts = new java.util.ArrayList<>();
-        for (Map<String, Object> e : jdbc.sql("select id, routine_id, types, started_at from workouts where center_user_id = :cu and ended_at is not null and started_at between :f and :t order by started_at, id")
-                .param("cu", centerUserId).param("f", from).param("t", to).query().listOfRows()) {
+        for (Map<String, Object> e : jdbc.sql("select id, routine_id, types, started_at from workouts where center_user_id = :cu and " + ENDED_TODAY + " order by started_at, id")
+                .param("cu", centerUserId).param("f", from).param("t", to).param("over", from.minusHours(AUTO_CHECK_OUT_HOURS)).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", id(e));
             m.put("routine_id", e.get("routine_id") == null ? null : ((Number) e.get("routine_id")).longValue());

@@ -387,6 +387,11 @@ public class AdminLessonController {
                 notifier.send("user", List.of(jdbc.sql("select user_id from center_users where id = :id").param("id", id(lesson.get("center_user_id"))).query(Long.class).single()),
                         "LESSON_CONFIRM_REQUESTED", trainerName, "PT 수업을 받으셨나요? 확인해 주세요", "lesson", lessonId);
             }
+            // 수업이 예정에서 벗어나거나 일정이 바뀌면 그 수업의 변경·취소 요청은 끝낸다 (나중에 예전 요청이 다시 승인되지 않게)
+            if (!newStatus.equals(oldStatus) || startChanged) {
+                jdbc.sql("update lesson_requests set status = 'REJECTED', reject_reason = '수업이 바뀌어 요청이 종료됐어요.', decided_at = :now, updated_at = :now where lesson_id = :id and status = 'PENDING' and type != 'RESTORE'")
+                        .param("now", now).param("id", lessonId).update();
+            }
             if (reverted) {
                 jdbc.sql("delete from lesson_journals where lesson_id = :id").param("id", lessonId).update();
             }

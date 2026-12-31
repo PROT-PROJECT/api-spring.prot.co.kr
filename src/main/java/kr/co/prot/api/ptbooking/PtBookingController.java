@@ -312,7 +312,7 @@ public class PtBookingController {
         return pauses.expiryIfIssuedToday(((Number) booking.get("center_user_id")).longValue(), period.get("valid_days"), period.get("valid_months"));
     }
 
-    static final String APPROVAL_REQUIRED = "확정된 예약은 대표 승인이 있어야 바뀌어요. 변경·취소 요청을 보내 주세요.";
+    static final String APPROVAL_REQUIRED = "확정된 예약은 대표 승인이 있어야 바뀌어요. 화면을 새로고침한 뒤 변경·취소 요청을 보내 주세요.";
 
     // 새 시각을 이 신청에 잡을 수 있는지. 잡을 수 없으면 이유
     String moveRejected(Map<String, Object> b, Map<String, Object> ticket, LocalDate date, String start) {

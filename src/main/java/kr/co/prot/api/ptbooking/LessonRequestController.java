@@ -177,6 +177,10 @@ public class LessonRequestController {
             if (!"PENDING".equals(r.get("status"))) {
                 return "이미 처리한 요청입니다.";
             }
+            // 그사이 지점이 이관됐으면 이전 대표의 결정은 반영하지 않는다
+            if (!ownerCenter.isStillOwned(centerId, CurrentAccount.get().orElseThrow().id())) {
+                return "지점을 관리할 수 없어요. 새로고침해 주세요.";
+            }
             LocalDateTime now = now();
             if (approve && restore) {
                 String blocked = lessons.restoreApproved(lesson, (String) r.get("reason"));
