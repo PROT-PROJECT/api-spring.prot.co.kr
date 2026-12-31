@@ -1096,7 +1096,7 @@ public class TrainerLessonController {
 
     @GetMapping("/api/trainer/lessons")
     Map<String, Object> index(@RequestParam Map<String, String> params, HttpServletRequest request) {
-        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "date", "날짜", "status", "상태")).dateYmd("date").in("status", List.of("SCHEDULED", "COMPLETED"))
+        Rules rules = new Rules(params, Map.of("per_page", "페이지 크기", "date", "날짜", "status", "상태")).dateYmd("date").dateYmd("unsent_from").dateYmd("unsent_to").in("status", List.of("SCHEDULED", "COMPLETED"))
                 .integerBetween("center_user_id", Integer.MIN_VALUE, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE).integerBetween("page", 1, Integer.MAX_VALUE);
         rules.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
@@ -1144,7 +1144,11 @@ public class TrainerLessonController {
             cu.put("id", ((Number) r.get("center_user_id")).longValue());
             cu.put("name", r.get("cu_name"));
             m.put("center_user", cu);
-            m.put("journal", journals.get(((Number) r.get("id")).longValue()));
+            Map<String, Object> journal = journals.get(((Number) r.get("id")).longValue());
+            if (journal != null) {
+                journal.put("drafts_count", jdbc.sql("select count(*) from lesson_journal_drafts where lesson_journal_id = :id").param("id", journal.get("id")).query(Long.class).single());
+            }
+            m.put("journal", journal);
             items.add(m);
         }
         Map<String, Object> body = Paginator.of(items, total, page, perPage, request.getRequestURL().toString());
@@ -1155,6 +1159,18 @@ public class TrainerLessonController {
             counts.put("completed", statuses.stream().filter("COMPLETED"::equals).count());
             counts.put("scheduled", statuses.stream().filter(s -> "SCHEDULED".equals(s) || "IN_PROGRESS".equals(s)).count());
             body.put("counts", counts);
+        }
+        // 끝났는데 회원에게 일지를 보내지 않은 수업의 날짜별 건수. 저장, 임시저장만 한 것도 센다
+        if (rules.filled("unsent_from") && rules.filled("unsent_to")) {
+            Map<String, Object> unsent = new LinkedHashMap<>();
+            jdbc.sql("""
+                    select date_format(l.scheduled_started_at, '%Y-%m-%d') as d, count(*) as n from lessons l
+                    where l.trainer_id = :t and l.center_id = :c and l.status = 'COMPLETED' and l.scheduled_started_at >= :a and l.scheduled_started_at <= :b
+                      and not exists (select 1 from lesson_journals j where j.lesson_id = l.id and j.written_at is not null)
+                    group by d order by d""")
+                    .param("t", trainer.id()).param("c", centerId).param("a", LocalDate.parse(rules.get("unsent_from")).atStartOfDay()).param("b", LocalDate.parse(rules.get("unsent_to")).atTime(23, 59, 59))
+                    .query().listOfRows().forEach(r -> unsent.put((String) r.get("d"), ((Number) r.get("n")).longValue()));
+            body.put("unsent", unsent);
         }
         return body;
     }
