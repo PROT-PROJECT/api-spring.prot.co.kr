@@ -140,8 +140,12 @@ public class TrainerReviewController {
         if ((Boolean.TRUE.equals(hidden) || hidden instanceof Number n && n.intValue() == 1) && !rules.isTrue("is_private")) {
             throw new FailedException("관리자가 비공개한 후기는 다시 공개할 수 없습니다.");
         }
-        jdbc.sql("update reviews set updated_at = if(is_private <=> :v, updated_at, :now), is_private = :v where id = :id")
+        // 그사이 관리자가 비공개했으면 공개하지 않는다
+        int matched = jdbc.sql("update reviews set updated_at = if(is_private <=> :v, updated_at, :now), is_private = :v where id = :id and (:v = 1 or hidden_by_admin = 0)")
                 .param("v", rules.isTrue("is_private") ? 1 : 0).param("now", LocalDateTime.now(Dates.SEOUL)).param("id", id).update();
+        if (matched == 0) {
+            throw new FailedException("관리자가 비공개한 후기는 다시 공개할 수 없습니다.");
+        }
         return itemById(id);
     }
 

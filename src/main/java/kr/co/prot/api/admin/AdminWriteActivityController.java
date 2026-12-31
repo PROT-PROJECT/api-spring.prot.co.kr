@@ -136,7 +136,11 @@ public class AdminWriteActivityController {
         long last = Long.parseLong(r.get("last_report_id").replaceFirst("^\\+", ""));
         // 대화 행을 먼저 잠그고 신고를 처리한다. 신고가 모두 처리돼 종결되면 그 대화의 원문 열람 승인을 거둔다
         String rejected = tx.execute(st -> {
-            jdbc.sql("select id from conversations where id = :id for update").param("id", id).query().listOfRows();
+            // 그사이 담당자가 바뀌었을 수 있어 잠근 행에서 다시 본다
+            Object lockedAssigned = jdbc.sql("select assigned_admin_id from conversations where id = :id for update").param("id", id).query().singleRow().get("assigned_admin_id");
+            if (lockedAssigned == null || ((Number) lockedAssigned).longValue() != kr.co.prot.api.auth.CurrentAccount.get().orElseThrow().id()) {
+                return "배정된 담당자만 처리할 수 있습니다.";
+            }
             List<Map<String, Object>> pending = jdbc.sql("select user_id, trainer_id, appealed_at from conversation_reports where conversation_id = :c and handled_at is null and id <= :last for update")
                     .param("c", id).param("last", last).query().listOfRows();
             if (pending.isEmpty()) {
