@@ -58,6 +58,8 @@ public class OwnerCenterView {
         m.put("logo_img", basic.get("logo_img"));
         m.put("photo_imgs", basic.get("photo_imgs"));
         m.put("code", row.get("code"));
+        m.put("trainer_invite_code", row.get("trainer_invite_code"));
+        m.put("trainer_invite_expires_at", Dates.plain(row.get("trainer_invite_expires_at")));
         m.put("business_number", row.get("business_number"));
         m.put("beacon_uuid", row.get("beacon_uuid"));
         m.put("beacon_major", row.get("beacon_major"));
