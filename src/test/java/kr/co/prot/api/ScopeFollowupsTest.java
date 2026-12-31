@@ -159,6 +159,8 @@ class ScopeFollowupsTest {
 
         long next = trainer(code("N"));
         join(center, next, "ACTIVE");
+        // 코드로 먼저 등록했던 트레이너도 수업한 뒤 담당이 바뀌면 같다
+        jdbc.sql("update trainer_users set source = 'CODE' where trainer_id = " + trainer + " and center_user_id = " + centerUser).update();
         jdbc.sql("update pt_tickets set trainer_id = " + next + ", lesson_count = 10 where id = " + ticket).update();
         jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source) values (" + next + ", " + centerUser + ", 'TICKET')").update();
 

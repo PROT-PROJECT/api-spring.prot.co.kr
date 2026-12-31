@@ -15,11 +15,14 @@ public final class AssignedTrainers {
             + " or exists (select 1 from lessons ol where ol.trainer_id = tu.trainer_id and ol.center_user_id = tu.center_user_id and ol.status in ('SCHEDULED', 'IN_PROGRESS'))"
             + " or exists (select 1 from pt_bookings ob where ob.trainer_id = tu.trainer_id and ob.center_user_id = tu.center_user_id and ob.status = 'PENDING')) ";
 
+    private static final String CODE_ONLY = "tu.source = 'CODE' and not exists (" + TICKET + ")";
+
     /** trainer_users 별칭 tu 와 :today 를 쓰는 조건 */
-    public static final String ONGOING = " ((tu.source = 'CODE' and not exists (" + TICKET + ")) or" + WORK + ") ";
+    public static final String ONGOING = " ((" + CODE_ONLY + ") or" + WORK + ") ";
 
     /** 담당을 넘긴 상태 — :t 의 담당은 끝났고 :cu 를 다른 트레이너가 이어서 맡고 있다. 일지(루틴) 저장과 알림만 쓴다. :today 를 쓴다 */
-    public static final String HANDED_OVER = " (not exists (select 1 from trainer_users tu where tu.center_user_id = :cu and tu.trainer_id = :t and" + ONGOING + ")"
+    public static final String HANDED_OVER = " (not exists (select 1 from trainer_users tu where tu.center_user_id = :cu and tu.trainer_id = :t and ((" + CODE_ONLY
+            + " and not exists (select 1 from lessons hl where hl.trainer_id = tu.trainer_id and hl.center_user_id = tu.center_user_id)) or" + WORK + "))"
             + " and exists (select 1 from trainer_users tu where tu.center_user_id = :cu and tu.trainer_id != :t and" + WORK + ")) ";
 
     private AssignedTrainers() {
