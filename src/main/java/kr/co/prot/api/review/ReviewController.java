@@ -12,6 +12,7 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.trainer.TrainerAccess;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import kr.co.prot.api.common.Dates;
@@ -30,10 +31,12 @@ public class ReviewController {
 
     private final TrainerAccess access;
     private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
 
-    public ReviewController(TrainerAccess access, JdbcClient jdbc) {
+    public ReviewController(TrainerAccess access, JdbcClient jdbc, TransactionTemplate tx) {
         this.access = access;
         this.jdbc = jdbc;
+        this.tx = tx;
     }
 
     @GetMapping("/api/trainers/{trainer}/reviews")
@@ -132,11 +135,15 @@ public class ReviewController {
             throw new FailedException("내가 쓴 리뷰는 신고할 수 없습니다.");
         }
         long id = ((Number) review.get("id")).longValue();
-        if (jdbc.sql("select count(*) from review_reports where review_id = :r and user_id = :u").param("r", id).param("u", user.id()).query(Long.class).single() > 0) {
-            throw new FailedException("이미 신고한 리뷰입니다.");
-        }
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-        jdbc.sql("insert into review_reports (review_id, user_id, created_at, updated_at) values (:r, :u, :now, :now)").param("r", id).param("u", user.id()).param("now", now).update();
+        // 처리 전 신고가 있으면 막는다 (처리를 마친 뒤에는 다시 신고할 수 있다). 두 기기에서 동시에 눌러도 한 건만 남게 후기 행을 잠근다
+        tx.executeWithoutResult(status -> {
+            jdbc.sql("select id from reviews where id = :r for update").param("r", id).query().listOfRows();
+            if (jdbc.sql("select count(*) from review_reports where review_id = :r and user_id = :u and handled_at is null").param("r", id).param("u", user.id()).query(Long.class).single() > 0) {
+                throw new FailedException("이미 신고한 리뷰입니다.");
+            }
+            jdbc.sql("insert into review_reports (review_id, user_id, created_at, updated_at) values (:r, :u, :now, :now)").param("r", id).param("u", user.id()).param("now", now).update();
+        });
         return nothing();
     }
 }

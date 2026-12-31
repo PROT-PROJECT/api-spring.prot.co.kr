@@ -13,6 +13,7 @@ import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDateTime;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
@@ -31,9 +32,11 @@ public class TrainerReviewController {
 
     private static final List<String> KEYWORDS = List.of("KIND", "PROFESSIONAL", "CLEAR_EXPLANATION", "POSTURE_CARE", "FITS_MY_LEVEL");
     private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
 
-    public TrainerReviewController(JdbcClient jdbc) {
+    public TrainerReviewController(JdbcClient jdbc, TransactionTemplate tx) {
         this.jdbc = jdbc;
+        this.tx = tx;
     }
 
     @GetMapping("/api/trainer/reviews")
@@ -155,11 +158,15 @@ public class TrainerReviewController {
         requireMine(review);
         long id = ((Number) review.get("id")).longValue();
         long me = CurrentAccount.get().orElseThrow().id();
-        if (jdbc.sql("select count(*) from review_reports where review_id = :r and trainer_id = :t").param("r", id).param("t", me).query(Long.class).single() > 0) {
-            throw new FailedException("이미 신고한 리뷰입니다.");
-        }
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-        jdbc.sql("insert into review_reports (review_id, trainer_id, created_at, updated_at) values (:r, :t, :now, :now)").param("r", id).param("t", me).param("now", now).update();
+        // 처리 전 신고가 있으면 막는다 (처리를 마친 뒤에는 다시 신고할 수 있다). 두 기기에서 동시에 눌러도 한 건만 남게 후기 행을 잠근다
+        tx.executeWithoutResult(status -> {
+            jdbc.sql("select id from reviews where id = :r for update").param("r", id).query().listOfRows();
+            if (jdbc.sql("select count(*) from review_reports where review_id = :r and trainer_id = :t and handled_at is null").param("r", id).param("t", me).query(Long.class).single() > 0) {
+                throw new FailedException("이미 신고한 리뷰입니다.");
+            }
+            jdbc.sql("insert into review_reports (review_id, trainer_id, created_at, updated_at) values (:r, :t, :now, :now)").param("r", id).param("t", me).param("now", now).update();
+        });
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("data", null);

@@ -250,7 +250,7 @@ class AdminAccessRequestTest {
         long id = create(applicant, "CONVERSATION", conversation, 2);
         long pending = create(applicant, "INQUIRY", inquiry, 2);
         decide(approver, id, true, 200);
-        call(as(patch("/api/admin/conversations/" + conversation + "/reports/handle"), applicant, "{\"last_report_id\":" + report + "}"), 200);
+        call(as(patch("/api/admin/conversations/" + conversation + "/reports/handle"), applicant, "{\"last_report_id\":" + report + ",\"result_message\":\"확인했습니다.\",\"result_reason\":\"기준에 따름\"}"), 200);
         assertFalse(expires(id).isAfter(now()));
         // 문의: 답변하면 대기 신청이 자동 거절된다
         call(as(patch("/api/admin/inquiries/" + inquiry), applicant, "{\"type\":\"ETC\",\"title\":\"" + TAG + "\",\"description\":\"문의 본문\",\"answer\":\"새 답\"}"), 200);
@@ -547,7 +547,7 @@ class AdminAccessRequestTest {
         // 처리가 끝나서 거둔 것은 만료
         long forClose = create(approver, "CONVERSATION", conversation, 2);
         decide(approver2, forClose, true, 200);
-        call(as(patch("/api/admin/conversations/" + conversation + "/reports/handle"), approver, "{\"last_report_id\":" + report + "}"), 200);
+        call(as(patch("/api/admin/conversations/" + conversation + "/reports/handle"), approver, "{\"last_report_id\":" + report + ",\"result_message\":\"확인했습니다.\",\"result_reason\":\"기준에 따름\"}"), 200);
         assertEquals("EXPIRED", stateOf(forClose));
         // status 와 decision_reason 은 예전 그대로
         Map<String, Object> row = data(call(as(get("/api/admin/access-requests?per_page=100&status=REJECTED"), approver2, null), 200).get("data") instanceof List<?> l && !l.isEmpty() ? Map.of("data", l.get(0)) : Map.of("data", Map.of()));

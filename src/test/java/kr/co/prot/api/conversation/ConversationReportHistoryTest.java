@@ -3,6 +3,7 @@ package kr.co.prot.api.conversation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -172,7 +173,10 @@ class ConversationReportHistoryTest {
 
             // 결과를 안내받기 전에는 이의를 제기할 수 없다
             assertEquals(403, send(post(appeal), AccountType.USER, user, "{\"reason\":\"다시 봐 주세요\"}").getStatus());
-            MockHttpServletResponse r = send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"확인하고 조치했습니다.\"}");
+            // 결과와 사유를 모두 적어야 처리한다
+            assertEquals(422, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"조치\"}").getStatus());
+            assertEquals(422, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_reason\":\"사유\"}").getStatus());
+            MockHttpServletResponse r = send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"확인하고 조치했습니다.\",\"result_reason\":\"운영 기준에 따라\"}");
             assertEquals(200, r.getStatus(), text(r));
             assertEquals(1L, jdbc.sql("select count(*) from notifications where account_type = 'user' and account_id = :u and type = 'REPORT_RESULT'").param("u", user).query(Long.class).single());
             String body = text(call("/api/conversation-reports", AccountType.USER, user));
@@ -191,16 +195,74 @@ class ConversationReportHistoryTest {
             r = send(get("/api/admin/conversations/" + conversation + "?opened=1"), AccountType.ADMIN, admin, "");
             assertTrue(text(r).contains("\"first_checked_at\":\"") && text(r).contains("\"appeal_reason\":\"다시 봐 주세요\""), text(r));
             // 이의제기를 보지 못한 화면에서는 처리할 수 없다
-            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"다시 확인했습니다.\"}").getStatus());
+            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"다시 확인했습니다.\",\"result_reason\":\"같은 기준\"}").getStatus());
             String seen = "{\"last_report_id\":" + report + ",\"appealed_report_ids\":[" + report + "]";
-            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, seen + "}").getStatus());
-            r = send(patch(handle), AccountType.ADMIN, admin, seen + ",\"result_message\":\" 다시 확인했습니다. \"}");
+            assertEquals(422, send(patch(handle), AccountType.ADMIN, admin, seen + "}").getStatus());
+            r = send(patch(handle), AccountType.ADMIN, admin, seen + ",\"result_message\":\" 다시 확인했습니다. \",\"result_reason\":\"같은 기준\"}");
             assertEquals(200, r.getStatus(), text(r));
             body = text(call("/api/conversation-reports", AccountType.USER, user));
-            assertTrue(body.contains("\"result_message\":\"확인하고 조치했습니다.\"") && body.contains("\"appeal_result_message\":\"다시 확인했습니다.\""), body);
+            assertTrue(body.contains("\"result_message\":\"확인하고 조치했습니다.\"") && body.contains("\"result_reason\":\"운영 기준에 따라\"") && body.contains("\"appeal_result_message\":\"다시 확인했습니다.\"") && body.contains("\"appeal_result_reason\":\"같은 기준\""), body);
         } finally {
             jdbc.sql("delete from notifications where account_type = 'user' and account_id = :u").param("u", user).update();
             jdbc.sql("update conversations set assigned_admin_id = null where id = :c").param("c", conversation).update();
+            jdbc.sql("delete from admins where id = :a").param("a", admin).update();
+        }
+    }
+
+    @Test
+    void reviewReportsGetResultReasonAppealAndCanBeReportedAgain() throws Exception {
+        long admin = insert("insert into admins (name, email, password, role, created_at, updated_at) values ('신고 관리자', '" + TAG + System.nanoTime() + "@x.kr', 'x', 'SUPER', '" + now + "', '" + now + "')");
+        long ticket = insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on) values (" + center + ", " + otherCenterUser + ", " + trainer + ", 'PT', 'PAID', 10, 60, 0, '2026-01-01', '2027-12-31')");
+        long lesson = insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, status, scheduled_started_at, scheduled_ended_at) values (" + center + ", " + otherCenterUser + ", " + trainer + ", " + ticket + ", 1, 'COMPLETED', '" + now + "', '" + now + "')");
+        String written = "insert into reviews (center_id, center_user_id, trainer_id, lesson_id, content, is_private, created_at, updated_at) values (" + center + ", " + otherCenterUser + ", " + trainer + ", " + lesson + ", '후기 본문', 0, '" + now + "', '" + now + "')";
+        long review = insert(written);
+        try {
+            String report = "/api/reviews/" + review + "/reports";
+            String handle = "/api/admin/reviews/" + review;
+            assertEquals(200, send(post(report).header("X-Center-Id", center), AccountType.USER, user, "").getStatus());
+            assertEquals(403, send(post(report).header("X-Center-Id", center), AccountType.USER, user, "").getStatus());
+            long id = jdbc.sql("select id from review_reports where review_id = :r").param("r", review).query(Long.class).single();
+            // 번호가 같은 대화 신고가 있어도 target 으로 가린다
+            jdbc.sql("insert into conversation_reports (id, conversation_id, user_id, reason, handled_at, result_message, result_notified_at, created_at, updated_at) values (:id, :c, :u, 'ETC', :now, '대화 결과', :now, :now, :now)")
+                    .param("id", id).param("c", conversation).param("u", user).param("now", now).update();
+
+            MockHttpServletResponse r = send(get(handle), AccountType.ADMIN, admin, "");
+            assertTrue(text(r).contains("\"pending_report_count\":1") && text(r).contains("\"reporter_type\":\"user\""), text(r));
+            // 처리하지 않은 신고가 있으면 지울 수 없다
+            assertEquals(403, send(delete("/api/admin/reviews"), AccountType.ADMIN, admin, "{\"ids\":[" + review + "]}").getStatus());
+            assertEquals(422, send(patch(handle), AccountType.ADMIN, admin, "{\"report_last_id\":" + id + ",\"report_result_message\":\"조치\"}").getStatus());
+            r = send(patch(handle), AccountType.ADMIN, admin, "{\"report_last_id\":" + id + ",\"report_result_message\":\"비공개 처리\",\"report_result_reason\":\"운영 기준\"}");
+            assertEquals(200, r.getStatus(), text(r));
+            assertEquals(1L, jdbc.sql("select count(*) from notifications where account_type = 'user' and account_id = :u and type = 'REPORT_RESULT'").param("u", user).query(Long.class).single());
+            String body = text(call("/api/conversation-reports", AccountType.USER, user));
+            String reviews = body.substring(body.indexOf("\"review_reports\""));
+            assertTrue(reviews.contains("\"result_message\":\"비공개 처리\"") && reviews.contains("\"result_reason\":\"운영 기준\"") && reviews.contains("\"first_checked_at\":\"")
+                    && reviews.contains("\"can_appeal\":true") && !reviews.contains("후기 본문"), body);
+
+            String appeal = "/api/conversation-reports/" + id + "/appeal";
+            assertEquals(403, send(post(appeal), AccountType.USER, other, "{\"reason\":\"다시\",\"target\":\"REVIEW\"}").getStatus());
+            assertEquals(200, send(post(appeal), AccountType.USER, user, "{\"reason\":\"다시\",\"target\":\"REVIEW\"}").getStatus());
+            assertEquals(403, send(post(appeal), AccountType.USER, user, "{\"reason\":\"또\",\"target\":\"REVIEW\"}").getStatus());
+            assertEquals(0L, jdbc.sql("select count(*) from conversation_reports where id = :id and appealed_at is not null").param("id", id).query(Long.class).single());
+            // 보지 못한 이의제기는 처리하지 않는다
+            String answer = "{\"report_last_id\":" + id + ",\"report_result_message\":\"유지\",\"report_result_reason\":\"같은 기준\"";
+            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, answer + "}").getStatus());
+            assertEquals(200, send(patch(handle), AccountType.ADMIN, admin, answer + ",\"report_appealed_ids\":[" + id + "]}").getStatus());
+
+            // 처리를 마친 뒤에는 다시 신고할 수 있고, 처리 전에 후기가 지워지면 끝난 것으로 보인다
+            jdbc.sql("delete from reviews where id = :id").param("id", review).update();
+            review = insert(written);
+            report = "/api/trainer/reviews/" + review + "/reports";
+            assertEquals(200, send(post(report), AccountType.TRAINER, trainer, "").getStatus());
+            jdbc.sql("delete from reviews where id = :id").param("id", review).update();
+            body = text(call("/api/trainer/conversation-reports", AccountType.TRAINER, trainer));
+            assertTrue(body.contains("\"status\":\"HANDLED\"") && body.contains("신고하신 후기가 삭제되었어요.") && body.contains("\"can_appeal\":false"), body);
+        } finally {
+            jdbc.sql("delete from review_reports where user_id = :u or trainer_id = :t").param("u", user).param("t", trainer).update();
+            jdbc.sql("delete from reviews where center_id = :c").param("c", center).update();
+            jdbc.sql("delete from lessons where center_id = :c").param("c", center).update();
+            jdbc.sql("delete from pt_tickets where center_id = :c").param("c", center).update();
+            jdbc.sql("delete from notifications where account_type = 'user' and account_id = :u").param("u", user).update();
             jdbc.sql("delete from admins where id = :a").param("a", admin).update();
         }
     }

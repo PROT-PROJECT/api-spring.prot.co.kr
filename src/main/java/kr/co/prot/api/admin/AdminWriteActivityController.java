@@ -119,19 +119,23 @@ public class AdminWriteActivityController {
             throw new ModelNotFoundException("App\\Models\\Conversation", idText);
         }
         Map<String, Object> in = body == null ? Map.of() : body;
-        Rules r = Rules.ofBody(in, Map.of());
+        Rules r = Rules.ofBody(in, Map.of("result_message", "처리 결과", "result_reason", "처리 사유"));
         r.required("last_report_id").integerBetween("last_report_id", Long.MIN_VALUE, Long.MAX_VALUE);
-        if (in.get("result_message") != null && !(in.get("result_message") instanceof String)) {
-            r.addError("result_message", "안내 내용", ":attribute(은)는 문자열이어야 합니다.");
-        } else {
-            r.string("result_message", 1000);
+        // 신고한 사람에게 보여 줄 결과와 사유는 꼭 적는다
+        for (String field : List.of("result_message", "result_reason")) {
+            if (in.get(field) != null && !(in.get(field) instanceof String)) {
+                r.addError(field, "result_message".equals(field) ? "처리 결과" : "처리 사유", ":attribute(은)는 문자열이어야 합니다.");
+            } else {
+                r.required(field).string(field, 1000);
+            }
         }
         if (in.get("appealed_report_ids") != null && !(in.get("appealed_report_ids") instanceof List<?> ids && ids.stream().allMatch(value -> String.valueOf(value).matches("\\d{1,18}")))) {
             r.addError("appealed_report_ids", "이의제기 목록", ":attribute 형식이 올바르지 않습니다.");
         }
         r.validate();
         // 검증한 값(앞뒤 공백을 뺀 값)을 그대로 저장한다
-        String message = in.get("result_message") instanceof String text && !text.isBlank() ? text.strip() : null;
+        String message = ((String) in.get("result_message")).strip();
+        String reason = ((String) in.get("result_reason")).strip();
         // 화면에서 본 이의제기 (신고 번호)
         java.util.Set<Long> seen = in.get("appealed_report_ids") instanceof List<?> ids
                 ? ids.stream().map(value -> Long.parseLong(String.valueOf(value))).collect(java.util.stream.Collectors.toSet()) : java.util.Set.of();
@@ -157,27 +161,20 @@ public class AdminWriteActivityController {
             if (pending.stream().anyMatch(report -> report.get("appealed_at") != null && !seen.contains(((Number) report.get("id")).longValue()))) {
                 return "그사이 이의제기가 들어왔습니다. 새로고침한 뒤 확인해 주세요.";
             }
-            if (message == null && pending.stream().anyMatch(report -> report.get("appealed_at") != null)) {
-                return "이의제기가 있는 신고는 안내 내용을 적어 주세요.";
-            }
-            if (message != null) {
-                // 처음 안내와 이의제기 답은 따로 남긴다
-                for (boolean appealed : new boolean[] {false, true}) {
-                    String columns = appealed ? "appeal_result_message = :m, appeal_result_notified_at = :now" : "result_message = :m, result_notified_at = :now";
-                    jdbc.sql("update conversation_reports set " + columns + " where conversation_id = :c and handled_at is null and id <= :last and appealed_at is " + (appealed ? "not null" : "null"))
-                            .param("m", message).param("now", now).param("c", id).param("last", last).update();
-                }
+            // 처음 안내와 이의제기 답은 따로 남긴다
+            for (boolean appealed : new boolean[] {false, true}) {
+                String columns = appealed ? "appeal_result_message = :m, appeal_result_reason = :r, appeal_result_notified_at = :now" : "result_message = :m, result_reason = :r, result_notified_at = :now";
+                jdbc.sql("update conversation_reports set " + columns + " where conversation_id = :c and handled_at is null and id <= :last and appealed_at is " + (appealed ? "not null" : "null"))
+                        .param("m", message).param("r", reason).param("now", now).param("c", id).param("last", last).update();
             }
             jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
                     .param("now", now).param("c", id).param("last", last).update();
             if (jdbc.sql("select count(*) from conversation_reports where conversation_id = :c and handled_at is null").param("c", id).query(Long.class).single() == 0) {
                 AdminAccessRequestController.revoke(jdbc, "CONVERSATION", List.of(id), "처리가 끝나 자동으로 거절되었습니다.", AdminAccessRequestController.END_CASE_CLOSED);
             }
-            if (message != null) {
-                for (String type : List.of("user", "trainer")) {
-                    List<Long> reporters = pending.stream().map(report -> report.get(type + "_id")).filter(java.util.Objects::nonNull).map(value -> ((Number) value).longValue()).toList();
-                    notifier.send(type, reporters, "REPORT_RESULT", "신고 처리 결과", "신고하신 내용의 처리 결과를 확인해 주세요.", null, null);
-                }
+            for (String type : List.of("user", "trainer")) {
+                List<Long> reporters = pending.stream().map(report -> report.get(type + "_id")).filter(java.util.Objects::nonNull).map(value -> ((Number) value).longValue()).toList();
+                notifier.send(type, reporters, "REPORT_RESULT", "신고 처리 결과", "신고하신 내용의 처리 결과를 확인해 주세요.", null, null);
             }
             return null;
         });
