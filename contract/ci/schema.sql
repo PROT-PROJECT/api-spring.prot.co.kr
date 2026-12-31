@@ -214,6 +214,7 @@ CREATE TABLE `center_exercises` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `quantity` smallint unsigned NOT NULL DEFAULT '1',
+  `part` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `center_exercises_center_id_exercise_id_unique` (`center_id`,`exercise_id`),
   KEY `center_exercises_exercise_id_foreign` (`exercise_id`),

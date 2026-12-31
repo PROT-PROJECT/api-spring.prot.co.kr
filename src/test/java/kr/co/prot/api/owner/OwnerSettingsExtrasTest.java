@@ -267,6 +267,25 @@ class OwnerSettingsExtrasTest {
         String list = body(mine(get("/api/owner/exercises?ownership=owned&word=" + TAG)));
         assertTrue(list.contains("\"quantity\":8") && list.contains("\"quantity\":4"), list);
         assertTrue(list.contains("\"total_quantity\":12"), list);
+        // 분류는 이 센터에만 바뀌고, 안 보내면 그대로다. 목록에 없는 분류는 거절
+        assertEquals(200, mine(patch("/api/owner/center-exercises/" + b).contentType("application/json").content("{\"quantity\":4,\"part\":\"BACK\"}")).getStatus());
+        assertEquals(200, mine(patch("/api/owner/center-exercises/" + b).contentType("application/json").content("{\"quantity\":4}")).getStatus());
+        assertEquals(422, mine(patch("/api/owner/center-exercises/" + b).contentType("application/json").content("{\"quantity\":4,\"part\":\"LEG\"}")).getStatus());
+        String back = body(mine(get("/api/owner/exercises?ownership=owned&part=BACK&word=" + TAG)));
+        assertTrue(back.contains("\"part\":\"BACK\"") && back.contains("\"default_part\":\"LEGS\"") && back.contains("\"total_quantity\":4"), back);
+        assertEquals("LEGS", jdbc.sql("select part from exercises where id = :e").param("e", b).query(String.class).single());
+        // 트레이너의 운동 추가 목록도 같은 분류를 쓴다
+        long trainer = insert("insert into trainers (name, gender, trainer_code, contact) values ('" + TAG + "', 'MALE', 'QXE01', '01099990120')");
+        try {
+            insert("insert into center_trainers (center_id, trainer_id, status, joined_on) values (" + center + ", " + trainer + ", 'ACTIVE', curdate())");
+            MockHttpServletResponse picker = mvc.perform(get("/api/trainer/exercises?part=BACK&word=" + TAG).header("X-Center-Id", center)
+                    .header("Authorization", "Bearer " + jwt.issue(AccountType.TRAINER, trainer, "http://x/")).header("X-Real-IP", "10.9.8." + IP.getAndIncrement())).andReturn().getResponse();
+            assertEquals(200, picker.getStatus(), body(picker));
+            assertTrue(body(picker).contains(TAG + "b") && !body(picker).contains(TAG + "a") && body(picker).contains("\"part\":\"BACK\""), body(picker));
+        } finally {
+            jdbc.sql("delete from center_trainers where trainer_id = :t").param("t", trainer).update();
+            jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
+        }
         // 보유하지 않은 기구의 수량은 null
         assertTrue(body(mine(get("/api/owner/exercises?ownership=not_owned&word=" + TAG))).contains("\"quantity\":null") || !body(mine(get("/api/owner/exercises?ownership=not_owned&word=" + TAG))).contains(TAG + "a"));
     }
