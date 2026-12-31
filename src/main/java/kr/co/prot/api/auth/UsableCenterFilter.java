@@ -27,8 +27,14 @@ public class UsableCenterFilter extends OncePerRequestFilter {
             // 처리위탁 동의는 이용요금이 끊긴 지점도 거둘 수 있어야 한다 (동의하기는 컨트롤러가 이용할 수 있는 지점만 받는다)
             "/api/owner/member-import-consent",
             // 대표 이관 (Spring 전용). 받는 대표의 지금 지점이 결제 전이어도 확인할 수 있어야 한다. 요청을 만들 때는 CenterTransferController 가 확인한다
-            "/api/owner/center-transfers");
+            "/api/owner/center-transfers",
+            // 탈퇴, 고객센터, 약관 재동의는 이용이 끝난 지점의 대표도 해야 한다
+            "/api/owner/withdrawal", "/api/owner/support-channels", "/api/owner/support-inquiries",
+            "/api/owner/consent-records", "/api/owner/consent-records/pending", "/api/owner/consent-records/reagree");
     private static final Pattern EXEMPT_PATCH = Pattern.compile("^/api/owner/(centers/[^/]+/select|notifications/[^/]+/read|center-transfers/[^/]+/(accept|close))$");
+    // 탈퇴를 막는 남은 일(월 정산 마감, 환불)은 이용이 끝난 지점의 대표도 할 수 있어야 한다. 새 결제 등록은 열지 않는다. "메서드 경로" 로 맞춰 본다
+    private static final Pattern EXEMPT_CLOSING = Pattern.compile("^(\\S+ /api/owner/(settlements(/close|/lessons/[^/]+/hold)?|settlement-setting(/trainers/[^/]+)?)"
+            + "|GET /api/owner/payments(/summary|/[^/]+(/refund-records|/receipt)?)?|POST /api/owner/payments/[^/]+/refund-records|PATCH /api/owner/payments/[^/]+/refund)$");
     private static final String BODY = "{\"message\":\"이용요금을 결제한 뒤 이용하실 수 있습니다.\",\"status_code\":403}";
 
     private final JdbcClient jdbc;
@@ -44,6 +50,7 @@ public class UsableCenterFilter extends OncePerRequestFilter {
         String path = RequestPaths.of(request);
         // 센터 정보 조회(GET)는 이용요금 화면이 쓰지만 저장(PATCH)은 이용할 수 있는 센터만 한다
         boolean exempt = (EXEMPT.contains(path) && !("/api/owner/center".equals(path) && !"GET".equals(request.getMethod())))
+                || EXEMPT_CLOSING.matcher(request.getMethod() + " " + path).matches()
                 || ("PATCH".equals(request.getMethod()) && EXEMPT_PATCH.matcher(path).matches());
         return !path.startsWith("/api/owner/") || exempt;
     }

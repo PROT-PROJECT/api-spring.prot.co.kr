@@ -105,10 +105,12 @@ public class CenterExerciseController {
         return ok();
     }
 
-    /** 보유 기구의 수량만 바꾼다 (이름, 분류는 전 센터 공용이라 여기서 바꾸지 않는다) */
+    /** 보유 기구의 수량과 이 센터에서 보일 분류를 바꾼다 (part 를 안 보내면 그대로, 공용 분류와 같으면 비운다). 이름은 전 센터 공용이라 바꾸지 않는다 */
     @PatchMapping("/api/owner/center-exercises/{exerciseId}")
     Map<String, Object> ownerQuantity(@PathVariable("exerciseId") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         int quantity = quantity(body, true);
+        Rules part = Rules.ofBody(body, Map.of("part", "분류")).in("part", OwnerCatalogController.PARTS);
+        part.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
         if (!idText.matches("\\d{1,18}")) {
             throw new FailedException("보유 중인 기구가 아닙니다.");
@@ -119,6 +121,10 @@ public class CenterExerciseController {
         }
         jdbc.sql("update center_exercises set updated_at = if(quantity <=> :q, updated_at, :now), quantity = :q where center_id = :c and exercise_id = :e")
                 .param("q", quantity).param("now", LocalDateTime.now(Dates.SEOUL)).param("c", centerId).param("e", exerciseId).update();
+        if (part.filled("part")) {
+            jdbc.sql("update center_exercises set part = (select nullif(:p, e.part) from exercises e where e.id = :e), updated_at = :now where center_id = :c and exercise_id = :e")
+                    .param("p", part.get("part")).param("now", LocalDateTime.now(Dates.SEOUL)).param("c", centerId).param("e", exerciseId).update();
+        }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("exercise_id", exerciseId);
         data.put("quantity", quantity);

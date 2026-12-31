@@ -48,37 +48,12 @@ public class AdminConversationController {
     }
 
     private boolean isHoliday(java.time.LocalDateTime t) {
-        java.time.DayOfWeek d = t.getDayOfWeek();
-        return d == java.time.DayOfWeek.SATURDAY || d == java.time.DayOfWeek.SUNDAY
-                || jdbc.sql("select count(*) from holidays where date = :d").param("d", t.toLocalDate()).query(Long.class).single() > 0;
+        return BusinessHours.isDayOff(jdbc, t);
     }
 
-    // 긴급 신고(ReportUrgency)는 운영시간 기준 1시간 안에 처음 확인한다 (Spring 전용 규칙)
-    private static final java.time.LocalTime OPEN = java.time.LocalTime.of(9, 0);
-    private static final java.time.LocalTime CLOSE = java.time.LocalTime.of(22, 0);
-
-    /**
-     * 긴급 신고의 최초 확인 기한: 운영시간(평일 09:00~22:00, 주말·공휴일 제외) 기준으로 접수부터 1시간.
-     * 운영시간 밖에 접수되면 다음 운영 시작부터 센다. 그날 남은 운영시간이 모자라면 다음 운영일 09:00 부터 이어서 센다
-     */
+    /** 긴급 신고(ReportUrgency)의 최초 확인 기한: 운영시간 기준으로 접수부터 1시간 (Spring 전용 규칙) */
     java.time.LocalDateTime urgentDueAt(java.time.LocalDateTime reportedAt) {
-        java.time.LocalDateTime t = reportedAt;
-        long remaining = 3600;   // 초
-        while (true) {
-            if (isHoliday(t) || !t.toLocalTime().isBefore(CLOSE)) {
-                t = t.toLocalDate().plusDays(1).atTime(OPEN);
-                continue;
-            }
-            if (t.toLocalTime().isBefore(OPEN)) {
-                t = t.toLocalDate().atTime(OPEN);
-            }
-            long left = java.time.Duration.between(t, t.toLocalDate().atTime(CLOSE)).getSeconds();
-            if (remaining <= left) {
-                return t.plusSeconds(remaining);
-            }
-            remaining -= left;
-            t = t.toLocalDate().plusDays(1).atTime(OPEN);
-        }
+        return BusinessHours.after(jdbc, reportedAt, 3600);
     }
 
     /** PHP ConversationReport::getFirstCheckDueAt — 영업일 24시간, 쉬는 날 접수는 다음 영업일 0시부터 센다 */

@@ -74,7 +74,7 @@ class TrainerInviteExpiryTest {
 
         MockHttpServletResponse renewed = mvc.perform(post("/api/owner/center/trainer-invite")
                 .header("Authorization", "Bearer " + jwt.issue(AccountType.OWNER, owner, "http://x/")).header("X-Real-IP", "10.6.7.2")).andReturn().getResponse();
-        assertEquals(200, renewed.getStatus(), renewed.getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(403, renewed.getStatus(), renewed.getContentAsString(StandardCharsets.UTF_8));
         assertEquals(403, join().getStatus());
 
         MockHttpServletResponse issued = mvc.perform(post("/api/owner/center/trainer-invite-code")

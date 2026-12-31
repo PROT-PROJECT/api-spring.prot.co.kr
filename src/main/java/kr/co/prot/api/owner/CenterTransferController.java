@@ -83,6 +83,7 @@ public class CenterTransferController {
         if (!centers.isUsable(centerId)) {
             throw new FailedException("이용요금을 결제한 뒤 이용하실 수 있습니다.");
         }
+        // lock-order-ok: 뒤의 받는 대표 for share 는 최신 값을 읽고 그 결과만 쓴다
         tx.executeWithoutResult(s -> {
             Map<String, Object> center = lockCenter(centerId);
             if (num(center.get("owner_id")) != owner.id()) {
@@ -97,6 +98,10 @@ public class CenterTransferController {
                     .param("e", byEmail ? rules.get("email").strip() : rules.get("contact").replaceAll("[^0-9]", "")).param("me", owner.id()).param("b", center.get("business_number")).query(Long.class).list();
             // owners.contact 에는 유일 제약이 없어 둘 이상이면 누구인지 알 수 없다
             if (receiver.size() != 1) {
+                throw new FailedException(NO_RECEIVER);
+            }
+            // 받는 대표가 그사이 탈퇴하지 않게 잠그고 다시 확인한다 (잠금 읽기는 최신 값을 본다)
+            if (jdbc.sql("select id from owners where id = :r and deleted_at is null for share").param("r", receiver.get(0)).query(Long.class).optional().isEmpty()) {
                 throw new FailedException(NO_RECEIVER);
             }
             LocalDateTime now = now();

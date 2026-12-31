@@ -610,7 +610,8 @@ public class OwnerMemberWriteController {
             boolean dirty = !r.get("name").equals(centerUser.get("name")) || contactChanged || !java.util.Objects.equals(email, centerUser.get("email"))
                     || !joined.equals(((java.sql.Date) centerUser.get("joined_on")).toLocalDate());
             if (dirty) {
-                jdbc.sql("update center_users set name = :name, contact = :contact, email = :email, joined_on = :joined, updated_at = :now where id = :id")
+                jdbc.sql("update center_users set name = :name, contact = :contact, email = :email, joined_on = :joined, contact_changed_at = coalesce(:changed, contact_changed_at), updated_at = :now where id = :id")
+                        .param("changed", contactChanged ? now : null, java.sql.Types.TIMESTAMP)
                         .param("name", r.get("name")).param("contact", contact).param("email", email, java.sql.Types.VARCHAR).param("joined", joined).param("now", now).param("id", id).update();
             }
             register(centerUser, r.get("name"), r, membership, pt, trainer, today, now);

@@ -20,6 +20,18 @@ public class RateCounter {
         return e != null && e.expiresAtMs > System.currentTimeMillis() && e.hits >= max;
     }
 
+    /** 가입 코드 확인·등록: 계정마다 1분 20번, 접속 주소마다 60번. 넘으면 false (PHP throttle:join-code) */
+    public synchronized boolean tryCode(String account, String ip) {
+        String accountKey = "join-code:" + account;
+        String ipKey = "join-code:ip:" + ip;
+        if (tooMany(accountKey, 20) || tooMany(ipKey, 60)) {
+            return false;
+        }
+        hit(accountKey, 60);
+        hit(ipKey, 60);
+        return true;
+    }
+
     /** RateLimiter::clear */
     public void clear(String key) {
         entries.remove(key);

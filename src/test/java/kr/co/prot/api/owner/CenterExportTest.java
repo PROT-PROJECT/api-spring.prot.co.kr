@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.time.LocalDate;
 import java.util.List;
 import kr.co.prot.api.auth.AccountType;
@@ -18,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** 지점 자료 내려받기와 이용 종료 뒤 30일. GET /api/owner/center-export */
@@ -41,7 +43,7 @@ class CenterExportTest {
     @BeforeEach
     void seed() {
         String u = String.format("%08d", System.nanoTime() % 100000000L);
-        owner = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '01000004444', '" + TAG + u + "@t.kr', 'x')");
+        owner = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '01000004444', '" + TAG + u + "@t.kr', '" + new BCryptPasswordEncoder().encode(PASSWORD) + "')");
         center = insert("insert into centers (owner_id, name, code, business_number, address) values (" + owner + ", '" + TAG + "', 'X" + u.substring(4) + "', '1234567890', '서울')");
         jdbc.sql("update owners set center_id = :c where id = :o").param("c", center).param("o", owner).update();
         jdbc.sql("insert into center_subscriptions (center_id, customer_key, is_exempt, status) values (:c, :k, 1, 'PENDING')").param("c", center).param("k", TAG + u).update();
@@ -68,8 +70,18 @@ class CenterExportTest {
         jdbc.sql("delete from owners where id = :o").param("o", owner).update();
     }
 
+    static final String PASSWORD = "Passw0rd!";
+
     MockHttpServletResponse download(String type, long ownerId) throws Exception {
-        return mvc.perform(get("/api/owner/center-export?type=" + type).header("X-Center-Id", center)
+        return download(type, ownerId, PASSWORD);
+    }
+
+    MockHttpServletResponse download(String type, long ownerId, String password) throws Exception {
+        var request = get("/api/owner/center-export?type=" + type);
+        if (password != null) {
+            request.header("X-Reauth-Password", Base64.getEncoder().encodeToString(password.getBytes(StandardCharsets.UTF_8)));
+        }
+        return mvc.perform(request.header("X-Center-Id", center)
                 .header("Authorization", "Bearer " + jwt.issue(AccountType.OWNER, ownerId, "http://x/")).header("X-Real-IP", "10.9.8.1")).andReturn().getResponse();
     }
 
@@ -135,6 +147,27 @@ class CenterExportTest {
         jdbc.sql("update center_subscriptions set end_reason = 'CANCELED', period_ended_on = :p, cancel_requested_at = :r where center_id = :c")
                 .param("p", LocalDate.now(Dates.SEOUL).minusDays(31)).param("r", LocalDate.now(Dates.SEOUL).minusDays(40)).param("c", center).update();
         csv("members", 403);
+    }
+
+    @Test
+    void anEndedCenterAsksForThePasswordAgain() throws Exception {
+        // 이용 중인 지점은 비밀번호 없이 받는다
+        assertEquals(200, download("members", owner, null).getStatus());
+        end("ENDED", "ended_at", 1);
+        for (String bad : new String[] {null, "wrong"}) {
+            MockHttpServletResponse res = download("members", owner, bad);
+            assertEquals(403, res.getStatus());
+            assertTrue(res.getContentAsString(StandardCharsets.UTF_8).contains(CenterExportController.REAUTH));
+        }
+        assertEquals(200, download("members", owner).getStatus());
+        // 다섯 번 틀리면 맞는 비밀번호도 잠시 받지 않는다
+        for (int i = 0; i < 5; i++) {
+            assertEquals(403, download("members", owner, "wrong").getStatus());
+        }
+        assertEquals(403, download("members", owner).getStatus());
+        // 해지 예약인데 결제한 기간이 지난 지점도 끝난 지점이다
+        end("CANCEL_RESERVED", "period_ended_on", 1);
+        assertEquals(403, download("members", owner, null).getStatus());
     }
 
     @Test

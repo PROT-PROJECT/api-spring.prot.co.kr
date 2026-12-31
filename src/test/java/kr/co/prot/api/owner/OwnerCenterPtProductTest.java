@@ -107,6 +107,16 @@ class OwnerCenterPtProductTest {
     }
 
     @Test
+    void keepsTheLessonMinutes() throws Exception {
+        long id = create(product("50분", ",\"lesson_minutes\":50"));
+        assertTrue(text(mine(get("/api/owner/center-pt-products"), null)).contains("\"lesson_minutes\":50"));
+        // 안 보내면 그대로, 보내면 바뀐다 (이벤트를 보내는 저장도 같다)
+        assertTrue(text(mine(patch("/api/owner/center-pt-products/" + id), product("50분", ""))).contains("\"lesson_minutes\":50"));
+        assertTrue(text(mine(patch("/api/owner/center-pt-products/" + id), product("30분", ",\"lesson_minutes\":30,\"event_enabled\":0"))).contains("\"lesson_minutes\":30"));
+        assertEquals(422, mine(patch("/api/owner/center-pt-products/" + id), product("30분", ",\"lesson_minutes\":0")).getStatus());
+    }
+
+    @Test
     void refusesBadInput() throws Exception {
         for (String bad : List.of("{}", product("", ""), "{\"name\":\"a\",\"valid_months\":3,\"lesson_count\":0,\"unit_price\":1000}", "{\"name\":\"a\",\"valid_months\":0,\"lesson_count\":1,\"unit_price\":1000}",
                 "{\"name\":\"a\",\"valid_months\":3,\"lesson_count\":1,\"unit_price\":\"x\"}", "{\"name\":\"a\",\"valid_months\":3,\"lesson_count\":1,\"unit_price\":-5}")) {

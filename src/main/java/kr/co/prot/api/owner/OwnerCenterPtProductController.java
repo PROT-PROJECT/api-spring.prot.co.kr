@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class OwnerCenterPtProductController {
 
-    private static final Map<String, String> ATTRS = Map.of("name", "상품명", "valid_months", "이용 기간", "lesson_count", "기본 횟수", "unit_price", "회당 단가",
+    private static final Map<String, String> ATTRS = Map.of("name", "상품명", "valid_months", "이용 기간", "lesson_count", "기본 횟수", "unit_price", "회당 단가", "lesson_minutes", "1회 수업 시간",
             "event_enabled", "이벤트 상품", "event_started_on", "이벤트 시작일", "event_ended_on", "이벤트 종료일", "bonus_count", "추가 횟수", "is_visible", "공개 여부");
     private static final String NOT_MINE = "자기 헬스장 상품만 고칠 수 있습니다.";
 
@@ -106,6 +106,7 @@ class OwnerCenterPtProductController {
         m.put("valid_months", ((Number) r.get("valid_months")).intValue());
         m.put("lesson_count", lessons);
         m.put("unit_price", unit);
+        m.put("lesson_minutes", r.get("lesson_minutes") == null ? null : ((Number) r.get("lesson_minutes")).intValue());
         // 추가 횟수는 덤이라 금액은 늘지 않는다. 판매 금액(price, sale_price)은 단가 × 기본 횟수이고, 진행 중인 이벤트가 있으면 판매 횟수(sale_lesson_count)만 기본 + 추가 횟수다
         m.put("price", unit * lessons);
         m.put("sale_lesson_count", "ACTIVE".equals(status) ? lessons + bonus : lessons);
@@ -138,7 +139,8 @@ class OwnerCenterPtProductController {
         for (Map<String, Object> r : jdbc.sql("select * from center_pt_products where center_id = :c and deleted_at is null order by id").param("c", centerId(request)).query().listOfRows()) {
             items.add(item(r, today));
         }
-        return Map.of("data", items);
+        // extended: 수업 시간을 받는 서버라는 표시 (화면은 있을 때만 칸을 보인다)
+        return Map.of("data", items, "extended", true);
     }
 
     /** 입력 검사. 이벤트 칸은 event_enabled 가 1 일 때만 필수다 (수정에서 event_enabled 를 보내지 않으면 이벤트는 그대로) */
@@ -146,7 +148,7 @@ class OwnerCenterPtProductController {
         Rules r = Rules.ofBody(body == null ? Map.of() : body, ATTRS);
         r.required("name").string("name", 50).required("valid_months").integerBetween("valid_months", 1, 120)
                 .required("lesson_count").integerBetween("lesson_count", 1, 999).required("unit_price").integerBetween("unit_price", 0, 100_000_000)
-                .bool("event_enabled");
+                .bool("event_enabled").integerBetween("lesson_minutes", 1, 999);
         if ("1".equals(r.get("event_enabled"))) {
             r.required("event_started_on").dateYmd("event_started_on").required("event_ended_on").dateYmd("event_ended_on").afterOrEqual("event_ended_on", "event_started_on")
                     .required("bonus_count").integerBetween("bonus_count", 1, 999);
@@ -155,13 +157,19 @@ class OwnerCenterPtProductController {
         return r;
     }
 
+    // 화면이 예전이면 안 보낸다. 안 보낸 수업 시간은 그대로 둔다
+    private static Long minutes(Rules r) {
+        return r.get("lesson_minutes") == null ? null : num(r.get("lesson_minutes"));
+    }
+
     @PostMapping("/api/owner/center-pt-products")
     Map<String, Object> store(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Rules r = rules(body, true);
         long centerId = centerId(request);
         boolean event = "1".equals(r.get("event_enabled"));
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
-        jdbc.sql("insert into center_pt_products (center_id, name, valid_months, lesson_count, unit_price, bonus_count, event_started_on, event_ended_on, is_visible, created_at, updated_at) values (:c, :n, :vm, :lc, :up, :b, :s, :e, 1, :now, :now)")
+        jdbc.sql("insert into center_pt_products (center_id, name, valid_months, lesson_count, unit_price, lesson_minutes, bonus_count, event_started_on, event_ended_on, is_visible, created_at, updated_at) values (:c, :n, :vm, :lc, :up, :lm, :b, :s, :e, 1, :now, :now)")
+                .param("lm", minutes(r), java.sql.Types.INTEGER)
                 .param("c", centerId).param("n", r.get("name")).param("vm", num(r.get("valid_months"))).param("lc", num(r.get("lesson_count"))).param("up", num(r.get("unit_price")))
                 .param("b", event ? num(r.get("bonus_count")) : 0).param("s", event ? r.get("event_started_on") : null, java.sql.Types.VARCHAR)
                 .param("e", event ? r.get("event_ended_on") : null, java.sql.Types.VARCHAR).param("now", now()).update(keys);
@@ -177,14 +185,16 @@ class OwnerCenterPtProductController {
         String enabled = r.get("event_enabled");
         if (enabled == null) {
             // 이벤트를 보내지 않으면 이벤트 칸은 건드리지 않는다 (겹친 이벤트 종료를 되돌리지 않게 읽어 둔 값을 다시 쓰지 않는다)
-            jdbc.sql("update center_pt_products set name = :n, valid_months = :vm, lesson_count = :lc, unit_price = :up, updated_at = :now where id = :id")
+            jdbc.sql("update center_pt_products set name = :n, valid_months = :vm, lesson_count = :lc, unit_price = :up, lesson_minutes = coalesce(:lm, lesson_minutes), updated_at = :now where id = :id")
+                    .param("lm", minutes(r), java.sql.Types.INTEGER)
                     .param("n", r.get("name")).param("vm", num(r.get("valid_months"))).param("lc", num(r.get("lesson_count"))).param("up", num(r.get("unit_price")))
                     .param("now", now()).param("id", id).update();
             return done(itemById(id, today()));
         }
         // 이벤트: 켜면 새 값, 끄면 지움
         boolean on = "1".equals(enabled);
-        jdbc.sql("update center_pt_products set name = :n, valid_months = :vm, lesson_count = :lc, unit_price = :up, bonus_count = :b, event_started_on = :s, event_ended_on = :e, updated_at = :now where id = :id")
+        jdbc.sql("update center_pt_products set name = :n, valid_months = :vm, lesson_count = :lc, unit_price = :up, lesson_minutes = coalesce(:lm, lesson_minutes), bonus_count = :b, event_started_on = :s, event_ended_on = :e, updated_at = :now where id = :id")
+                .param("lm", minutes(r), java.sql.Types.INTEGER)
                 .param("n", r.get("name")).param("vm", num(r.get("valid_months"))).param("lc", num(r.get("lesson_count"))).param("up", num(r.get("unit_price"))).param("b", on ? num(r.get("bonus_count")) : 0)
                 .param("s", on ? r.get("event_started_on") : null, java.sql.Types.VARCHAR).param("e", on ? r.get("event_ended_on") : null, java.sql.Types.VARCHAR)
                 .param("now", now()).param("id", id).update();
