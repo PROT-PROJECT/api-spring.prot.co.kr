@@ -12,7 +12,7 @@ public final class TrainerRoutes {
             "/api/trainer/notifications/read-all",
             "/api/trainer/reviews/*/reply",
             "/api/trainer/reviews/*/private",
-            "/api/trainer/reviews/*/reports", "/api/trainer/conversation-reports",
+            "/api/trainer/reviews/*/reports", "/api/trainer/conversation-reports", "/api/trainer/conversation-reports/*/appeal",
             "/api/trainer/satisfaction/check",
             "/api/trainer/blocks",
             "/api/trainer/blocks/*",

@@ -178,6 +178,9 @@ public class AdminConversationController {
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             boolean urgent = kr.co.prot.api.common.ReportUrgency.is(r.get("reason"));
             java.time.LocalDateTime reportedAt = (java.time.LocalDateTime) ts(r.get("created_at"));
+            for (String column : List.of("first_checked_at", "result_message", "result_notified_at", "appeal_reason", "appealed_at", "appeal_result_message")) {
+                m.put(column, Dates.plain(ts(r.get(column))));
+            }
             m.put("first_check_due_at", (urgent ? urgentDueAt(reportedAt) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             m.put("is_urgent", urgent);
             out.add(m);
@@ -254,6 +257,12 @@ public class AdminConversationController {
                 ? jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", Long.parseLong(idText)).query().listOfRows() : List.of();
         if (found.isEmpty()) {
             throw new ModelNotFoundException("App\\Models\\Conversation", idText);
+        }
+        // 담당자가 상세를 처음 연 시각을 아직 확인하지 않은 신고에 남긴다 (최초 확인). 다른 관리자가 본 것은 세지 않는다
+        Object assigned = found.get(0).get("assigned_admin_id");
+        if (assigned != null && ((Number) assigned).longValue() == CurrentAccount.get().orElseThrow().id()) {
+            jdbc.sql("update conversation_reports set first_checked_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and first_checked_at is null")
+                    .param("now", java.time.LocalDateTime.now(Dates.SEOUL).withNano(0)).param("c", id(found.get(0).get("id"))).update();
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);

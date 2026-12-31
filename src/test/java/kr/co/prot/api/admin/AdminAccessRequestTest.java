@@ -280,16 +280,18 @@ class AdminAccessRequestTest {
     @Test
     @SuppressWarnings("unchecked")
     void inquiryContentHiddenOutsideOriginal() throws Exception {
-        for (String path : List.of("/api/admin/inquiries?per_page=100&word=" + TAG, "/api/admin/inquiries/" + inquiry)) {
+        for (String path : List.of("/api/admin/inquiries?per_page=100&word=Q-" + inquiry, "/api/admin/inquiries/" + inquiry)) {
             Map<String, Object> res = call(as(get(path), applicant, null), 200);
             Object data = res.get("data");
             Map<String, Object> row = data instanceof List<?> l ? (Map<String, Object>) l.get(0) : (Map<String, Object>) data;
             assertNull(row.get("description"));
             assertNull(row.get("answer"));
+            assertEquals("", row.get("title"));
             assertEquals(List.of(), row.get("photo_imgs"));
             assertEquals(0, ((Number) row.get("photo_count")).intValue());
         }
-        // 검색은 제목만
+        // 검색은 사건번호만 (제목, 내용 글로는 찾지 않는다)
+        assertEquals(0, ((List<?>) call(as(get("/api/admin/inquiries?word=" + TAG), applicant, null), 200).get("data")).size());
         assertEquals(0, ((List<?>) call(as(get("/api/admin/inquiries?word=" + java.net.URLEncoder.encode("문의 본문", StandardCharsets.UTF_8)), applicant, null), 200).get("data")).stream().filter(o -> ((Number) ((Map<String, Object>) o).get("id")).longValue() == inquiry).count());
         // 유형, 제목만 고치는 것은 담당자가 아니어도 된다. 내용, 답변은 담당자만
         String titleOnly = "{\"type\":\"ETC\",\"title\":\"" + TAG + "\"}";

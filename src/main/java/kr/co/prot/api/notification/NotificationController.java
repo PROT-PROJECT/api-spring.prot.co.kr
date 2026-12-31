@@ -338,6 +338,7 @@ public class NotificationController {
             case "JOURNAL_MISSING": return "/lessons/records";
             case "CONSULTATION_ACCEPTED", "CONSULTATION_REJECTED": if (id != null) { return "/pt/consult/" + id; } break;
             case "PAUSE_DECIDED": return "/mypage/pause";
+            case "REPORT_RESULT": return "/mypage/reports";
             case "INQUIRY_ANSWERED": return "/mypage/inquiry/history";
             case "POINT_EXPIRING": return "/mypage/points?center_id=" + id;
             case "COUPON_EXPIRING": return "/mypage/coupons?center_id=" + id;

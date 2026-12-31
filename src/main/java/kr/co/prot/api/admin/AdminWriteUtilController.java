@@ -256,7 +256,9 @@ public class AdminWriteUtilController {
                     same.append(" and `").append(e.getKey()).append("` <=> :v_").append(e.getKey());
                 }
             }
-            jdbc.sql("update " + t.table() + " set updated_at = if(1 = 1" + same + ", updated_at, :now)" + set + " where id = :id").params(bind).param("now", now).param("id", t.row().get("id")).update();
+            // 관리자가 비공개한 후기는 트레이너가 다시 공개하지 못한다 (PHP Review::booted). is_private 를 바꾸기 전 값과 비교하려고 앞에 둔다
+            String hidden = t.table().equals("reviews") && data.containsKey("is_private") ? ", hidden_by_admin = if(is_private <=> :v_is_private, hidden_by_admin, :v_is_private)" : "";
+            jdbc.sql("update " + t.table() + " set updated_at = if(1 = 1" + same + ", updated_at, :now)" + hidden + set + " where id = :id").params(bind).param("now", now).param("id", t.row().get("id")).update();
         }
         return done();
     }
