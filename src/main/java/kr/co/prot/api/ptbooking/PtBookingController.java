@@ -156,13 +156,11 @@ public class PtBookingController {
             // 신청 때 앱에서 한 결제의 상태 (환불 안내). 결제 없는 신청은 null
             m.put("payment", jdbc.sql("select status, amount, refund_amount from payments where pt_booking_id = :id order by id limit 1").param("id", id).query().listOfRows().stream().findFirst()
                     .map(PtBookingController::paymentSummary).orElse(null));
-            // 확정된 예약의 변경·취소는 대표 승인을 거친다. 가장 최근 요청 하나를 같이 싣는다
-            m.put("approval_required", accepted ? 1 : 0);
-            m.put("change_request", !accepted ? null : jdbc.sql("select r.type, r.status, r.requested_started_at, r.reject_reason, l.status as lesson_status from lesson_requests r join lessons l on l.id = r.lesson_id where r.pt_booking_id = :id order by r.id desc limit 1")
+            // 확정된 수업의 시간 변경은 트레이너가 승인해야 바뀐다. 취소는 마감 안이면 바로 한다. 가장 최근 변경 요청 하나를 같이 싣는다
+            m.put("change_approval_required", accepted && lessonScheduled && !lessonStartPassed ? 1 : 0);
+            m.put("change_request", jdbc.sql("select r.status, r.requested_started_at, r.reject_reason, l.status as lesson_status, l.scheduled_started_at from lesson_requests r join lessons l on l.id = r.lesson_id where r.pt_booking_id = :id and r.type = 'RESCHEDULE' order by r.id desc limit 1")
                     .param("id", id).query().listOfRows().stream().findFirst()
-                    // 대표가 처리하기 전에 수업이 시작·취소된 요청은 더 기다릴 것이 없다
-                    .filter(r2 -> !"PENDING".equals(r2.get("status")) || "SCHEDULED".equals(r2.get("lesson_status")))
-                    .map(PtBookingController::changeRequest).orElse(null));
+                    .map(r2 -> changeRequest(r2, now)).orElse(null));
             m.put("trainer", trainerById.get(trainerId));
             if (withCenter) {
                 m.put("center", centerCache.computeIfAbsent(centerId, c -> centers.basic(c, responded)));
@@ -172,12 +170,17 @@ public class PtBookingController {
         return out;
     }
 
-    private static Map<String, Object> changeRequest(Map<String, Object> r) {
+    private static Map<String, Object> changeRequest(Map<String, Object> r, LocalDateTime now) {
+        LocalDateTime startedAt = ts(r.get("scheduled_started_at"));
+        LocalDateTime requested = ts(r.get("requested_started_at"));
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("type", r.get("type"));
-        m.put("status", r.get("status"));
+        m.put("type", "RESCHEDULE");
+        String status = LessonRequestController.statusNow((String) r.get("status"), (String) r.get("lesson_status"), startedAt, requested, now);
+        m.put("status", status);
         m.put("requested_started_at", Dates.plain(r.get("requested_started_at")));
         m.put("reject_reason", r.get("reject_reason"));
+        // 승인되면 수업 시각이 바뀌어 마감을 다시 계산할 수 없다. 기다리는 요청에만 싣는다
+        m.put("approval_deadline_at", "PENDING".equals(status) ? Dates.plain(LessonRequestController.deadline(startedAt, requested)) : null);
         return m;
     }
 
@@ -237,8 +240,17 @@ public class PtBookingController {
                 return "취소 마감이 지나 예약을 바꿀 수 없습니다.";
             }
         }
-        boolean memberAlive = jdbc.sql("select count(*) from center_users where id = :id and deleted_at is null").param("id", ((Number) r.get("center_user_id")).longValue()).query(Long.class).single() > 0;
-        if (!memberAlive) {
+        return unusable(r);
+    }
+
+    /** 헬스장, 회원, 이용권, 트레이너가 아직 예약을 바꿀 수 있는 상태인지. 시간 규칙은 보지 않는다 (트레이너 승인 때도 쓴다) */
+    String unusable(Map<String, Object> r) {
+        long centerId = ((Number) r.get("center_id")).longValue();
+        long trainerId = ((Number) r.get("trainer_id")).longValue();
+        if (!centers.isUsable(centerId)) {
+            return "지금 이용할 수 없는 헬스장입니다.";
+        }
+        if (jdbc.sql("select count(*) from center_users where id = :id and deleted_at is null").param("id", ((Number) r.get("center_user_id")).longValue()).query(Long.class).single() == 0) {
             return "헬스장 회원 목록에서 삭제되어 예약을 바꿀 수 없습니다.";
         }
         if (r.get("pt_ticket_id") != null) {
@@ -312,7 +324,7 @@ public class PtBookingController {
         return pauses.expiryIfIssuedToday(((Number) booking.get("center_user_id")).longValue(), period.get("valid_days"), period.get("valid_months"));
     }
 
-    static final String APPROVAL_REQUIRED = "확정된 예약은 대표 승인이 있어야 바뀌어요. 화면을 새로고침한 뒤 변경·취소 요청을 보내 주세요.";
+    static final String APPROVAL_REQUIRED = "확정된 수업의 시간은 트레이너가 승인해야 바뀌어요. 화면을 새로고침한 뒤 변경 요청을 보내 주세요.";
 
     // 새 시각을 이 신청에 잡을 수 있는지. 잡을 수 없으면 이유
     String moveRejected(Map<String, Object> b, Map<String, Object> ticket, LocalDate date, String start) {

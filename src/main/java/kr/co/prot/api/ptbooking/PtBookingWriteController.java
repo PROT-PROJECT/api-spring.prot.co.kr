@@ -327,7 +327,7 @@ public class PtBookingWriteController {
     // ---- 예약 취소 ----
 
     @PatchMapping("/api/pt-bookings/{id}/cancel")
-    Map<String, Object> cancel(@PathVariable("id") String idText, HttpServletRequest request) {
+    Map<String, Object> cancel(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
         if (jdbc.sql("select count(*) from pt_bookings where id = :id").param("id", id).query(Long.class).single() == 0) {
             throw new ModelNotFoundException("App\\Models\\PtBooking", idText);
@@ -341,6 +341,11 @@ public class PtBookingWriteController {
         String rejected = tx.execute(st -> {
             Map<String, Object> b = jdbc.sql("select * from pt_bookings where id = :id for update").param("id", id).query().listOfRows().get(0);
             boolean accepted = "ACCEPTED".equals(b.get("status"));
+            // 대기 중인 신청으로 보고 누른 취소는, 그사이 승인됐으면 바로 취소하지 않는다
+            if (accepted && body != null && List.of("true", "1").contains(String.valueOf(body.get("only_pending")))) {
+                return "트레이너가 이미 승인한 예약이에요. 화면을 새로고침한 뒤 다시 확인해 주세요.";
+            }
+            Map<String, Object> ticket = accepted ? jdbc.sql("select * from pt_tickets where id = :id for update").param("id", num(b.get("pt_ticket_id"))).query().listOfRows().get(0) : null;
             Map<String, Object> lesson = accepted ? jdbc.sql("select * from lessons where pt_booking_id = :id for update").param("id", id).query().listOfRows().get(0) : null;
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             String blocked = cancelRejected(b, lesson, now);
@@ -352,11 +357,16 @@ public class PtBookingWriteController {
                 throw new NotInSpringException("결제한 예약 신청의 토스 환불은 아직 Spring 에 없습니다: pt_booking=" + id);
             }
             if (accepted) {
-                return PtBookingController.APPROVAL_REQUIRED;
+                // 취소 마감 안의 취소는 승인 없이 바로 한다. 규정이 없는 예전 예약은 시작 24시간 이내면 1회를 차감한다
+                boolean late = b.get("cancel_policy") == null && !now.isBefore(ts(lesson.get("scheduled_started_at")).minusHours(24));
+                cancelAccepted(b, ticket, lesson, late, now);
+                // 기다리던 시간 변경 요청은 끝낸다 (나중에 승인해 되살리지 않게)
+                jdbc.sql("update lesson_requests set status = 'CANCELED', decided_at = :now, updated_at = :now where pt_booking_id = :id and status = 'PENDING'").param("now", now).param("id", id).update();
+            } else {
+                jdbc.sql("update pt_bookings set status = 'CANCELED', canceled_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
             }
-            jdbc.sql("update pt_bookings set status = 'CANCELED', canceled_at = :now, updated_at = :now where id = :id").param("now", now).param("id", id).update();
             String memberName = jdbc.sql("select name from center_users where id = :id").param("id", num(b.get("center_user_id"))).query(String.class).single();
-            notifier.send("trainer", List.of(num(b.get("trainer_id"))), "PT_BOOKING_CANCELED", memberName, "PT 예약 신청을 취소했어요", "pt_booking", id);
+            notifier.send("trainer", List.of(num(b.get("trainer_id"))), "PT_BOOKING_CANCELED", memberName, accepted ? "PT 예약을 취소했어요" : "PT 예약 신청을 취소했어요", "pt_booking", id);
             return null;
         });
         if (rejected != null) {
@@ -365,9 +375,8 @@ public class PtBookingWriteController {
         return ok(shape(jdbc.sql("select * from pt_bookings where id = :id").param("id", id).query().listOfRows(), true, null));
     }
 
-    /** PtBooking::getCancelRejectedMessage */
-    /** 승인된 예약의 취소 (대표가 취소 요청을 승인할 때). late 면 1회를 차감하고, 아니면 횟수를 돌려주고 뒤 회차를 당긴다 */
-    void cancelAccepted(Map<String, Object> b, Map<String, Object> ticket, Map<String, Object> lesson, boolean late, LocalDateTime now) {
+    /** 승인된 예약의 취소. late 면 1회를 차감하고, 아니면 횟수를 돌려주고 뒤 회차를 당긴다 */
+    private void cancelAccepted(Map<String, Object> b, Map<String, Object> ticket, Map<String, Object> lesson, boolean late, LocalDateTime now) {
         jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = :late, updated_at = :now where id = :id").param("late", late ? 1 : 0).param("now", now).param("id", num(lesson.get("id"))).update();
         // 상품 신청을 수락해 만든 무료 체험 이용권은 돌려준다 (PtTicket::decrementRoundsAfter, returnIfUnusedTrial)
         if (!late) {
@@ -383,7 +392,8 @@ public class PtBookingWriteController {
         jdbc.sql("update pt_bookings set status = 'CANCELED', canceled_at = :now, updated_at = :now where id = :id").param("now", now).param("id", num(b.get("id"))).update();
     }
 
-    String cancelRejected(Map<String, Object> b, Map<String, Object> lesson, LocalDateTime now) {
+    /** PtBooking::getCancelRejectedMessage */
+    private String cancelRejected(Map<String, Object> b, Map<String, Object> lesson, LocalDateTime now) {
         String status = (String) b.get("status");
         if ("PENDING".equals(status)) {
             return null;
