@@ -586,18 +586,13 @@ public class OwnerCouponController {
     /** 쿠폰 번호: PT-발급 월일-쿠폰 id (네 자리 이상). 회원 앱 화면에 보이고 대표가 확인한다 */
     private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("(?i)PT-(\\d{4})-(\\d{1,18})");
 
-    private static String couponCode(Map<String, Object> r) {
-        String issued = Dates.plain(ts(r.get("issued_at")));
-        return "PT-" + issued.substring(5, 7) + issued.substring(8, 10) + "-" + String.format("%04d", ((Number) r.get("id")).longValue());
-    }
-
     private static Map<String, Object> userCouponItem(Map<String, Object> r, LocalDate today) {
         String target = (String) r.get("target");
         List<String> names = names(r.get("pt_products"));
         LocalDate validUntil = r.get("valid_until") instanceof java.sql.Date dt ? dt.toLocalDate() : LocalDate.parse(r.get("valid_until").toString());
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", ((Number) r.get("id")).longValue());
-        m.put("code", couponCode(r));
+        m.put("code", kr.co.prot.api.coupon.CouponCodes.of(r));
         m.put("coupon_id", ((Number) r.get("coupon_id")).longValue());
         m.put("name", r.get("name"));
         m.put("required_point", ((Number) r.get("required_point")).intValue());
