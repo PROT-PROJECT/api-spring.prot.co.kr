@@ -284,6 +284,12 @@ public class TrainerRoutineWriteController {
         if (!ok) {
             throw new FailedException("담당 회원이 아닙니다.");
         }
+        // 담당이 끝난 회원의 일지는 보기만 한다
+        boolean ongoing = jdbc.sql("select count(*) from trainer_users tu where tu.center_user_id = :cu and tu.trainer_id = :t and" + AssignedTrainers.ONGOING)
+                .param("cu", centerUserId).param("t", trainerId).param("today", java.time.LocalDate.now(Dates.SEOUL)).query(Long.class).single() > 0;
+        if (!ongoing) {
+            throw new FailedException("담당이 끝난 회원의 일지는 저장할 수 없습니다.");
+        }
     }
 
     private boolean allExist(List<Map<String, Object>> exercises) {

@@ -17,7 +17,7 @@ PHP 라우트 469개((메서드, 경로) 쌍, HEAD 제외) 중 452개는 Spring 
 ## 출시 전에 정해야 할 것
 
 1. 요청 횟수·실패 횟수 제한(관리자/대표 로그인 5회/5분, 인증번호 발송, 경로별 분당 제한)은 Spring 메모리에 둔다(2026-12-28 결정, Redis 는 붙이지 않는다). 재시작하면 비고 PHP 와 합쳐지지 않는다.
-2. Spring 운영 환경 변수를 PHP 와 같게 받아야 한다: `PROT_ENVIRONMENT=prod`(아니면 인증번호가 123456 고정), `JWT_SECRET`, `NCP_*`, `REVIEW_*`, `MAIL_*`, `APP_NAME`, `AWS_BUCKET`, `PROT_MEDIA_BASE_URL`, `NTS_SERVICE_KEY`, `TOSS_BILLING_SECRET_KEY`, `FIREBASE_CREDENTIALS`, `REVERB_*`, `APP_CLIENT_URL`, 스케줄러(`prot.scheduler.enabled`). 필수 26개는 `deploy/preflight.sh` 가 점검한다. 값은 문서에 적지 않는다.
+2. Spring 운영 환경 변수를 PHP 와 같게 받아야 한다: `PROT_ENVIRONMENT=prod`(아니면 인증번호 문자를 보내지 않는다), `JWT_SECRET`, `NCP_*`, `REVIEW_*`, `MAIL_*`, `APP_NAME`, `AWS_BUCKET`, `PROT_MEDIA_BASE_URL`, `NTS_SERVICE_KEY`, `TOSS_BILLING_SECRET_KEY`, `FIREBASE_CREDENTIALS`, `REVERB_*`, `APP_CLIENT_URL`, 스케줄러(`prot.scheduler.enabled`). 필수 26개는 `deploy/preflight.sh` 가 점검한다. 값은 문서에 적지 않는다.
 3. 운영 데이터 복사본으로 읽기·쓰기 비교, 롤백 연습, 실제 FCM 발송 확인.
 4. `scheduler` 는 PHP 의 `schedule:run` 과 동시에 켜면 알림이 두 번 나간다. 한쪽만 켠다.
 

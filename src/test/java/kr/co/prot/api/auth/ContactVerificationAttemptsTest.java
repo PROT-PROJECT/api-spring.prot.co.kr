@@ -16,7 +16,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** 인증번호 확인은 5번까지이고, 맞게 넣은 것은 횟수에 넣지 않는다 (PHP VerificationsTest 와 같은 규칙) */
-@SpringBootTest
+@SpringBootTest(properties = "prot.environment=local")
 @AutoConfigureMockMvc
 class ContactVerificationAttemptsTest {
 

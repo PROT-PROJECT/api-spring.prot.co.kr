@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.nio.charset.StandardCharsets;
@@ -197,6 +198,32 @@ class PtHealthRecordsTest {
         jdbc.sql("update pt_tickets set refunded_at = now() where id = :id").param("id", ticket).update();
         assertEquals(0, read(first).size());
         consent(user, "{\"is_agreed\":true}", 403);
+    }
+
+    @Test
+    void accessFollowsTheRosterRow() throws Exception {
+        consent(user, "{\"is_agreed\":true}", 200);
+        String body = "{\"pain_parts\":\"무릎\",\"avoid_moves\":null,\"intensity_notes\":null}";
+        write(first, body, 200);
+        // 지점이 명부에서 지운 경우
+        jdbc.sql("update center_users set deleted_at = now() where id = :id").param("id", centerUser).update();
+        assertEquals(0, read(first).size());
+        write(first, body, 403);
+        jdbc.sql("update center_users set deleted_at = null, user_id = null where id = :id").param("id", centerUser).update();
+        assertEquals(0, read(first).size());
+        write(first, body, 403);
+        jdbc.sql("update center_users set user_id = :u where id = :id").param("u", user).param("id", centerUser).update();
+        assertEquals(1, read(first).size());
+    }
+
+    @Test
+    void centerConsentWithdrawalDeletesThatCentersRecords() throws Exception {
+        consent(user, "{\"is_agreed\":true}", 200);
+        write(first, "{\"pain_parts\":\"무릎\",\"avoid_moves\":null,\"intensity_notes\":null}", 200);
+        call(as(post("/api/center-users/" + center + "/withdraw-consent"), AccountType.USER, user, null), 200);
+        assertEquals(0, count("select count(*) from pt_health_records where center_id = " + center));
+        assertEquals(0, count("select count(*) from consent_records where account_type = 'user' and account_id = " + user + " and document = 'PT_HEALTH' and withdrawn_at is null"));
+        assertEquals(1, count("select count(*) from pt_health_access_logs where pt_ticket_id = " + ticket + " and action = 'DELETE' and account_type = 'user'"));
     }
 
     @Test

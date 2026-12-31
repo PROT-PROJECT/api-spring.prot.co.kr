@@ -39,6 +39,6 @@ for v in $need; do
   eval "val=\${$v-}"
   if [ -z "$val" ]; then echo "빠짐  $v"; bad=1; else echo "있음  $v"; fi
 done
-[ "${PROT_ENVIRONMENT-}" = "prod" ] || { echo "경고  PROT_ENVIRONMENT 가 prod 가 아니다 (인증번호 123456 고정)"; bad=1; }
+[ "${PROT_ENVIRONMENT-}" = "prod" ] || { echo "경고  PROT_ENVIRONMENT 가 prod 가 아니다 (인증번호 문자를 보내지 않는다)"; bad=1; }
 [ ${#JWT_SECRET} -ge 32 ] 2>/dev/null || echo "경고  JWT_SECRET 길이 확인 필요"
 exit $bad

@@ -143,8 +143,8 @@ public class SocialLoginController {
             if (LocalDateTime.parse(SignInController.ts(u.get("deleted_at")).replace(' ', 'T')).plusDays(7).isBefore(LocalDateTime.now(Dates.SEOUL))) {
                 return false;
             }
-            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-            jdbc.sql("update users set withdraw_reason = null, deleted_at = null, updated_at = :now where id = :id").param("now", now).param("id", userId).update();
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            jdbc.sql("update users set withdraw_reason = null, deleted_at = null, restored_at = :now, updated_at = :now where id = :id").param("now", now).param("id", userId).update();
             // 번호로 찾은 탈퇴 계정이면 이 소셜 계정을 이어 둔다 (그 사용자에게 이 공급자가 이미 있으면 그대로)
             if (jdbc.sql("select count(*) from user_social_accounts where user_id = :u and provider = :p").param("u", userId).param("p", provider).query(Long.class).single() == 0) {
                 insertLink(userId, new SocialIdentity(provider, puid, null, null));

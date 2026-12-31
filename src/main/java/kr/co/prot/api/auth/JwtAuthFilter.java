@@ -64,8 +64,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if ((type.get() == AccountType.OWNER || type.get() == AccountType.ADMIN) && issuedBeforePasswordChange(type.get() == AccountType.OWNER ? "owners" : "admins", Long.parseLong(sub), jwt.getIssuedAt())) {
                 return Optional.empty();
             }
-            // TrainerMiddleware: 탈퇴 후 복구(restored_at)하면 그 전에 발급한 토큰은 되살리지 않는다 (복구한 그 초에 발급한 토큰은 통과)
-            if (type.get() == AccountType.TRAINER && issuedBefore("restored_at", Long.parseLong(sub), jwt.getIssuedAt())) {
+            // TrainerMiddleware, UserMiddleware: 탈퇴 후 복구(restored_at)하면 그 전에 발급한 토큰은 되살리지 않는다 (복구한 그 초에 발급한 토큰은 통과)
+            if ((type.get() == AccountType.USER || type.get() == AccountType.TRAINER) && issuedBefore(type.get().table(), "restored_at", Long.parseLong(sub), jwt.getIssuedAt())) {
                 return Optional.empty();
             }
             return Optional.of(new Account(type.get(), Long.parseLong(sub)));
@@ -77,10 +77,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     // OwnerMiddleware: 비밀번호를 바꾸기 전에 발급한 대표 토큰은 막는다 (바꾼 그 초에 발급한 토큰은 통과)
     private boolean issuedBeforePasswordChange(String table, long ownerId, Instant issuedAt) {
         return issuedBefore(table, "password_changed_at", ownerId, issuedAt);
-    }
-
-    private boolean issuedBefore(String column, long trainerId, Instant issuedAt) {
-        return issuedBefore("trainers", column, trainerId, issuedAt);
     }
 
     // table, column 은 코드 상수만 넘긴다

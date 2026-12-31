@@ -14,7 +14,7 @@ PHP 저장소의 `deploy/server-deploy.sh` 와 같은 방식이다. 서버의 cr
 1. **JDK 21 또는 Docker** 중 하나. JDK 21 이 있으면 `gradle` 로, 없고 Docker 가 있으면 저장소의 `Dockerfile` 빌드 단계로 jar 를 만든다 (`BUILD=gradle|docker` 로 고정 가능). 메모리는 빌드에 1GB 이상 여유가 필요하다.
 2. 실행 사용자 `prot` 만들기: `sudo useradd --system --home /opt/prot-spring --shell /usr/sbin/nologin prot`
 3. 폴더: `sudo mkdir -p /opt/prot-spring/releases /etc/prot && sudo chown -R <배포 사용자>:prot /opt/prot-spring && sudo chmod 750 /opt/prot-spring` (배포 사용자는 cron 을 돌리는 ubuntu 같은 계정, `prot` 은 jar 를 읽기만 한다)
-4. **환경 파일** `/etc/prot/spring.env` (권한 600, 소유자 root). `NAME=value` 한 줄씩. 필요한 변수는 `deploy/README.md` 의 "운영 환경 변수" 와 `deploy/preflight.sh` 목록이다. 개발 서버는 `PROT_ENVIRONMENT` 를 prod 로 두지 말고 `PROT_ALLOW_NONPROD=true` 를 넣는다 (인증번호 123456 고정이 켜지므로 개발 서버에서만).
+4. **환경 파일** `/etc/prot/spring.env` (권한 600, 소유자 root). `NAME=value` 한 줄씩. 필요한 변수는 `deploy/README.md` 의 "운영 환경 변수" 와 `deploy/preflight.sh` 목록이다. 개발 서버는 `PROT_ENVIRONMENT=dev` 와 `PROT_ALLOW_NONPROD=true` 를 넣는다 (`dev` 는 인증번호 123456 고정을 켜므로 개발 서버에서만. 값을 안 넣으면 번호를 새로 만들지만 문자가 나가지 않아 휴대폰 인증을 끝낼 수 없다).
 5. systemd: `sudo cp deploy/prot-spring.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable prot-spring` (아직 시작하지 않는다)
 6. 배포 사용자가 비밀번호 없이 서비스만 다시 시작할 수 있게 `/etc/sudoers.d/prot-spring` (visudo 로): `<배포 사용자> ALL=(root) NOPASSWD: /usr/bin/systemctl restart prot-spring`
 7. 스크립트 받기: `mkdir -p ~/prot-spring-deploy && cp <저장소>/deploy/server-deploy/run.sh ~/prot-spring-deploy/ && chmod +x ~/prot-spring-deploy/run.sh`. 스크립트를 고치면 서버에도 다시 복사해야 한다.

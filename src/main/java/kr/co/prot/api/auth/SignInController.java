@@ -128,10 +128,10 @@ public class SignInController {
             if (!consume(type, contact)) {
                 return false;
             }
-            LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-            // Eloquent restore(): deleted_at 을 비우고 updated_at 을 갱신한다. 트레이너는 복구 시각(restored_at)도 남긴다
-            jdbc.sql("update " + type.table() + " set withdraw_reason = null, deleted_at = null"
-                    + (type == AccountType.TRAINER ? ", restored_at = :now" : "") + ", updated_at = :now where id = :id")
+            // 초 아래는 버린다. datetime 열이 반올림하면 바로 발급하는 토큰이 복구 시각보다 앞서게 된다
+            LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+            // Eloquent restore(): deleted_at 을 비우고 updated_at 을 갱신한다. 복구 시각(restored_at)도 남긴다
+            jdbc.sql("update " + type.table() + " set withdraw_reason = null, deleted_at = null, restored_at = :now, updated_at = :now where id = :id")
                     .param("now", now).param("id", id).update();
             return true;
         });
