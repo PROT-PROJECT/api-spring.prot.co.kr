@@ -14,6 +14,7 @@ import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.notification.Notifier;
+import kr.co.prot.api.pause.MembershipPauseService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -36,8 +37,10 @@ public class TrainerDirectLessonController {
     private final TrainerCenter trainerCenter;
     private final TransactionTemplate tx;
     private final Notifier notifier;
+    private final MembershipPauseService pauses;
 
-    public TrainerDirectLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, TransactionTemplate tx, Notifier notifier) {
+    public TrainerDirectLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, TransactionTemplate tx, Notifier notifier, MembershipPauseService pauses) {
+        this.pauses = pauses;
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
         this.tx = tx;
@@ -80,7 +83,7 @@ public class TrainerDirectLessonController {
         // 남은 회차를 모두 예약해 둔 이용권도 보여 줘야 회차 부족으로 안내된다
         for (Map<String, Object> t : jdbc.sql("""
                 select t.* from pt_tickets t
-                where t.center_user_id = :cu and t.trainer_id = :tr and t.refunded_at is null and t.deleted_at is null and t.expired_on > :today
+                where t.center_user_id = :cu and t.trainer_id = :tr and t.refunded_at is null and t.deleted_at is null and t.expired_on >= :today
                   and ((select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count
                        or exists (select 1 from lessons l where l.pt_ticket_id = t.id and l.status in ('SCHEDULED', 'IN_PROGRESS')))
                 order by t.id""").param("cu", ((Number) member.get("id")).longValue()).param("tr", trainer.id()).param("today", java.time.LocalDate.now(Dates.SEOUL)).query().listOfRows()) {
@@ -165,8 +168,7 @@ public class TrainerDirectLessonController {
             }
             // PtTicket::getLessonRejectedMessage (환불, 삭제는 위에서 걸러진다)
             String day = start.toLocalDate().toString();
-            if (jdbc.sql("select count(*) from membership_pauses where center_user_id = :c and status = 'APPROVED' and started_on <= :d and ended_on >= :d")
-                    .param("c", memberId).param("d", day).query(Long.class).single() > 0) {
+            if (pauses.blocked(memberId, start.toLocalDate())) {
                 return "휴회 중인 날짜입니다.";
             }
             if (day.compareTo(String.valueOf(ticket.get("started_on"))) < 0 || day.compareTo(String.valueOf(ticket.get("expired_on"))) > 0) {

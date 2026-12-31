@@ -256,6 +256,13 @@ public final class Rules {
         return this;
     }
 
+    public Rules requiredWithout(String field, String other) {
+        if (params.get(field) == null && params.get(other) == null && !failed(field)) {
+            fail(field, name(other) + "(이)가 없을 때 :attribute(을)를 입력해주세요.");
+        }
+        return this;
+    }
+
     public Rules integerBetween(String field, long min, long max) {
         String v = params.get(field);
         if (v == null || failed(field)) {

@@ -11,10 +11,12 @@ import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.PtPeriod;
 import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.notification.Notifier;
+import kr.co.prot.api.pause.MembershipPauseService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -48,8 +50,10 @@ public class OwnerMemberWriteController {
     private final OwnerMemberController members;
     private final OwnerPaymentController paymentView;
     private final Notifier notifier;
+    private final MembershipPauseService pauses;
 
-    public OwnerMemberWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerMemberController members, OwnerPaymentController paymentView, Notifier notifier) {
+    public OwnerMemberWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerMemberController members, OwnerPaymentController paymentView, Notifier notifier, MembershipPauseService pauses) {
+        this.pauses = pauses;
         this.jdbc = jdbc;
         this.tx = tx;
         this.ownerCenter = ownerCenter;
@@ -397,7 +401,7 @@ public class OwnerMemberWriteController {
             createPaid("membership", item, membershipId, r, now);
         }
         if (pt != null) {
-            LocalDate expiredOn = today.plusMonths(num(pt.get("valid_months"))).minusDays(1);
+            LocalDate expiredOn = PtPeriod.expiredOn(today, pt.get("valid_days"), pt.get("valid_months"));
             Map<String, Object> center = jdbc.sql("select * from centers where id = :id").param("id", centerId).query().listOfRows().get(0);
             Map<String, Object> rule = new LinkedHashMap<>();
             CenterService.putCancelRule(rule, center, today);
@@ -412,6 +416,7 @@ public class OwnerMemberWriteController {
                     .param("s", today).param("e", expiredOn).param("pr", pauseRule == null ? null : pauseRule.toString(), java.sql.Types.VARCHAR)
                     .param("r", ((Number) rule.get("is_booking_restorable")).intValue()).param("now", now).update(keys);
             long ticketId = keys.getKey().longValue();
+            pauses.stopNewTicket(ticketId);
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("center_id", centerId);
             item.put("center_user_id", centerUserId);

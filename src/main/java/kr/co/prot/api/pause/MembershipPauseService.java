@@ -9,7 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.PtPeriod;
 import kr.co.prot.api.membership.MembershipBundles;
 import kr.co.prot.api.notification.Notifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -17,7 +19,8 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * PHP Models\MembershipPause — 휴회. 같은 헬스장의 회원권과 PT 이용권을 같은 기간에 함께 멈추고, 승인하면 각 만료일을 일수만큼 늘린다.
+ * PHP Models\MembershipPause — 휴회. 회원권을 멈추면 같은 헬스장의 기간형 PT 이용권도 함께 멈추고, 승인하면 각 만료일을 일수만큼 늘린다.
+ * PT 만 따로 휴회할 수 없고 기간 없는 PT 는 날짜를 바꾸지 않는다. 통합 회원권을 멈춰 제휴 지점에도 못 들어가면 그 지점의 기간형 PT 도 멈춘다.
  * approve, release 는 부르는 쪽 트랜잭션 안에서 부른다
  */
 @Service
@@ -147,7 +150,7 @@ public class MembershipPauseService {
         for (Map<String, Object> r : jdbc.sql("""
                 select t.id, t.name, t.started_on, t.expired_on end_on, t.trainer_id, coalesce(t.pause_rule, p.pause_rule) pause_rule
                 from pt_tickets t left join pt_products p on p.id = t.pt_product_id
-                where t.center_user_id = :c and t.deleted_at is null and t.refunded_at is null and t.expired_on > :d
+                where t.center_user_id = :c and t.deleted_at is null and t.refunded_at is null and t.expired_on > :d and t.expired_on < '9999-12-31'
                   and ((select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count
                        or exists (select 1 from lessons l where l.pt_ticket_id = t.id and l.status in ('SCHEDULED', 'IN_PROGRESS')))
                 order by t.id""")
@@ -185,19 +188,22 @@ public class MembershipPauseService {
         if (tickets.isEmpty()) {
             return hasUsageRows(cuId, startedOn) ? "통합 회원권은 구매한 지점에서 휴회해 주세요." : "휴회할 이용권이 없어요.";
         }
-        boolean extend = extendRule(cuId);
-        if (!extend && (tickets.stream().filter(t -> "membership".equals(t.get("kind"))).count() > 1 || tickets.stream().filter(t -> "pt_ticket".equals(t.get("kind"))).count() > 1)) {
+        List<Map<String, Object>> memberships = tickets.stream().filter(t -> "membership".equals(t.get("kind"))).toList();
+        if (memberships.isEmpty()) {
+            return hasUsageRows(cuId, startedOn) ? "통합 회원권은 구매한 지점에서 휴회해 주세요." : "PT만 따로 휴회할 수 없어요. 이용 중인 회원권과 함께 휴회돼요.";
+        }
+        if (!extendRule(cuId) && memberships.size() > 1) {
             return "같은 종류의 이용권이 여러 장이면 아직 휴회할 수 없어요.";
         }
-        // 뒤로 미루기만 할 회원권뿐이면 멈출 이용권이 없다
-        if (tickets.stream().allMatch(t -> Boolean.TRUE.equals(t.get("shift")))) {
-            return tickets.get(0).get("name") + " 이용 시작 전 날짜는 휴회할 수 없어요.";
+        // 뒤로 미루기만 할 회원권뿐이면 멈출 회원권이 없다
+        if (memberships.stream().allMatch(t -> Boolean.TRUE.equals(t.get("shift")))) {
+            return memberships.get(0).get("name") + " 이용 시작 전 날짜는 휴회할 수 없어요.";
         }
         boolean overlapping = jdbc.sql("select count(*) from membership_pauses where center_user_id = :c and status in ('PENDING', 'APPROVED')" + (exceptId != null ? " and id != :e" : "")
                 + " and started_on <= :end and ended_on >= :start")
                 .params(exceptId != null ? Map.of("c", cuId, "e", exceptId, "end", endedOn, "start", startedOn) : Map.of("c", cuId, "end", endedOn, "start", startedOn))
                 .query(Long.class).single() > 0;
-        if (overlapping) {
+        if (overlapping || stoppedFromLinked(cuId, startedOn, endedOn)) {
             return "기간이 겹치는 휴회가 있어요.";
         }
         long days = days(startedOn, endedOn);
@@ -209,11 +215,16 @@ public class MembershipPauseService {
             @SuppressWarnings("unchecked")
             Map<String, Object> rule = (Map<String, Object>) t.get("rule");
             String name = (String) t.get("name");
-            if (!isAllowed(rule)) {
+            boolean pt = "pt_ticket".equals(t.get("kind"));
+            if (!pt && !isAllowed(rule)) {
                 return name + " 상품은 휴회할 수 없어요.";
             }
-            if (((String) t.get("started_on")).compareTo(startedOn) > 0) {
+            if (!pt && ((String) t.get("started_on")).compareTo(startedOn) > 0) {
                 return name + " 이용 시작 전 날짜는 휴회할 수 없어요.";
+            }
+            // PT 는 회원권 휴회를 따라 멈춘다. 횟수, 일수 조건은 회원권 것만 본다
+            if (pt) {
+                continue;
             }
             List<Map<String, Object>> used = usedBy(approved, t);
             Object count = ruleOf(rule, "count");
@@ -240,7 +251,7 @@ public class MembershipPauseService {
         List<Map<String, Object>> approved = approvedPauses(cuId, exceptId);
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> t : tickets(cuId, startedOn)) {
-            if (Boolean.TRUE.equals(t.get("shift"))) {
+            if (Boolean.TRUE.equals(t.get("shift")) || "pt_ticket".equals(t.get("kind"))) {
                 continue;
             }
             @SuppressWarnings("unchecked")
@@ -333,6 +344,14 @@ public class MembershipPauseService {
         for (Map<String, Object> t : tickets(cuId, startedOn)) {
             boolean shift = Boolean.TRUE.equals(t.get("shift"));
             long add = shift ? shiftDays(moved.get((Long) t.get("id")), LocalDate.parse((String) t.get("started_on")), days) : days;
+            // 휴회 시작 뒤에 발급한 PT 는 발급일부터 겹친 날만 멈춘다
+            boolean late = "pt_ticket".equals(t.get("kind")) && ((String) t.get("started_on")).compareTo(startedOn) > 0;
+            if (late) {
+                if (((String) t.get("started_on")).compareTo(endedOn) > 0) {
+                    continue;
+                }
+                add = days((String) t.get("started_on"), endedOn);
+            }
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("kind", t.get("kind"));
             m.put("id", t.get("id"));
@@ -344,10 +363,215 @@ public class MembershipPauseService {
                 m.put("started_on", t.get("started_on"));
                 m.put("new_started_on", LocalDate.parse((String) t.get("started_on")).plusDays(add).toString());
             }
+            if (late) {
+                m.put("days", add);
+            }
             out.add(m);
         }
         out.addAll(partnerPushes(out, days, lockPartner));
+        out.addAll(partnerTickets(out, LocalDate.parse(startedOn), LocalDate.parse(endedOn)));
         return out;
+    }
+
+    // ---- 통합 회원권의 제휴(이용) 지점 ----
+
+    /**
+     * 멈추는 통합 회원권의 이용 지점마다, 기간 안에서 시설에 못 들어가게 되는 날.
+     * 그 지점에 다른 회원권이 있는 날과 그 지점의 휴회로 이미 멈춘 날은 뺀다. 이 휴회로 밀리는 회원권은 밀린 날짜로 본다
+     */
+    private Map<Long, Set<LocalDate>> partnerLocks(List<Map<String, Object>> items, LocalDate from, LocalDate to) {
+        List<Long> stopped = new ArrayList<>();
+        Map<Long, LocalDate[]> shifted = new java.util.HashMap<>();
+        for (Map<String, Object> i : items) {
+            if (!"membership".equals(i.get("kind"))) {
+                continue;
+            }
+            if (i.get("new_started_on") != null) {
+                shifted.put(lng(i.get("id")), new LocalDate[] {LocalDate.parse((String) i.get("new_started_on")), LocalDate.parse((String) i.get("new_ended_on"))});
+            } else if (!bundles.others(lng(i.get("id"))).isEmpty()) {
+                stopped.add(lng(i.get("id")));
+            }
+        }
+        Map<Long, Set<LocalDate>> out = new LinkedHashMap<>();
+        if (stopped.isEmpty()) {
+            return out;
+        }
+        for (Long cu : jdbc.sql("select distinct center_user_id from memberships where bundle_id in (:ids) and id not in (:ids) and deleted_at is null and refunded_at is null order by center_user_id")
+                .param("ids", stopped).query(Long.class).list()) {
+            List<LocalDate[]> covered = new ArrayList<>();
+            for (Map<String, Object> r : jdbc.sql("select id, bundle_id, started_on, ended_on from memberships where center_user_id = :c and deleted_at is null and refunded_at is null").param("c", cu).query().listOfRows()) {
+                long key = lng(r.get("bundle_id") == null ? r.get("id") : r.get("bundle_id"));
+                if (!stopped.contains(key)) {
+                    covered.add(shifted.getOrDefault(key, new LocalDate[] {LocalDate.parse(s(r.get("started_on"))), LocalDate.parse(s(r.get("ended_on")))}));
+                }
+            }
+            for (Map<String, Object> p : approvedPauses(cu, null)) {
+                covered.add(new LocalDate[] {LocalDate.parse(s(p.get("started_on"))), LocalDate.parse(s(p.get("ended_on")))});
+            }
+            Set<LocalDate> locked = new LinkedHashSet<>();
+            for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+                LocalDate day = d;
+                if (covered.stream().noneMatch(range -> !day.isBefore(range[0]) && !day.isAfter(range[1]))) {
+                    locked.add(day);
+                }
+            }
+            out.put(cu, locked);
+        }
+        return out;
+    }
+
+    /** 이용 지점의 기간형 PT 이용권은 못 들어가는 날 수만큼 만료일을 미룬다 */
+    private List<Map<String, Object>> partnerTickets(List<Map<String, Object>> items, LocalDate from, LocalDate to) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        partnerLocks(items, from, to).forEach((cu, locked) -> {
+            for (Map<String, Object> r : jdbc.sql("""
+                    select t.id, t.name, t.started_on, t.expired_on from pt_tickets t
+                    where t.center_user_id = :c and t.deleted_at is null and t.refunded_at is null and t.expired_on >= :f and t.expired_on < '9999-12-31' and t.started_on <= :t
+                      and ((select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) < t.lesson_count
+                           or exists (select 1 from lessons l where l.pt_ticket_id = t.id and l.status in ('SCHEDULED', 'IN_PROGRESS')))
+                    order by t.id""").param("c", cu).param("f", from).param("t", to).query().listOfRows()) {
+                LocalDate started = LocalDate.parse(s(r.get("started_on")));
+                long days = locked.stream().filter(d -> !d.isBefore(started)).count();
+                if (days == 0) {
+                    continue;
+                }
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("kind", "pt_ticket");
+                m.put("id", lng(r.get("id")));
+                m.put("name", r.get("name"));
+                m.put("ended_on", s(r.get("expired_on")));
+                m.put("new_ended_on", LocalDate.parse(s(r.get("expired_on"))).plusDays(days).toString());
+                m.put("partner", 1);
+                m.put("days", days);
+                m.put("dates", locked.stream().filter(d -> !d.isBefore(started)).map(LocalDate::toString).toList());
+                out.add(m);
+            }
+        });
+        return out;
+    }
+
+    /** 통합 회원권을 판 지점의 승인 휴회가 이 지점의 PT 를 이미 멈췄는데 같은 기간을 또 휴회하면 두 번 늘어난다 */
+    private boolean stoppedFromLinked(long cuId, String startedOn, String endedOn) {
+        List<Long> others = linked(cuId).stream().filter(id -> id != cuId).toList();
+        if (others.isEmpty()) {
+            return false;
+        }
+        Map<Long, LocalDate> mine = new java.util.HashMap<>();
+        for (Map<String, Object> t : jdbc.sql("select id, started_on from pt_tickets where center_user_id = :c").param("c", cuId).query().listOfRows()) {
+            mine.put(lng(t.get("id")), LocalDate.parse(s(t.get("started_on"))));
+        }
+        for (Map<String, Object> p : jdbc.sql("select * from membership_pauses where center_user_id in (:ids) and status = 'APPROVED' and started_on <= :end and ended_on >= :start")
+                .param("ids", others).param("end", endedOn).param("start", startedOn).query().listOfRows()) {
+            List<Map<String, Object>> items = items(p);
+            LocalDate from = max(LocalDate.parse(startedOn), LocalDate.parse(s(p.get("started_on"))));
+            String to = endedOn.compareTo(s(p.get("ended_on"))) < 0 ? endedOn : s(p.get("ended_on"));
+            for (Map<String, Object> i : items) {
+                if (i.get("partner") == null || !mine.containsKey(lng(i.get("id")))) {
+                    continue;
+                }
+                LocalDate since = max(from, mine.get(lng(i.get("id"))));
+                // 날짜를 남기기 전의 항목은 지금 회원권으로 다시 센다
+                java.util.stream.Stream<String> stopped = i.get("dates") instanceof List<?> dates ? dates.stream().map(String::valueOf)
+                        : partnerLocks(items, from, LocalDate.parse(to)).getOrDefault(cuId, Set.of()).stream().map(LocalDate::toString);
+                if (stopped.anyMatch(d -> d.compareTo(since.toString()) >= 0 && d.compareTo(to) <= 0)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static LocalDate max(LocalDate a, LocalDate b) {
+        return a.isAfter(b) ? a : b;
+    }
+
+    // ---- 승인된 휴회 뒤에 발급하는 PT ----
+
+    private record Stop(long pauseId, long days, List<String> partnerDates) {
+    }
+
+    /** startedOn 에 발급해 expiredOn 에 끝나는 기간형 PT 를 승인된 휴회들이 며칠 멈추는가. 늘어난 만료일이 다음 휴회에 닿으면 그것도 센다 */
+    private List<Stop> stops(long cuId, LocalDate startedOn, LocalDate expiredOn) {
+        List<Stop> out = new ArrayList<>();
+        if (PtPeriod.NO_END.equals(expiredOn)) {
+            return out;
+        }
+        for (Map<String, Object> p : jdbc.sql("select * from membership_pauses where center_user_id in (:ids) and status = 'APPROVED' and ended_on >= :s order by started_on, id")
+                .param("ids", linked(cuId)).param("s", startedOn).query().listOfRows()) {
+            LocalDate from = max(startedOn, LocalDate.parse(s(p.get("started_on"))));
+            if (from.isAfter(expiredOn)) {
+                break;
+            }
+            LocalDate to = LocalDate.parse(s(p.get("ended_on")));
+            List<String> partnerDates = lng(p.get("center_user_id")) == cuId ? null
+                    : partnerLocks(items(p), from, to).getOrDefault(cuId, Set.of()).stream().map(LocalDate::toString).toList();
+            long days = partnerDates == null ? days(from.toString(), to.toString()) : partnerDates.size();
+            if (days > 0) {
+                out.add(new Stop(lng(p.get("id")), days, partnerDates));
+                expiredOn = expiredOn.plusDays(days);
+            }
+        }
+        return out;
+    }
+
+    /** 오늘 이 상품의 이용권을 만들면 정해지는 만료일 (승인 휴회로 늘어나는 날까지). 늦게 만들수록 뒤라서, 예약 신청은 이 날까지만 받으면 수락할 때도 기간 안이다 */
+    public LocalDate expiryIfIssuedToday(long cuId, Object validDays, Object validMonths) {
+        LocalDate expiredOn = PtPeriod.expiredOn(today(), validDays, validMonths);
+        return expiredOn.plusDays(stops(cuId, today(), expiredOn).stream().mapToLong(Stop::days).sum());
+    }
+
+    /** 새로 발급한 PT 이용권을 승인 휴회로 막힌 날만큼 늘리고, 조기 해제 때 돌려받게 그 휴회의 items 에 남긴다. 명부 행을 잠근 트랜잭션에서 부른다 */
+    public void stopNewTicket(long ticketId) {
+        Map<String, Object> t = jdbc.sql("select center_user_id, name, started_on, expired_on from pt_tickets where id = :id").param("id", ticketId).query().listOfRows().get(0);
+        LocalDate expiredOn = LocalDate.parse(s(t.get("expired_on")));
+        List<Stop> stops = stops(lng(t.get("center_user_id")), LocalDate.parse(s(t.get("started_on"))), expiredOn);
+        for (Stop stop : stops) {
+            List<Map<String, Object>> items = items(jdbc.sql("select * from membership_pauses where id = :id for update").param("id", stop.pauseId()).query().listOfRows().get(0));
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("kind", "pt_ticket");
+            item.put("id", ticketId);
+            item.put("name", t.get("name"));
+            item.put("ended_on", expiredOn.toString());
+            expiredOn = expiredOn.plusDays(stop.days());
+            item.put("new_ended_on", expiredOn.toString());
+            item.put("days", stop.days());
+            if (stop.partnerDates() != null) {
+                item.put("partner", 1);
+                item.put("dates", stop.partnerDates());
+            }
+            items.add(item);
+            jdbc.sql("update membership_pauses set items = cast(:i as json) where id = :id").param("i", json(items)).param("id", stop.pauseId()).update();
+        }
+        if (!stops.isEmpty()) {
+            jdbc.sql("update pt_tickets set expired_on = :e where id = :id").param("e", expiredOn.toString()).param("id", ticketId).update();
+        }
+    }
+
+    /**
+     * 이 날짜에 이 지점의 시설을 휴회 때문에 못 쓰는가: 통합 회원권을 판 지점의 휴회가 멈췄고 이 지점에 다른 회원권이 없다.
+     * 이 지점에서 낸 휴회는 따로 본다
+     */
+    public boolean bundleStopped(long cuId, LocalDate date) {
+        List<Long> stopped = new ArrayList<>();
+        for (Map<String, Object> sold : jdbc.sql("""
+                select s.id sale_id, mp.items from memberships u join memberships s on s.id = u.bundle_id and s.id <> u.id
+                join membership_pauses mp on mp.center_user_id = s.center_user_id and mp.status = 'APPROVED' and mp.started_on <= :t and mp.ended_on >= :t
+                where u.center_user_id = :cu and u.deleted_at is null and u.refunded_at is null""").param("cu", cuId).param("t", date).query().listOfRows()) {
+            for (Map<String, Object> item : items(sold)) {
+                // 날짜만 밀린 항목(new_started_on)은 멈춘 것이 아니다
+                if ("membership".equals(item.get("kind")) && item.get("id") instanceof Number n && n.longValue() == lng(sold.get("sale_id")) && item.get("new_started_on") == null) {
+                    stopped.add(n.longValue());
+                }
+            }
+        }
+        return !stopped.isEmpty() && jdbc.sql("select count(*) from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and started_on <= :t and ended_on >= :t and (bundle_id is null or bundle_id not in (:ids))")
+                .param("cu", cuId).param("t", date).param("ids", stopped).query(Long.class).single() == 0;
+    }
+
+    /** 휴회 중인 날짜에는 수업을 잡지 못한다 */
+    public boolean blocked(long cuId, LocalDate date) {
+        return jdbc.sql("select count(*) from membership_pauses where center_user_id = :cu and status = 'APPROVED' and started_on <= :d and ended_on >= :d")
+                .param("cu", cuId).param("d", date).query(Long.class).single() > 0 || bundleStopped(cuId, date);
     }
 
     /**
@@ -445,6 +669,23 @@ public class MembershipPauseService {
                 .param("c", cuId).param("a", startedOn + " 00:00:00").param("b", endedOn + " 23:59:59").query().listOfRows();
     }
 
+    /** 휴회한 지점의 기간 안 전부와, 이용 지점에서 못 들어가는 날의 것 */
+    private List<Map<String, Object>> cancelingLessons(long cuId, String startedOn, String endedOn, Map<Long, Set<LocalDate>> partner) {
+        List<Map<String, Object>> out = new ArrayList<>(cancelingLessons(cuId, startedOn, endedOn));
+        partner.forEach((cu, locked) -> out.addAll(on(locked, cancelingLessons(cu, startedOn, endedOn))));
+        return out;
+    }
+
+    private List<Map<String, Object>> pendingBookings(long cuId, String startedOn, String endedOn, Map<Long, Set<LocalDate>> partner) {
+        List<Map<String, Object>> out = new ArrayList<>(pendingBookings(cuId, startedOn, endedOn));
+        partner.forEach((cu, locked) -> out.addAll(on(locked, pendingBookings(cu, startedOn, endedOn))));
+        return out;
+    }
+
+    private static List<Map<String, Object>> on(Set<LocalDate> dates, List<Map<String, Object>> rows) {
+        return rows.stream().filter(r -> dates.contains(LocalDate.parse(s(r.get("scheduled_started_at")).substring(0, 10)))).toList();
+    }
+
     private static List<Map<String, Object>> cancellationRows(List<Map<String, Object>> lessons, List<Map<String, Object>> bookings) {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (List<Map<String, Object>> source : List.of(lessons, bookings)) {
@@ -452,6 +693,7 @@ public class MembershipPauseService {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("scheduled_started_at", s(r.get("scheduled_started_at")));
                 m.put("trainer_name", r.get("trainer_name"));
+                m.put("trainer_id", r.get("trainer_id"));
                 rows.add(m);
             }
         }
@@ -483,11 +725,10 @@ public class MembershipPauseService {
             m.put("trainer_name", null);
             out.add(m);
         }
-        for (Map<String, Object> r : jdbc.sql("""
-                select l.scheduled_started_at, tr.name trainer_name from lessons l left join trainers tr on tr.id = l.trainer_id
-                where l.pt_ticket_id in (select id from pt_tickets where center_user_id = :c and deleted_at is null) and (l.status != 'CANCELED' or l.is_late_canceled = 1)
-                  and l.scheduled_started_at < :now and l.scheduled_started_at between :a and :b order by l.id""")
-                .param("c", cuId).param("now", Dates.plain(now())).param("a", a).param("b", b).query().listOfRows()) {
+        List<Map<String, Object>> lessons = new ArrayList<>(usedLessons(cuId, a, b));
+        partnerLocks(tickets(cuId, startedOn).stream().filter(t -> !Boolean.TRUE.equals(t.get("shift"))).toList(), LocalDate.parse(startedOn), LocalDate.parse(endedOn))
+                .forEach((cu, locked) -> lessons.addAll(on(locked, usedLessons(cu, a, b))));
+        for (Map<String, Object> r : lessons) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("at", s(r.get("scheduled_started_at")));
             m.put("type", "LESSON");
@@ -498,17 +739,27 @@ public class MembershipPauseService {
         return out;
     }
 
+    private List<Map<String, Object>> usedLessons(long cuId, String from, String to) {
+        return jdbc.sql("""
+                select l.scheduled_started_at, tr.name trainer_name from lessons l left join trainers tr on tr.id = l.trainer_id
+                where l.pt_ticket_id in (select id from pt_tickets where center_user_id = :c and deleted_at is null) and (l.status != 'CANCELED' or l.is_late_canceled = 1)
+                  and l.scheduled_started_at < :now and l.scheduled_started_at between :a and :b order by l.id""")
+                .param("c", cuId).param("now", Dates.plain(now())).param("a", from).param("b", to).query().listOfRows();
+    }
+
     public List<String> usedDates(long cuId, String startedOn, String endedOn) {
         return new ArrayList<>(new LinkedHashSet<>(usedRecords(cuId, startedOn, endedOn).stream().map(m -> ((String) m.get("at")).substring(0, 10)).toList()));
     }
 
     /** 승인 전에 보여 주는 내용 */
     public Map<String, Object> preview(long cuId, String startedOn, String endedOn, Long exceptId) {
-        List<Map<String, Object>> rows = cancellationRows(cancelingLessons(cuId, startedOn, endedOn), pendingBookings(cuId, startedOn, endedOn));
+        List<Map<String, Object>> extensions = extensions(cuId, startedOn, endedOn);
+        Map<Long, Set<LocalDate>> partner = partnerLocks(extensions, LocalDate.parse(startedOn), LocalDate.parse(endedOn));
+        List<Map<String, Object>> rows = cancellationRows(cancelingLessons(cuId, startedOn, endedOn, partner), pendingBookings(cuId, startedOn, endedOn, partner));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("days", days(startedOn, endedOn));
         m.put("rejected_message", rejectedMessage(cuId, startedOn, endedOn, exceptId));
-        m.put("tickets", extensions(cuId, startedOn, endedOn));
+        m.put("tickets", extensions);
         m.put("limits", limits(cuId, startedOn, exceptId));
         m.put("cancellations", rows);
         m.put("used_records", startedOn.compareTo(today().toString()) < 0 ? usedRecords(cuId, startedOn, endedOn) : List.of());
@@ -537,6 +788,13 @@ public class MembershipPauseService {
 
     public void sendToTrainers(List<Map<String, Object>> items, String type, String title, String message) {
         notifier.send("trainer", trainers(items), type, title, message, null, null);
+    }
+
+    /** 휴회로 PT 가 멈추거나 수업이 취소된 트레이너에게 알린다 */
+    private void sendToTrainers(List<Map<String, Object>> items, Object cancellations, String type, String title, String message) {
+        Set<Long> ids = new LinkedHashSet<>(trainers(items));
+        list(cancellations).stream().filter(c -> c.get("trainer_id") != null).forEach(c -> ids.add(lng(c.get("trainer_id"))));
+        notifier.send("trainer", new ArrayList<>(ids), type, title, message, null, null);
     }
 
     private void notifyMember(Map<String, Object> centerUser, List<Map<String, Object>> items, String title) {
@@ -568,8 +826,9 @@ public class MembershipPauseService {
             return rejected;
         }
         List<Map<String, Object>> items = extensions(cuId, startedOn, endedOn, true);
-        List<Map<String, Object>> lessons = cancelingLessons(cuId, startedOn, endedOn);
-        List<Map<String, Object>> bookings = pendingBookings(cuId, startedOn, endedOn);
+        Map<Long, Set<LocalDate>> partner = partnerLocks(items, LocalDate.parse(startedOn), LocalDate.parse(endedOn));
+        List<Map<String, Object>> lessons = stillScheduled(cancelingLessons(cuId, startedOn, endedOn, partner));
+        List<Map<String, Object>> bookings = stillPending(pendingBookings(cuId, startedOn, endedOn, partner));
         List<Map<String, Object>> cancellations = cancellationRows(lessons, bookings);
         LocalDateTime now = now();
         for (Map<String, Object> item : items) {
@@ -599,17 +858,43 @@ public class MembershipPauseService {
             }
         }
         for (Map<String, Object> b : canceledBookings) {
-            jdbc.sql("update pt_bookings set status = 'CANCELED', canceled_at = :now, updated_at = :now where id = :id").param("now", now).param("id", lng(b.get("id"))).update();
+            jdbc.sql("update pt_bookings set status = 'CANCELED', canceled_at = :now, updated_at = :now where id = :id and status in ('PENDING', 'ACCEPTED')").param("now", now).param("id", lng(b.get("id"))).update();
             if (b.get("trainer_id") != null) {
                 notifier.send("trainer", List.of(lng(b.get("trainer_id"))), "PT_BOOKING_CANCELED", (String) centerUser.get("name"), "휴회로 PT 예약이 취소됐어요", "pt_booking", lng(b.get("id")));
             }
         }
         jdbc.sql("update membership_pauses set status = 'APPROVED', items = cast(:i as json), cancellations = cast(:c as json), decided_at = :now, updated_at = :now where id = :id")
                 .param("i", json(items)).param("c", json(cancellations)).param("now", now).param("id", id).update();
-        notifyUser(centerUser, "휴회가 승인됐어요", startedOn + " ~ " + endedOn + (canceledBookings.isEmpty() ? "" : ", PT 예약 " + canceledBookings.size() + "건 취소"));
+        notifyUser(centerUser, "휴회가 승인됐어요", startedOn + " ~ " + endedOn + (cancellations.isEmpty() ? "" : ", PT 예약 " + cancellations.size() + "건 취소"));
         // 담당 트레이너에게도 알린다. 신청 없이 직접 등록한 수업은 여기서 처음 알게 된다
-        sendToTrainers(items, "MEMBER_PAUSED", "회원 휴회", centerUser.get("name") + " 회원 휴회 " + startedOn + " ~ " + endedOn + (lessons.isEmpty() ? "" : ", 수업 " + lessons.size() + "건 취소"));
+        // 기간 없는 PT 는 items 에 없으므로 취소한 수업의 트레이너를 더한다
+        Set<Long> told = new LinkedHashSet<>(trainers(items));
+        lessons.stream().filter(l -> l.get("trainer_id") != null).forEach(l -> told.add(lng(l.get("trainer_id"))));
+        notifier.send("trainer", new ArrayList<>(told), "MEMBER_PAUSED", "회원 휴회", centerUser.get("name") + " 회원 휴회 " + startedOn + " ~ " + endedOn + (lessons.isEmpty() ? "" : ", 수업 " + lessons.size() + "건 취소"), null, null);
         return null;
+    }
+
+    /** 수업을 잠가 다시 읽고, 아직 예정인 것만 남긴다 (그사이 당겨진 회차도 새로 읽는다) */
+    private List<Map<String, Object>> stillScheduled(List<Map<String, Object>> lessons) {
+        if (lessons.isEmpty()) {
+            return lessons;
+        }
+        Map<Long, Object> rounds = new java.util.HashMap<>();
+        jdbc.sql("select id, round from lessons where id in (:ids) and status = 'SCHEDULED' order by id for update").param("ids", lessons.stream().map(l -> lng(l.get("id"))).toList())
+                .query().listOfRows().forEach(r -> rounds.put(lng(r.get("id")), r.get("round")));
+        List<Map<String, Object>> out = lessons.stream().filter(l -> rounds.containsKey(lng(l.get("id")))).toList();
+        out.forEach(l -> l.put("round", rounds.get(lng(l.get("id")))));
+        return out;
+    }
+
+    /** 대기 신청을 잠가 다시 읽고, 아직 대기인 것만 남긴다 */
+    private List<Map<String, Object>> stillPending(List<Map<String, Object>> bookings) {
+        if (bookings.isEmpty()) {
+            return bookings;
+        }
+        Set<Long> pending = new java.util.HashSet<>(jdbc.sql("select id from pt_bookings where id in (:ids) and status = 'PENDING' order by id for update")
+                .param("ids", bookings.stream().map(b -> lng(b.get("id"))).toList()).query(Long.class).list());
+        return bookings.stream().filter(b -> pending.contains(lng(b.get("id")))).toList();
     }
 
     /** 조기 해제. 오늘부터 다시 이용하고 실제 쉰 일수만 만료일에 더한 것으로 되돌린다. 휴회 1회는 쓴 것으로 남고 취소한 예약은 되살리지 않는다 */
@@ -624,12 +909,17 @@ public class MembershipPauseService {
                 .orElseThrow(() -> new kr.co.prot.api.common.ModelNotFoundException("App\\Models\\CenterUser", String.valueOf(pause.get("center_user_id"))));
         long returnedDays = days(today, endedOn);
         LocalDateTime now = now();
+        List<Map<String, Object>> items = items(pause);
+        Map<Long, Set<LocalDate>> partner = partnerLocks(items, LocalDate.parse(today), LocalDate.parse(endedOn));
+        String late = lessonsAfterRelease(items, partner, returnedDays);
+        if (late != null) {
+            return late;
+        }
         List<Long> network = linked(lng(pause.get("center_user_id")));
         Map<Long, List<Long>> ahead = ahead(moved(approvedPausesOf(network)).keySet());
         // 밀린 회원권을 다시 계산할 때 이 휴회는 실제로 쉰 날만 세도록 종료일부터 줄인다
         jdbc.sql("update membership_pauses set ended_on = :e, returned_days = :r, released_at = :now, updated_at = :now where id = :id")
                 .param("e", today().minusDays(1).toString()).param("r", returnedDays).param("now", now).param("id", lng(pause.get("id"))).update();
-        List<Map<String, Object>> items = items(pause);
         Map<Long, Map<String, Object>> shifted = new java.util.HashMap<>();
         // 늘어난 회원권과 PT 이용권은 돌려받는 일수만큼 줄인다. 뒤로 밀린 회원권은 그다음에 당긴다
         for (Map<String, Object> item : items) {
@@ -640,9 +930,10 @@ public class MembershipPauseService {
             boolean membership = "membership".equals(item.get("kind"));
             String table = membership ? "memberships" : "pt_tickets";
             String column = membership ? "ended_on" : "expired_on";
-            List<Map<String, Object>> found = jdbc.sql("select " + column + " d from " + table + " where id = :id and deleted_at is null for update").param("id", lng(item.get("id"))).query().listOfRows();
+            List<Map<String, Object>> found = jdbc.sql("select " + column + " d" + (membership ? "" : ", center_user_id cu, started_on") + " from " + table + " where id = :id and deleted_at is null for update").param("id", lng(item.get("id"))).query().listOfRows();
             if (!found.isEmpty()) {
-                String newEnded = LocalDate.parse(s(found.get(0).get("d"))).minusDays(returnedDays).toString();
+                long back = membership ? returnedDays : returned(item, found.get(0), partner, returnedDays);
+                String newEnded = LocalDate.parse(s(found.get(0).get("d"))).minusDays(back).toString();
                 item.put("new_ended_on", newEnded);
                 jdbc.sql("update " + table + " set " + column + " = :d, updated_at = :now where id = :id").param("d", newEnded).param("now", now).param("id", lng(item.get("id"))).update();
                 if (membership) {
@@ -655,8 +946,41 @@ public class MembershipPauseService {
         notifyMember(centerUser, items, "휴회를 해제했어요");
         String message = centerUser.get("name") + " 회원이 휴회를 해제했어요";
         sendToOwner(lng(centerUser.get("center_id")), "OWNER_PAUSE_REQUESTED", "휴회 해제", message, null);
-        sendToTrainers(items, "PAUSE_RELEASED", "휴회 해제", message);
+        sendToTrainers(items, pause.get("cancellations"), "PAUSE_RELEASED", "휴회 해제", message);
         return null;
+    }
+
+    /** 해제하면 PT 이용권이 돌려받는 일수. ticket 은 cu, started_on */
+    private static long returned(Map<String, Object> item, Map<String, Object> ticket, Map<Long, Set<LocalDate>> partner, long returnedDays) {
+        if (item.get("dates") instanceof List<?> dates) {
+            // 그때 멈춘 날짜 가운데 오늘부터의 것. 회원권을 다시 계산하면 그 뒤에 바뀐 회원권 때문에 모자란다
+            return dates.stream().filter(d -> String.valueOf(d).compareTo(today().toString()) >= 0).count();
+        }
+        if (item.get("partner") != null) {
+            LocalDate started = LocalDate.parse(s(ticket.get("started_on")));
+            return Math.min(lng(item.get("days")), partner.getOrDefault(lng(ticket.get("cu")), Set.of()).stream().filter(d -> !d.isBefore(started)).count());
+        }
+        return item.get("days") == null ? returnedDays : Math.min(lng(item.get("days")), returnedDays);
+    }
+
+    /** 해제로 줄어드는 기간에 예정 수업이나 대기 신청이 있으면 거절 문구. 휴회 중에는 앞 날짜가 막혀 있어 먼저 취소해야 한다 */
+    private String lessonsAfterRelease(List<Map<String, Object>> items, Map<Long, Set<LocalDate>> partner, long returnedDays) {
+        Set<String> dates = new java.util.TreeSet<>();
+        for (Map<String, Object> item : items) {
+            if (!"pt_ticket".equals(item.get("kind"))) {
+                continue;
+            }
+            for (Map<String, Object> t : jdbc.sql("select id, expired_on d, center_user_id cu, started_on from pt_tickets where id = :id and deleted_at is null for update").param("id", lng(item.get("id"))).query().listOfRows()) {
+                LocalDate expiredOn = LocalDate.parse(s(t.get("d")));
+                LocalDate reduced = expiredOn.minusDays(returned(item, t, partner, returnedDays));
+                for (String sql : List.of("select scheduled_started_at from lessons where pt_ticket_id = :t and status = 'SCHEDULED'",
+                        "select scheduled_started_at from pt_bookings where pt_ticket_id = :t and status = 'PENDING'")) {
+                    jdbc.sql(sql + " and scheduled_started_at >= :a and scheduled_started_at < :b").param("t", lng(t.get("id"))).param("a", reduced.plusDays(1)).param("b", expiredOn.plusDays(1))
+                            .query().listOfRows().forEach(r -> dates.add(s(r.get("scheduled_started_at")).substring(0, 10)));
+                }
+            }
+        }
+        return dates.isEmpty() ? null : "해제하면 이용 기간이 지난 뒤가 되는 PT 수업이 있어요 (" + String.join(", ", dates) + "). 예약을 취소한 뒤 해제해 주세요. 트레이너가 등록한 수업은 트레이너에게 취소를 요청해 주세요.";
     }
 
     /**
@@ -728,7 +1052,7 @@ public class MembershipPauseService {
         notifyMember(centerUser, items, "휴회가 끝났어요");
         String message = centerUser.get("name") + " 회원의 휴회가 끝났어요";
         sendToOwner(lng(centerUser.get("center_id")), "OWNER_PAUSE_REQUESTED", "휴회 종료", message, null);
-        sendToTrainers(items, "PAUSE_RELEASED", "휴회 종료", message);
+        sendToTrainers(items, pause.get("cancellations"), "PAUSE_RELEASED", "휴회 종료", message);
     }
 
     /** 매일 09:00 membership-pauses:notify-ended — 어제 예정대로 끝난 휴회를 회원, 대표, 트레이너에게 알린다 */

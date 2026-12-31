@@ -229,6 +229,7 @@ public final class FieldNames {
             Map.entry("types.*", "운동 유형"),
             Map.entry("user_coupon_id", "쿠폰"),
             Map.entry("valid_months", "유효 기간(개월)"),
+            Map.entry("valid_days", "유효 기간(일)"),
             Map.entry("verified_at", "인증 시각"),
             Map.entry("visit_date", "방문일"),
             Map.entry("visit_time", "방문 시간"),

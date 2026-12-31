@@ -15,6 +15,7 @@ import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.pause.MembershipPauseService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,8 +31,10 @@ public class AvailabilityController {
 
     private final Bookability bookability;
     private final JdbcClient jdbc;
+    private final MembershipPauseService pauses;
 
-    public AvailabilityController(Bookability bookability, JdbcClient jdbc) {
+    public AvailabilityController(Bookability bookability, JdbcClient jdbc, MembershipPauseService pauses) {
+        this.pauses = pauses;
         this.bookability = bookability;
         this.jdbc = jdbc;
     }
@@ -138,7 +141,7 @@ public class AvailabilityController {
 
     /**
      * PHP AvailabilityController::slots — 오늘부터 BOOKING_DAYS 일, 날짜마다 예약할 수 있는 시작 시각 (시간 칸). 고른 상품 또는 이용권의 1회 시간으로 만든다.
-     * 다회권이면 이용권 기간 밖의 날짜는 칸 없이 내려 준다
+     * 이용권 또는 상품의 기간 밖의 날짜와 휴회로 못 쓰는 날짜는 칸 없이 내려 준다
      */
     @GetMapping("/api/trainers/{trainer}/availabilities/slots")
     Map<String, Object> slots(@PathVariable("trainer") String trainer, @RequestParam Map<String, String> params, HttpServletRequest request) {
@@ -151,7 +154,7 @@ public class AvailabilityController {
         Map<String, Object> choice;
         boolean isTicket = rules.filled("pt_ticket_id");
         if (!isTicket) {
-            choice = jdbc.sql("select lesson_minutes from pt_products where id = :id and deleted_at is null and center_id = :c and trainer_id = :t and is_visible = 1")
+            choice = jdbc.sql("select lesson_minutes, valid_days, valid_months from pt_products where id = :id and deleted_at is null and center_id = :c and trainer_id = :t and is_visible = 1")
                     .param("id", Long.parseLong(rules.get("pt_product_id").replaceFirst("^\\+", ""))).param("c", target.centerId()).param("t", target.trainerId())
                     .query().listOfRows().stream().findFirst().orElse(null);
         } else {
@@ -164,14 +167,16 @@ public class AvailabilityController {
         }
         int lessonMinutes = ((Number) choice.get("lesson_minutes")).intValue();
         LocalDate today = LocalDate.now(Dates.SEOUL);
+        LocalDate lastDay = isTicket ? ((java.sql.Date) choice.get("expired_on")).toLocalDate()
+                : pauses.expiryIfIssuedToday(target.centerUserId(), choice.get("valid_days"), choice.get("valid_months"));
 
         List<Map<String, Object>> days = new ArrayList<>();
         for (int offset = 0; offset < Dates.BOOKING_DAYS; offset++) {
             LocalDate date = today.plusDays(offset);
-            boolean outOfTicket = isTicket && (date.isBefore(((java.sql.Date) choice.get("started_on")).toLocalDate()) || date.isAfter(((java.sql.Date) choice.get("expired_on")).toLocalDate()));
+            boolean closed = date.isAfter(lastDay) || (isTicket && date.isBefore(((java.sql.Date) choice.get("started_on")).toLocalDate())) || pauses.blocked(target.centerUserId(), date);
             Map<String, Object> day = new LinkedHashMap<>();
             day.put("date", date.toString());
-            day.put("slots", outOfTicket ? List.of() : freeSlots(target.trainerId(), target.centerId(), date, lessonMinutes));
+            day.put("slots", closed ? List.of() : freeSlots(target.trainerId(), target.centerId(), date, lessonMinutes));
             days.add(day);
         }
 

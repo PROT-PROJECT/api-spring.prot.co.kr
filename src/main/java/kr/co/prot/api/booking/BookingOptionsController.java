@@ -106,6 +106,7 @@ public class BookingOptionsController {
         m.put("lesson_minutes", ((Number) p.get("lesson_minutes")).intValue());
         m.put("price", price);
         m.put("valid_months", ((Number) p.get("valid_months")).intValue());
+        m.put("valid_days", p.get("valid_days") == null ? null : ((Number) p.get("valid_days")).intValue());
         m.put("is_visible", p.get("is_visible") instanceof Boolean b ? (b ? 1 : 0) : ((Number) p.get("is_visible")).intValue());
         m.put("pause_rule", kr.co.prot.api.common.PauseRule.parse(p.get("pause_rule")));
         m.put("order", ((Number) p.get("order")).longValue());
