@@ -42,6 +42,7 @@ public final class OwnerRoutes {
             "/api/owner/center-trainers/summary",
             "/api/owner/center/check-in-code",
             "/api/owner/center/trainer-invite",
+            "/api/owner/consent-records", "/api/owner/consent-records/pending", "/api/owner/consent-records/reagree",
             "/api/owner/hq-notices",
             "/api/owner/inquiries/*/answer",
             "/api/owner/notifications",

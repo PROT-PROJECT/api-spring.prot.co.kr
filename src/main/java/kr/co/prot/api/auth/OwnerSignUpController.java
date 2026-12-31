@@ -123,6 +123,10 @@ public class OwnerSignUpController {
                         .param("n", rules.get("name")).param("c", contact).param("e", email)
                         .param("p", new BCryptPasswordEncoder(12).encode((String) body.get("password"))).param("now", now).update(keys);
                 long ownerId = keys.getKey().longValue();
+                String platform = request.getHeader("X-Client-Platform");
+                jdbc.sql("insert into consent_records (account_type, account_id, document, version, platform, agreed_at, created_at, updated_at) values ('owner', :id, 'OWNER_TERMS', :v, :p, :now, :now, :now)")
+                        .param("id", ownerId).param("v", kr.co.prot.api.common.ConsentVersions.of("OWNER_TERMS"))
+                        .param("p", platform != null && java.util.List.of("IOS", "ANDROID", "WEB").contains(platform) ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
                 addCenter(ownerId, rules, now);
                 return ownerId;
             });
