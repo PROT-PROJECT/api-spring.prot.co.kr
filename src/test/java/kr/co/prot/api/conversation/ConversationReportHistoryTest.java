@@ -188,7 +188,7 @@ class ConversationReportHistoryTest {
             assertEquals(403, send(post(appeal), AccountType.USER, user, "{\"reason\":\"또\"}").getStatus());
 
             // 담당자가 상세를 열면 최초 확인 시각이 남고, 이의제기는 답 없이 닫을 수 없다
-            r = send(get("/api/admin/conversations/" + conversation), AccountType.ADMIN, admin, "");
+            r = send(get("/api/admin/conversations/" + conversation + "?opened=1"), AccountType.ADMIN, admin, "");
             assertTrue(text(r).contains("\"first_checked_at\":\"") && text(r).contains("\"appeal_reason\":\"다시 봐 주세요\""), text(r));
             assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + "}").getStatus());
             r = send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"다시 확인했습니다.\"}");
