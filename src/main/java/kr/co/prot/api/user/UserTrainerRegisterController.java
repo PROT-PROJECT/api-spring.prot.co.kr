@@ -58,16 +58,7 @@ public class UserTrainerRegisterController {
         r.validate();
         Account user = CurrentAccount.get().orElseThrow();
         long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
-        // 코드를 하나씩 넣어 보는 것을 막는다 (계정마다, 접속 주소마다 1분 한도)
-        synchronized (counter) {
-            String accountKey = "trainer-code-lookup:user:" + user.id();
-            String ipKey = "trainer-code-lookup:ip:" + AuthThrottle.clientIp(request);
-            if (counter.tooMany(accountKey, 20) || counter.tooMany(ipKey, 60)) {
-                throw new FailedException("잠시 후 다시 시도해주세요.");
-            }
-            counter.hit(accountKey, 60);
-            counter.hit(ipKey, 60);
-        }
+        limit(user, request);
         String code = raw.toUpperCase().replaceAll("[^A-Z0-9]", "");
         Map<String, Object> data = new LinkedHashMap<>();
         List<Long> found = jdbc.sql("select id from trainers where trainer_code = :c and deleted_at is null").param("c", code).query(Long.class).list();
@@ -76,7 +67,7 @@ public class UserTrainerRegisterController {
             boolean bookable = jdbc.sql("select count(*) from center_trainers ct join trainers t on t.id = ct.trainer_id and t.deleted_at is null and t.suspended_at is null where ct.center_id = :c and ct.trainer_id = :t and ct.status = 'ACTIVE'")
                     .param("c", centerId).param("t", trainerId).query(Long.class).single() > 0;
             if (!bookable) {
-                // 조회만 하는 경로라 다른 헬스장 트레이너 코드도 없는 코드와 같게 거절한다 (등록할 때의 문구는 그대로)
+                // 등록하기 전 확인에서는 활동 중이 아닌 트레이너도 없는 코드와 같게 거절한다
                 throw new FailedException(UNKNOWN_CODE);
             }
             boolean registered = jdbc.sql("select count(*) from trainer_users tu join center_users cu on cu.id = tu.center_user_id and cu.deleted_at is null where tu.trainer_id = :t and cu.center_id = :c and cu.user_id = :u")
@@ -98,6 +89,12 @@ public class UserTrainerRegisterController {
         out.put("data", data);
         out.put("message", "성공적으로 처리되었습니다.");
         return out;
+    }
+
+    private void limit(Account user, HttpServletRequest request) {
+        if (!counter.tryCode("user:" + user.id(), AuthThrottle.clientIp(request))) {
+            throw new FailedException("잠시 후 다시 시도해주세요.");
+        }
     }
 
     @PostMapping("/api/trainer-users")
@@ -125,11 +122,14 @@ public class UserTrainerRegisterController {
         r.validate();
         Account user = CurrentAccount.get().orElseThrow();
         long centerId = currentCenter.idOrFail(user, request.getHeader("X-Center-Id"));
+        limit(user, request);
         long centerUserId = jdbc.sql("select id from center_users where center_id = :c and user_id = :u and deleted_at is null").param("c", centerId).param("u", user.id()).query(Long.class).single();
         String code = ((String) raw).toUpperCase().replaceAll("[^A-Z0-9]", "");
-        List<Long> found = jdbc.sql("select id from trainers where trainer_code = :c and deleted_at is null").param("c", code).query(Long.class).list();
+        // 다른 헬스장 트레이너의 코드는 없는 코드와 같게 거절한다
+        List<Long> found = jdbc.sql("select t.id from trainers t where t.trainer_code = :c and t.deleted_at is null and exists (select 1 from center_trainers ct where ct.trainer_id = t.id and ct.center_id = :center)")
+                .param("c", code).param("center", centerId).query(Long.class).list();
         if (found.isEmpty()) {
-            throw new FailedException("트레이너 코드를 다시 확인해주세요.");
+            throw new FailedException(UNKNOWN_CODE);
         }
         long trainerId = found.get(0);
         boolean bookable = jdbc.sql("select count(*) from center_trainers ct join trainers t on t.id = ct.trainer_id and t.deleted_at is null and t.suspended_at is null where ct.center_id = :c and ct.trainer_id = :t and ct.status = 'ACTIVE'")
