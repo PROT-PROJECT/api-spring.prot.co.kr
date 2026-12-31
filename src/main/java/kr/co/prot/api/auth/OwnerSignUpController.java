@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class OwnerSignUpController {
 
+    private static final String ALREADY_REGISTERED = "이미 등록된 센터입니다.";
     private static final String EMAIL_TAKEN = "이미 사용 중인 이메일입니다.";
     private static final String CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -105,6 +106,9 @@ public class OwnerSignUpController {
         if (rejected == null) {
             rejected = checker.rejectedMessage(rules.get("business_number"));
         }
+        if (rejected == null && alreadyRegistered(rules)) {
+            rejected = ALREADY_REGISTERED;
+        }
         if (rejected == null && email != null && jdbc.sql("select count(*) from owners where email = :e").param("e", email).query(Long.class).single() > 0) {
             rejected = EMAIL_TAKEN;
         }
@@ -156,6 +160,9 @@ public class OwnerSignUpController {
         if (rejected != null) {
             throw new FailedException(rejected);
         }
+        if (alreadyRegistered(rules)) {
+            throw new FailedException(ALREADY_REGISTERED);
+        }
         Account owner = kr.co.prot.api.auth.CurrentAccount.get().orElseThrow();
         tx.executeWithoutResult(s -> addCenter(owner.id(), rules, LocalDateTime.now(Dates.SEOUL).withNano(0)));
         return success(owners.profile(owner, null));
@@ -179,6 +186,12 @@ public class OwnerSignUpController {
         businessNumber(rules, body);
         string(rules, body, "address", 255);
         rules.numericBetween("latitude", -90, 90, "-90", "90").numericBetween("longitude", -180, 180, "-180", "180");
+    }
+
+    // PHP Center::isAlreadyRegistered: 같은 사업자번호와 주소(띄어쓰기 무시). 사업자번호만 같은 것은 지점일 수 있어 막지 않는다
+    private boolean alreadyRegistered(Rules rules) {
+        return jdbc.sql("select count(*) from centers where business_number = :b and replace(address, ' ', '') = :a and deleted_at is null")
+                .param("b", rules.get("business_number")).param("a", rules.get("address").replace(" ", "")).query(Long.class).single() > 0;
     }
 
     private void addCenter(long ownerId, Rules rules, LocalDateTime now) {
