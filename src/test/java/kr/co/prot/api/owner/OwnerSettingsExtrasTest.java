@@ -333,6 +333,26 @@ class OwnerSettingsExtrasTest {
     }
 
     @Test
+    void rosterLinkingChecksTheName() throws Exception {
+        long row = rosterRow(center, "다른 이름", "01099990111");
+        MockHttpServletResponse saved = mine(patch("/api/owner/center-users/" + row).contentType("application/json").content("{\"name\":\"다른 이름\",\"contact\":\"01099990001\"}"));
+        assertEquals(200, saved.getStatus(), body(saved));
+        consent(member, center, false);
+        String now = body(mine(post("/api/owner/center-users/link-now").contentType("application/json").content("{\"ids\":[" + row + "]}")));
+        assertTrue(now.contains("\"status\":\"NEED_REQUEST\""), now);
+        MockHttpServletRequestBuilder join = post("/api/center-users").contentType("application/json").content("{\"center_id\":" + center + ",\"agrees\":{\"third_party\":true}}")
+                .header("Authorization", "Bearer " + jwt.issue(AccountType.USER, member, "http://x/")).header("X-Real-IP", "10.9.8." + IP.getAndIncrement());
+        String refused = body(mvc.perform(join).andReturn().getResponse());
+        assertTrue(refused.contains("등록된 이름과 달라"), refused);
+        assertEquals(1, jdbc.sql("select count(*) from center_users where center_id = :c and contact = '01099990001' and deleted_at is null and user_id is null").param("c", center).query(Long.class).single());
+        // 헬스장이 이름을 고치면 이어진다
+        assertEquals(200, mine(patch("/api/owner/center-users/" + row).contentType("application/json").content("{\"name\":\"" + TAG + "\",\"contact\":\"01099990001\"}")).getStatus());
+        MockHttpServletResponse joined = mvc.perform(join).andReturn().getResponse();
+        assertEquals(200, joined.getStatus(), body(joined));
+        assertEquals(member, jdbc.sql("select user_id from center_users where id = :id").param("id", row).query(Long.class).single());
+    }
+
+    @Test
     void linkNowLeavesARosterRowThatAnotherAccountWithdrawnFromAlone() throws Exception {
         consent(member, center, false);
         long row = rosterRow(center, "철회 뒤 남은 행", "01099990001");

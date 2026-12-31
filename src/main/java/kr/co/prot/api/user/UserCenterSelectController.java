@@ -126,6 +126,12 @@ public class UserCenterSelectController {
         return out;
     }
 
+    /** 연락처를 바꾼 적 있는 명부는 이름이 같은 계정에만 잇는다 (띄어쓰기, 대소문자 무시). 본인이 철회하고 남긴 행은 보지 않는다 */
+    public static boolean nameMismatch(Map<String, Object> row, Object accountName) {
+        return row.get("contact_changed_at") != null && row.get("withdrawn_user_id") == null
+                && !String.valueOf(row.get("name")).replaceAll("\\s", "").equalsIgnoreCase(String.valueOf(accountName).replaceAll("\\s", ""));
+    }
+
     private Map<String, Object> linkOrCreate(long centerId, Map<String, Object> user, LocalDateTime now) {
         String contact = String.valueOf(user.get("contact")).replaceAll("\\D", "");
         jdbc.sql("select id from center_users where center_id = :c and contact = :ct and deleted_at is null order by id for update").param("c", centerId).param("ct", contact).query().listOfRows();
@@ -140,6 +146,9 @@ public class UserCenterSelectController {
         for (Map<String, Object> row : same) {
             // 동의를 철회해 연결이 끊긴 행은 원래 계정만 이어받는다 (다른 계정은 아래에서 새 명부를 받는다)
             if (row.get("user_id") == null && (row.get("withdrawn_user_id") == null || ((Number) row.get("withdrawn_user_id")).longValue() == userId)) {
+                if (nameMismatch(row, user.get("name"))) {
+                    throw new Stop("헬스장에 등록된 이름과 달라 연결할 수 없어요. 헬스장에 확인해 주세요.");
+                }
                 long id = ((Number) row.get("id")).longValue();
                 jdbc.sql("update center_users set user_id = :u, withdrawn_user_id = null, linked_at = :now, updated_at = :now where id = :id").param("u", userId).param("now", now).param("id", id).update();
                 return jdbc.sql("select * from center_users where id = :id").param("id", id).query().listOfRows().get(0);
