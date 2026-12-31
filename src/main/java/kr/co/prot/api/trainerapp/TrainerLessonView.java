@@ -26,6 +26,19 @@ public final class TrainerLessonView {
     }
 
     public static boolean restorable(org.springframework.jdbc.core.simple.JdbcClient jdbc, Map<String, Object> r) {
+        return eligible(jdbc, r) && !settled(jdbc, r);
+    }
+
+    /** 마감한 수업이라 바로는 못 하지만 대표에게 복구를 요청할 수 있는지 */
+    static boolean restorableAfterClose(org.springframework.jdbc.core.simple.JdbcClient jdbc, Map<String, Object> r) {
+        return eligible(jdbc, r) && settled(jdbc, r);
+    }
+
+    private static boolean settled(org.springframework.jdbc.core.simple.JdbcClient jdbc, Map<String, Object> r) {
+        return jdbc.sql("select count(*) from settlement_items where lesson_id = :l").param("l", ((Number) r.get("id")).longValue()).query(Long.class).single() > 0;
+    }
+
+    private static boolean eligible(org.springframework.jdbc.core.simple.JdbcClient jdbc, Map<String, Object> r) {
         Object t = r.get("pt_ticket_id");
         Object late = r.get("is_late_canceled");
         boolean isLate = late instanceof Boolean b ? b : ((Number) late).intValue() == 1;

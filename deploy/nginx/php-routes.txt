@@ -40,7 +40,9 @@ DELETE /api/trainer/pt-products/{}
 DELETE /api/trainer/push-tokens
 DELETE /api/trainer/reviews/{}/reply
 DELETE /api/trainer/trainers
+DELETE /api/trainer/trainers/me/location-agreement
 DELETE /api/users
+DELETE /api/users/me/location-agreement
 GET /api/admin/access-logs
 GET /api/admin/admins
 GET /api/admin/admins/me
@@ -53,6 +55,7 @@ GET /api/admin/center-users
 GET /api/admin/center-users/{}
 GET /api/admin/centers
 GET /api/admin/centers/{}
+GET /api/admin/centers/{}/processing-agreement
 GET /api/admin/check-ins
 GET /api/admin/check-ins/{}
 GET /api/admin/consultations
@@ -76,6 +79,7 @@ GET /api/admin/owners
 GET /api/admin/owners/{}
 GET /api/admin/payments
 GET /api/admin/payments/{}
+GET /api/admin/processing-agreements
 GET /api/admin/pt-bookings
 GET /api/admin/pt-bookings/{}
 GET /api/admin/pt-products
@@ -317,6 +321,7 @@ PATCH /api/trainer/conversations/{}/read
 PATCH /api/trainer/lesson-records/{}/confirm
 PATCH /api/trainer/lessons/{}/end
 PATCH /api/trainer/lessons/{}/journal
+PATCH /api/trainer/lessons/{}/late-cancel
 PATCH /api/trainer/lessons/{}/memo
 PATCH /api/trainer/lessons/{}/no-show
 PATCH /api/trainer/lessons/{}/restore
@@ -441,6 +446,7 @@ PUT /api/admin/admins/{}
 PUT /api/admin/center-trainers/{}
 PUT /api/admin/center-users/{}
 PUT /api/admin/centers/{}
+PUT /api/admin/centers/{}/processing-agreement
 PUT /api/admin/check-ins/{}
 PUT /api/admin/consultations/{}
 PUT /api/admin/exercises/{}

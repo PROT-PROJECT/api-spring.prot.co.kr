@@ -812,13 +812,24 @@ public class MembershipPauseService {
         return new ArrayList<>(new LinkedHashSet<>(jdbc.sql("select trainer_id from pt_tickets where id in (:ids) and deleted_at is null and trainer_id is not null order by id").param("ids", ids).query(Long.class).list()));
     }
 
-    public void sendToTrainers(List<Map<String, Object>> items, String type, String title, String message) {
-        notifier.send("trainer", trainers(items), type, title, message, null, null);
+    /** 지금 이 회원을 담당하는, 이 센터에서 일하는 트레이너 모두 (PT 를 멈출 것이 없어도 휴회를 알린다) */
+    private List<Long> assigned(long centerUserId) {
+        return jdbc.sql("select tu.trainer_id from trainer_users tu join center_users cu on cu.id = tu.center_user_id"
+                        + " join center_trainers ct on ct.center_id = cu.center_id and ct.trainer_id = tu.trainer_id and ct.status != 'RESIGNED'"
+                        + " join trainers t on t.id = tu.trainer_id and t.deleted_at is null where tu.center_user_id = :cu and" + kr.co.prot.api.trainerapp.AssignedTrainers.ONGOING + "order by tu.trainer_id")
+                .param("cu", centerUserId).param("today", today()).query(Long.class).list();
+    }
+
+    public void sendToTrainers(long centerUserId, List<Map<String, Object>> items, String type, String title, String message) {
+        Set<Long> ids = new LinkedHashSet<>(trainers(items));
+        ids.addAll(assigned(centerUserId));
+        notifier.send("trainer", new ArrayList<>(ids), type, title, message, null, null);
     }
 
     /** 휴회로 PT 가 멈추거나 수업이 취소된 트레이너에게 알린다 */
-    private void sendToTrainers(List<Map<String, Object>> items, Object cancellations, String type, String title, String message) {
+    private void sendToTrainers(long centerUserId, List<Map<String, Object>> items, Object cancellations, String type, String title, String message) {
         Set<Long> ids = new LinkedHashSet<>(trainers(items));
+        ids.addAll(assigned(centerUserId));
         list(cancellations).stream().filter(c -> c.get("trainer_id") != null).forEach(c -> ids.add(lng(c.get("trainer_id"))));
         notifier.send("trainer", new ArrayList<>(ids), type, title, message, null, null);
     }
@@ -896,6 +907,7 @@ public class MembershipPauseService {
         // 기간 없는 PT 는 items 에 없으므로 취소한 수업의 트레이너를 더한다
         Set<Long> told = new LinkedHashSet<>(trainers(items));
         lessons.stream().filter(l -> l.get("trainer_id") != null).forEach(l -> told.add(lng(l.get("trainer_id"))));
+        told.addAll(assigned(lng(centerUser.get("id"))));
         notifier.send("trainer", new ArrayList<>(told), "MEMBER_PAUSED", "회원 휴회", centerUser.get("name") + " 회원 휴회 " + startedOn + " ~ " + endedOn + (lessons.isEmpty() ? "" : ", 수업 " + lessons.size() + "건 취소"), null, null);
         return null;
     }
@@ -972,7 +984,7 @@ public class MembershipPauseService {
         notifyMember(centerUser, items, "휴회를 해제했어요");
         String message = centerUser.get("name") + " 회원이 휴회를 해제했어요";
         sendToOwner(lng(centerUser.get("center_id")), "OWNER_PAUSE_REQUESTED", "휴회 해제", message, null);
-        sendToTrainers(items, pause.get("cancellations"), "PAUSE_RELEASED", "휴회 해제", message);
+        sendToTrainers(lng(pause.get("center_user_id")), items, pause.get("cancellations"), "PAUSE_RELEASED", "휴회 해제", message);
         return null;
     }
 
@@ -1078,7 +1090,7 @@ public class MembershipPauseService {
         notifyMember(centerUser, items, "휴회가 끝났어요");
         String message = centerUser.get("name") + " 회원의 휴회가 끝났어요";
         sendToOwner(lng(centerUser.get("center_id")), "OWNER_PAUSE_REQUESTED", "휴회 종료", message, null);
-        sendToTrainers(items, pause.get("cancellations"), "PAUSE_RELEASED", "휴회 종료", message);
+        sendToTrainers(lng(pause.get("center_user_id")), items, pause.get("cancellations"), "PAUSE_RELEASED", "휴회 종료", message);
     }
 
     /** 매일 09:00 membership-pauses:notify-ended — 어제 예정대로 끝난 휴회를 회원, 대표, 트레이너에게 알린다 */

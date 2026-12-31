@@ -35,8 +35,10 @@ public class OwnerSettlementController {
     private final OwnerCenter ownerCenter;
     private final Settlement settlement;
     private final TransactionTemplate tx;
+    private final kr.co.prot.api.notification.Notifier notifier;
 
-    public OwnerSettlementController(JdbcClient jdbc, OwnerCenter ownerCenter, Settlement settlement, TransactionTemplate tx) {
+    public OwnerSettlementController(JdbcClient jdbc, OwnerCenter ownerCenter, Settlement settlement, TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.settlement = settlement;
@@ -123,7 +125,13 @@ public class OwnerSettlementController {
         long centerId = centerId(request);
         tx.executeWithoutResult(status -> {
             lockCenter(centerId);
-            jdbc.sql("delete from settlement_holds where lesson_id = :l").param("l", openLesson(centerId, id)).update();
+            long lessonId = openLesson(centerId, id);
+            // 트레이너가 낸 이의의 보류를 풀면 그 트레이너에게 알린다
+            Long objector = jdbc.sql("select trainer_id from settlement_holds where lesson_id = :l and trainer_id is not null").param("l", lessonId).query(Long.class).optional().orElse(null);
+            jdbc.sql("delete from settlement_holds where lesson_id = :l").param("l", lessonId).update();
+            if (objector != null) {
+                notifier.send("trainer", java.util.List.of(objector), "SETTLEMENT_ANSWERED", "정산 문의 답변", "대표가 확인해 그 수업을 정산에 다시 넣었어요", "lesson", lessonId);
+            }
         });
         return ok(null);
     }

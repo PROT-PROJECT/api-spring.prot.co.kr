@@ -45,6 +45,11 @@ public class WorkoutController {
         this.jdbc = jdbc;
     }
 
+    // PHP CheckIn::AUTO_CHECK_OUT_HOURS
+    private static final int AUTO_CHECK_OUT_HOURS = 6;
+    // PHP Workout::scopeLatestInProgressToday — 오늘 시작했거나, 자정을 넘겨도 끝낼 수 있게 시작한 지 AUTO_CHECK_OUT_HOURS 가 지나지 않은 운동
+    private static final String IN_PROGRESS_SQL = "select * from workouts where center_user_id = :cu and ended_at is null and (started_at between :f and :t or started_at > :since) order by started_at desc, id desc";
+
     @GetMapping("/api/workouts/today")
     Map<String, Object> today(HttpServletRequest request) {
         Account user = CurrentAccount.get().orElseThrow();
@@ -65,8 +70,8 @@ public class WorkoutController {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         LocalDateTime from = today.atStartOfDay();
         LocalDateTime to = today.atTime(23, 59, 59);
-        Map<String, Object> inProgress = jdbc.sql("select * from workouts where center_user_id = :cu and ended_at is null and started_at between :f and :t order by started_at desc, id desc limit 1")
-                .param("cu", centerUserId).param("f", from).param("t", to).query().listOfRows().stream().findFirst().orElse(null);
+        Map<String, Object> inProgress = jdbc.sql(IN_PROGRESS_SQL + " limit 1")
+                .param("cu", centerUserId).param("f", from).param("t", to).param("since", now().minusHours(AUTO_CHECK_OUT_HOURS)).query().listOfRows().stream().findFirst().orElse(null);
         Map<String, Object> ended = inProgress != null ? null : jdbc.sql("select * from workouts where center_user_id = :cu and ended_at is not null and started_at between :f and :t order by ended_at desc, id desc limit 1")
                 .param("cu", centerUserId).param("f", from).param("t", to).query().listOfRows().stream().findFirst().orElse(null);
         data.put("status", inProgress != null ? "IN_PROGRESS" : ended != null ? "ENDED" : "BEFORE");
@@ -96,7 +101,9 @@ public class WorkoutController {
             endedWorkouts.add(m);
         }
         data.put("ended_workouts", endedWorkouts);
-        data.put("is_checked_in", jdbc.sql("select count(*) from check_ins where center_user_id = :cu and checked_in_on = :d").param("cu", centerUserId).param("d", today).query(Long.class).single() > 0 ? 1 : 0);
+        // 자정을 넘겨 운동 중이면 시작한 날의 출석으로 본다. 앱이 같은 방문을 새 출석으로 또 남기지 않게 한다
+        LocalDate startedOn = inProgress == null ? today : LocalDate.parse(Dates.plain(inProgress.get("started_at")).substring(0, 10));
+        data.put("is_checked_in", jdbc.sql("select count(*) from check_ins where center_user_id = :cu and checked_in_on in (:d)").param("cu", centerUserId).param("d", List.of(today, startedOn)).query(Long.class).single() > 0 ? 1 : 0);
         return ok(data);
     }
 
@@ -317,8 +324,8 @@ public class WorkoutController {
         long wid = tx.execute(status -> {
             jdbc.sql("select id from center_users where id = :id for update").param("id", cuId).query().listOfRows();
             resumeTodayCheckIn(cuId);
-            String inProgressSql = "select * from workouts where center_user_id = :cu and ended_at is null and started_at between :f and :t order by started_at desc, id desc";
-            List<Map<String, Object>> open = jdbc.sql(inProgressSql + " for update").param("cu", cuId).param("f", today.atStartOfDay()).param("t", today.atTime(23, 59, 59)).query().listOfRows();
+            List<Map<String, Object>> open = jdbc.sql(IN_PROGRESS_SQL + " for update").param("cu", cuId).param("f", today.atStartOfDay()).param("t", today.atTime(23, 59, 59))
+                    .param("since", now().minusHours(AUTO_CHECK_OUT_HOURS)).query().listOfRows();
             Map<String, Object> current = open.isEmpty() ? null : open.get(0);
             if (current != null && (routineId == null || (current.get("routine_id") != null && ((Number) current.get("routine_id")).longValue() == routineId))) {
                 return id(current);

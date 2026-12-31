@@ -181,8 +181,9 @@ public class TrainerBookingController {
                     product.put("valid_days", order.get("valid_days"));
                 } else {
                     long productId = ((Number) b.get("pt_product_id")).longValue();
-                    product.putAll(jdbc.sql("select * from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst()
-                            .orElseThrow(() -> new ModelNotFoundException("App\\Models\\PtProduct", String.valueOf(productId))));
+                    // 결제 없는 신청도 신청 때 남긴 상품 값으로 만든다
+                    product.putAll(kr.co.prot.api.ptbooking.ProductSnapshot.apply(b, jdbc.sql("select * from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst()
+                            .orElseThrow(() -> new ModelNotFoundException("App\\Models\\PtProduct", String.valueOf(productId)))));
                 }
                 if ("TRIAL".equals(product.get("type")) && hasTrialTicket(centerUserId)) {
                     return "무료 체험은 한 번만 신청할 수 있습니다.";
@@ -296,7 +297,7 @@ public class TrainerBookingController {
         LocalDate startedOn = now.toLocalDate();
         LocalDate expiredOn = PtPeriod.expiredOn(startedOn, product.get("valid_days"), product.get("valid_months"));
         Object productId = product.get("id");
-        Object pauseRule = productId == null ? null : jdbc.sql("select pause_rule from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst().map(r -> r.get("pause_rule")).orElse(null);
+        Object pauseRule = product.get("pause_rule") != null || productId == null ? product.get("pause_rule") : jdbc.sql("select pause_rule from pt_products where id = :id").param("id", productId).query().listOfRows().stream().findFirst().map(r -> r.get("pause_rule")).orElse(null);
         Map<String, Object> center = jdbc.sql("select * from centers where id = :id").param("id", b.get("center_id")).query().listOfRows().get(0);
         Map<String, Object> rule = new LinkedHashMap<>();
         CenterService.putCancelRule(rule, center, startedOn);

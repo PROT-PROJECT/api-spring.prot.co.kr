@@ -202,7 +202,7 @@ public class OwnerSignUpController {
         for (int attempt = 1; ; attempt++) {
             try {
                 GeneratedKeyHolder keys = new GeneratedKeyHolder();
-                jdbc.sql("insert into centers (owner_id, name, code, business_number, address, latitude, longitude, check_in_code, created_at, updated_at) values (:o, :n, :code, :b, :a, :lat, :lng, :ci, :now, :now)")
+                jdbc.sql("insert into centers (owner_id, name, code, business_number, address, latitude, longitude, check_in_code, processing_agreement_required, created_at, updated_at) values (:o, :n, :code, :b, :a, :lat, :lng, :ci, 1, :now, :now)")
                         .param("o", ownerId).param("n", rules.get("center_name")).param("code", newCode()).param("b", rules.get("business_number"))
                         .param("a", rules.get("address")).param("lat", lat, java.sql.Types.DECIMAL).param("lng", lng, java.sql.Types.DECIMAL)
                         .param("ci", randomString(ALNUM, 32)).param("now", now).update(keys);

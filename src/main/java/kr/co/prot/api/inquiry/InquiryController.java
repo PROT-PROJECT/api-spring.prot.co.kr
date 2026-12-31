@@ -142,13 +142,12 @@ public class InquiryController {
                 .requiredWith("longitude", "latitude");
         rules.validate();
         Account user = CurrentAccount.get().orElseThrow();
-        Double latitude = rules.decimal("latitude");
-        if (latitude != null) {
-            centers.recordLocationUsage(user, "CENTER_DISTANCES");
-        }
+        boolean usable = rules.decimal("latitude") == null || centers.recordLocationUsage(user, "CENTER_DISTANCES");
+        Double latitude = usable ? rules.decimal("latitude") : null;
+        Double longitude = usable ? rules.decimal("longitude") : null;
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
-        body.put("data", centers.inquiryCenters(user.id(), request.getHeader("X-Center-Id"), latitude, rules.decimal("longitude")));
+        body.put("data", centers.inquiryCenters(user.id(), request.getHeader("X-Center-Id"), latitude, longitude));
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
     }

@@ -96,6 +96,89 @@ public class OwnerLessonController {
         return m;
     }
 
+    /** 대체 수업: 시작 전 수업의 트레이너를 바꾼다. 수업료는 수업에 적힌 트레이너에게 정산되므로(Settlement) 이용권의 트레이너는 그대로 둔다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/owner/lessons/{id}/trainer")
+    Map<String, Object> changeTrainer(@PathVariable("id") String idText, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        long id = idText.matches("\\d{1,18}") ? Long.parseLong(idText) : -1;
+        Map<String, Object> first = jdbc.sql("select * from lessons where id = :id").param("id", id).query().listOfRows().stream().findFirst()
+                .orElseThrow(() -> new ModelNotFoundException("App\\Models\\Lesson", idText));
+        long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        if (((Number) first.get("center_id")).longValue() != centerId) {
+            throw new FailedException("자기 센터 수업만 바꿀 수 있습니다.");
+        }
+        Rules rules = Rules.ofBody(body, Map.of("trainer_id", "트레이너"));
+        rules.required("trainer_id").integerBetween("trainer_id", 1, Integer.MAX_VALUE);
+        rules.validate();
+        long from = ((Number) first.get("trainer_id")).longValue();
+        long to = Long.parseLong(rules.get("trainer_id").trim());
+        if (from == to) {
+            throw new FailedException("이미 이 수업을 맡은 트레이너입니다.");
+        }
+        Object bookingId = first.get("pt_booking_id");
+        long centerUserId = ((Number) first.get("center_user_id")).longValue();
+        String rejected = tx.execute(st -> {
+            // 트레이너(작은 id 부터), 신청, 명부 행, 이용권, 수업 순서로 잡는다
+            jdbc.sql("select id from trainers where id in (:ids) order by id for update").param("ids", List.of(from, to)).query().listOfRows();
+            if (bookingId != null) {
+                jdbc.sql("select id from pt_bookings where id = :id for update").param("id", ((Number) bookingId).longValue()).query().listOfRows();
+            }
+            jdbc.sql("select id from center_users where id = :id for update").param("id", centerUserId).query().listOfRows();
+            if (first.get("pt_ticket_id") != null) {
+                jdbc.sql("select id from pt_tickets where id = :id for update").param("id", ((Number) first.get("pt_ticket_id")).longValue()).query().listOfRows();
+            }
+            Map<String, Object> l = jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0);
+            java.time.LocalDateTime now = java.time.LocalDateTime.now(Dates.SEOUL).withNano(0);
+            java.time.LocalDateTime startedAt = (java.time.LocalDateTime) l.get("scheduled_started_at");
+            if (((Number) l.get("trainer_id")).longValue() != from) {
+                return "그 사이 수업이 바뀌었어요. 다시 불러온 뒤 시도해 주세요.";
+            }
+            if (!"SCHEDULED".equals(l.get("status")) || !startedAt.isAfter(now)) {
+                return "시작 전인 수업만 트레이너를 바꿀 수 있습니다.";
+            }
+            if (!jdbc.sql("select id from lesson_requests where lesson_id = :l and status = 'PENDING' for update").param("l", id).query().listOfRows().isEmpty()) {
+                return "이 수업에 처리를 기다리는 요청이 있어요. 요청을 먼저 처리해 주세요.";
+            }
+            boolean bookable = jdbc.sql("""
+                    select count(*) from center_trainers ct join trainers t on t.id = ct.trainer_id and t.deleted_at is null and t.suspended_at is null
+                    where ct.center_id = :c and ct.trainer_id = :t and ct.status = 'ACTIVE'""")
+                    .param("c", centerId).param("t", to).query(Long.class).single() > 0;
+            if (!bookable) {
+                return "이 헬스장에서 수업할 수 있는 트레이너가 아닙니다.";
+            }
+            boolean overlapped = jdbc.sql("select count(*) from lessons where trainer_id = :t and status != 'CANCELED' and scheduled_started_at < :e and scheduled_ended_at > :s")
+                    .param("t", to).param("s", startedAt).param("e", l.get("scheduled_ended_at")).query(Long.class).single() > 0
+                    || jdbc.sql("select count(*) from pt_bookings where trainer_id = :t and status = 'PENDING' and scheduled_started_at < :e and scheduled_ended_at > :s")
+                    .param("t", to).param("s", startedAt).param("e", l.get("scheduled_ended_at")).query(Long.class).single() > 0;
+            if (overlapped) {
+                return "그 시간에 다른 수업이나 예약 신청이 있는 트레이너입니다.";
+            }
+            jdbc.sql("update lessons set trainer_id = :t, updated_at = :now where id = :id").param("t", to).param("now", now).param("id", id).update();
+            if (bookingId != null) {
+                jdbc.sql("update pt_bookings set trainer_id = :t, updated_at = :now where id = :id").param("t", to).param("now", now).param("id", ((Number) bookingId).longValue()).update();
+            }
+            // 대체 트레이너도 루틴을 쓰고 수업을 시작할 수 있게 담당 회원으로 잇는다 (건강정보 열람은 이용권 트레이너만이라 넓어지지 않는다)
+            jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source, created_at, updated_at) select :t, :cu, 'TICKET', :now, :now from dual where not exists (select 1 from trainer_users where trainer_id = :t and center_user_id = :cu)")
+                    .param("t", to).param("cu", centerUserId).param("now", now).update();
+            Map<String, Object> member = jdbc.sql("select name, user_id from center_users where id = :id").param("id", centerUserId).query().singleRow();
+            String newName = jdbc.sql("select name from trainers where id = :id").param("id", to).query(String.class).single();
+            String when = startedAt.format(java.time.format.DateTimeFormatter.ofPattern("M월 d일 HH:mm"));
+            if (member.get("user_id") instanceof Number userId) {
+                notifier.send("user", List.of(userId.longValue()), "LESSON_RESCHEDULED", newName, when + " 수업의 트레이너가 바뀌었어요", "lesson", id);
+            }
+            notifier.send("trainer", List.of(from), "LESSON_RESCHEDULED", (String) member.get("name"), when + " 수업을 다른 트레이너가 맡게 됐어요", "lesson", id);
+            notifier.send("trainer", List.of(to), "LESSON_RESCHEDULED", (String) member.get("name"), when + " 수업을 맡게 됐어요", "lesson", id);
+            return null;
+        });
+        if (rejected != null) {
+            throw new FailedException(rejected);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("data", null);
+        out.put("message", "성공적으로 처리되었습니다.");
+        return out;
+    }
+
     @GetMapping("/api/owner/lesson-confirmations")
     Map<String, Object> confirmations(HttpServletRequest request) {
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));

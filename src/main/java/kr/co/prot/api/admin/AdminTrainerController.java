@@ -376,7 +376,7 @@ public class AdminTrainerController {
         long id = id(review.get("id"));
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         int priv = Integer.parseInt(r.get("is_private"));
-        jdbc.sql("update reviews set updated_at = if(content <=> :c and is_private <=> :p, updated_at, :now), content = :c, is_private = :p where id = :id")
+        jdbc.sql("update reviews set updated_at = if(content <=> :c and is_private <=> :p, updated_at, :now), content = :c, hidden_by_admin = if(is_private <=> :p, hidden_by_admin, :p), is_private = :p where id = :id")
                 .param("c", r.get("content")).param("p", priv).param("now", now).param("id", id).update();
         String reply = r.filled("reply") && !r.get("reply").isEmpty() ? r.get("reply") : null;
         if (!java.util.Objects.equals(reply, review.get("reply"))) {

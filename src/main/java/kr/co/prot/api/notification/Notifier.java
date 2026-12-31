@@ -41,7 +41,8 @@ public class Notifier {
             "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "CHECK_IN", "MESSAGE_RECEIVED", "REVIEW_CREATED", "SATISFACTION_RECEIVED", "INQUIRY_ANSWERED", "ROUTINE_REMINDER", "CENTER_USAGE",
             "POINT_EXPIRING", "COUPON_EXPIRING", "PT_CANCEL_RULE_CHANGED", "LESSON_CONFIRM_REQUESTED", "LESSON_CONFIRM_DISPUTED", "LESSON_NO_SHOW", "LESSON_RESTORED",
             "OWNER_LESSON_DISPUTED", "OWNER_LESSON_RESTORED", "OWNER_INQUIRY_RECEIVED", "OWNER_CONSULTATION_REQUESTED", "OWNER_NOTICE_PUBLISHED", "OWNER_COUPON_USED",
-            "OWNER_SUBSCRIPTION_PAID", "OWNER_HQ_NOTICE", "PAUSE_DECIDED", "MEMBER_PAUSED", "PAUSE_RELEASED", "OWNER_PAUSE_REQUESTED", "LESSON_REGISTERED");
+            "OWNER_SUBSCRIPTION_PAID", "OWNER_HQ_NOTICE", "PAUSE_DECIDED", "MEMBER_PAUSED", "PAUSE_RELEASED", "OWNER_PAUSE_REQUESTED", "LESSON_REGISTERED",
+            "LESSON_CANCELED", "LESSON_RESCHEDULED", "OWNER_SETTLEMENT_OBJECTED", "SETTLEMENT_ANSWERED", "OWNER_LESSON_REQUESTED", "LESSON_REQUEST_ANSWERED", "REPORT_RESULT");
 
     static {
         for (String t : List.of("PT_BOOKING_REQUESTED", "PT_BOOKING_CANCELED", "PT_BOOKING_RESCHEDULED")) {
@@ -67,6 +68,17 @@ public class Notifier {
         this.jdbc = jdbc;
         this.urls = urls;
         this.fcm = fcm;
+    }
+
+    /** PHP Lesson::notifyChanged — 수업이 취소되거나 시각이 바뀐 것을 회원(앱 연동)과 트레이너에게 알린다. message 는 예정 시각으로 문구를 만든다 */
+    public void sendLessonChange(long lessonId, String type, java.util.function.UnaryOperator<String> message) {
+        Map<String, Object> l = jdbc.sql("""
+                select l.trainer_id, t.name as trainer_name, cu.name as member_name, u.id as user_id, date_format(l.scheduled_started_at, '%c월 %e일 %H:%i') as label
+                from lessons l join center_users cu on cu.id = l.center_user_id join trainers t on t.id = l.trainer_id
+                left join users u on u.id = cu.user_id and u.deleted_at is null where l.id = :id""").param("id", lessonId).query().singleRow();
+        String body = message.apply((String) l.get("label"));
+        send("user", java.util.Collections.singletonList(l.get("user_id") == null ? null : ((Number) l.get("user_id")).longValue()), type, (String) l.get("trainer_name"), body, "lesson", lessonId);
+        send("trainer", List.of(((Number) l.get("trainer_id")).longValue()), type, (String) l.get("member_name"), body, "lesson", lessonId);
     }
 
     /** accountType: user, trainer, owner. notifiableType: 알림이 가리키는 행의 morph 값(lesson, pt_booking 등), 없으면 null */
@@ -160,8 +172,19 @@ public class Notifier {
                 .param("at", accountType).param("ids", pushAccounts).query().listOfRows()) {
             long accountId = ((Number) t.get("account_id")).longValue();
             Long centerId = trainerApp ? urls.trainerCenterId(type, url, notifiableType, notifiableId, accountId) : null;
-            schedulePush(((Number) t.get("id")).longValue(), accountType, accountId, (String) t.get("token"), pushTitle, pushBody, finalUrl, notificationIds.get(accountId), centerId, 1);
+            schedulePush(((Number) t.get("id")).longValue(), accountType, accountId, (String) t.get("token"), pushTitle, pushBody, finalUrl, notificationIds.get(accountId), centerId, marketingCenterId, 1);
         }
+    }
+
+    // 광고 시각이 아니고, 푸시와 소식 알림을 켜 두었고, 그 지점 광고 동의가 남아 있는지
+    private boolean canSendMarketing(String accountType, long accountId, long centerId) {
+        int hour = LocalDateTime.now(Dates.SEOUL).getHour();
+        if (hour >= QUIET_STARTED_HOUR || hour < QUIET_ENDED_HOUR) {
+            return false;
+        }
+        String table = TABLE.get(accountType);
+        return !enabled(table, accountType, List.of(accountId), "PUSH", centerId).isEmpty()
+                && !enabled(table, accountType, List.of(accountId), SETTING.get("EVENT_PUBLISHED"), null).isEmpty();
     }
 
     // 지워지지 않았고 그 설정 항목을 끄지 않은 계정 (settingType 이 null 이면 설정은 보지 않는다). marketingCenterId 가 있으면 그 지점 광고에 동의한 계정만
@@ -205,7 +228,7 @@ public class Notifier {
         return contact.replaceFirst("^(\\d{3})(\\d{3,4})(\\d{4})$", "$1-$2-$3");
     }
 
-    private void schedulePush(long pushTokenId, String accountType, long accountId, String token, String title, String body, String url, Long notificationId, Long centerId, int attempt) {
+    private void schedulePush(long pushTokenId, String accountType, long accountId, String token, String title, String body, String url, Long notificationId, Long centerId, Long marketingCenterId, int attempt) {
         pushes.schedule(() -> {
             try {
                 // 잡이 도는 사이 로그아웃했거나 다른 계정으로 옮겨진 기기에는 보내지 않는다
@@ -214,13 +237,17 @@ public class Notifier {
                 if (!still) {
                     return;
                 }
+                // 광고는 다시 보낼 때도 시각과 동의를 확인한다
+                if (attempt > 1 && marketingCenterId != null && !canSendMarketing(accountType, accountId, marketingCenterId)) {
+                    return;
+                }
                 // FCM 이 없어진 토큰이라고 답하면 지우고 끝낸다
                 if (!fcm.send(token, title, body, url, notificationId, centerId)) {
                     jdbc.sql("delete from push_tokens where id = :id").param("id", pushTokenId).update();
                 }
             } catch (Exception e) {
                 if (attempt < 3) {
-                    schedulePush(pushTokenId, accountType, accountId, token, title, body, url, notificationId, centerId, attempt + 1);
+                    schedulePush(pushTokenId, accountType, accountId, token, title, body, url, notificationId, centerId, marketingCenterId, attempt + 1);
                 } else {
                     LOG.error("푸시를 보내지 못했습니다: token_id={}", pushTokenId, kr.co.prot.api.common.SafeLog.scrub(e));
                 }
