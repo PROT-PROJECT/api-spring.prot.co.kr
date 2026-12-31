@@ -17,7 +17,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** PROT_ENVIRONMENT 를 정하지 않으면 인증번호는 매번 새로 만든다 (속성을 지정하지 않고 띄운다) */
-@SpringBootTest
+// 실행하는 셸의 PROT_ENVIRONMENT 와 상관없이 값이 없는 상태로 본다
+@SpringBootTest(properties = "prot.environment=")
 @AutoConfigureMockMvc
 class VerificationCodeEnvironmentTest {
 

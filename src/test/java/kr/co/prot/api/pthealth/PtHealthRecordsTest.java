@@ -220,8 +220,15 @@ class PtHealthRecordsTest {
     void centerConsentWithdrawalDeletesThatCentersRecords() throws Exception {
         consent(user, "{\"is_agreed\":true}", 200);
         write(first, "{\"pain_parts\":\"무릎\",\"avoid_moves\":null,\"intensity_notes\":null}", 200);
+        // 같은 회원의 다른 지점 기록과 같은 지점의 다른 회원 기록은 남는다
+        String other = "insert into pt_health_records (pt_ticket_id, user_id, center_id, trainer_id, consented_at, created_at, updated_at) values (";
+        jdbc.sql(other + (ticket + 1000000) + ", " + user + ", " + (center + 1000000) + ", " + first + ", now(), now(), now())").update();
+        jdbc.sql(other + (ticket + 2000000) + ", " + (user + 1000000) + ", " + center + ", " + first + ", now(), now(), now())").update();
+        String others = " from pt_health_records where pt_ticket_id in (" + (ticket + 1000000) + ", " + (ticket + 2000000) + ")";
         call(as(post("/api/center-users/" + center + "/withdraw-consent"), AccountType.USER, user, null), 200);
-        assertEquals(0, count("select count(*) from pt_health_records where center_id = " + center));
+        assertEquals(0, count("select count(*) from pt_health_records where center_id = " + center + " and user_id = " + user));
+        assertEquals(2, count("select count(*)" + others));
+        jdbc.sql("delete" + others).update();
         assertEquals(0, count("select count(*) from consent_records where account_type = 'user' and account_id = " + user + " and document = 'PT_HEALTH' and withdrawn_at is null"));
         assertEquals(1, count("select count(*) from pt_health_access_logs where pt_ticket_id = " + ticket + " and action = 'DELETE' and account_type = 'user'"));
     }

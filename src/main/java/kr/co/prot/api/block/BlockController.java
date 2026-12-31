@@ -76,9 +76,7 @@ public class BlockController {
         long trainerId = Long.parseLong(rules.get("trainer_id").replaceFirst("^\\+", ""));
         Long centerId = currentCenter.idOrNull(user, request.getHeader("X-Center-Id"));
         // 지금 보이는 트레이너는 그 지점 명부에 있는 회원에게만 해당한다 (트레이너 목록과 같다)
-        boolean viewable = centerId != null
-                && jdbc.sql("select count(*) from center_users where center_id = :c and user_id = :u and deleted_at is null").param("c", centerId).param("u", user.id()).query(Long.class).single() > 0
-                && trainerAccess.isViewable(user.id(), trainerId, centerId);
+        boolean viewable = centerId != null && trainerAccess.isViewable(user.id(), trainerId, centerId);
         // 볼 수 없고 이력도 없는 트레이너는 없는 트레이너와 같이 답한다
         if (jdbc.sql("select count(*) from trainers where id = :id and deleted_at is null").param("id", trainerId).query(Long.class).single() == 0
                 || (!viewable && !hasHistory(user.id(), trainerId))) {
