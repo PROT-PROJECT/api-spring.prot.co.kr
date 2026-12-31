@@ -140,20 +140,29 @@ class ScopeFollowupsTest {
         send(post("/api/trainer/routines"), token(AccountType.TRAINER, trainer), body, 200);
         long routine = count("select id from routines where center_user_id = " + centerUser);
         send(patch("/api/trainer/routines/" + routine), token(AccountType.TRAINER, trainer), edit, 200);
+        jdbc.sql("update pt_tickets set lesson_count = 1 where id = " + ticket).update();
+        jdbc.sql("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, status, scheduled_started_at, scheduled_ended_at) values (" + center + ", " + centerUser + ", " + trainer + ", " + ticket + ", 1, 'COMPLETED', now() - interval 9 day, now() - interval 9 day)").update();
+        send(post("/api/trainer/routines"), token(AccountType.TRAINER, trainer), body, 200);
+        send(patch("/api/trainer/routines/" + routine), token(AccountType.TRAINER, trainer), edit, 200);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         jdbc.sql("update routines set is_draft = 0, is_start_alarm_on = 1, start_alarm_time = :at, repeat_weekdays = '[\"MON\",\"TUE\",\"WED\",\"THU\",\"FRI\",\"SAT\",\"SUN\"]', updated_at = now() - interval 2 day where id = :id")
                 .param("at", now.format(DateTimeFormatter.ofPattern("HH:mm"))).param("id", routine).update();
 
+        String reminders = "select count(*) from notifications where account_type = 'user' and account_id = " + user + " and type = 'ROUTINE_REMINDER'";
+        scheduled.routineReminders();
+        assertEquals(1, count(reminders));
+        jdbc.sql("delete from notifications where account_type = 'user' and account_id = " + user).update();
+
         long next = trainer(code("N"));
         join(center, next, "ACTIVE");
-        jdbc.sql("update pt_tickets set trainer_id = " + next + " where id = " + ticket).update();
+        jdbc.sql("update pt_tickets set trainer_id = " + next + ", lesson_count = 10 where id = " + ticket).update();
         jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source) values (" + next + ", " + centerUser + ", 'TICKET')").update();
 
         send(post("/api/trainer/routines"), token(AccountType.TRAINER, trainer), body, 403);
         send(patch("/api/trainer/routines/" + routine), token(AccountType.TRAINER, trainer), edit, 403);
         send(post("/api/trainer/routines"), token(AccountType.TRAINER, next), body, 200);
         scheduled.routineReminders();
-        assertEquals(0, count("select count(*) from notifications where account_type = 'user' and account_id = " + user + " and type = 'ROUTINE_REMINDER'"));
+        assertEquals(0, count(reminders));
     }
 
     @Test
@@ -236,6 +245,10 @@ class ScopeFollowupsTest {
         for (String url : urls) {
             assertEquals("선택한 헬스장이 없습니다.", send(get(url), member, null, 403).get("message"));
         }
+        String block = "{\"trainer_id\":" + trainer + "}";
+        send(post("/api/blocks"), member, block, 403);
+        jdbc.sql("insert into conversations (center_id, type, center_user_id, trainer_id) values (" + center + ", 'USER_TRAINER', " + centerUser + ", " + trainer + ")").update();
+        send(post("/api/blocks"), member, block, 200);
     }
 
     @Test

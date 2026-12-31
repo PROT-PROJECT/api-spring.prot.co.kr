@@ -16,6 +16,10 @@ public final class AssignedTrainers {
             + " or exists (select 1 from lessons ol where ol.trainer_id = tu.trainer_id and ol.center_user_id = tu.center_user_id and ol.status in ('SCHEDULED', 'IN_PROGRESS'))"
             + " or exists (select 1 from pt_bookings ob where ob.trainer_id = tu.trainer_id and ob.center_user_id = tu.center_user_id and ob.status = 'PENDING')) ";
 
+    /** 담당을 넘긴 상태 — :t 의 담당은 끝났고 :cu 를 다른 트레이너가 이어서 맡고 있다. 일지(루틴) 저장과 알림만 쓴다. :today 를 쓴다 */
+    public static final String HANDED_OVER = " (not exists (select 1 from trainer_users tu where tu.center_user_id = :cu and tu.trainer_id = :t and" + ONGOING + ")"
+            + " and exists (select 1 from trainer_users tu where tu.center_user_id = :cu and tu.trainer_id != :t and" + ONGOING + ")) ";
+
     private AssignedTrainers() {
     }
 }

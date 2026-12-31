@@ -284,10 +284,10 @@ public class TrainerRoutineWriteController {
         if (!ok) {
             throw new FailedException("담당 회원이 아닙니다.");
         }
-        // 담당이 끝난 회원의 일지는 보기만 한다
-        boolean ongoing = jdbc.sql("select count(*) from trainer_users tu where tu.center_user_id = :cu and tu.trainer_id = :t and" + AssignedTrainers.ONGOING)
-                .param("cu", centerUserId).param("t", trainerId).param("today", java.time.LocalDate.now(Dates.SEOUL)).query(Long.class).single() > 0;
-        if (!ongoing) {
+        // 다른 트레이너가 넘겨받은 회원의 일지는 보기만 한다
+        boolean handedOver = jdbc.sql("select" + AssignedTrainers.HANDED_OVER)
+                .param("cu", centerUserId).param("t", trainerId).param("today", java.time.LocalDate.now(Dates.SEOUL)).query(Boolean.class).single();
+        if (handedOver) {
             throw new FailedException("담당이 끝난 회원의 일지는 저장할 수 없습니다.");
         }
     }

@@ -173,8 +173,8 @@ public class ScheduledCommands {
             // 일지를 쓴 트레이너가 그 회원의 담당이 아니게 됐거나 퇴사, 탈퇴, 정지면 알림을 끌 사람이 없어 보내지 않는다
             boolean trainerOk = jdbc.sql("""
                     select count(*) from trainers t where t.id = :t and t.deleted_at is null and t.suspended_at is null
-                      and exists (select 1 from trainer_users tu where tu.trainer_id = t.id and tu.center_user_id = :cu and""" + kr.co.prot.api.trainerapp.AssignedTrainers.ONGOING + """
-                    )
+                      and exists (select 1 from trainer_users tu where tu.trainer_id = t.id and tu.center_user_id = :cu)
+                      and not""" + kr.co.prot.api.trainerapp.AssignedTrainers.HANDED_OVER + """
                       and exists (select 1 from center_trainers ct where ct.trainer_id = t.id and ct.center_id = :c and ct.status != 'RESIGNED')""")
                     .param("t", routine.get("trainer_id")).param("cu", routine.get("cu_id")).param("c", routine.get("cu_center_id")).param("today", now.toLocalDate()).query(Long.class).single() > 0;
             if (!trainerOk) {
