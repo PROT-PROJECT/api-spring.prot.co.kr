@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
  * URGENT_REPORT_ADMIN_CONTACTS 가 있을 때만 켠다. 문자에는 이름, 신고 사유, 대화 내용을 넣지 않는다.
  * <ul>
  * <li>처음: 프로티 관리자, 이어서 지점 대표. 대표가 신고당한 쪽이면 대표에게는 보내지 않는다</li>
- * <li>30분 뒤에도 확인이 없으면 관리자에게 한 번 더. 확인은 처리 완료, 처음 알린 뒤 담당자 배정·변경, 신고 뒤 원문 열람이다</li>
+ * <li>운영시간(BusinessHours)으로 30분 뒤에도 확인이 없으면 관리자에게 한 번 더. 확인은 처리 완료, 처음 알린 뒤 담당자 배정·변경, 신고 뒤 원문 열람이다</li>
  * </ul>
  */
 @Component
@@ -110,7 +110,7 @@ public class UrgentReportAlert {
     // ponytail: 1분마다 conversation_reports 전체를 훑는다. 신고가 수만 건이 되면 handled_at 색인을 붙인다
     void run(LocalDateTime now) {
         List<Map<String, Object>> reports = jdbc.sql("""
-                        select r.id, c.type, c.assigned_admin_id,
+                        select r.id, r.created_at, c.type, c.assigned_admin_id,
                                a.report_id as alert_id, a.assigned_admin_id as first_admin_id, a.admin_sent_at, a.owner_sent_at, a.reminded_at,
                                o.contact as owner_contact, if(r.trainer_id is null, t.contact, cu.contact) as reported_contact,
                                exists (select 1 from admin_access_logs l where l.target_type = 'CONVERSATION' and l.target_id = c.id and l.created_at >= r.created_at) as is_viewed
@@ -121,35 +121,43 @@ public class UrgentReportAlert {
                         left join trainers t on t.id = c.trainer_id
                         left join center_users cu on cu.id = c.center_user_id
                         left join urgent_report_alerts a on a.report_id = r.id
-                        where r.handled_at is null and r.created_at >= :since and r.reason in\s""" + ReportUrgency.SQL_IN + " order by r.id")
+                        where r.handled_at is null and (r.created_at >= :since or a.admin_sent_at is not null and a.reminded_at is null) and r.reason in\s""" + ReportUrgency.SQL_IN + " order by r.id")
                 .param("since", now.minusHours(LOOKBACK_HOURS))
                 .query().listOfRows();
+        LocalDateTime since = now.minusHours(LOOKBACK_HOURS);
         for (Map<String, Object> report : reports) {
             // 종료 때 끊겼으면(shutdownNow) 남은 신고는 다음 서버가 처리한다
             if (Thread.currentThread().isInterrupted()) {
                 return;
             }
-            alert(report, now);
+            alert(report, since, now);
         }
     }
 
-    private void alert(Map<String, Object> report, LocalDateTime now) {
+    private void alert(Map<String, Object> report, LocalDateTime since, LocalDateTime now) {
+        // 처음 알림은 24시간 안의 신고에만 보낸다. 그보다 오래된 신고는 주말, 공휴일을 건너 미뤄진 재알림만 본다
+        boolean fresh = !time(report.get("created_at")).isBefore(since);
         long id = ((Number) report.get("id")).longValue();
         if (report.get("alert_id") == null) {
             jdbc.sql("insert ignore into urgent_report_alerts (report_id, assigned_admin_id) values (:id, :admin)")
                     .param("id", id).param("admin", report.get("assigned_admin_id"), java.sql.Types.BIGINT).update();
         }
-        if (report.get("admin_sent_at") == null) {
+        if (fresh && report.get("admin_sent_at") == null) {
             send(id, "admin_sent_at", admins, ADMIN_MESSAGE, now);
         }
         String owner = ownerToAlert(report);
-        if (owner != null && report.get("owner_sent_at") == null) {
+        if (fresh && owner != null && report.get("owner_sent_at") == null) {
             send(id, "owner_sent_at", List.of(owner), OWNER_MESSAGE, now);
         }
-        if (report.get("admin_sent_at") instanceof LocalDateTime sentAt && !sentAt.isAfter(now.minusMinutes(REMINDER_MINUTES))
-                && report.get("reminded_at") == null && !isChecked(report)) {
+        if (report.get("admin_sent_at") != null && report.get("reminded_at") == null && !isChecked(report)
+                && !BusinessHours.after(jdbc, time(report.get("admin_sent_at")), REMINDER_MINUTES * 60).isAfter(now)) {
             send(id, "reminded_at", admins, REMINDER_MESSAGE, now);
         }
+    }
+
+    // datetime 열은 LocalDateTime, timestamp 열(created_at)은 Timestamp 로 온다
+    private static LocalDateTime time(Object value) {
+        return value instanceof java.sql.Timestamp t ? t.toLocalDateTime() : (LocalDateTime) value;
     }
 
     // 대표와의 대화(OWNER_USER, OWNER_TRAINER)는 대표가 신고당한 쪽이다. 대표가 트레이너나 회원으로 신고당한 경우도 번호로 거른다

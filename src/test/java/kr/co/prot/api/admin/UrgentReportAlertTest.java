@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.auth.SmsSender;
@@ -30,7 +29,8 @@ class UrgentReportAlertTest {
     @Autowired JdbcClient jdbc;
 
     final SmsSender sms = mock(SmsSender.class);
-    final LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul")).withNano(0);
+    // 운영시간 안의 평일 (2027-01-05 화요일)
+    final LocalDateTime now = LocalDateTime.of(2027, 1, 5, 10, 0);
     String ownerContact, adminContact, trainerContact;
     long admin, otherAdmin, owner, center, trainer, centerUser;
 
@@ -135,6 +135,27 @@ class UrgentReportAlertTest {
         verify(sms).send(List.of(adminContact), REMINDER_MESSAGE);   // 확인이 없는 stale 한 건만
         verifyNoMoreInteractions(sms);
         jdbc.sql("delete from admin_access_logs where admin_id = :a").param("a", admin).update();
+    }
+
+    @Test
+    void reminderCountsOnlyBusinessHours() {
+        LocalDateTime fridayNight = LocalDateTime.of(2027, 1, 8, 21, 50);
+        report("OWNER_USER", "SEXUAL", fridayNight);
+        jdbc.sql("insert ignore into holidays (date, name) values ('2027-01-11', '시험휴일')").update();
+        try {
+            var alert = alert("prod", "");
+            alert.run(fridayNight);
+            // 금요일 10분, 주말과 월요일(휴일)은 세지 않고 화요일 09:20 에 30분이 된다
+            alert.run(LocalDateTime.of(2027, 1, 9, 10, 0));
+            alert.run(LocalDateTime.of(2027, 1, 12, 9, 19));
+            verify(sms).send(List.of(adminContact), ADMIN_MESSAGE);
+            verifyNoMoreInteractions(sms);
+            alert.run(LocalDateTime.of(2027, 1, 12, 9, 20));
+            verify(sms).send(List.of(adminContact), REMINDER_MESSAGE);
+            verifyNoMoreInteractions(sms);
+        } finally {
+            jdbc.sql("delete from holidays where date = '2027-01-11' and name = '시험휴일'").update();
+        }
     }
 
     @Test
