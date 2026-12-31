@@ -243,7 +243,27 @@ public class MembershipPauseService {
         }
         // 지난 날짜부터면 그동안 이용한 기록이 없어야 한다 (소급 등록, 며칠 뒤에 하는 승인)
         List<String> usedDates = startedOn.compareTo(today().toString()) < 0 ? usedDates(cuId, startedOn, endedOn) : List.of();
-        return usedDates.isEmpty() ? null : "이용 기록이 있어 보류했어요: " + String.join(", ", usedDates);
+        if (!usedDates.isEmpty()) {
+            return "이용 기록이 있어 보류했어요: " + String.join(", ", usedDates);
+        }
+        // 탈퇴한 회원의 출석은 분리 보관돼 날짜별로 확인할 수 없다. 마지막 방문일 이전부터 소급하면 이용 여부를 알 수 없어 보류한다.
+        // 통합 회원권을 팔았으면 그 기간에 겹치는 이용 지점의 마지막 방문일도 본다 (환불했으면 환불 전 이용 기간만)
+        if (startedOn.compareTo(today().toString()) < 0) {
+            Object lastVisited = jdbc.sql("""
+                    select max(v) as last_visit from (
+                      select cu.last_visited_on v from center_users cu where cu.id = :c
+                      union all
+                      select cu.last_visited_on v from center_users cu
+                        join memberships u on u.center_user_id = cu.id and u.deleted_at is null
+                        join memberships s on s.id = u.bundle_id and s.id <> u.id and s.bundle_id = s.id and s.deleted_at is null
+                      where s.center_user_id = :c and cu.last_visited_on >= u.started_on
+                        and u.started_on <= :e and least(u.ended_on, coalesce(date(u.refunded_at), u.ended_on)) >= :s
+                    ) t""").param("c", cuId).param("s", startedOn).param("e", endedOn).query().listOfRows().stream().findFirst().map(r -> r.get("last_visit")).orElse(null);
+            if (lastVisited != null && startedOn.compareTo(lastVisited.toString().substring(0, 10)) <= 0) {
+                return "탈퇴한 회원은 출석 기록을 분리 보관해 그 기간의 이용 여부를 확인할 수 없어 보류했어요.";
+            }
+        }
+        return null;
     }
 
     /** 이용권별 남은 휴회 한도. null 은 제한 없음 */
@@ -322,10 +342,12 @@ public class MembershipPauseService {
 
     /**
      * 시작 전 회원권을 뒤로 미는 일수. 보통은 휴회 일수 그대로다.
-     * 다른 지점의 휴회가 이미 밀어 둔 회원권은 '처음 시작일 + 이 지점에서 쉬는 일수 합'에 모자란 만큼만 더 민다 (두 번 밀면 두 지점에 빈 날이 생긴다)
+     * 다른 지점의 휴회가 이미 밀어 둔 회원권은 '처음 시작일 + 이 지점에서 쉬는 일수 합'에 모자란 만큼만 더 민다 (두 번 밀면 두 지점에 빈 날이 생긴다).
+     * 한 지점이 쉬었다가 조기 해제해도 다른 지점 휴회 때문에 제자리로 못 당겨진 통합권은 같은 식으로 본다 (해제 뒤 다시 휴회해도 빈 날이 생기지 않는다).
+     * 통합권이 아닌 일반 회원권은 다른 지점이 밀 일이 없어 휴회 일수 그대로 민다 (관리자가 시작일을 늦춰 둔 간격도 그대로 지킨다)
      */
-    private static long shiftDays(Moved moved, LocalDate started, long days) {
-        if (moved == null || !moved.pushed()) {
+    private static long shiftDays(Moved moved, LocalDate started, long days, boolean bundle) {
+        if (moved == null || (!moved.pushed() && !bundle)) {
             return days;
         }
         return Math.max(0, Math.min(days, ChronoUnit.DAYS.between(started, moved.original().plusDays(moved.held() + days))));
@@ -341,9 +363,13 @@ public class MembershipPauseService {
         long days = days(startedOn, endedOn);
         List<Map<String, Object>> out = new ArrayList<>();
         Map<Long, Moved> moved = moved(approvedPausesOf(linked(cuId)));
-        for (Map<String, Object> t : tickets(cuId, startedOn)) {
+        List<Map<String, Object>> own = tickets(cuId, startedOn);
+        List<Long> membershipIds = own.stream().filter(t -> "membership".equals(t.get("kind"))).map(t -> (Long) t.get("id")).toList();
+        List<Long> bundles = membershipIds.isEmpty() ? List.of()
+                : jdbc.sql("select id from memberships where id in (:ids) and bundle_id is not null").param("ids", membershipIds).query(Long.class).list();
+        for (Map<String, Object> t : own) {
             boolean shift = Boolean.TRUE.equals(t.get("shift"));
-            long add = shift ? shiftDays(moved.get((Long) t.get("id")), LocalDate.parse((String) t.get("started_on")), days) : days;
+            long add = shift ? shiftDays(moved.get((Long) t.get("id")), LocalDate.parse((String) t.get("started_on")), days, bundles.contains((Long) t.get("id"))) : days;
             // 휴회 시작 뒤에 발급한 PT 는 발급일부터 겹친 날만 멈춘다
             boolean late = "pt_ticket".equals(t.get("kind")) && ((String) t.get("started_on")).compareTo(startedOn) > 0;
             if (late) {
