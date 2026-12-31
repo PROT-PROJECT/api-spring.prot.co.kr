@@ -62,11 +62,17 @@ public class OwnerWithdrawalController {
         r.required("password");
         r.validate();
         Account owner = CurrentAccount.get().orElseThrow();
-        // 웹은 multipart 로 보내서 true 가 "1" 로 온다
-        if (!r.isTrue("confirm")) {
+        // 웹은 multipart 로 보내서 true 가 "1" 로 온다 (JSON true 도 Rules 에서 "1" 이 된다)
+        if (!"1".equals(r.get("confirm"))) {
             throw new FailedException("탈퇴 확인이 필요해요.");
         }
+        List<Long> centerIds = jdbc.sql("select id from centers where owner_id = :o and deleted_at is null").param("o", owner.id()).query(Long.class).list();
         tx.executeWithoutResult(status -> {
+            // 결제(PHP)나 지점 관리와 겹치지 않게 구독 → 지점 → 대표 순서로 잠근다. 잠금 읽기를 모두 먼저 해야 아래 확인이 최신 값을 본다
+            if (!centerIds.isEmpty()) {
+                jdbc.sql("select id from center_subscriptions where center_id in (:ids) order by id for update").param("ids", centerIds).query(Long.class).list();
+                jdbc.sql("select id from centers where id in (:ids) order by id for update").param("ids", centerIds).query(Long.class).list();
+            }
             String hash = jdbc.sql("select password from owners where id = :id and deleted_at is null for update").param("id", owner.id()).query(String.class).single();
             if (!(in.get("password") instanceof String raw) || !bcrypt.matches(raw, hash)) {
                 throw new FailedException("비밀번호가 올바르지 않아요.");
@@ -104,10 +110,14 @@ public class OwnerWithdrawalController {
                     select count(*) from refund_records r join payments p on p.id = r.payment_id
                     where p.center_id = :c and p.status <> 'REFUNDED' and r.status in ('RECEIVED', 'REVIEWING')
                       and r.id = (select max(r2.id) from refund_records r2 where r2.payment_id = r.payment_id)""", id, null);
-            // 정산을 쓰는 트레이너(급여 비율 설정)의, 차감됐는데 확정하지 않은 수업
+            // 정산을 쓴 적이 있는 지점(정산 설정, 지급률 설정, 확정 기록 중 하나)의, 차감됐거나 차감될 수업 가운데 확정하지 않은 것. 지급률을 안 정한 트레이너의 수업도 센다. 회원 이의 수업은 마감 대상이 아니라 뺀다
             long unsettled = count("""
-                    select count(*) from lessons l join trainer_pay_settings ps on ps.center_id = l.center_id and ps.trainer_id = l.trainer_id
-                    where l.center_id = :c and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('PENDING', 'DISPUTED', 'CONFIRMED', 'AUTO_CONFIRMED'))))
+                    select count(*) from lessons l
+                    where l.center_id = :c
+                      and (exists (select 1 from center_settlement_settings x where x.center_id = l.center_id)
+                        or exists (select 1 from trainer_pay_settings x where x.center_id = l.center_id)
+                        or exists (select 1 from settlement_items x where x.center_id = l.center_id))
+                      and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('PENDING', 'CONFIRMED', 'AUTO_CONFIRMED'))))
                       and not exists (select 1 from settlement_items i where i.lesson_id = l.id)""", id, null);
             long transfer = count("select count(*) from center_transfers where center_id = :c and status = 'REQUESTED'", id, null);
             List<Map<String, Object>> reasons = new ArrayList<>();
@@ -130,7 +140,7 @@ public class OwnerWithdrawalController {
                 reasons.add(reason("REFUNDS", "환불 처리 대기 " + refunds + "건"));
             }
             if (unsettled > 0) {
-                reasons.add(reason("SETTLEMENT", "확정하지 않은 정산 수업 " + unsettled + "건"));
+                reasons.add(reason("SETTLEMENT", "확정하지 않은 정산 수업 " + unsettled + "건. 월 정산에서 마감해 주세요(이번 달 수업은 다음 달에 마감할 수 있어요)"));
             }
             if (transfer > 0) {
                 reasons.add(reason("TRANSFER", "새 대표의 확인을 기다리는 지점 이관"));
