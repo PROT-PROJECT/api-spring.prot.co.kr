@@ -682,6 +682,27 @@
   "as": null
  },
  {
+  "name": "user 위치약관 철회",
+  "method": "DELETE",
+  "path": "/api/users/me/location-agreement",
+  "as": "user",
+  "before": "update users set location_agreed_at='2026-12-01 10:00:00' where id=1; insert into consent_records (account_type, account_id, document, version, agreed_at, created_at, updated_at) values ('user', 1, 'LOCATION_TERMS', '2027-01-06', '2026-12-01 10:00:00', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); insert into location_usages (account_type, account_id, type, created_at, updated_at) values ('user', 1, 'NEARBY_CENTERS', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); update check_ins set beacon_minor=1, beacon_rssi=-60 where center_user_id in (select id from center_users where user_id=1);"
+ },
+ {
+  "name": "user 위치약관 동의 없이 철회",
+  "method": "DELETE",
+  "path": "/api/users/me/location-agreement",
+  "as": "user",
+  "before": "update users set location_agreed_at=null where id=1;"
+ },
+ {
+  "name": "trainer 위치약관 철회",
+  "method": "DELETE",
+  "path": "/api/trainer/trainers/me/location-agreement",
+  "as": "trainer",
+  "before": "update trainers set location_agreed_at='2026-12-01 10:00:00' where id=1; insert into location_usages (account_type, account_id, type, created_at, updated_at) values ('trainer', 1, 'NEARBY_CENTERS', '2026-12-01 10:00:00', '2026-12-01 10:00:00');"
+ },
+ {
   "name": "user 차단하기",
   "method": "POST",
   "path": "/api/blocks",

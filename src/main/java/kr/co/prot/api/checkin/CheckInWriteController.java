@@ -118,6 +118,10 @@ public class CheckInWriteController {
         if (qr && !java.security.MessageDigest.isEqual(String.valueOf(center.get("check_in_code")).getBytes(), in.get("check_in_code").toString().getBytes())) {
             throw new FailedException("지금 헬스장의 체크인 QR 코드가 아닙니다.");
         }
+        // 비콘 감지는 위치 이용이라 동의하지 않았거나 철회한 회원의 감지 값은 받지 않는다. QR 출석은 그대로 된다
+        if (!qr && jdbc.sql("select count(*) from users where id = :id and location_agreed_at is not null").param("id", user.id()).query(Long.class).single() == 0) {
+            throw new FailedException("위치기반서비스 이용약관에 동의해야 비콘으로 체크인할 수 있어요.");
+        }
         if (!qr) {
             if (uuid == null) {
                 throw new FailedException("지금 헬스장에 체크인 비콘이 없습니다.");

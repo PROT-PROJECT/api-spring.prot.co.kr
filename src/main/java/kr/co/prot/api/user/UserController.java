@@ -88,6 +88,32 @@ public class UserController {
         return wrap(resource(account, request.getHeader("X-Center-Id")));
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/users/me/location-agreement")
+    Map<String, Object> withdrawLocation(HttpServletRequest request) {
+        Account account = CurrentAccount.get().orElseThrow();
+        withdrawLocationTerms(jdbc, tx, "user", "users", account.id());
+        return wrap(resource(account, request.getHeader("X-Center-Id")));
+    }
+
+    /**
+     * PHP RecordsConsents::withdrawLocationTerms (회원, 트레이너 공용). 위치 이용 사실 확인자료와 비콘 측위 값을 지운다.
+     * 출석 결과(입장, 퇴장 시각)는 헬스장이 이용계약 근거로 보관하는 기록이라 남긴다
+     */
+    public static void withdrawLocationTerms(JdbcClient jdbc, TransactionTemplate tx, String morph, String table, long id) {
+        tx.executeWithoutResult(status -> {
+            jdbc.sql("select id from " + table + " where id = :id for update").param("id", id).query().listOfRows();
+            String now = LocalDateTime.now(Dates.SEOUL).withNano(0).toString().replace('T', ' ');
+            jdbc.sql("update " + table + " set location_agreed_at = null, updated_at = :now where id = :id and location_agreed_at is not null").param("now", now).param("id", id).update();
+            jdbc.sql("update consent_records set withdrawn_at = :now, updated_at = :now where account_type = :t and account_id = :id and document = 'LOCATION_TERMS' and center_id is null and withdrawn_at is null")
+                    .param("now", now).param("t", morph).param("id", id).update();
+            jdbc.sql("delete from location_usages where account_type = :t and account_id = :id").param("t", morph).param("id", id).update();
+            if ("user".equals(morph)) {
+                jdbc.sql("update check_ins set beacon_minor = null, beacon_rssi = null, updated_at = :now where center_user_id in (select id from center_users where user_id = :id or withdrawn_user_id = :id) and (beacon_minor is not null or beacon_rssi is not null)")
+                        .param("now", now).param("id", id).update();
+            }
+        });
+    }
+
     /** PHP RecordsConsents::agreeLocationTerms — 처음 동의할 때만 시각과 동의 기록을 남긴다 (회원, 트레이너 공용) */
     public static void agreeLocationTerms(JdbcClient jdbc, TransactionTemplate tx, String morph, String table, long id, String platform) {
         tx.executeWithoutResult(status -> {

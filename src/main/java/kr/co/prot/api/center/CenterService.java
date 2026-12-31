@@ -168,6 +168,16 @@ public class CenterService {
         recordLocationUsage(account, "NEARBY_CENTERS");
     }
 
+    /** PHP LocationUsage::isRefused — 위치 동의를 하지 않았거나 철회한 회원, 트레이너가 보낸 기기 위치는 쓰지 않는다 */
+    public boolean isLocationRefused(kr.co.prot.api.auth.Account account) {
+        String table = switch (account.type().morph()) {
+            case "user" -> "users";
+            case "trainer" -> "trainers";
+            default -> null;
+        };
+        return table != null && jdbc.sql("select count(*) from " + table + " where id = :id and location_agreed_at is null").param("id", account.id()).query(Long.class).single() > 0;
+    }
+
     public void recordLocationUsage(kr.co.prot.api.auth.Account account, String type) {
         LocalDateTime now = LocalDateTime.now(SEOUL);
         jdbc.sql("insert into location_usages (account_type, account_id, type, created_at, updated_at) values (:t, :id, :type, :now, :now)")
