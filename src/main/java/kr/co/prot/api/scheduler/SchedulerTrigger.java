@@ -43,6 +43,7 @@ class SchedulerTrigger {
             case "notify-expiring-coupons" -> commands.notifyExpiringCoupons();
             case "auto-confirm" -> commands.autoConfirmLessons();
             case "close-unapproved" -> commands.closeUnapprovedBookings();
+            case "expire-change-requests" -> commands.expireChangeRequests();
             case "close-check-ins" -> commands.closeOpenCheckIns();
             case "holidays-sync" -> holidays.syncThisAndNextYear();
             case "expire-points" -> commands.expirePoints();

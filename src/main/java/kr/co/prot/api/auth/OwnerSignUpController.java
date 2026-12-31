@@ -236,7 +236,7 @@ public class OwnerSignUpController {
     private String newCode() {
         while (true) {
             String code = randomString(CODE_CHARACTERS, 5);
-            if (jdbc.sql("select count(*) from centers where code = :c").param("c", code).query(Long.class).single() == 0) {
+            if (jdbc.sql("select count(*) from centers where code = :c or trainer_invite_code = :c").param("c", code).query(Long.class).single() == 0) {
                 return code;
             }
         }

@@ -139,8 +139,10 @@ public class OwnerLessonController {
             if (!"SCHEDULED".equals(l.get("status")) || !startedAt.isAfter(now)) {
                 return "시작 전인 수업만 트레이너를 바꿀 수 있습니다.";
             }
-            if (!jdbc.sql("select id from lesson_requests where lesson_id = :l and status = 'PENDING' for update").param("l", id).query().listOfRows().isEmpty()) {
-                return "이 수업에 처리를 기다리는 요청이 있어요. 요청을 먼저 처리해 주세요.";
+            // 승인 마감이 지난 시간 변경 요청은 막지 않는다
+            if (!jdbc.sql("select id from lesson_requests where lesson_id = :l and status = 'PENDING' and (type != 'RESCHEDULE' or least(requested_started_at, :s) > :until) for update")
+                    .param("l", id).param("s", startedAt).param("until", now.plusMinutes(30)).query().listOfRows().isEmpty()) {
+                return "이 수업에 처리를 기다리는 요청이 있어요. 요청이 처리된 뒤 바꿔 주세요.";
             }
             boolean bookable = jdbc.sql("""
                     select count(*) from center_trainers ct join trainers t on t.id = ct.trainer_id and t.deleted_at is null and t.suspended_at is null
