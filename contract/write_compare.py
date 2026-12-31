@@ -286,7 +286,7 @@ def send(base, case):
     data = json.dumps(case["json"]).encode() if "json" in case else None
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     method = case["method"]
-    if MODE == "multipart" and method in ("POST", "PATCH"):
+    if MODE == "multipart" and method in ("POST", "PATCH", "PUT"):
         # axios 는 GET 이 아닌 요청을 모두 multipart 로 보내고 PATCH 는 POST + _method 로 바꾼다. 본문이 객체가 아닌 케이스(깨진 JSON 시험 등)는 그대로 둔다
         body = case.get("json", {}) if isinstance(case.get("json", {}), dict) else None
         if body is not None:

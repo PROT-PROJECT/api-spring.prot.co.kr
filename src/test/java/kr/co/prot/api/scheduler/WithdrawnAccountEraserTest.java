@@ -92,6 +92,7 @@ class WithdrawnAccountEraserTest {
         jdbc.sql("delete from trainer_social_accounts where trainer_id = :t").param("t", trainer).update();
         jdbc.sql("delete from xp_histories where user_id = :u").param("u", user).update();
         jdbc.sql("delete from check_ins where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from check_in_retentions where center_id = :c").param("c", center).update();
         jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
         jdbc.sql("delete from users where id = :u").param("u", user).update();
         jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
@@ -189,25 +190,27 @@ class WithdrawnAccountEraserTest {
         assertEquals(0L, ((Number) erased.get("attendance_count")).longValue());
         assertNull(erased.get("representative_title"));
         assertEquals(0, count("select count(*) from xp_histories where user_id = :p0", user));
-        assertEquals(1, count("select count(*) from check_ins where center_user_id = :p0", centerUser));   // 헬스장 출석 기록은 남는다
+        assertEquals(0, count("select count(*) from check_ins where center_user_id = :p0", centerUser));
     }
 
     @Test
-    void 출석_횟수와_경험치를_지우고_헬스장_출석_기록은_남긴다() {
+    void 출석_횟수와_경험치를_지우고_헬스장_출석은_분리_보관한다() {
         addGrowth();
 
         eraser.erase("user", row("users", user));
 
         assertGrowthErased();
+        assertEquals(1, count("select count(*) from check_in_retentions where center_id = :p0 and name = '명부'", center));
     }
 
     @Test
     void 지운_뒤_관리자가_출석_기록을_고치거나_지워도_다시_세지_않는다() throws Exception {
         addGrowth();
+        eraser.erase("user", row("users", user));
+        // 지운 뒤 생긴 출석
         LocalDateTime second = now.minusDays(19);
         long other = insert("insert into check_ins (center_id, center_user_id, checked_in_at, checked_in_on, created_at, updated_at) values (:c, :cu, :a, :d, :n, :n)",
                 Map.of("c", center, "cu", centerUser, "a", second, "d", second.toLocalDate(), "n", now));
-        eraser.erase("user", row("users", user));
         long admin = insert("insert into admins (email, name, password, role, created_at, updated_at) values (:e, '삭제시험', 'x', 'SUPER', :n, :n)", Map.of("e", contact + "@t.kr", "n", now));
         String token = "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/");
 

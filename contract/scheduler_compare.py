@@ -23,6 +23,7 @@ PREFIX = "set autocommit=0; set unique_checks=0; set foreign_key_checks=0; "
 # 탈퇴 계정 개인정보 삭제(accounts:erase-withdrawn)가 읽거나 바꾸는 표
 TABLES += ["media", "user_social_accounts", "trainer_social_accounts", "inquiries", "reviews", "workouts", "workout_sets", "pt_booking_orders", "consultations", "blocks", "trainer_blocks", "trainer_profiles", "trainer_certificates",
            "messages", "conversations", "conversation_reports", "withdraw_stats"]
+TABLES += ["check_in_retentions", "xp_histories"]  # 출석 분리 보관과 보관 기간 삭제
 
 
 def baseline():

@@ -3,6 +3,7 @@ package kr.co.prot.api.owner;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -33,6 +34,11 @@ public class SubscriptionBilling {
     public static final String KEY_REQUIRED_MESSAGE = "이 서버에는 이용요금을 결제할 토스페이먼츠 키가 없어 변경할 수 없습니다.";
     public static final String CENTER_NOT_DELETABLE_MESSAGE = "이용요금을 결제하고 있는 센터는 삭제할 수 없습니다. 해지를 접수하고 이용이 끝난 뒤 삭제해주세요.";
     public static final String CONTRACT_TERMS_MESSAGE = "계약 조건을 등록한 센터는 월 이용요금과 결제 없이 이용을 바꿀 수 없습니다. 계약 조건을 먼저 취소해주세요.";
+    public static final String CONTRACT_PAYING_MESSAGE = "이용요금을 결제하고 있는 센터는 계약 조건을 등록할 수 없습니다. 해지를 접수하고 이용이 끝난 뒤 등록해주세요.";
+    public static final String CONTRACT_ENDED_MESSAGE = "이용이 끝난 센터입니다. 결제 없이 이용으로 바꾼 뒤 계약 조건을 등록해주세요.";
+    public static final String CONTRACT_CHANGED_MESSAGE = "계약 조건이 바뀌었습니다. 새로고침해 다시 확인해주세요.";
+    // PHP CenterSubscription::NOT_MY_CENTER_MESSAGE (카드 등록과 같은 문구를 계약 동의에도 쓴다)
+    public static final String NOT_MY_CENTER_MESSAGE = "내 헬스장의 카드만 등록할 수 있습니다.";
     private static final int PRICE_NOTICE_DAYS = 30;
 
     private final JdbcClient jdbc;
@@ -205,8 +211,7 @@ public class SubscriptionBilling {
                 .param("now", now()).param("reason", endReason).param("id", id).update();
         long centerId = num(s.get("center_id"));
         // 이용이 끝난 센터에 조건이 남으면 대표가 다시 결제해 이용할 수 없다
-        jdbc.sql("update center_contracts set canceled_at = :now, updated_at = :now where center_id = :c and canceled_at is null")
-                .param("now", now()).param("c", centerId).update();
+        cancelCurrentContract(centerId);
         afterCommit(() -> closeEndedCenter(centerId));
     }
 
@@ -224,6 +229,170 @@ public class SubscriptionBilling {
         }
     }
 
+    // ---- 지점별 계약 조건 (PHP CenterContract, SubscriptionBilling 의 registerContract, cancelContract, agreeContract) ----
+
+    /** 관리자가 보낸 계약 조건. 금액은 공급가액(부가세 별도)이다 */
+    public record ContractTerms(String usageStartedOn, long freeMonths, long discountMonths, Long discountSupplyAmount, long regularSupplyAmount) {
+    }
+
+    // 지금 조건은 canceled_at 이 없는 행이고 센터마다 하나다
+    private Map<String, Object> currentContract(long centerId) {
+        return jdbc.sql("select id, date_format(usage_started_on, '%Y-%m-%d') as usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount,"
+                        + " date_format(agreed_at, '%Y-%m-%d %H:%i:%s') as agreed_at, agreed_owner_id from center_contracts where center_id = :c and canceled_at is null limit 1")
+                .param("c", centerId).query().listOfRows().stream().findFirst().orElse(null);
+    }
+
+    private void cancelCurrentContract(long centerId) {
+        jdbc.sql("update center_contracts set canceled_at = :now, updated_at = :now where center_id = :c and canceled_at is null")
+                .param("now", now()).param("c", centerId).update();
+    }
+
+    private long ownerIdOf(long centerId) {
+        return jdbc.sql("select owner_id from centers where id = :c").param("c", centerId).query(Long.class).single();
+    }
+
+    // 지금 센터 대표가 동의했는지. 대표가 바뀌면 다시 동의받는다
+    private static boolean isAgreed(Map<String, Object> contract, long ownerId) {
+        return contract.get("agreed_at") != null && contract.get("agreed_owner_id") != null && num(contract.get("agreed_owner_id")) == ownerId;
+    }
+
+    private static boolean hasTerms(Map<String, Object> c, ContractTerms terms) {
+        return c.get("usage_started_on").equals(terms.usageStartedOn())
+                && num(c.get("free_months")) == terms.freeMonths() && num(c.get("discount_months")) == terms.discountMonths()
+                && Objects.requireNonNullElse(numOrNull(c.get("discount_supply_amount")), 0L) == Objects.requireNonNullElse(terms.discountSupplyAmount(), 0L).longValue()
+                && num(c.get("regular_supply_amount")) == terms.regularSupplyAmount();
+    }
+
+    /**
+     * 관리자가 지점의 계약 조건을 등록한다. 등록할 수 없으면 거절 문구. 저장된 조건과 같으면 아무것도 하지 않아 대표의 동의가 남는다.
+     * 조건이 있는 센터는 청구하지 않으므로 결제 없이 이용으로 바꿔 계속 이용하게 한다
+     */
+    public String registerContract(long subscriptionId, ContractTerms terms, long adminId) {
+        Map<String, Object> s = lock(subscriptionId);
+        if (hasConfirmingPayment(subscriptionId)) {
+            return CONFIRMING_MESSAGE;
+        }
+        if (isPaying(s)) {
+            return CONTRACT_PAYING_MESSAGE;
+        }
+        if ("ENDED".equals(s.get("status"))) {
+            return CONTRACT_ENDED_MESSAGE;
+        }
+        long centerId = num(s.get("center_id"));
+        Map<String, Object> current = currentContract(centerId);
+        if (current != null && hasTerms(current, terms)) {
+            return null;
+        }
+        cancelCurrentContract(centerId);
+        if (!isExempt(s)) {
+            startExemption(s);
+        }
+        LocalDateTime now = now();
+        jdbc.sql("insert into center_contracts (center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, created_at, updated_at)"
+                        + " values (:c, :on, :free, :months, :discount, :regular, :admin, :now, :now)")
+                .param("c", centerId).param("on", terms.usageStartedOn()).param("free", terms.freeMonths()).param("months", terms.discountMonths())
+                .param("discount", terms.discountSupplyAmount(), java.sql.Types.BIGINT).param("regular", terms.regularSupplyAmount()).param("admin", adminId).param("now", now).update();
+        // 월 이용요금이 비어 있으면 대표 웹이 요금 결제 화면을 감춰 동의할 수 없다
+        jdbc.sql("update center_subscriptions set updated_at = if(monthly_price <=> :p, updated_at, :now), monthly_price = :p where id = :id")
+                .param("p", terms.regularSupplyAmount()).param("now", now).param("id", subscriptionId).update();
+        String centerName = jdbc.sql("select name from centers where id = :id").param("id", centerId).query(String.class).single();
+        sendSms(centerId, "[PROT] " + centerName + "의 이용요금 계약 조건이 등록되었습니다. 대표 웹 설정의 요금 결제에서 금액과 일정을 확인하고 동의해주세요.");
+        return null;
+    }
+
+    /** 관리자가 계약 조건을 취소한다. 결제 없이 이용은 그대로 둔다 */
+    public void cancelContract(long subscriptionId) {
+        cancelCurrentContract(num(lock(subscriptionId).get("center_id")));
+    }
+
+    /** 대표가 화면에서 본 계약 조건에 동의한다. 동의할 수 없으면 거절 문구 */
+    public String agreeContract(long subscriptionId, long contractId, long ownerId) {
+        long centerId = num(lock(subscriptionId).get("center_id"));
+        if (ownerIdOf(centerId) != ownerId) {
+            return NOT_MY_CENTER_MESSAGE;
+        }
+        Map<String, Object> contract = currentContract(centerId);
+        if (contract == null || num(contract.get("id")) != contractId) {
+            return CONTRACT_CHANGED_MESSAGE;
+        }
+        if (!isAgreed(contract, ownerId)) {
+            jdbc.sql("update center_contracts set agreed_at = :now, agreed_owner_id = :o, updated_at = :now where id = :id")
+                    .param("now", now()).param("o", ownerId).param("id", contractId).update();
+        }
+        return null;
+    }
+
+    /** PHP CenterContractResource. 등록한 조건이 없으면 null */
+    public Map<String, Object> contract(long centerId) {
+        Map<String, Object> c = currentContract(centerId);
+        if (c == null) {
+            return null;
+        }
+        LocalDate startedOn = LocalDate.parse((String) c.get("usage_started_on"));
+        int free = (int) num(c.get("free_months"));
+        int discounted = (int) num(c.get("discount_months"));
+        Long discount = numOrNull(c.get("discount_supply_amount"));
+        long regular = num(c.get("regular_supply_amount"));
+        List<Map<String, Object>> phases = new ArrayList<>();
+        // 없는 구간은 뺀다. 정가 구간은 끝나는 날이 없다
+        if (free != 0) {
+            phases.add(phase("free", startedOn, 1, free, 0));
+        }
+        if (discounted != 0) {
+            phases.add(phase("discount", startedOn, free + 1, discounted, discount == null ? 0 : discount));
+        }
+        phases.add(phase("regular", startedOn, free + discounted + 1, null, regular));
+
+        boolean agreed = isAgreed(c, ownerIdOf(centerId));
+        Map<String, Object> nextCharge = null;
+        if (agreed) {
+            // 처음 청구할 날. 동의하기 전에 시작한 달은 나중에도 청구하지 않는다
+            LocalDate agreedOn = LocalDate.parse(((String) c.get("agreed_at")).substring(0, 10));
+            LocalDate from = today().isAfter(agreedOn) ? today() : agreedOn;
+            int month = free + 1;
+            while (monthStartedOn(startedOn, month).isBefore(from)) {
+                month++;
+            }
+            nextCharge = new LinkedHashMap<>();
+            nextCharge.put("on", monthStartedOn(startedOn, month).toString());
+            putAmounts(nextCharge, month <= free + discounted ? (discount == null ? 0 : discount) : regular);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", c.get("id"));
+        out.put("usage_started_on", c.get("usage_started_on"));
+        out.put("free_months", free);
+        out.put("discount_months", discounted);
+        out.put("discount_supply_amount", discount);
+        out.put("regular_supply_amount", regular);
+        out.put("phases", phases);
+        out.put("agreed_at", agreed ? c.get("agreed_at") : null);
+        out.put("next_charge", nextCharge);
+        return out;
+    }
+
+    // 이용 n번째 달이 시작하는 날. 매번 시작일에서 계산해 31일에 시작한 계약이 2월을 지나며 28일로 밀리지 않는다 (plusMonths 는 달 끝으로 맞춘다)
+    private static LocalDate monthStartedOn(LocalDate startedOn, int month) {
+        return startedOn.plusMonths(month - 1L);
+    }
+
+    private static Map<String, Object> phase(String type, LocalDate startedOn, int firstMonth, Integer months, long supplyAmount) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("type", type);
+        m.put("started_on", monthStartedOn(startedOn, firstMonth).toString());
+        m.put("ended_on", months == null ? null : monthStartedOn(startedOn, firstMonth + months).minusDays(1).toString());
+        putAmounts(m, supplyAmount);
+        return m;
+    }
+
+    // 공급가액, 부가세(10%, 원 미만 반올림), 합계
+    private static void putAmounts(Map<String, Object> m, long supplyAmount) {
+        long tax = Math.round(supplyAmount / 10.0);
+        m.put("supply_amount", supplyAmount);
+        m.put("tax_amount", tax);
+        m.put("amount", supplyAmount + tax);
+    }
+
     // ---- 관리자 금액, 결제 없이 이용 ----
 
     private boolean hasContract(long centerId) {
@@ -238,7 +407,7 @@ public class SubscriptionBilling {
         boolean priceChanged = !Objects.equals(monthlyPrice, enteredPrice(s));
         boolean exemptChanged = isExempt != isExempt(s);
         if (priceChanged || exemptChanged) {
-            // 계약 조건(PHP 가 등록한다)이 있는 센터는 청구하지 않는다
+            // 계약 조건이 있는 센터는 청구하지 않는다
             if (hasContract(num(s.get("center_id")))) {
                 return CONTRACT_TERMS_MESSAGE;
             }

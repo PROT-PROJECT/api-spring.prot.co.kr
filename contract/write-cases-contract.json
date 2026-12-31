@@ -1,0 +1,1406 @@
+[
+ {
+  "name": "계약 관리자 조회 조건 없음",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin"
+ },
+ {
+  "name": "계약 관리자 조회 동의 전",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 동의 뒤 시작 전",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 동의 뒤 지난 시작일",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2026-01-15', 1, 3, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 동의 뒤 할인 구간 중",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '{D-100}', 1, 12, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 오늘이 청구일",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '{D}', 0, 2, 50000, 70000, 1, '{T-2d}', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 31일에 시작",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-31', 1, 1, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 2월 말 윤년",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-12-31', 2, 14, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 무상 없음",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 0, 6, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 할인 없음",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 3, 0, null, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 정가만",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 0, 0, null, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 이전 대표의 동의",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 2, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 취소한 조건만",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, now(), '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 다른 센터 조건",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 2, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 관리자 조회 없는 센터",
+  "method": "GET",
+  "path": "/api/admin/centers/999/contract",
+  "as": "admin"
+ },
+ {
+  "name": "계약 관리자 조회 지운 센터",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; update centers set deleted_at=now() where id=1; "
+ },
+ {
+  "name": "계약 관리자 조회 글자 센터",
+  "method": "GET",
+  "path": "/api/admin/centers/abc/contract",
+  "as": "admin"
+ },
+ {
+  "name": "계약 관리자 조회 로그인 안 함",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract"
+ },
+ {
+  "name": "계약 관리자 조회 대표 토큰",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "owner"
+ },
+ {
+  "name": "계약 관리자 조회 정산 역할",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; update admins set role='SETTLEMENT' where id=1; "
+ },
+ {
+  "name": "계약 관리자 조회 정산 역할 없는 센터",
+  "method": "GET",
+  "path": "/api/admin/centers/999/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; update admins set role='SETTLEMENT' where id=1; "
+ },
+ {
+  "name": "계약 관리자 조회 일반 역할",
+  "method": "GET",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; update admins set role='GENERAL' where id=1; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 등록 결제 없이 이용 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 등록 할인 없음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 0,
+   "discount_supply_amount": null,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 등록 할인 0개월에 금액",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 0,
+   "discount_supply_amount": 30000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 등록 문자열 값",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": "0",
+   "discount_months": "60",
+   "discount_supply_amount": "100",
+   "regular_supply_amount": "999999900"
+  }
+ },
+ {
+  "name": "계약 등록 월 이용요금이 이미 정가",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set monthly_price=70000, updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 같은 조건이면 그대로",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 등록 같은 조건 할인 0",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 0,
+   "discount_supply_amount": null,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 0, null, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 변경 금액",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 80000
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 변경 시작일",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-03-31",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 변경 무상 개월",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 2,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 변경 할인 금액",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 40000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 변경 취소한 조건 다음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, '2026-12-02 10:00:00', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 등록 결제 전 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='PENDING', monthly_price=30000, updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 결제 전 예약 금액 있음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='PENDING', monthly_price=30000, scheduled_monthly_price=90000, scheduled_price_on='2027-03-01', updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 결제 전 트레이너가 다른 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='PENDING', updated_at='2026-12-01 10:00:00' where center_id=1; update trainers set center_id=null where id in (select trainer_id from center_trainers where center_id=1); insert into notices (id, center_id, owner_id, type, title, description, audiences, is_push, published_at, pushed_at, created_at, updated_at) values (9001,1,1,'NOTICE','공지','내용','[\"MEMBER\"]',1,'2026-12-01 09:00:00',null,now(),now()); "
+ },
+ {
+  "name": "계약 등록 이용 종료 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ENDED', updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 이용 종료 결제 없이",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=1, status='ENDED', updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 결제 중 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ACTIVE', monthly_price=70000, period_ended_on='{D+10}', updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 결제 실패 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='PAST_DUE', monthly_price=70000, updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 해지 예정 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='CANCEL_RESERVED', monthly_price=70000, period_ended_on='{D+10}', updated_at='2026-12-01 10:00:00' where center_id=1; "
+ },
+ {
+  "name": "계약 등록 결제 확인 중",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; insert into subscription_payments (center_subscription_id, order_id, is_scheduled, period_started_on, period_ended_on, supply_amount, tax_amount, amount, status, created_at, updated_at) select id, 'SBCONTRACTTEST1', 0, curdate(), curdate(), 100, 10, 110, 'CONFIRMING', now(), now() from center_subscriptions where center_id=1; "
+ },
+ {
+  "name": "계약 등록 없는 센터",
+  "method": "PUT",
+  "path": "/api/admin/centers/999/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 등록 없는 센터 빈 값",
+  "method": "PUT",
+  "path": "/api/admin/centers/999/contract",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "계약 등록 정산 역할",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  },
+  "before": "set names utf8mb4; update admins set role='SETTLEMENT' where id=1; "
+ },
+ {
+  "name": "계약 등록 대표 토큰",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "owner",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 모두 없음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {}
+ },
+ {
+  "name": "계약 검증 모두 빈 값",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "",
+   "free_months": "",
+   "discount_months": "",
+   "discount_supply_amount": "",
+   "regular_supply_amount": ""
+  }
+ },
+ {
+  "name": "계약 검증 모두 null",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": null,
+   "free_months": null,
+   "discount_months": null,
+   "discount_supply_amount": null,
+   "regular_supply_amount": null
+  }
+ },
+ {
+  "name": "계약 검증 모두 글자",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "abc",
+   "free_months": "abc",
+   "discount_months": "abc",
+   "discount_supply_amount": "abc",
+   "regular_supply_amount": "abc"
+  }
+ },
+ {
+  "name": "계약 검증 긴 글자",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "abcdefghijklmnopqrst",
+   "free_months": "abcdefghijklmnopqrst",
+   "discount_months": "abcdefghijklmnopqrst",
+   "discount_supply_amount": "abcdefghijklmnopqrst",
+   "regular_supply_amount": "abcdefghijklmnopqrst"
+  }
+ },
+ {
+  "name": "계약 검증 날짜 없는 날",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-02-30",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 13월",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-13-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 붙여 씀",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "20270101",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 한 자리",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-1-1",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 이전",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "1999-12-31",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 이후",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2100-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 처음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2000-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 끝",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2099-12-31",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 시각 붙음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01 12:00:00",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 빗금",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027/01/01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 0월",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-00-10",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 무상 13",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 13,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 무상 음수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": -1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 무상 소수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": "1.5",
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 무상 큰 소수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": "13.5",
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 할인 61",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 61,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 할인 개월 없고 금액 null",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_supply_amount": null,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 할인 개월 글자 금액 null",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": "abc",
+   "discount_supply_amount": null,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 할인 있는데 금액 null",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": null,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 칸 없음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 할인 0 금액 칸 없음",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 0,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 99",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 99
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 99",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 99,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 150",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 150
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 150",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 150,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 소수 배수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": "200.0"
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 소수 배수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": "200.0",
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 소수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": "150.5"
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 소수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": "150.5",
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 열 자리",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 1000000000
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 열 자리",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 1000000000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 음수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": -100
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 음수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": -100,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 0",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 0
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 0",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 0,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 정가 지수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": "1e3"
+  }
+ },
+ {
+  "name": "계약 검증 할인 금액 지수",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027-01-01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": "1e3",
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 취소 조건 있음",
+  "method": "DELETE",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 취소 조건 없음",
+  "method": "DELETE",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin"
+ },
+ {
+  "name": "계약 취소 이미 취소함",
+  "method": "DELETE",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, '2026-12-02 10:00:00', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 취소 다른 센터는 그대로",
+  "method": "DELETE",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (2, 2, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 취소 없는 센터",
+  "method": "DELETE",
+  "path": "/api/admin/centers/999/contract",
+  "as": "admin"
+ },
+ {
+  "name": "계약 취소 정산 역할",
+  "method": "DELETE",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "before": "set names utf8mb4; update admins set role='SETTLEMENT' where id=1; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 대표 조회 조건 없음",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "owner"
+ },
+ {
+  "name": "계약 대표 조회 동의 전",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 대표 조회 동의 뒤",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "owner",
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2026-10-31', 1, 3, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 대표 조회 다른 지점 고름",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "2"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 2, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 대표 조회 남의 지점 고름",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "owner",
+  "headers": {
+   "X-Center-Id": "3"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 3, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 대표 조회 지점 없음",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "owner",
+  "before": "set names utf8mb4; update owners set center_id=null where id=1; "
+ },
+ {
+  "name": "계약 대표 조회 이용할 수 없는 지점",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "owner",
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ENDED', updated_at='2026-12-01 10:00:00' where center_id=1; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 대표 조회 관리자 토큰",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract",
+  "as": "admin"
+ },
+ {
+  "name": "계약 대표 조회 로그인 안 함",
+  "method": "GET",
+  "path": "/api/owner/subscription/contract"
+ },
+ {
+  "name": "계약 동의 처음",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 문자열 id",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": "1"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2026-11-30', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 이미 함",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 1, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 이전 대표가 한 조건",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, '2026-12-01 09:00:00', 2, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 바뀐 조건",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, '2026-12-02 10:00:00', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (2, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 취소한 조건",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, '2026-12-02 10:00:00', '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 조건 없음",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  }
+ },
+ {
+  "name": "계약 동의 다른 센터 조건",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 3, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 다른 지점 고름",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "headers": {
+   "X-Center-Id": "2"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 2, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 지점 없음",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; update owners set center_id=null where id=1; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 지점 없음 빈 값",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {},
+  "before": "set names utf8mb4; update owners set center_id=null where id=1; "
+ },
+ {
+  "name": "계약 동의 이용할 수 없는 지점",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; update center_subscriptions set is_exempt=0, status='ENDED', updated_at='2026-12-01 10:00:00' where center_id=1; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 빈 값",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": ""
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 null",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": null
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 글자",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": "abc"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 0",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": 0
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 음수",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": -1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 소수",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": "1.5"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 음수 소수",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": "-1.5"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 칸 없음",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {},
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 관리자 토큰",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "admin",
+  "json": {
+   "contract_id": 1
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 검증 날짜 빗금 범위 밖",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "1999/12/31",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 빗금 없는 달",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027/13/01",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 검증 날짜 빗금 2월 30일",
+  "method": "PUT",
+  "path": "/api/admin/centers/1/contract",
+  "as": "admin",
+  "json": {
+   "usage_started_on": "2027/2/30",
+   "free_months": 1,
+   "discount_months": 2,
+   "discount_supply_amount": 50000,
+   "regular_supply_amount": 70000
+  }
+ },
+ {
+  "name": "계약 동의 검증 0.5",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": "0.5"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 큰 음수",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": "-99999999999999999999"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ },
+ {
+  "name": "계약 동의 검증 글자",
+  "method": "POST",
+  "path": "/api/owner/subscription/contract/agreement",
+  "as": "owner",
+  "json": {
+   "contract_id": "abc"
+  },
+  "before": "set names utf8mb4; insert into center_contracts (id, center_id, usage_started_on, free_months, discount_months, discount_supply_amount, regular_supply_amount, admin_id, agreed_at, agreed_owner_id, canceled_at, created_at, updated_at) values (1, 1, '2027-01-01', 1, 2, 50000, 70000, 1, null, null, null, '2026-12-01 10:00:00', '2026-12-01 10:00:00'); "
+ }
+]

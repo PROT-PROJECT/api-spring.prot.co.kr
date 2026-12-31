@@ -158,6 +158,12 @@ Apple 탈퇴 철회: `SOCIAL_TOKEN_KEY`(base64 32바이트)가 있으면 Apple �
 `APP_KEY` 가 없으면 이 4개 라우트는 DB 를 바꾸기 전에 501 을 내고 앞단이 PHP 로 되돌린다 (`deploy/nginx/fallback-501.txt`). 파기 작업은 값을 풀지 않으므로 키가 없어도 돈다. `APP_PREVIOUS_KEYS` 는 읽지 않는다 (키를 바꾸면 예전 값은 복호화되지 않아 500 이 된다).
 로컬 비교: PHP 와 Spring 에 같은 `APP_KEY` 를 두고 `APP_KEY=... python3 contract/write_compare_fast.py "건강정보"` (환경 변수가 있으면 비교 도구가 암호문을 풀어 글자로 비교하고, 없으면 `<ENC>` 로 가린다). 시험은 `LaravelCryptTest`(PHP 가 만든 암호문 벡터), `PtHealthRecordsTest`.
 
+## 이용요금 계약 조건
+`GET/PUT/DELETE /api/admin/centers/{id}/contract`, `GET /api/owner/subscription/contract`, `POST /api/owner/subscription/contract/agreement`. 표 `center_contracts` 가 필요하다 (PHP 마이그레이션). 계약 조건 등록은 첫 결제 전 센터에 빌링 키가 남아 있으면 DB 를 바꾸기 전에 501 을 내고 앞단이 PHP 로 되돌린다 (`deploy/nginx/fallback-501.txt`).
+
+## 탈퇴 회원 출석 분리 보관 (check-ins:purge-retained)
+`accounts:erase-withdrawn` 이 탈퇴 회원의 출석을 지점마다 이름과 시각만 `check_in_retentions` 로 옮기고 원본을 지운다. 보관 기간이 지나면 `check-ins:purge-retained`(매일 05:30, `scheduler/CheckInRetention`)가 지운다. 표 `check_in_retentions`, `center_users.last_visited_on` 이 필요하다 (PHP 마이그레이션을 이 버전보다 먼저 배포한다). 보관 일수는 `CHECK_IN_RETENTION_DAYS`(비우면 365). PHP 에 값을 두었으면 Spring 에도 같게 둔다.
+
 ## 탈퇴 계정 개인정보 삭제 (accounts:erase-withdrawn)
 `scheduler/WithdrawnAccountEraser` 가 매일 05:00(서울)에 탈퇴하고 7일이 지난 회원, 트레이너의 개인정보를 지운다 (PHP `EraseWithdrawnAccounts` + `ErasesPersonalInfo`). 대표 계정은 지우지 않는다. 스케줄러는 `PROT_SCHEDULER_ENABLED=true` 일 때만 돈다 (PHP 크론과 겹치지 않게 전환 때 하나만 켠다).
 - 이름은 `알 수 없음`, 연락처는 비운다 (정지했거나 상대가 신고하고 관리자가 처리하지 않은 대화의 메시지가 있으면 연락처와 소셜 연결을 남긴다). 알림, 설정, 기기 토큰, 클라이언트 오류, 문의(사진 포함), 후기, 운동 기록, 요청 설명, 차단, PT 건강정보(동의는 철회로 남김), 직접 쓴 메시지(사진 포함)를 지우고 트레이너는 프로필, 자격증, 후기 답글도 지운다.

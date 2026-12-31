@@ -14,6 +14,8 @@ PATCH /api/admin/subscription-payments/{id}/refund
 POST /api/owner/subscription/cancel
 PATCH /api/admin/centers/{id}
 PUT /api/admin/centers/{id}
+# 계약 조건 등록: 첫 결제 전 센터에 빌링키가 남아 있으면 토스 빌링키 삭제가 필요하다
+PUT /api/admin/centers/{id}/contract
 GET /api/health-consents
 PATCH /api/pt-tickets/{id}/health-consent
 GET /api/trainer/center-users/{id}/health-records
