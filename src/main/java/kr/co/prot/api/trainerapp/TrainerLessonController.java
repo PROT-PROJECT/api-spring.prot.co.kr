@@ -318,7 +318,7 @@ public class TrainerLessonController {
             if (!isSettled(lessonId)) {
                 return "마감하지 않은 수업은 바로 복구할 수 있어요.";
             }
-            if (!jdbc.sql("select id from lesson_requests where lesson_id = :l and status = 'PENDING' for update").param("l", lessonId).query().listOfRows().isEmpty()) {
+            if (!jdbc.sql("select id from lesson_requests where lesson_id = :l and type = 'RESTORE' and status = 'PENDING' for update").param("l", lessonId).query().listOfRows().isEmpty()) {
                 return "이미 요청한 수업입니다.";
             }
             java.time.LocalDateTime now = now();
