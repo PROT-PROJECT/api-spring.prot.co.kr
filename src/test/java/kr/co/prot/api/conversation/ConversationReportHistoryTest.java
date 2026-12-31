@@ -264,22 +264,14 @@ class ConversationReportHistoryTest {
             // 처리를 마친 뒤에는 다시 신고할 수 있고, 처리 전에 후기가 지워지면 끝난 것으로 보인다
             jdbc.sql("delete from reviews where id = :id").param("id", review).update();
             review = insert(written);
-            // 신고 등록이 후기 행을 잠근 동안 온 삭제는 기다렸다가 새 신고를 보고 거절한다
+            // 신고 등록이나 이의제기가 끝나기 전에 온 삭제는 기다렸다가 처리 전 신고를 보고 거절한다
             long locked = review;
-            var deleting = tx.execute(s -> {
+            assertEquals(403, deleteDuring(admin, locked, () -> {
                 jdbc.sql("select id from reviews where id = :r for update").param("r", locked).query().listOfRows();
-                var answer2 = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
-                    try {
-                        return send(delete("/api/admin/reviews"), AccountType.ADMIN, admin, "{\"ids\":[" + locked + "]}").getStatus();
-                    } catch (Exception e) {
-                        throw new IllegalStateException(e);
-                    }
-                });
-                java.util.concurrent.locks.LockSupport.parkNanos(java.time.Duration.ofMillis(500).toNanos());
                 jdbc.sql("insert into review_reports (review_id, user_id, created_at, updated_at) values (:r, :u, :now, :now)").param("r", locked).param("u", user).param("now", now).update();
-                return answer2;
-            });
-            assertEquals(403, deleting.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            }));
+            jdbc.sql("update review_reports set handled_at = :now where review_id = :r").param("now", now).param("r", locked).update();
+            assertEquals(403, deleteDuring(admin, locked, () -> jdbc.sql("update review_reports set handled_at = null where review_id = :r").param("r", locked).update()));
             report = "/api/trainer/reviews/" + review + "/reports";
             assertEquals(200, send(post(report), AccountType.TRAINER, trainer, "").getStatus());
             jdbc.sql("delete from reviews where id = :id").param("id", review).update();
@@ -293,6 +285,22 @@ class ConversationReportHistoryTest {
             jdbc.sql("delete from notifications where account_type = 'user' and account_id = :u").param("u", user).update();
             jdbc.sql("delete from admins where id = :a").param("a", admin).update();
         }
+    }
+
+    /** 다른 트랜잭션이 바꾸는 중(커밋 전)에 온 후기 삭제의 응답 코드 */
+    private int deleteDuring(long admin, long review, Runnable change) throws Exception {
+        return tx.execute(s -> {
+            change.run();
+            var deleting = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try {
+                    return send(delete("/api/admin/reviews"), AccountType.ADMIN, admin, "{\"ids\":[" + review + "]}").getStatus();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            java.util.concurrent.locks.LockSupport.parkNanos(java.time.Duration.ofMillis(500).toNanos());
+            return deleting;
+        }).get(10, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     @Test
