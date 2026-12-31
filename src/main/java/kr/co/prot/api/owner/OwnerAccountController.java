@@ -101,11 +101,17 @@ public class OwnerAccountController {
         return ok(view.resource(id, false, false));
     }
 
-    /** PHP Owner\\CenterController::renewTrainerInvite — 예전 화면이 초대 문구를 복사할 때 부른다. 기간은 늘리지 않고 지금 만료 시각만 알려 준다 */
+    /** PHP Owner\\CenterController::renewTrainerInvite — 예전 화면이 초대 문구(헬스장 코드)를 복사할 때 부른다. 기간은 늘리지 않고, 그 코드로 가입할 수 없으면 거절한다 */
     @org.springframework.web.bind.annotation.PostMapping("/api/owner/center/trainer-invite")
     Map<String, Object> trainerInviteExpiry(HttpServletRequest request) {
         long id = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
-        Object expiresAt = jdbc.sql("select coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) as e from centers where id = :id").param("id", id).query().singleRow().get("e");
+        Map<String, Object> center = jdbc.sql("select coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) as e, "
+                + "(trainer_invite_code is not null or coalesce(coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) < :now, 0)) as refused from centers where id = :id")
+                .param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", id).query().singleRow();
+        if (((Number) center.get("refused")).intValue() == 1) {
+            throw new kr.co.prot.api.common.FailedException("초대 코드가 바뀌었거나 만료됐어요. 화면을 새로고침한 뒤 새 코드를 발급해 주세요.");
+        }
+        Object expiresAt = center.get("e");
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("expires_at", Dates.plain(expiresAt instanceof java.sql.Timestamp t ? t.toLocalDateTime() : expiresAt));
         return ok(data);
