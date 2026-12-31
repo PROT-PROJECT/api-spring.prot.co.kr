@@ -2,6 +2,7 @@ package kr.co.prot.api.trainerapp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -112,6 +113,11 @@ class TrainerInviteCodeTest {
 
         String second = issue();
         assertNotEquals(first, second);
+        // 대표 화면이 받는 센터 정보에 지금 코드와 만료 시각이 실린다
+        @SuppressWarnings("unchecked")
+        var shown = (Map<String, Object>) call(as(get("/api/owner/center"), AccountType.OWNER, owner, null), 200).get("data");
+        assertEquals(second, shown.get("trainer_invite_code"));
+        assertTrue(String.valueOf(shown.get("trainer_invite_expires_at")).matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"), String.valueOf(shown.get("trainer_invite_expires_at")));
         long trainer = trainer();
         assertEquals(EXPIRED, join(trainer, first, 403).get("message"));
         assertEquals(EXPIRED, join(trainer, centerCode, 403).get("message"));
