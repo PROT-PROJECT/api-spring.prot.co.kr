@@ -329,7 +329,7 @@ public class MembershipPauseController {
                     .param("r", reason).param("now", now).param("id", ((Number) pause.get("id")).longValue()).update();
             pauses.notifyUser(cu, "휴회가 거절됐어요", reason);
             List<Map<String, Object>> items = pauses.extensions(((Number) cu.get("id")).longValue(), MembershipPauseService.s(pause.get("started_on")), MembershipPauseService.s(pause.get("ended_on")));
-            pauses.sendToTrainers(items, "MEMBER_PAUSED", "휴회 거절", cu.get("name") + " 회원의 휴회 신청이 거절됐어요");
+            pauses.sendToTrainers(((Number) cu.get("id")).longValue(), items, "MEMBER_PAUSED", "휴회 거절", cu.get("name") + " 회원의 휴회 신청이 거절됐어요");
             return null;
         });
     }

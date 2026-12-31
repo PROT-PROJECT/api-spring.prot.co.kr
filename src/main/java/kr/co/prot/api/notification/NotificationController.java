@@ -33,12 +33,12 @@ public class NotificationController {
     static {
         for (String t : List.of("LESSON_REMINDER", "LESSON_ENDED", "JOURNAL_WRITTEN", "JOURNAL_MISSING", "PT_BOOKING_REQUESTED", "PT_BOOKING_CANCELED",
                 "PT_BOOKING_RESCHEDULED", "PT_BOOKING_ACCEPTED", "PT_BOOKING_REJECTED", "AVAILABILITY_CHANGED", "CONSULTATION_ACCEPTED", "CONSULTATION_REJECTED", "USER_ASSIGNED",
-                "LESSON_CANCELED", "LESSON_RESCHEDULED")) {
+                "LESSON_CANCELED", "LESSON_RESCHEDULED", "LESSON_REQUEST_ANSWERED")) {
             CATEGORY_OF.put(t, "PT");
         }
         CATEGORY_OF.put("NOTICE_PUBLISHED", "NOTICE");
         CATEGORY_OF.put("EVENT_PUBLISHED", "EVENT");
-        for (String t : List.of("CHECK_IN", "MESSAGE_RECEIVED", "REVIEW_CREATED", "SATISFACTION_RECEIVED", "INQUIRY_ANSWERED", "ROUTINE_REMINDER", "CENTER_USAGE", "POINT_EXPIRING", "COUPON_EXPIRING")) {
+        for (String t : List.of("OWNER_SETTLEMENT_OBJECTED", "SETTLEMENT_ANSWERED", "OWNER_LESSON_REQUESTED", "CHECK_IN", "MESSAGE_RECEIVED", "REVIEW_CREATED", "SATISFACTION_RECEIVED", "INQUIRY_ANSWERED", "ROUTINE_REMINDER", "CENTER_USAGE", "POINT_EXPIRING", "COUPON_EXPIRING")) {
             CATEGORY_OF.put(t, null);
         }
     }
@@ -112,10 +112,18 @@ public class NotificationController {
     // ---- 대표 웹 알림 (PHP Owner\\NotificationController). 지금 센터로 거르지 않고 가진 모든 지점의 알림 ----
 
     // PHP NotificationType::getOwnerUrl — 대표 알림 8종의 이동 주소 (저장하지 않고 볼 때 계산)
-    private static final Map<String, String> OWNER_URL = Map.of(
-            "OWNER_INQUIRY_RECEIVED", "/owner/dashboard", "OWNER_LESSON_DISPUTED", "/owner/dashboard", "OWNER_LESSON_RESTORED", "/owner/dashboard",
-            "OWNER_CONSULTATION_REQUESTED", "/owner/consultations", "OWNER_NOTICE_PUBLISHED", "/owner/notices", "OWNER_HQ_NOTICE", "/owner/notices",
-            "OWNER_COUPON_USED", "/owner/points", "OWNER_SUBSCRIPTION_PAID", "/owner/settings/billing", "OWNER_PAUSE_REQUESTED", "/owner/pauses");
+    private static final Map<String, String> OWNER_URL = Map.ofEntries(
+            Map.entry("OWNER_INQUIRY_RECEIVED", "/owner/dashboard"),
+            Map.entry("OWNER_LESSON_DISPUTED", "/owner/dashboard"),
+            Map.entry("OWNER_LESSON_RESTORED", "/owner/dashboard"),
+            Map.entry("OWNER_CONSULTATION_REQUESTED", "/owner/consultations"),
+            Map.entry("OWNER_NOTICE_PUBLISHED", "/owner/notices"),
+            Map.entry("OWNER_HQ_NOTICE", "/owner/notices"),
+            Map.entry("OWNER_COUPON_USED", "/owner/points"),
+            Map.entry("OWNER_SUBSCRIPTION_PAID", "/owner/settings/billing"),
+            Map.entry("OWNER_PAUSE_REQUESTED", "/owner/pauses"),
+            Map.entry("OWNER_SETTLEMENT_OBJECTED", "/owner/settlements"),
+            Map.entry("OWNER_LESSON_REQUESTED", "/owner/dashboard"));
 
     // PHP Notification::scopeUnhandled / getHandleStatus — 답변·응답이 필요한데 아직 하지 않은 알림 (문의, 상담, 수업, 휴회)
     // 지점이 다른 대표에게 이관됐으면 이전 대표에게 남은 그 지점 알림은 보이지 않는다 (이관과 겹쳐 뒤늦게 들어온 것)
@@ -290,7 +298,7 @@ public class NotificationController {
 
     private static final java.util.Set<String> TRAINER_CENTER_SCREEN = java.util.Set.of("LESSON_REMINDER", "JOURNAL_MISSING", "CHECK_IN", "USER_ASSIGNED",
             "NOTICE_PUBLISHED", "EVENT_PUBLISHED", "PT_BOOKING_REQUESTED", "PT_BOOKING_RESCHEDULED", "PT_BOOKING_CANCELED", "LESSON_CONFIRM_DISPUTED",
-            "LESSON_CANCELED", "LESSON_RESCHEDULED");
+            "LESSON_CANCELED", "LESSON_RESCHEDULED", "LESSON_REQUEST_ANSWERED", "SETTLEMENT_ANSWERED");
 
     // NotificationType::getCenterId — 트레이너의 지금 센터만 여는 화면이면 그 센터 (그 트레이너가 쓸 수 있는 센터일 때만)
     Long trainerCenterId(String type, String url, String notifiableType, Long id, long trainerId) {
@@ -332,6 +340,8 @@ public class NotificationController {
             case "LESSON_CONFIRM_DISPUTED": return "/mypage/confirmations";
             case "LESSON_NO_SHOW", "LESSON_RESTORED", "LESSON_REGISTERED": return "/pt";
             case "LESSON_CANCELED", "LESSON_RESCHEDULED": return trainerApp ? "/schedule" : "/pt";
+            case "LESSON_REQUEST_ANSWERED": return trainerApp ? "/mypage/confirmations" : "/pt";
+            case "SETTLEMENT_ANSWERED": return "/mypage/settlement/sheet";
             case "SATISFACTION_RECEIVED": return "/mypage/satisfaction";
             case "REVIEW_CREATED": return "/mypage/reviews";
             case "ROUTINE_REMINDER": return "/routine";
