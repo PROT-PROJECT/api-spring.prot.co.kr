@@ -1,0 +1,77 @@
+package kr.co.prot.api.owner;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.nio.charset.StandardCharsets;
+import kr.co.prot.api.auth.AccountType;
+import kr.co.prot.api.auth.JwtIssuer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/** 대표 탈퇴: 이용 중인 지점이 있으면 막고, 끝난 뒤에는 비밀번호와 확인을 받아 계정만 지운다 */
+@SpringBootTest
+@AutoConfigureMockMvc
+class OwnerWithdrawalTest {
+
+    static final String TAG = "owner-withdraw-test";
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+    @Autowired JwtIssuer jwt;
+
+    long owner, center;
+
+    long insert(String sql) {
+        jdbc.sql(sql).update();
+        return jdbc.sql("select last_insert_id()").query(Long.class).single();
+    }
+
+    @BeforeEach
+    void seed() {
+        owner = insert("insert into owners (name, contact, email, password) values ('" + TAG + "', '01000006901', '" + TAG + "@t.kr', '" + new BCryptPasswordEncoder().encode("Passw0rd!") + "')");
+        center = insert("insert into centers (owner_id, name, code, business_number, address) values (" + owner + ", '" + TAG + "', 'QW6A1', '5555555555', '서울')");
+        jdbc.sql("insert into center_subscriptions (center_id, customer_key, is_exempt, status) values (:c, :k, 0, 'ACTIVE')").param("c", center).param("k", TAG + System.nanoTime()).update();
+    }
+
+    @AfterEach
+    void clean() {
+        jdbc.sql("delete from center_subscriptions where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from centers where id = :c").param("c", center).update();
+        jdbc.sql("delete from owners where id = :o").param("o", owner).update();
+    }
+
+    MockHttpServletResponse as(MockHttpServletRequestBuilder b) throws Exception {
+        return mvc.perform(b.header("Authorization", "Bearer " + jwt.issue(AccountType.OWNER, owner, "http://x/")).header("X-Real-IP", "10.6.9.1").contentType("application/json")).andReturn().getResponse();
+    }
+
+    static String text(MockHttpServletResponse r) throws Exception {
+        return r.getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void withdrawsOnlyAfterEveryBranchHasEnded() throws Exception {
+        String body = "{\"password\":\"Passw0rd!\",\"confirm\":true}";
+        assertTrue(text(as(get("/api/owner/withdrawal"))).contains("\"can_withdraw\":false"));
+        assertEquals(403, as(post("/api/owner/withdrawal").content(body)).getStatus());
+
+        jdbc.sql("update center_subscriptions set status = 'ENDED', ended_at = now() where center_id = :c").param("c", center).update();
+        MockHttpServletResponse ready = as(get("/api/owner/withdrawal"));
+        assertTrue(text(ready).contains("\"can_withdraw\":true"), text(ready));
+        assertEquals(403, as(post("/api/owner/withdrawal").content("{\"password\":\"wrong\",\"confirm\":true}")).getStatus());
+        MockHttpServletResponse done = as(post("/api/owner/withdrawal").content(body));
+        assertEquals(200, done.getStatus(), text(done));
+        assertEquals(401, as(get("/api/owner/withdrawal")).getStatus());
+    }
+}
