@@ -73,7 +73,6 @@ public final class OwnerRoutes {
             "/api/owner/center-users/link-now",
             "/api/owner/support-channels",
             "/api/owner/support-inquiries",
-            "/api/owner/withdrawal",
             "/api/owner/center-exercises",
             "/api/owner/center-exercises/*",
             "/api/owner/membership-products",
