@@ -23,7 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 대표 계정 직접 탈퇴 (파트너 이용약관 제3조 4항). Spring 에만 있다.
  * 모든 지점의 이용 종료(또는 이관), 남은 이용 기간과 수업, 환불, 정산, 받는 중인 이관이 정리돼야 한다. 남은 일은 지점마다 알려 준다.
- * 지점과 그 기록은 그대로 두고 대표 계정만 soft delete 한다 (지운 대표의 토큰은 JwtAuthFilter 가 막고, 같은 번호의 재가입은 7일 막힌다)
+ * 지점과 그 기록은 그대로 두고 대표 계정만 soft delete 한다 (지운 대표의 토큰은 JwtAuthFilter 가 막고, 같은 번호의 재가입은 7일 막힌다).
+ * 개인정보는 회원, 트레이너와 같이 7일 뒤에 지운다 (accounts:erase-withdrawn). 관리자가 지운 대표와 구분하려고 withdrawn_at 을 남긴다
  */
 @RestController
 public class OwnerWithdrawalController {
@@ -33,12 +34,14 @@ public class OwnerWithdrawalController {
 
     private final JdbcClient jdbc;
     private final CenterService centers;
+    private final SubscriptionBilling billing;
     private final TransactionTemplate tx;
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
 
-    public OwnerWithdrawalController(JdbcClient jdbc, CenterService centers, TransactionTemplate tx) {
+    public OwnerWithdrawalController(JdbcClient jdbc, CenterService centers, SubscriptionBilling billing, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.centers = centers;
+        this.billing = billing;
         this.tx = tx;
     }
 
@@ -71,9 +74,8 @@ public class OwnerWithdrawalController {
                 throw new FailedException("남은 업무를 마친 뒤 탈퇴할 수 있어요.");
             }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
-            jdbc.sql("delete from owner_support_inquiries where owner_id = :id").param("id", owner.id()).update();
             jdbc.sql("delete from push_tokens where account_type = 'owner' and account_id = :id").param("id", owner.id()).update();
-            jdbc.sql("update owners set deleted_at = :now, updated_at = :now where id = :id").param("now", now).param("id", owner.id()).update();
+            jdbc.sql("update owners set deleted_at = :now, withdrawn_at = :now, updated_at = :now where id = :id").param("now", now).param("id", owner.id()).update();
         });
         return ok(null);
     }
@@ -91,7 +93,7 @@ public class OwnerWithdrawalController {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> center : jdbc.sql("""
-                select c.id, c.name, cast(case when s.status = 'CANCEL_RESERVED' then s.period_ended_on else date(s.ended_at) end as char) ended_on, s.end_reason
+                select c.id, c.name, s.id subscription_id, cast(case when s.status = 'CANCEL_RESERVED' then s.period_ended_on else date(s.ended_at) end as char) ended_on, s.end_reason
                 from centers c left join center_subscriptions s on s.center_id = c.id where c.owner_id = :o and c.deleted_at is null order by c.id""")
                 .param("o", ownerId).query().listOfRows()) {
             long id = ((Number) center.get("id")).longValue();
@@ -113,6 +115,9 @@ public class OwnerWithdrawalController {
             }
             if ("PAYMENT_FAILED".equals(center.get("end_reason"))) {
                 reasons.add(reason("UNPAID", "이용요금이 결제되지 않아 끝난 지점이에요. 프로티 고객센터에 문의해 주세요."));
+            }
+            if (center.get("subscription_id") != null && billing.hasConfirmingPayment(((Number) center.get("subscription_id")).longValue())) {
+                reasons.add(reason("PAYMENT_CHECKING", SubscriptionBilling.CONFIRMING_MESSAGE));
             }
             if (members > 0) {
                 reasons.add(reason("MEMBERS", "회원권 기간이 남은 회원 " + members + "명"));

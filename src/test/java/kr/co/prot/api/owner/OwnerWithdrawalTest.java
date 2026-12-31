@@ -30,6 +30,7 @@ class OwnerWithdrawalTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired JwtIssuer jwt;
+    @Autowired kr.co.prot.api.scheduler.WithdrawnAccountEraser eraser;
 
     long owner, center;
 
@@ -76,5 +77,13 @@ class OwnerWithdrawalTest {
         MockHttpServletResponse done = as(post("/api/owner/withdrawal").content(body));
         assertEquals(200, done.getStatus(), text(done));
         assertEquals(401, as(get("/api/owner/withdrawal")).getStatus());
+        // 7일 뒤 개인정보를 지울 수 있게 직접 탈퇴한 시각을 남긴다
+        assertEquals(1, jdbc.sql("select count(*) from owners where id = :o and withdrawn_at is not null and name = :n").param("o", owner).param("n", TAG).query(Long.class).single());
+
+        // 복구 기간이 지나면 이름, 연락처, 이메일, 비밀번호를 지운다. 지점은 남는다
+        jdbc.sql("update owners set deleted_at = date_sub(now(), interval 8 day) where id = :o").param("o", owner).update();
+        eraser.eraseAll();
+        assertEquals(1, jdbc.sql("select count(*) from owners where id = :o and name = '알 수 없음' and contact is null and email is null and password = '' and personal_info_erased_at is not null").param("o", owner).query(Long.class).single());
+        assertEquals(1, jdbc.sql("select count(*) from centers where id = :c and owner_id = :o").param("c", center).param("o", owner).query(Long.class).single());
     }
 }
