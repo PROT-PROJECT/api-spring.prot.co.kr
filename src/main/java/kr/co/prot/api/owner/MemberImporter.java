@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import kr.co.prot.api.center.ProcessingAgreement;
+import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Rules;
@@ -74,6 +76,9 @@ public class MemberImporter {
 
     /** guard 는 저장 트랜잭션 안에서 다른 잠금보다 먼저 한 번 실행한다 (예: 관리자 대행 등록이 대표의 동의를 그 자리에서 다시 확인) */
     public Map<String, Object> run(long centerId, Map<String, Object> body, Runnable guard) {
+        if (ProcessingAgreement.blocks(jdbc, centerId)) {
+            throw new FailedException(ProcessingAgreement.MESSAGE);
+        }
         Map<String, Object> in = body == null ? Map.of() : body;
         if (!(rows(in.get("rows")) instanceof List<?> list) || list.isEmpty()) {
             throw invalid("rows", "올릴 회원이 없어요. 양식에 회원을 입력해 주세요.");
@@ -254,6 +259,9 @@ public class MemberImporter {
         }
         Map<String, Object> center = jdbc.sql("select * from centers where id = :id and deleted_at is null" + (dryRun ? "" : " for update")).param("id", centerId).query().listOfRows()
                 .stream().findFirst().orElseThrow(() -> invalid("rows", OwnerCenter.NOT_SELECTED));
+        if (!dryRun && ProcessingAgreement.blocksLocked(jdbc, centerId)) {
+            throw new FailedException(ProcessingAgreement.MESSAGE);
+        }
         if (!dryRun && !contacts.isEmpty()) {
             jdbc.sql("select id from center_users where center_id = :c and contact in (:p) and deleted_at is null order by id for update").param("c", centerId).param("p", contacts).query().listOfRows();
         }
