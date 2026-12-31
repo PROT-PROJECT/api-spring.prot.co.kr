@@ -91,7 +91,7 @@ public class OwnerWithdrawalController {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> center : jdbc.sql("""
-                select c.id, c.name, cast(case when s.status = 'CANCEL_RESERVED' then s.period_ended_on else date(s.ended_at) end as char) ended_on
+                select c.id, c.name, cast(case when s.status = 'CANCEL_RESERVED' then s.period_ended_on else date(s.ended_at) end as char) ended_on, s.end_reason
                 from centers c left join center_subscriptions s on s.center_id = c.id where c.owner_id = :o and c.deleted_at is null order by c.id""")
                 .param("o", ownerId).query().listOfRows()) {
             long id = ((Number) center.get("id")).longValue();
@@ -110,6 +110,9 @@ public class OwnerWithdrawalController {
             List<Map<String, Object>> reasons = new ArrayList<>();
             if (centers.isUsable(id)) {
                 reasons.add(reason("IN_USE", "이용 중인 지점이에요. 지점을 넘기거나 구독을 해지해 이용을 끝내 주세요."));
+            }
+            if ("PAYMENT_FAILED".equals(center.get("end_reason"))) {
+                reasons.add(reason("UNPAID", "이용요금이 결제되지 않아 끝난 지점이에요. 프로티 고객센터에 문의해 주세요."));
             }
             if (members > 0) {
                 reasons.add(reason("MEMBERS", "회원권 기간이 남은 회원 " + members + "명"));

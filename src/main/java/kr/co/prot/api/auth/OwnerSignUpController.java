@@ -190,7 +190,8 @@ public class OwnerSignUpController {
 
     // PHP Center::isAlreadyRegistered: 같은 사업자번호와 주소(띄어쓰기 무시). 사업자번호만 같은 것은 지점일 수 있어 막지 않는다
     private boolean alreadyRegistered(Rules rules) {
-        return jdbc.sql("select count(*) from centers where business_number = :b and replace(address, ' ', '') = :a and deleted_at is null")
+        // 탈퇴한 대표의 센터는 세지 않는다
+        return jdbc.sql("select count(*) from centers c join owners o on o.id = c.owner_id and o.deleted_at is null where c.business_number = :b and replace(c.address, ' ', '') = :a and c.deleted_at is null")
                 .param("b", rules.get("business_number")).param("a", rules.get("address").replace(" ", "")).query(Long.class).single() > 0;
     }
 
