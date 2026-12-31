@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -116,7 +117,7 @@ public class ContactVerificationController {
             tx.executeWithoutResult(s -> {
                 LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
                 jdbc.sql("insert into contact_verifications (contact, account_type, code, ip, attempts, expires_at, verified_at, created_at, updated_at) values (:c, :t, :code, :ip, 0, :exp, null, :now, :now) "
-                                + "on duplicate key update code = values(code), ip = values(ip), attempts = 0, expires_at = values(expires_at), verified_at = null, updated_at = values(updated_at)")
+                                + "on duplicate key update code = values(code), ip = values(ip), attempts = 0, expires_at = values(expires_at), verified_at = null, token_hash = null, updated_at = values(updated_at)")
                         .param("c", contact).param("t", type.morph()).param("code", code).param("ip", ip)
                         .param("exp", now.plusMinutes(CODE_TTL_MINUTES)).param("now", now).update();
                 if (prod && !review) {
@@ -162,8 +163,15 @@ public class ContactVerificationController {
         }
         // 맞은 인증번호는 시도 횟수에 넣지 않는다
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
-        jdbc.sql("update contact_verifications set verified_at = :now, attempts = :a, updated_at = :now where id = :id").param("now", now).param("a", v.get("attempts")).param("id", v.get("id")).update();
-        return success();
+        // 확인값은 SHA-256 만 저장한다 (PHP 와 같게)
+        byte[] bytes = new byte[30];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        jdbc.sql("update contact_verifications set verified_at = :now, attempts = :a, token_hash = :h, updated_at = :now where id = :id")
+                .param("now", now).param("a", v.get("attempts")).param("h", SignInController.tokenHash(token)).param("id", v.get("id")).update();
+        Map<String, Object> body2 = success();
+        body2.put("data", Map.of("verification_token", token));
+        return body2;
     }
 
     private static Map<String, Object> success() {
