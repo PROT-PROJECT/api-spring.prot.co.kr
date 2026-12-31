@@ -224,9 +224,19 @@ public class LessonRequestController {
         long lessonId = number(r.get("lesson_id"));
         Map<String, Object> names = jdbc.sql("select t.name as trainer_name, cu.name as member_name, cu.user_id from trainers t, center_users cu where t.id = :t and cu.id = :cu")
                 .param("t", number(r.get("trainer_id"))).param("cu", number(r.get("center_user_id"))).query().singleRow();
-        notifier.send("trainer", List.of(number(r.get("trainer_id"))), "LESSON_REQUEST_ANSWERED", (String) names.get("member_name"), message, "lesson", lessonId);
+        long trainerId = number(r.get("trainer_id"));
         // 회차 복구는 트레이너의 요청이다. 복구되면 회원에게는 복구 알림이 간다
-        if (!"RESTORE".equals(r.get("type")) && names.get("user_id") != null) {
+        if ("RESTORE".equals(r.get("type"))) {
+            notifier.send("trainer", List.of(trainerId), "LESSON_REQUEST_ANSWERED", (String) names.get("member_name"), message, "lesson", lessonId);
+            return;
+        }
+        // 트레이너는 요청을 받은 적이 없어 바뀌었을 때만 알린다
+        if (approve) {
+            boolean cancel = "CANCEL".equals(r.get("type"));
+            notifier.send("trainer", List.of(trainerId), cancel ? "PT_BOOKING_CANCELED" : "PT_BOOKING_RESCHEDULED", (String) names.get("member_name"),
+                    cancel ? "PT 예약을 취소했어요" : "PT 예약 시간을 바꿨어요", "pt_booking", number(r.get("pt_booking_id")));
+        }
+        if (names.get("user_id") != null) {
             notifier.send("user", List.of(number(names.get("user_id"))), "LESSON_REQUEST_ANSWERED", (String) names.get("trainer_name"), message, "lesson", lessonId);
         }
     }

@@ -158,8 +158,11 @@ public class PtBookingController {
                     .map(PtBookingController::paymentSummary).orElse(null));
             // 확정된 예약의 변경·취소는 대표 승인을 거친다. 가장 최근 요청 하나를 같이 싣는다
             m.put("approval_required", accepted ? 1 : 0);
-            m.put("change_request", !accepted ? null : jdbc.sql("select type, status, requested_started_at, reject_reason from lesson_requests where pt_booking_id = :id order by id desc limit 1")
-                    .param("id", id).query().listOfRows().stream().findFirst().map(PtBookingController::changeRequest).orElse(null));
+            m.put("change_request", !accepted ? null : jdbc.sql("select r.type, r.status, r.requested_started_at, r.reject_reason, l.status as lesson_status from lesson_requests r join lessons l on l.id = r.lesson_id where r.pt_booking_id = :id order by r.id desc limit 1")
+                    .param("id", id).query().listOfRows().stream().findFirst()
+                    // 대표가 처리하기 전에 수업이 시작·취소된 요청은 더 기다릴 것이 없다
+                    .filter(r2 -> !"PENDING".equals(r2.get("status")) || "SCHEDULED".equals(r2.get("lesson_status")))
+                    .map(PtBookingController::changeRequest).orElse(null));
             m.put("trainer", trainerById.get(trainerId));
             if (withCenter) {
                 m.put("center", centerCache.computeIfAbsent(centerId, c -> centers.basic(c, responded)));
