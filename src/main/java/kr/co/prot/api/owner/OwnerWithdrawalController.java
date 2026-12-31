@@ -62,7 +62,8 @@ public class OwnerWithdrawalController {
         r.required("password");
         r.validate();
         Account owner = CurrentAccount.get().orElseThrow();
-        if (!Boolean.TRUE.equals(in.get("confirm"))) {
+        // 웹은 multipart 로 보내서 true 가 "1" 로 온다
+        if (!r.isTrue("confirm")) {
             throw new FailedException("탈퇴 확인이 필요해요.");
         }
         tx.executeWithoutResult(status -> {
