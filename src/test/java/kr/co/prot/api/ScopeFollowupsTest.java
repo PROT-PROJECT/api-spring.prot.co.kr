@@ -142,6 +142,10 @@ class ScopeFollowupsTest {
         send(patch("/api/trainer/routines/" + routine), token(AccountType.TRAINER, trainer), edit, 200);
         jdbc.sql("update pt_tickets set lesson_count = 1 where id = " + ticket).update();
         jdbc.sql("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, status, scheduled_started_at, scheduled_ended_at) values (" + center + ", " + centerUser + ", " + trainer + ", " + ticket + ", 1, 'COMPLETED', now() - interval 9 day, now() - interval 9 day)").update();
+        // 다른 트레이너를 코드로 등록만 해 둔 것은 담당을 넘긴 것이 아니다
+        long codeOnly = trainer(code("C"));
+        join(center, codeOnly, "ACTIVE");
+        jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source) values (" + codeOnly + ", " + centerUser + ", 'CODE')").update();
         send(post("/api/trainer/routines"), token(AccountType.TRAINER, trainer), body, 200);
         send(patch("/api/trainer/routines/" + routine), token(AccountType.TRAINER, trainer), edit, 200);
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
