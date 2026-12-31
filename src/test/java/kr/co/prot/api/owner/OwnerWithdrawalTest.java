@@ -74,7 +74,9 @@ class OwnerWithdrawalTest {
         MockHttpServletResponse ready = as(get("/api/owner/withdrawal"));
         assertTrue(text(ready).contains("\"can_withdraw\":true"), text(ready));
         assertEquals(403, as(post("/api/owner/withdrawal").content("{\"password\":\"wrong\",\"confirm\":true}")).getStatus());
-        MockHttpServletResponse done = as(post("/api/owner/withdrawal").content(body));
+        assertEquals(403, as(post("/api/owner/withdrawal").content("{\"password\":\"Passw0rd!\",\"confirm\":\"0\"}")).getStatus());
+        // 웹의 FormData 는 RequestNormalizeFilter 를 거쳐 모든 값이 문자열로 온다
+        MockHttpServletResponse done = as(post("/api/owner/withdrawal").content("{\"password\":\"Passw0rd!\",\"confirm\":\"1\"}"));
         assertEquals(200, done.getStatus(), text(done));
         assertEquals(401, as(get("/api/owner/withdrawal")).getStatus());
         // 7일 뒤 개인정보를 지울 수 있게 직접 탈퇴한 시각을 남긴다
