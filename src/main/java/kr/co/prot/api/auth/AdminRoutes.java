@@ -75,5 +75,6 @@ public final class AdminRoutes {
             "/api/admin/center-metrics",
             "/api/admin/centers/*/member-imports",
             "/api/admin/support-channels",
+            "/api/admin/support-inquiries", "/api/admin/support-inquiries/*/answer",
     };
 }
