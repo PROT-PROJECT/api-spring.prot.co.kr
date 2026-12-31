@@ -40,7 +40,9 @@ DELETE /api/trainer/pt-products/{}
 DELETE /api/trainer/push-tokens
 DELETE /api/trainer/reviews/{}/reply
 DELETE /api/trainer/trainers
+DELETE /api/trainer/trainers/me/location-agreement
 DELETE /api/users
+DELETE /api/users/me/location-agreement
 GET /api/admin/access-logs
 GET /api/admin/admins
 GET /api/admin/admins/me

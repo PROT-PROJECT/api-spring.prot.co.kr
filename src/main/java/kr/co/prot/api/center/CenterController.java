@@ -37,12 +37,15 @@ public class CenterController {
 
         Double latitude = rules.decimal("latitude");
         // 사람의 위치로 볼 때만, 로그인한 계정이 있을 때만 이용 사실을 남긴다 (LocationUsage::record)
-        if (rules.isTrue("is_device_location") && latitude != null) {
-            CurrentAccount.get().ifPresent(service::recordNearbyCentersUsage);
+        Double longitude = rules.decimal("longitude");
+        if (rules.isTrue("is_device_location") && latitude != null
+                && CurrentAccount.get().filter(account -> !service.recordLocationUsage(account, "NEARBY_CENTERS")).isPresent()) {
+            latitude = null;
+            longitude = null;
         }
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = pageOf(params.get("page"));
-        CenterService.Page result = service.list(rules.get("word"), latitude, rules.decimal("longitude"), page, perPage, respondedCenterId(request));
+        CenterService.Page result = service.list(rules.get("word"), latitude, longitude, page, perPage, respondedCenterId(request));
 
         return Paginator.of(result.items(), result.total(), page, perPage, request.getRequestURL().toString());
     }
