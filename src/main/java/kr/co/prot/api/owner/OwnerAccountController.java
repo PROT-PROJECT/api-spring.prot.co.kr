@@ -85,6 +85,7 @@ public class OwnerAccountController {
 
     private static final String CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+    private static final String INVITE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     /** PHP Owner\\CenterController::reissueCheckInCode — 체크인 QR 코드를 새로 만든다 (Str::random(32)) */
     @org.springframework.web.bind.annotation.PatchMapping("/api/owner/center/check-in-code")
@@ -100,14 +101,48 @@ public class OwnerAccountController {
         return ok(view.resource(id, false, false));
     }
 
-    /** PHP Owner\\CenterController::renewTrainerInvite — 트레이너 초대 기간을 오늘부터 7일로 다시 센다 */
+    /** PHP Owner\\CenterController::renewTrainerInvite — 예전 화면이 초대 문구를 복사할 때 부른다. 기간은 늘리지 않고 지금 만료 시각만 알려 준다 */
     @org.springframework.web.bind.annotation.PostMapping("/api/owner/center/trainer-invite")
-    Map<String, Object> renewTrainerInvite(HttpServletRequest request) {
+    Map<String, Object> trainerInviteExpiry(HttpServletRequest request) {
+        long id = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        Object expiresAt = jdbc.sql("select coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) as e from centers where id = :id").param("id", id).query().singleRow().get("e");
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("expires_at", Dates.plain(expiresAt instanceof java.sql.Timestamp t ? t.toLocalDateTime() : expiresAt));
+        return ok(data);
+    }
+
+    /** PHP Owner\\CenterController::issueTrainerInviteCode — 새 초대 코드를 7일 동안 받는다. 이전 코드는 바로 만료된다 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/owner/center/trainer-invite-code")
+    Map<String, Object> issueTrainerInviteCode(HttpServletRequest request) {
         long id = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
         java.time.LocalDateTime now = java.time.LocalDateTime.now(Dates.SEOUL).withNano(0);
         java.time.LocalDateTime expiresAt = now.plusDays(7);
-        jdbc.sql("update centers set trainer_invite_expires_at = :e, updated_at = :now where id = :id").param("e", expiresAt).param("now", now).param("id", id).update();
-        return ok(Map.of("expires_at", Dates.plain(expiresAt)));
+        for (int attempt = 1; ; attempt++) {
+            String code = centerCode();
+            try {
+                // MySQL 은 set 을 왼쪽부터 적용해서 previous 에는 바꾸기 전 코드가 남는다
+                jdbc.sql("update centers set trainer_invite_previous_code = trainer_invite_code, trainer_invite_code = :c, trainer_invite_expires_at = :e, updated_at = :now where id = :id")
+                        .param("c", code).param("e", expiresAt).param("now", now).param("id", id).update();
+                return ok(Map.of("code", code, "expires_at", Dates.plain(expiresAt)));
+            } catch (org.springframework.dao.DuplicateKeyException e) {
+                if (attempt >= 5) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    // 헬스장 코드, 초대 코드와 겹치지 않는 5자 (PHP Center::generateCode)
+    private String centerCode() {
+        while (true) {
+            StringBuilder code = new StringBuilder();
+            for (int i = 0; i < 5; i++) {
+                code.append(INVITE_CHARS.charAt(RANDOM.nextInt(INVITE_CHARS.length())));
+            }
+            if (jdbc.sql("select count(*) from centers where code = :c or trainer_invite_code = :c").param("c", code.toString()).query(Long.class).single() == 0) {
+                return code.toString();
+            }
+        }
     }
 
     @GetMapping("/api/owner/subscription/payments")
