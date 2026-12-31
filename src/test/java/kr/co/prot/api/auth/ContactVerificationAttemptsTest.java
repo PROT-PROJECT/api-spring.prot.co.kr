@@ -58,4 +58,17 @@ class ContactVerificationAttemptsTest {
         assertTrue(over.getContentAsString(StandardCharsets.UTF_8).contains("입력 횟수를 초과했습니다"));
         assertEquals(5, attempts());
     }
+
+    @Test
+    void verificationIsUsableOnlyWithItsToken() throws Exception {
+        assertEquals(200, send("/api/contact-verifications", "{\"contact\":\"" + CONTACT + "\"}").getStatus());
+        String response = verify("123456").getContentAsString(StandardCharsets.UTF_8);
+        String token = response.replaceAll(".*\"verification_token\":\"([^\"]+)\".*", "$1");
+        String body = "{\"contact\":\"" + CONTACT + "\"}";
+
+        assertEquals(403, send("/api/sign-in", body).getStatus());
+        MockHttpServletResponse signedIn = mvc.perform(post("/api/sign-in").header("X-Real-IP", "10.77.0.1").header("X-Verification-Token", token)
+                .contentType("application/json").content(body)).andReturn().getResponse();
+        assertEquals(200, signedIn.getStatus(), signedIn.getContentAsString(StandardCharsets.UTF_8));
+    }
 }

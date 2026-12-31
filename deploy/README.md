@@ -77,6 +77,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 - `URGENT_REPORT_ADMIN_CONTACTS`: 관리자 번호(쉼표로 구분). **비우면 대표에게도 보내지 않는다(기능 꺼짐).** `PROT_SCHEDULER_ENABLED` 와는 상관없다.
 - 실제 발송은 `PROT_ENVIRONMENT=prod` 일 때 모든 번호, 그 밖에는 `SMS_TEST_CONTACTS` 에 있는 번호만. `NCP_*` 4개가 필요하다.
 - 표 `urgent_report_alerts`(PHP 마이그레이션 2027_01_12)가 먼저 있어야 한다.
+- 문자 업체를 솔라피로 바꿀 때: PHP `.env` 와 Spring 환경에 `SMS_PROVIDER=solapi`, `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_FROM`(등록한 발신번호)을 넣는다. 그러면 `NCP_*` 는 필요 없다.
 
 ## 관리자 비밀번호 찾기 (메일)
 

@@ -91,9 +91,39 @@ public class HolidaySync {
         }
     }
 
+    private kr.co.prot.api.notification.Notifier notifier;
+
+    @Autowired
+    void setNotifier(kr.co.prot.api.notification.Notifier notifier) {
+        this.notifier = notifier;
+    }
+
+    // 새로 공휴일이 된 날에 이미 받은 상담 신청은 취소하지 않고 대표에게 알린다. 알리지 못해도 등록은 그대로 둔다
+    private void notifyConsultations(LocalDate date) {
+        if (notifier == null) {
+            return;
+        }
+        try {
+            var rows = jdbc.sql("""
+                            select c.id, c.center_id, ce.owner_id, cu.name, date_format(c.visited_at, '%c월 %e일 %H:%i') as visited from consultations c
+                            join centers ce on ce.id = c.center_id and ce.deleted_at is null
+                            join center_users cu on cu.id = c.center_user_id
+                            where c.status in ('PENDING', 'ACCEPTED') and c.visited_at >= :now and c.visited_at >= :from and c.visited_at < :until""")
+                    .param("now", java.time.LocalDateTime.now(Dates.SEOUL).withNano(0)).param("from", date.atStartOfDay()).param("until", date.plusDays(1).atStartOfDay())
+                    .query().listOfRows();
+            for (var row : rows) {
+                long centerId = ((Number) row.get("center_id")).longValue();
+                notifier.send("owner", List.of(((Number) row.get("owner_id")).longValue()), "OWNER_CONSULTATION_REQUESTED", "공휴일이 된 날의 상담 신청이 있어요.",
+                        row.get("name") + " · " + row.get("visited"), "center", centerId, "consultation", ((Number) row.get("id")).longValue());
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("공휴일 상담 알림 실패: {}", date, kr.co.prot.api.common.SafeLog.scrub(e));
+        }
+    }
+
     /** 새로 등록한 날 수. 정상 응답이 아니면 IllegalStateException */
     public int sync(int year) {
-        int created = 0;
+        List<LocalDate> created = new java.util.ArrayList<>();
         for (Object item : holidays(year)) {
             if (!(item instanceof Map<?, ?> holiday) || !"Y".equals(holiday.get("isHoliday"))) {
                 continue;
@@ -105,9 +135,12 @@ public class HolidaySync {
             // 명칭은 50자까지 올 수 있고 holidays.name 은 20자다 (글자 수로 자른다)
             String name = String.valueOf(holiday.get("dateName") == null ? "" : holiday.get("dateName"));
             name = name.codePointCount(0, name.length()) > NAME_MAX_LENGTH ? name.substring(0, name.offsetByCodePoints(0, NAME_MAX_LENGTH)) : name;
-            created += insertIfAbsent(date, name) ? 1 : 0;
+            if (insertIfAbsent(date, name)) {
+                created.add(date);
+            }
         }
-        return created;
+        created.forEach(this::notifyConsultations);
+        return created.size();
     }
 
     private boolean insertIfAbsent(LocalDate date, String name) {

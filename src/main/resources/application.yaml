@@ -105,6 +105,13 @@ prot:
     from: ${NCP_SENS_FROM:}
     # 운영이 아닌 곳에서도 실제로 보낼 시험 번호 (PHP SMS_TEST_CONTACTS, 쉼표로 구분). 긴급 신고 문자만 본다
     test-contacts: ${SMS_TEST_CONTACTS:}
+    # 업체를 바꿀 때만: SMS_PROVIDER=solapi 와 SOLAPI_* (PHP config/services.php 와 같은 환경 변수). 비우면 sens
+    provider: ${SMS_PROVIDER:sens}
+    solapi:
+      base-url: ${PROT_SOLAPI_BASE_URL:https://api.solapi.com}
+      api-key: ${SOLAPI_API_KEY:}
+      api-secret: ${SOLAPI_API_SECRET:}
+      from: ${SOLAPI_FROM:}
   urgent-report:
     # 긴급 신고 문자를 받을 프로티 관리자 번호 (쉼표로 구분). 비우면 긴급 신고 문자를 보내지 않는다
     admin-contacts: ${URGENT_REPORT_ADMIN_CONTACTS:}

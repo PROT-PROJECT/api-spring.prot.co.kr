@@ -26,7 +26,10 @@ public class AdminWriteActivityController {
     private final org.springframework.transaction.support.TransactionTemplate tx;
     private final AdminActivityController activity;
 
-    public AdminWriteActivityController(JdbcClient jdbc, AdminActivityController activity, org.springframework.transaction.support.TransactionTemplate tx) {
+    private final kr.co.prot.api.notification.Notifier notifier;
+
+    public AdminWriteActivityController(JdbcClient jdbc, AdminActivityController activity, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+        this.notifier = notifier;
         this.tx = tx;
         this.jdbc = jdbc;
         this.activity = activity;
@@ -118,7 +121,20 @@ public class AdminWriteActivityController {
         Map<String, Object> in = body == null ? Map.of() : body;
         Rules r = Rules.ofBody(in, Map.of());
         r.required("last_report_id").integerBetween("last_report_id", Long.MIN_VALUE, Long.MAX_VALUE);
+        if (in.get("result_message") != null && !(in.get("result_message") instanceof String)) {
+            r.addError("result_message", "안내 내용", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            r.string("result_message", 1000);
+        }
+        if (in.get("appealed_report_ids") != null && !(in.get("appealed_report_ids") instanceof List<?> ids && ids.stream().allMatch(value -> String.valueOf(value).matches("\\d{1,18}")))) {
+            r.addError("appealed_report_ids", "이의제기 목록", ":attribute 형식이 올바르지 않습니다.");
+        }
         r.validate();
+        // 검증한 값(앞뒤 공백을 뺀 값)을 그대로 저장한다
+        String message = in.get("result_message") instanceof String text && !text.isBlank() ? text.strip() : null;
+        // 화면에서 본 이의제기 (신고 번호)
+        java.util.Set<Long> seen = in.get("appealed_report_ids") instanceof List<?> ids
+                ? ids.stream().map(value -> Long.parseLong(String.valueOf(value))).collect(java.util.stream.Collectors.toSet()) : java.util.Set.of();
         Object assigned = found.get(0).get("assigned_admin_id");
         if (assigned == null || ((Number) assigned).longValue() != kr.co.prot.api.auth.CurrentAccount.get().orElseThrow().id()) {
             throw new kr.co.prot.api.common.FailedException("배정된 담당자만 처리할 수 있습니다.");
@@ -126,17 +142,47 @@ public class AdminWriteActivityController {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         long last = Long.parseLong(r.get("last_report_id").replaceFirst("^\\+", ""));
         // 대화 행을 먼저 잠그고 신고를 처리한다. 신고가 모두 처리돼 종결되면 그 대화의 원문 열람 승인을 거둔다
-        int handled = tx.execute(st -> {
-            jdbc.sql("select id from conversations where id = :id for update").param("id", id).query().listOfRows();
-            int n = jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
+        String rejected = tx.execute(st -> {
+            // 그사이 담당자가 바뀌었을 수 있어 잠근 행에서 다시 본다
+            Object lockedAssigned = jdbc.sql("select assigned_admin_id from conversations where id = :id for update").param("id", id).query().singleRow().get("assigned_admin_id");
+            if (lockedAssigned == null || ((Number) lockedAssigned).longValue() != kr.co.prot.api.auth.CurrentAccount.get().orElseThrow().id()) {
+                return "배정된 담당자만 처리할 수 있습니다.";
+            }
+            List<Map<String, Object>> pending = jdbc.sql("select id, user_id, trainer_id, appealed_at from conversation_reports where conversation_id = :c and handled_at is null and id <= :last for update")
+                    .param("c", id).param("last", last).query().listOfRows();
+            if (pending.isEmpty()) {
+                return "처리할 신고가 없습니다.";
+            }
+            // 화면을 연 뒤에 들어온 이의제기는 읽지 않은 채 종결하지 않는다
+            if (pending.stream().anyMatch(report -> report.get("appealed_at") != null && !seen.contains(((Number) report.get("id")).longValue()))) {
+                return "그사이 이의제기가 들어왔습니다. 새로고침한 뒤 확인해 주세요.";
+            }
+            if (message == null && pending.stream().anyMatch(report -> report.get("appealed_at") != null)) {
+                return "이의제기가 있는 신고는 안내 내용을 적어 주세요.";
+            }
+            if (message != null) {
+                // 처음 안내와 이의제기 답은 따로 남긴다
+                for (boolean appealed : new boolean[] {false, true}) {
+                    String columns = appealed ? "appeal_result_message = :m, appeal_result_notified_at = :now" : "result_message = :m, result_notified_at = :now";
+                    jdbc.sql("update conversation_reports set " + columns + " where conversation_id = :c and handled_at is null and id <= :last and appealed_at is " + (appealed ? "not null" : "null"))
+                            .param("m", message).param("now", now).param("c", id).param("last", last).update();
+                }
+            }
+            jdbc.sql("update conversation_reports set handled_at = :now, updated_at = :now where conversation_id = :c and handled_at is null and id <= :last")
                     .param("now", now).param("c", id).param("last", last).update();
-            if (n > 0 && jdbc.sql("select count(*) from conversation_reports where conversation_id = :c and handled_at is null").param("c", id).query(Long.class).single() == 0) {
+            if (jdbc.sql("select count(*) from conversation_reports where conversation_id = :c and handled_at is null").param("c", id).query(Long.class).single() == 0) {
                 AdminAccessRequestController.revoke(jdbc, "CONVERSATION", List.of(id), "처리가 끝나 자동으로 거절되었습니다.", AdminAccessRequestController.END_CASE_CLOSED);
             }
-            return n;
+            if (message != null) {
+                for (String type : List.of("user", "trainer")) {
+                    List<Long> reporters = pending.stream().map(report -> report.get(type + "_id")).filter(java.util.Objects::nonNull).map(value -> ((Number) value).longValue()).toList();
+                    notifier.send(type, reporters, "REPORT_RESULT", "신고 처리 결과", "신고하신 내용의 처리 결과를 확인해 주세요.", null, null);
+                }
+            }
+            return null;
         });
-        if (handled == 0) {
-            throw new kr.co.prot.api.common.FailedException("처리할 신고가 없습니다.");
+        if (rejected != null) {
+            throw new kr.co.prot.api.common.FailedException(rejected);
         }
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("success", true);

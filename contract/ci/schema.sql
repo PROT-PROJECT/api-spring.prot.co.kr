@@ -64,6 +64,23 @@ CREATE TABLE `admin_access_requests` (
   CONSTRAINT `admin_access_requests_approver_admin_id_foreign` FOREIGN KEY (`approver_admin_id`) REFERENCES `admins` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `admin_activity_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_activity_logs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `admin_id` bigint unsigned NOT NULL,
+  `action` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_admin_id` bigint unsigned DEFAULT NULL,
+  `old_role` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `new_role` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `admin_activity_logs_admin_id_index` (`admin_id`),
+  KEY `admin_activity_logs_created_at_index` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `admins`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -415,6 +432,9 @@ CREATE TABLE `centers` (
   `multi_pause_rule` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BLOCK',
   `refund_policy` text COLLATE utf8mb4_unicode_ci,
   `check_in_point` int unsigned NOT NULL DEFAULT '100',
+  `trainer_invite_expires_at` datetime DEFAULT NULL,
+  `processing_agreement_required` tinyint(1) NOT NULL DEFAULT '0',
+  `processing_agreed_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `centers_code_unique` (`code`),
   UNIQUE KEY `centers_check_in_code_unique` (`check_in_code`),
@@ -534,6 +554,7 @@ CREATE TABLE `contact_verifications` (
   `attempts` tinyint unsigned NOT NULL DEFAULT '0',
   `expires_at` datetime DEFAULT NULL,
   `verified_at` datetime DEFAULT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -552,6 +573,13 @@ CREATE TABLE `conversation_reports` (
   `handled_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `first_checked_at` datetime DEFAULT NULL,
+  `result_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `result_notified_at` datetime DEFAULT NULL,
+  `appeal_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appealed_at` datetime DEFAULT NULL,
+  `appeal_result_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appeal_result_notified_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `conversation_reports_user_id_foreign` (`user_id`),
   KEY `conversation_reports_trainer_id_foreign` (`trainer_id`),
@@ -843,6 +871,31 @@ CREATE TABLE `lesson_keywords` (
   CONSTRAINT `lesson_keywords_lesson_id_foreign` FOREIGN KEY (`lesson_id`) REFERENCES `lessons` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lesson_requests`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lesson_requests` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `center_id` bigint unsigned NOT NULL,
+  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `lesson_id` bigint unsigned NOT NULL,
+  `pt_booking_id` bigint unsigned DEFAULT NULL,
+  `center_user_id` bigint unsigned NOT NULL,
+  `trainer_id` bigint unsigned NOT NULL,
+  `reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `requested_started_at` datetime DEFAULT NULL,
+  `is_late` tinyint(1) NOT NULL DEFAULT '0',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
+  `reject_reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `lesson_requests_center_id_status_index` (`center_id`,`status`),
+  KEY `lesson_requests_lesson_id_index` (`lesson_id`),
+  KEY `lesson_requests_pt_booking_id_index` (`pt_booking_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `lessons`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1041,7 +1094,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=145 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=158 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1123,6 +1176,25 @@ CREATE TABLE `notifications` (
   KEY `notifications_notifiable_type_notifiable_id_type_index` (`notifiable_type`,`notifiable_id`,`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `owner_support_inquiries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `owner_support_inquiries` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `owner_id` bigint unsigned NOT NULL,
+  `center_id` bigint unsigned NOT NULL,
+  `type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `content` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `answer` text COLLATE utf8mb4_unicode_ci,
+  `answered_at` datetime DEFAULT NULL,
+  `admin_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `owner_support_inquiries_center_id_id_index` (`center_id`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `owners`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1180,6 +1252,8 @@ CREATE TABLE `payments` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `seller_trainer_id` bigint unsigned DEFAULT NULL,
+  `refund_failed_at` datetime DEFAULT NULL,
+  `refund_failure` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `payments_toss_payment_key_unique` (`toss_payment_key`),
   KEY `payments_center_user_id_foreign` (`center_user_id`),
@@ -1325,6 +1399,7 @@ CREATE TABLE `pt_bookings` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `expired_at` datetime DEFAULT NULL,
+  `product_snapshot` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `pt_bookings_pt_product_id_foreign` (`pt_product_id`),
   KEY `pt_bookings_trainer_id_status_scheduled_started_at_index` (`trainer_id`,`status`,`scheduled_started_at`),
@@ -1502,6 +1577,7 @@ CREATE TABLE `reviews` (
   `is_private` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `hidden_by_admin` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `reviews_lesson_id_unique` (`lesson_id`),
   KEY `reviews_center_id_foreign` (`center_id`),
@@ -1620,6 +1696,7 @@ CREATE TABLE `settlement_items` (
   `pay_rate` tinyint unsigned NOT NULL,
   `owner_id` bigint unsigned NOT NULL,
   `closed_at` datetime NOT NULL,
+  `type` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`lesson_id`),
   KEY `settlement_items_center_id_month_index` (`center_id`,`month`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

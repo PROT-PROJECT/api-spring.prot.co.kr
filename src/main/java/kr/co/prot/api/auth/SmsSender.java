@@ -13,6 +13,8 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * PHP Services\Sms — 네이버 클라우드 SENS SMS v2. 운영(prot.environment=prod)에서만 보내고 그 밖에는 보내지 않는다 (호출하는 쪽이 판단).
@@ -23,6 +25,7 @@ public class SmsSender {
 
     public static final String FAILED_MESSAGE = "문자를 보내지 못했습니다. 잠시 후 다시 시도해주세요.";
     private static final Charset EUC_KR = Charset.forName("EUC-KR");
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public static class SmsException extends RuntimeException {
         public SmsException(String message) {
@@ -44,6 +47,17 @@ public class SmsSender {
     private final String from;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
+    @Value("${prot.sms.provider:sens}")
+    private String provider;
+    @Value("${prot.sms.solapi.base-url:https://api.solapi.com}")
+    private String solapiBaseUrl;
+    @Value("${prot.sms.solapi.api-key:}")
+    private String solapiApiKey;
+    @Value("${prot.sms.solapi.api-secret:}")
+    private String solapiApiSecret;
+    @Value("${prot.sms.solapi.from:}")
+    private String solapiFrom;
+
     public SmsSender(@Value("${prot.sms.base-url}") String baseUrl, @Value("${prot.sms.access-key}") String accessKey, @Value("${prot.sms.secret-key}") String secretKey,
                      @Value("${prot.sms.service-id}") String serviceId, @Value("${prot.sms.from}") String from) {
         this.baseUrl = baseUrl;
@@ -54,11 +68,15 @@ public class SmsSender {
     }
 
     public void send(List<String> contacts, String message) {
+        // EUC-KR 에 없는 글자는 ? 로 바꾼다 (SENS 는 EUC-KR 로 보내 이모지가 있으면 전체가 실패한다)
+        String content = new String(message.getBytes(EUC_KR), EUC_KR);
+        if ("solapi".equals(provider)) {
+            sendBySolapi(contacts, content);
+            return;
+        }
         if (accessKey.isBlank() || secretKey.isBlank() || serviceId.isBlank() || from.isBlank()) {
             throw new IllegalStateException("문자 발송 설정(NCP_ACCESS_KEY, NCP_SECRET_KEY, NCP_SENS_SERVICE_ID, NCP_SENS_FROM)이 없습니다.");
         }
-        // EUC-KR 에 없는 글자는 ? 로 바꾼다 (SENS 는 EUC-KR 로 보내 이모지가 있으면 전체가 실패한다)
-        String content = new String(message.getBytes(EUC_KR), EUC_KR);
         String type = content.getBytes(EUC_KR).length > 90 ? "LMS" : "SMS";
         String path = "/sms/v2/services/" + serviceId + "/messages";
         for (int i = 0; i < contacts.size(); i += 100) {
@@ -74,30 +92,66 @@ public class SmsSender {
                     .header("x-ncp-apigw-timestamp", timestamp).header("x-ncp-iam-access-key", accessKey)
                     .header("x-ncp-apigw-signature-v2", signature("POST", path, timestamp))
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build();
-            try {
-                HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() / 100 != 2 || !java.util.regex.Pattern.compile("\"statusName\"\\s*:\\s*\"success\"").matcher(response.body()).find()) {
-                    throw new SmsException(FAILED_MESSAGE);
-                }
-            } catch (java.net.http.HttpConnectTimeoutException e) {
-                throw new SmsException(FAILED_MESSAGE);
-            } catch (java.net.http.HttpTimeoutException e) {
-                throw new UnknownResultException(FAILED_MESSAGE);
-            } catch (java.io.IOException e) {
-                throw new SmsException(FAILED_MESSAGE);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            HttpResponse<String> response = call(request);
+            if (response.statusCode() / 100 != 2 || !java.util.regex.Pattern.compile("\"statusName\"\\s*:\\s*\"success\"").matcher(response.body()).find()) {
                 throw new SmsException(FAILED_MESSAGE);
             }
         }
     }
 
+    // PHP Services\Sms::sendBySolapi — POST /messages/v4/send-many/fast. 인증은 "날짜+임의 글자"를 API Secret 으로 HmacSHA256 한 16진수
+    private void sendBySolapi(List<String> contacts, String content) {
+        if (solapiApiKey.isBlank() || solapiApiSecret.isBlank() || solapiFrom.isBlank()) {
+            throw new IllegalStateException("문자 발송 설정(SOLAPI_API_KEY, SOLAPI_API_SECRET, SOLAPI_FROM)이 없습니다.");
+        }
+        for (int i = 0; i < contacts.size(); i += 100) {
+            StringBuilder messages = new StringBuilder();
+            for (String c : contacts.subList(i, Math.min(i + 100, contacts.size()))) {
+                messages.append(messages.length() == 0 ? "" : ",").append("{\"to\":\"").append(c).append("\",\"from\":\"").append(solapiFrom)
+                        .append("\",\"text\":\"").append(escape(content)).append("\"}");
+            }
+            String date = java.time.Instant.now().toString();
+            String salt = java.util.UUID.randomUUID().toString().replace("-", "");
+            String signature = java.util.HexFormat.of().formatHex(hmac(solapiApiSecret, date + salt));
+            HttpRequest request = HttpRequest.newBuilder(URI.create(solapiBaseUrl + "/messages/v4/send-many/fast")).timeout(Duration.ofSeconds(5))
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .header("Authorization", "HMAC-SHA256 apiKey=" + solapiApiKey + ", date=" + date + ", salt=" + salt + ", signature=" + signature)
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"messages\":[" + messages + "]}")).build();
+            HttpResponse<String> response = call(request);
+            // 일부 번호만 실패한 것은 성공으로 본다. 전부 접수하지 못하면 failedMessageList 가 있고 registeredFailed 가 total 과 같다
+            JsonNode body = response.statusCode() / 100 == 2 ? JSON.readTree(response.body()) : null;
+            if (body == null || (body.path("failedMessageList").size() > 0
+                    && body.path("groupInfo").path("count").path("total").asInt() == body.path("groupInfo").path("count").path("registeredFailed").asInt())) {
+                throw new SmsException(FAILED_MESSAGE);
+            }
+        }
+    }
+
+    private HttpResponse<String> call(HttpRequest request) {
+        try {
+            return http.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (java.net.http.HttpConnectTimeoutException e) {
+            throw new SmsException(FAILED_MESSAGE);
+        } catch (java.net.http.HttpTimeoutException e) {
+            throw new UnknownResultException(FAILED_MESSAGE);
+        } catch (java.io.IOException e) {
+            throw new SmsException(FAILED_MESSAGE);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new SmsException(FAILED_MESSAGE);
+        }
+    }
+
     // "메서드 주소\n타임스탬프\n액세스 키" 를 시크릿 키로 HmacSHA256 한 뒤 Base64 (Ncloud API 시그니처)
     private String signature(String method, String path, String timestamp) {
+        return Base64.getEncoder().encodeToString(hmac(secretKey, method + " " + path + "\n" + timestamp + "\n" + accessKey));
+    }
+
+    private static byte[] hmac(String key, String data) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return Base64.getEncoder().encodeToString(mac.doFinal((method + " " + path + "\n" + timestamp + "\n" + accessKey).getBytes(StandardCharsets.UTF_8)));
+            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
         } catch (java.security.GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }

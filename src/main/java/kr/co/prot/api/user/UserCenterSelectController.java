@@ -1,5 +1,6 @@
 package kr.co.prot.api.user;
 
+import kr.co.prot.api.center.ProcessingAgreement;
 import kr.co.prot.api.common.ConsentVersions;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
@@ -76,6 +77,7 @@ public class UserCenterSelectController {
         }
         String platform = request.getHeader("X-Client-Platform");
         Map<String, Object> centerUser;
+        boolean[] alreadyLinked = {false};
         try {
             // lock-order-ok: 첫 문장이 회원 행 잠금이라 같은 회원의 요청은 줄을 서고, 명부 행은 linkOrCreate 가 잠금 읽기로 다시 읽는다
             centerUser = tx.execute(st -> {
@@ -83,7 +85,11 @@ public class UserCenterSelectController {
                 List<Map<String, Object>> mine = jdbc.sql("select * from center_users where center_id = :c and user_id = :u and deleted_at is null order by id").param("c", centerId).param("u", account.id()).query().listOfRows();
                 Map<String, Object> cu;
                 LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+                alreadyLinked[0] = !mine.isEmpty();
                 if (mine.isEmpty()) {
+                    if (ProcessingAgreement.blocks(jdbc, centerId)) {
+                        throw new Stop(ProcessingAgreement.MEMBER_MESSAGE);
+                    }
                     if (!agrees) {
                         throw new Stop("헬스장에 개인정보를 제공하는 데 동의해주세요.");
                     }
@@ -110,6 +116,7 @@ public class UserCenterSelectController {
         cuOut.put("joined_on", Dates.plain(centerUser.get("joined_on")).substring(0, 10));
         cuOut.put("created_at", Dates.isoUtc(Dates.plain(centerUser.get("created_at"))));
         Map<String, Object> data = new LinkedHashMap<>();
+        data.put("already_linked", alreadyLinked[0]);
         data.put("center_user", cuOut);
         data.put("user", users.resource(account, null));
         Map<String, Object> out = new LinkedHashMap<>();
@@ -124,6 +131,9 @@ public class UserCenterSelectController {
         jdbc.sql("select id from center_users where center_id = :c and contact = :ct and deleted_at is null order by id for update").param("c", centerId).param("ct", contact).query().listOfRows();
         if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
             throw new Stop("헬스장을 찾을 수 없습니다.");
+        }
+        if (ProcessingAgreement.blocksLocked(jdbc, centerId)) {
+            throw new Stop(ProcessingAgreement.MEMBER_MESSAGE);
         }
         List<Map<String, Object>> same = jdbc.sql("select * from center_users where center_id = :c and contact = :ct and deleted_at is null order by id for update").param("c", centerId).param("ct", contact).query().listOfRows();
         long userId = ((Number) user.get("id")).longValue();

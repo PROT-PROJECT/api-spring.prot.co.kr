@@ -31,8 +31,10 @@ public class TrainerSettlementSheetController {
     private final TrainerCenter trainerCenter;
     private final Settlement settlement;
     private final TransactionTemplate tx;
+    private final kr.co.prot.api.notification.Notifier notifier;
 
-    public TrainerSettlementSheetController(JdbcClient jdbc, TrainerCenter trainerCenter, Settlement settlement, TransactionTemplate tx) {
+    public TrainerSettlementSheetController(JdbcClient jdbc, TrainerCenter trainerCenter, Settlement settlement, TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
         this.settlement = settlement;
@@ -106,6 +108,9 @@ public class TrainerSettlementSheetController {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             jdbc.sql("insert into settlement_holds (lesson_id, reason, trainer_id, created_at, updated_at) values (:l, :r, :t, :now, :now)")
                     .param("l", lessonId).param("r", rules.get("reason")).param("t", trainer.id()).param("now", now).update();
+            Map<String, Object> to = jdbc.sql("select c.owner_id, t.name from centers c, trainers t where c.id = :c and t.id = :t").param("c", centerId).param("t", trainer.id()).query().singleRow();
+            notifier.send("owner", java.util.Collections.singletonList(to.get("owner_id") == null ? null : ((Number) to.get("owner_id")).longValue()), "OWNER_SETTLEMENT_OBJECTED",
+                    "정산 문의가 들어왔습니다.", to.get("name") + " 트레이너", "center", centerId);
             return of;
         });
         return ok(view(centerId, trainer.id(), month));

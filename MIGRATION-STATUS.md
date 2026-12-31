@@ -1,6 +1,6 @@
 # PHP → Spring 전환 상태 (2026-12-29)
 
-PHP 라우트 462개((메서드, 경로) 쌍, HEAD 제외) 중 445개는 Spring 이 처리하고, PHP 와 응답·DB 변화를 비교해 같음을 확인했다. 나머지 17개(실시간 채팅 13, 토스 4)는 Spring 핸들러가 없어 PHP 가 전부 처리한다. Spring 이 처리하는 445개 가운데 19개(토스 15, PT 건강정보 4)는 Spring 이 먼저 받고 토스나 암호화 키가 필요할 때만 501 로 PHP 에 넘긴다. PHP 에 없는 Spring 전용 경로도 14개 있다(소셜 로그인, 연락처 연결, 접근 요청, 센터 지표). 정기 작업은 PHP Kernel 23개 가운데 19개를 Spring 이 옮겨 가졌고(꺼짐), 4개(토스)는 PHP 에 남는다. 출시는 nginx 가 경로별로 Spring 과 PHP 로 나눠 보내는 형태이고(`deploy/nginx`, 롤백은 `deploy/README.md`), 그룹별 수는 `python3 deploy/nginx/groups.py` 로 센다. 남은 것은 출시 뒤 하나씩 옮긴다.
+PHP 라우트 469개((메서드, 경로) 쌍, HEAD 제외) 중 452개는 Spring 이 처리하고, PHP 와 응답·DB 변화를 비교해 같음을 확인했다. 나머지 17개(실시간 채팅 13, 토스 4)는 Spring 핸들러가 없어 PHP 가 전부 처리한다. Spring 이 처리하는 452개 가운데 19개(토스 15, PT 건강정보 4)는 Spring 이 먼저 받고 토스나 암호화 키가 필요할 때만 501 로 PHP 에 넘긴다. PHP 에 없는 Spring 전용 경로도 14개 있다(소셜 로그인, 연락처 연결, 접근 요청, 센터 지표). 정기 작업은 PHP Kernel 23개 가운데 19개를 Spring 이 옮겨 가졌고(꺼짐), 4개(토스)는 PHP 에 남는다. 출시는 nginx 가 경로별로 Spring 과 PHP 로 나눠 보내는 형태이고(`deploy/nginx`, 롤백은 `deploy/README.md`), 그룹별 수는 `python3 deploy/nginx/groups.py` 로 센다. 남은 것은 출시 뒤 하나씩 옮긴다.
 
 ## PHP 에 남는 것 (이유)
 

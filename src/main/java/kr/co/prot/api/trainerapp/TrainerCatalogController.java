@@ -252,6 +252,11 @@ public class TrainerCatalogController {
         if (!centers.isUsable(centerId)) {
             throw new FailedException("지금 이용할 수 없는 헬스장입니다.");
         }
+        // PHP Center::isTrainerInviteExpired — 초대 기간은 7일. 값이 없으면 센터를 만든 날부터 센다
+        if (jdbc.sql("select coalesce(coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) < :now, 0) from centers where id = :id")
+                .param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).query(Integer.class).single() == 1) {
+            throw new FailedException("초대 코드가 만료됐어요. 센터 관리자에게 새 코드를 요청해 주세요.");
+        }
         boolean agreed = in.get("agrees") instanceof Map<?, ?> m && kr.co.prot.api.common.LaravelBool.of(m.get("third_party"));
         String header = request.getHeader("X-Client-Platform");
         String platform = header != null && List.of("IOS", "ANDROID", "WEB").contains(header) ? header : null;
@@ -316,6 +321,9 @@ public class TrainerCatalogController {
                 return "대기 중인 예약 신청이 있는 헬스장은 삭제할 수 없습니다.";
             }
             jdbc.sql("delete from center_trainers where id = :id").param("id", id).update();
+            // 그 센터 제3자 제공 동의는 철회로 남긴다
+            jdbc.sql("update consent_records set withdrawn_at = :now, updated_at = :now where account_type = 'trainer' and account_id = :t and document = 'CENTER_THIRD_PARTY' and center_id = :c and withdrawn_at is null")
+                    .param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL).withNano(0)).param("t", trainer.id()).param("c", centerId).update();
             membership.reassignCurrentCenter(trainer.id());
             return null;
         });

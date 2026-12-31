@@ -152,6 +152,7 @@ class CancelRuleConsentTest {
     void restorableDisplayFollowsAppliedChange() {
         String today = java.time.LocalDate.now(kr.co.prot.api.common.Dates.SEOUL).toString();
         Map<String, Object> lesson = new java.util.HashMap<>();
+        lesson.put("id", 0L); // 마감 여부를 보는 데 쓴다
         lesson.put("pt_ticket_id", ticket);
         lesson.put("is_late_canceled", 1);
         lesson.put("restored_at", null);

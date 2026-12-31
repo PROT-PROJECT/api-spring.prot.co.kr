@@ -93,6 +93,7 @@ class WithdrawnAccountEraserTest {
         jdbc.sql("delete from xp_histories where user_id = :u").param("u", user).update();
         jdbc.sql("delete from check_ins where center_id = :c").param("c", center).update();
         jdbc.sql("delete from check_in_retentions where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from lesson_requests where center_id = :c").param("c", center).update();
         jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
         jdbc.sql("delete from users where id = :u").param("u", user).update();
         jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
@@ -235,6 +236,37 @@ class WithdrawnAccountEraserTest {
         eraser.eraseAll();
 
         assertGrowthErased();
+    }
+
+    long lessonRequest(String type, long centerUserId) {
+        return insert("insert into lesson_requests (center_id, type, lesson_id, center_user_id, trainer_id, reason, created_at, updated_at) values (:c, :ty, 1, :cu, :t, '사유', :n, :n)",
+                Map.of("c", center, "ty", type, "cu", centerUserId, "t", trainer, "n", now));
+    }
+
+    Object reason(long request) {
+        return row("lesson_requests", request).get("reason");
+    }
+
+    @Test
+    void 예약_변경_취소_사유는_회원과_함께_지우고_회차_복구_사유는_트레이너와_함께_지운다() {
+        // 지점 제공 동의를 철회해 연결이 끊기고 지점이 지운 명부
+        long unlinked = insert("insert into center_users (center_id, user_id, withdrawn_user_id, name, contact, joined_on, deleted_at, created_at, updated_at) values (:c, null, :u, '끊긴명부', :t, '2026-01-01', :n, :n, :n)",
+                Map.of("c", center, "u", user, "t", "0105" + contact.substring(4), "n", now));
+        long change = lessonRequest("CHANGE", centerUser);
+        long cancel = lessonRequest("CANCEL", unlinked);
+        long restore = lessonRequest("RESTORE", centerUser);
+
+        eraser.erase("user", row("users", user));
+
+        assertNull(reason(change));
+        assertNull(reason(cancel));
+        assertEquals("사유", reason(restore));
+
+        insert("insert into trainer_profiles (trainer_id, created_at, updated_at) values (:t, :n, :n)", Map.of("t", trainer, "n", now));
+        jdbc.sql("update trainers set deleted_at = :d where id = :t").param("d", now.minusDays(8)).param("t", trainer).update();
+        eraser.erase("trainer", row("trainers", trainer));
+
+        assertNull(reason(restore));
     }
 
     @Test

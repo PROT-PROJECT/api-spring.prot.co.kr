@@ -25,6 +25,7 @@ class ConsentRecordController {
             "CENTER_THIRD_PARTY", "센터 개인정보 제3자 제공",
             "LOCATION_TERMS", "위치기반서비스 이용약관",
             "PT_CANCEL_RULE", "PT 이용권 취소 규정 변경",
+            "OWNER_TERMS", "파트너 서비스 이용약관",
             "PT_HEALTH", "PT 건강정보 수집·이용");
 
     private final JdbcClient jdbc;
@@ -33,7 +34,7 @@ class ConsentRecordController {
         this.jdbc = jdbc;
     }
 
-    @GetMapping({"/api/consent-records", "/api/trainer/consent-records"})
+    @GetMapping({"/api/consent-records", "/api/trainer/consent-records", "/api/owner/consent-records"})
     Map<String, Object> index() {
         Account account = CurrentAccount.get().orElseThrow();
         List<Map<String, Object>> items = new ArrayList<>();

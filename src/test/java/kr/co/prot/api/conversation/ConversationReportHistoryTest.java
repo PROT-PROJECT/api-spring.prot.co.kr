@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -152,5 +154,72 @@ class ConversationReportHistoryTest {
         MockHttpServletResponse r = call("/api/conversation-reports", AccountType.USER, other);
         assertEquals(200, r.getStatus(), text(r));
         assertTrue(text(r).contains("\"data\":[]"), text(r));
+    }
+
+    MockHttpServletResponse send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, AccountType type, long id, String body) throws Exception {
+        return mvc.perform(request.contentType("application/json").content(body).header("Authorization", "Bearer " + jwt.issue(type, id, "http://x/"))
+                .header("X-Real-IP", "10.9.6." + IP.getAndIncrement())).andReturn().getResponse();
+    }
+
+    @Test
+    void resultIsToldAndCanBeAppealedOnce() throws Exception {
+        long admin = insert("insert into admins (name, email, password, role, created_at, updated_at) values ('신고 관리자', '" + TAG + System.nanoTime() + "@x.kr', 'x', 'SUPER', '" + now + "', '" + now + "')");
+        jdbc.sql("update conversations set assigned_admin_id = :a where id = :c").param("a", admin).param("c", conversation).update();
+        try {
+            long report = report(conversation, "user_id", user, "ABUSE", false);
+            String handle = "/api/admin/conversations/" + conversation + "/reports/handle";
+            String appeal = "/api/conversation-reports/" + report + "/appeal";
+
+            // 결과를 안내받기 전에는 이의를 제기할 수 없다
+            assertEquals(403, send(post(appeal), AccountType.USER, user, "{\"reason\":\"다시 봐 주세요\"}").getStatus());
+            MockHttpServletResponse r = send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"확인하고 조치했습니다.\"}");
+            assertEquals(200, r.getStatus(), text(r));
+            assertEquals(1L, jdbc.sql("select count(*) from notifications where account_type = 'user' and account_id = :u and type = 'REPORT_RESULT'").param("u", user).query(Long.class).single());
+            String body = text(call("/api/conversation-reports", AccountType.USER, user));
+            assertTrue(body.contains("\"result_message\":\"확인하고 조치했습니다.\"") && body.contains("\"can_appeal\":true"), body);
+
+            assertEquals(422, send(post(appeal), AccountType.USER, user, "{}").getStatus());
+            // 남의 신고는 이의를 제기할 수 없다
+            assertEquals(403, send(post(appeal), AccountType.USER, other, "{\"reason\":\"다시 봐 주세요\"}").getStatus());
+            r = send(post(appeal), AccountType.USER, user, "{\"reason\":\"다시 봐 주세요\"}");
+            assertEquals(200, r.getStatus(), text(r));
+            body = text(call("/api/conversation-reports", AccountType.USER, user));
+            assertTrue(body.contains("\"status\":\"RECEIVED\"") && body.contains("\"can_appeal\":false"), body);
+            assertEquals(403, send(post(appeal), AccountType.USER, user, "{\"reason\":\"또\"}").getStatus());
+
+            // 담당자가 상세를 열면 최초 확인 시각이 남고, 이의제기는 답 없이 닫을 수 없다
+            r = send(get("/api/admin/conversations/" + conversation + "?opened=1"), AccountType.ADMIN, admin, "");
+            assertTrue(text(r).contains("\"first_checked_at\":\"") && text(r).contains("\"appeal_reason\":\"다시 봐 주세요\""), text(r));
+            // 이의제기를 보지 못한 화면에서는 처리할 수 없다
+            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, "{\"last_report_id\":" + report + ",\"result_message\":\"다시 확인했습니다.\"}").getStatus());
+            String seen = "{\"last_report_id\":" + report + ",\"appealed_report_ids\":[" + report + "]";
+            assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, seen + "}").getStatus());
+            r = send(patch(handle), AccountType.ADMIN, admin, seen + ",\"result_message\":\" 다시 확인했습니다. \"}");
+            assertEquals(200, r.getStatus(), text(r));
+            body = text(call("/api/conversation-reports", AccountType.USER, user));
+            assertTrue(body.contains("\"result_message\":\"확인하고 조치했습니다.\"") && body.contains("\"appeal_result_message\":\"다시 확인했습니다.\""), body);
+        } finally {
+            jdbc.sql("delete from notifications where account_type = 'user' and account_id = :u").param("u", user).update();
+            jdbc.sql("update conversations set assigned_admin_id = null where id = :c").param("c", conversation).update();
+            jdbc.sql("delete from admins where id = :a").param("a", admin).update();
+        }
+    }
+
+    @Test
+    void memberSeesOnlyOwnPaymentsWithoutOwnerMemo() throws Exception {
+        String payment = "insert into payments (center_id, center_user_id, product_name, amount, method, status, paid_at, created_at, updated_at) values (" + center + ", %d, '%s', 1000, 'CARD', 'PAID', '"
+                + now + "', '" + now + "', '" + now + "')";
+        long mine = insert(String.format(payment, centerUser, "내 상품"));
+        insert(String.format(payment, otherCenterUser, "남의 상품"));
+        jdbc.sql("insert into refund_records (payment_id, status, memo, owner_id, created_at, updated_at) values (:p, 'REVIEWING', '내부 메모', :o, :now, :now)").param("p", mine).param("o", owner).param("now", now).update();
+        try {
+            MockHttpServletResponse r = call("/api/my-payments", AccountType.USER, user);
+            assertEquals(200, r.getStatus(), text(r));
+            assertTrue(text(r).contains("내 상품") && text(r).contains("\"status\":\"REVIEWING\""), text(r));
+            assertFalse(text(r).contains("남의 상품") || text(r).contains("내부 메모"), text(r));
+        } finally {
+            jdbc.sql("delete from refund_records where payment_id = :p").param("p", mine).update();
+            jdbc.sql("delete from payments where center_id = :c").param("c", center).update();
+        }
     }
 }

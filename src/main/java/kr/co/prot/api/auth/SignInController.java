@@ -1,7 +1,11 @@
 package kr.co.prot.api.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +20,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * PHP Api\AuthController, Api\Trainer\AuthController 의 signIn, restore (휴대폰 인증 뒤 로그인, 탈퇴한 계정 복구).
@@ -187,17 +193,39 @@ public class SignInController {
         }
     }
 
+    // ContactVerification::TOKEN_HEADER — 인증번호를 확인한 요청에만 준 값. 값이 있는 행은 그 값을 보낸 요청만 쓴다
+    private static final String TOKEN_HEADER = "X-Verification-Token";
+
+    static String tokenHash(String token) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String requestTokenHash() {
+        String token = RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a ? a.getRequest().getHeader(TOKEN_HEADER) : null;
+        return tokenHash(token == null ? "" : token);
+    }
+
     // ContactVerification::isVerified — 인증을 마친 지 30분 안
     boolean isVerified(AccountType type, String contact) {
-        return jdbc.sql("select count(*) from contact_verifications where contact = :c and account_type = :t and verified_at >= :since")
-                .param("c", contact).param("t", type.morph())
+        return jdbc.sql("select count(*) from contact_verifications where contact = :c and account_type = :t and verified_at >= :since and (token_hash is null or token_hash = :h)")
+                .param("c", contact).param("t", type.morph()).param("h", requestTokenHash())
                 .param("since", LocalDateTime.now(Dates.SEOUL).minusMinutes(VERIFIED_TTL_MINUTES)).query(Long.class).single() > 0;
+    }
+
+    // 확인할 때 받은 값이 저장된 기록이고 요청의 값이 같은 때
+    boolean hasVerificationToken(AccountType type, String contact) {
+        return jdbc.sql("select count(*) from contact_verifications where contact = :c and account_type = :t and token_hash = :h")
+                .param("c", contact).param("t", type.morph()).param("h", requestTokenHash()).query(Long.class).single() > 0;
     }
 
     // ContactVerification::consume — 행을 잠그고 지운다 (이미 썼으면 false). 트랜잭션 안에서 부른다
     boolean consume(AccountType type, String contact) {
-        List<Map<String, Object>> rows = jdbc.sql("select id from contact_verifications where contact = :c and account_type = :t and verified_at >= :since for update")
-                .param("c", contact).param("t", type.morph())
+        List<Map<String, Object>> rows = jdbc.sql("select id from contact_verifications where contact = :c and account_type = :t and verified_at >= :since and (token_hash is null or token_hash = :h) for update")
+                .param("c", contact).param("t", type.morph()).param("h", requestTokenHash())
                 .param("since", LocalDateTime.now(Dates.SEOUL).minusMinutes(VERIFIED_TTL_MINUTES)).query().listOfRows();
         if (rows.isEmpty()) {
             return false;

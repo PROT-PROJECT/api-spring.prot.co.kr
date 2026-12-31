@@ -59,7 +59,7 @@ class CenterExportTest {
 
     @AfterEach
     void clean() {
-        for (String t : List.of("payments", "check_ins", "lessons", "pt_tickets", "memberships", "center_users", "center_subscriptions")) {
+        for (String t : List.of("center_contracts", "settlement_items", "payments", "check_ins", "lessons", "pt_tickets", "memberships", "center_users", "center_subscriptions")) {
             jdbc.sql("delete from " + t + " where center_id = :c").param("c", center).update();
         }
         jdbc.sql("update owners set center_id = null where id = :o").param("o", owner).update();
@@ -99,6 +99,13 @@ class CenterExportTest {
         String lessons = csv("lessons", 200);
         assertTrue(lessons.contains("\"1\",\"완료\",\"50000\""), lessons);
         assertTrue(!lessons.contains("디스크"), "수업 메모(건강정보)는 넣지 않는다");
+        // PROT 이용 계약과 마감한 정산
+        jdbc.sql("insert into center_contracts (center_id, usage_started_on, free_months, discount_months, regular_supply_amount, admin_id) values (:c, '2026-01-01', 1, 0, 1000, 1)").param("c", center).update();
+        jdbc.sql("insert into settlement_items (lesson_id, center_id, trainer_id, month, price, lesson_count, pay_rate, owner_id, closed_at) select id, center_id, trainer_id, '2026-01', 500000, 10, 50, :o, '2026-02-01 09:00:00' from lessons where center_id = :c")
+                .param("o", owner).param("c", center).update();
+        assertTrue(csv("contracts", 200).contains("\"2026-01-01\",\"1\",\"0\",,\"1000\",,"));
+        String settlements = csv("settlements", 200);
+        assertTrue(settlements.contains("\"2026-01\",\"" + TAG + "\"") && settlements.contains("\"500000\",\"10\",\"50\",\"2026-02-01 09:00\""), settlements);
         csv("health", 422);
     }
 

@@ -101,7 +101,7 @@ public class WithdrawnAccountEraser {
         // 이미 개인정보를 지운 회원의 출석이 남아 있으면 분리해 보관한다 (출석을 분리하기 전에 지운 계정)
         for (Long userId : jdbc.sql("select u.id from users u where u.deleted_at is not null and u.personal_info_erased_at is not null"
                 + " and exists (select 1 from check_ins c join center_users cu on cu.id = c.center_user_id where cu.user_id = u.id) order by u.id").query(Long.class).list()) {
-            retention.separate(centerUserIdsOf(userId));
+            retention.separate(jdbc.sql("select id from center_users where user_id = :id").param("id", userId).query(Long.class).list());
         }
         return hasFailed;
     }
@@ -254,9 +254,9 @@ public class WithdrawnAccountEraser {
         jdbc.sql("delete from trainer_blocks where user_id = :id").param("id", id).update();
     }
 
-    // 탈퇴한 명부도 포함한다
+    // 탈퇴한 명부도 포함한다. 지점 제공 동의를 철회해 연결이 끊긴 명부(withdrawn_user_id)에 남긴 기록도 지운다
     private List<Long> centerUserIdsOf(long userId) {
-        return jdbc.sql("select id from center_users where user_id = :id").param("id", userId).query(Long.class).list();
+        return jdbc.sql("select id from center_users where user_id = :id or withdrawn_user_id = :id").param("id", userId).query(Long.class).list();
     }
 
     /** 회원의 센터 명부(탈퇴한 명부 포함)에 매달린 기록: 문의(사진 포함), 후기, 수업 의견, 운동 기록, 출석, 요청 설명 */
@@ -287,6 +287,9 @@ public class WithdrawnAccountEraser {
         for (String requests : List.of("pt_bookings", "pt_booking_orders", "consultations")) {
             jdbc.sql("update " + requests + " set description = null, updated_at = :now where center_user_id in (:ids) and description is not null").param("now", now()).param("ids", centerUserIds).update();
         }
+
+        // 예약 변경·취소 요청에 회원이 적은 사유 (회차 복구 사유는 트레이너가 적은 글이다)
+        jdbc.sql("update lesson_requests set reason = null where center_user_id in (:ids) and type != 'RESTORE'").param("ids", centerUserIds).update();
     }
 
     /**
@@ -321,6 +324,9 @@ public class WithdrawnAccountEraser {
         }
 
         jdbc.sql("update reviews set reply = null, replied_at = null, updated_at = :now where trainer_id = :id and reply is not null").param("now", now()).param("id", id).update();
+
+        // 회차 복구 요청에 트레이너가 적은 사유
+        jdbc.sql("update lesson_requests set reason = null where trainer_id = :id and type = 'RESTORE'").param("id", id).update();
 
         jdbc.sql("delete from blocks where trainer_id = :id").param("id", id).update();
         jdbc.sql("delete from trainer_blocks where trainer_id = :id").param("id", id).update();

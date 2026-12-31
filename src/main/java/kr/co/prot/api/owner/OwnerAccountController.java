@@ -100,6 +100,16 @@ public class OwnerAccountController {
         return ok(view.resource(id, false, false));
     }
 
+    /** PHP Owner\\CenterController::renewTrainerInvite — 트레이너 초대 기간을 오늘부터 7일로 다시 센다 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/owner/center/trainer-invite")
+    Map<String, Object> renewTrainerInvite(HttpServletRequest request) {
+        long id = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(Dates.SEOUL).withNano(0);
+        java.time.LocalDateTime expiresAt = now.plusDays(7);
+        jdbc.sql("update centers set trainer_invite_expires_at = :e, updated_at = :now where id = :id").param("e", expiresAt).param("now", now).param("id", id).update();
+        return ok(Map.of("expires_at", Dates.plain(expiresAt)));
+    }
+
     @GetMapping("/api/owner/subscription/payments")
     Map<String, Object> payments(@RequestParam Map<String, String> params, HttpServletRequest request) {
         Rules rules = new Rules(params, Map.of("per_page", "페이지 크기")).integerBetween("per_page", 1, Integer.MAX_VALUE).integerBetween("page", 1, Integer.MAX_VALUE);
