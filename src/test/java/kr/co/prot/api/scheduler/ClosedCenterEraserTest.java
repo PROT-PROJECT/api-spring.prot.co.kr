@@ -153,7 +153,7 @@ class ClosedCenterEraserTest {
         id.put("trainer", trainer);
         id.put("second", second);
         Map<String, Object> mine = Map.of("center_id", center, "center_user_id", member, "trainer_id", trainer);
-        long ticket = row("pt_tickets", Map.of("center_id", center, "center_user_id", member, "expired_on", today.minusDays(40)));
+        long ticket = row("pt_tickets", Map.of("center_id", center, "center_user_id", member, "trainer_id", trainer, "expired_on", today.minusDays(40)));
         id.put("ticket", ticket);
         id.put("lesson", row("lessons", with(mine, "pt_ticket_id", ticket, "satisfaction_opinion", "의견")));
         id.put("review", row("reviews", with(mine, "lesson_id", id.get("lesson"))));
