@@ -1,6 +1,9 @@
 package kr.co.prot.api.contract;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Base64;
+import kr.co.prot.api.media.Upload;
+import kr.co.prot.api.media.Uploads;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -134,8 +137,9 @@ public class ContractController {
             if (!(in.get("pages") instanceof List<?> list) || list.isEmpty() || list.size() > MAX_PAGES) {
                 throw new FailedException("표준 양식을 고르거나 자체 계약서를 " + MAX_PAGES + "쪽 안으로 올려 주세요.");
             }
-            list.forEach(page -> Contracts.requireImage(page, MAX_PAGE, "계약서 파일을 다시 올려 주세요."));
-            pages = contracts.write(list);
+            // 웹은 쪽 그림을 파일로 보낸다 (글 칸은 합계 1MB 까지라 여러 쪽이 들어가지 않는다)
+            Uploads uploads = Uploads.of(request);
+            pages = contracts.write(list.stream().map(page -> page(page, uploads)).toList());
         }
         LocalDateTime now = now();
         jdbc.sql("""
@@ -145,6 +149,14 @@ public class ContractController {
                 .param("terms", terms.isEmpty() ? null : contracts.write(terms), java.sql.Types.LONGVARCHAR).param("used", used ? 1 : 0).param("required", required ? 1 : 0)
                 .param("o", account().id()).param("now", now).update();
         return ok(productData(type, productId));
+    }
+
+    private static Object page(Object value, Uploads uploads) {
+        Upload file = uploads.resolve(value);
+        Object url = file == null ? value
+                : file.size() > MAX_PAGE / 4 * 3 ? null : "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(file.bytes());
+        Contracts.requireImage(url, MAX_PAGE, "계약서 파일을 다시 올려 주세요.");
+        return url;
     }
 
     // ---- 조회 ----
