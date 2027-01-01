@@ -176,6 +176,31 @@ class BundleAndBranchRulesTest {
         return jdbc.sql("select id from center_users where center_id = :c and contact = :ct and deleted_at is null order by id limit 1").param("c", centerB).param("ct", contact).query(Long.class).single();
     }
 
+    // ---- 휴회 때 대기 신청 ----
+
+    @Test
+    void pauseCancelsRequestsWithoutTicketButLeavesPaidOnes() throws Exception {
+        long cu = num(data(call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01091230001", productPlain, false)), 200)).get("id"));
+        long unpaid = waitingRequest(cu, 2);
+        long paid = waitingRequest(cu, 3);
+        insert("insert into payments (center_id, center_user_id, pt_booking_id, product_name, amount, method, status, paid_at, created_at, updated_at) values (" + centerA + ", " + cu + ", " + paid + ", 'PT 1회권', 1000, 'CARD', 'PAID', '" + now + "', '" + now + "', '" + now + "')");
+
+        Map<String, Object> preview = data(call(asOwner(get("/api/owner/membership-pauses/preview?center_user_id=" + cu + "&started_on=" + today + "&ended_on=" + today.plusDays(6)), centerA, null), 200));
+        assertEquals(1, ((List<?>) preview.get("cancellations")).size());
+        approvePause(centerA, cu, 0);
+
+        String canceled = jdbc.sql("select cancellations from membership_pauses where center_user_id = :c").param("c", cu).query(String.class).single();
+        assertTrue(canceled.contains(today.plusDays(2) + " 10:00:00") && !canceled.contains(today.plusDays(3) + " 10:00:00"), canceled);
+        String status = "select status from pt_bookings where id = :id";
+        assertEquals("CANCELED", jdbc.sql(status).param("id", unpaid).query(String.class).single());
+        assertEquals("PENDING", jdbc.sql(status).param("id", paid).query(String.class).single());
+        assertEquals("PAID", jdbc.sql("select status from payments where pt_booking_id = :id").param("id", paid).query(String.class).single());
+    }
+
+    private long waitingRequest(long cu, int days) {
+        return insert("insert into pt_bookings (center_id, center_user_id, trainer_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (" + centerA + ", " + cu + ", " + trainer + ", 'PT 1회권', 60, '" + today.plusDays(days) + " 10:00:00', '" + today.plusDays(days) + " 11:00:00', 'PENDING', '" + now + "', '" + now + "')");
+    }
+
     // ---- 상품 ----
 
     @Test
