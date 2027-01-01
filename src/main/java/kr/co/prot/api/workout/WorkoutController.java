@@ -144,13 +144,15 @@ public class WorkoutController {
         }
         List<Map<String, Object>> sets = new ArrayList<>();
         List<Long> done = new ArrayList<>();
-        for (Map<String, Object> s : jdbc.sql("select * from workout_sets where workout_id = :id order by id").param("id", wid).query().listOfRows()) {
+        for (Map<String, Object> s : jdbc.sql("select ws.*, coalesce(ws.exercise_name, x.name) x_name from workout_sets ws left join exercises x on x.id = ws.exercise_id where ws.workout_id = :id order by ws.id").param("id", wid).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", ((Number) s.get("id")).longValue());
             m.put("workout_id", wid);
             Long rsId = s.get("routine_set_id") == null ? null : ((Number) s.get("routine_set_id")).longValue();
             m.put("routine_set_id", rsId);
             m.put("exercise_id", ((Number) s.get("exercise_id")).longValue());
+            // 루틴에서 뺀 세트를 기록한 때의 이름으로 보여 준다
+            m.put("exercise_name", s.get("x_name"));
             m.put("weight", ((java.math.BigDecimal) s.get("weight")).doubleValue());
             m.put("reps", ((Number) s.get("reps")).intValue());
             m.put("created_at", Dates.isoUtc(Dates.plain(s.get("created_at") instanceof java.sql.Timestamp t ? t.toLocalDateTime() : s.get("created_at"))));

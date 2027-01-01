@@ -271,6 +271,8 @@ class OwnerSettingsExtrasTest {
         assertEquals(200, mine(patch("/api/owner/center-exercises/" + b).contentType("application/json").content("{\"quantity\":4,\"part\":\"BACK\"}")).getStatus());
         assertEquals(200, mine(patch("/api/owner/center-exercises/" + b).contentType("application/json").content("{\"quantity\":4}")).getStatus());
         assertEquals(422, mine(patch("/api/owner/center-exercises/" + b).contentType("application/json").content("{\"quantity\":4,\"part\":\"LEG\"}")).getStatus());
+        // 이름은 글자만 받는다
+        assertEquals(422, mine(patch("/api/owner/center-exercises/" + b).contentType("application/json").content("{\"quantity\":4,\"name\":5}")).getStatus());
         String back = body(mine(get("/api/owner/exercises?ownership=owned&part=BACK&word=" + TAG)));
         assertTrue(back.contains("\"part\":\"BACK\"") && back.contains("\"default_part\":\"LEGS\"") && back.contains("\"total_quantity\":4"), back);
         assertEquals("LEGS", jdbc.sql("select part from exercises where id = :e").param("e", b).query(String.class).single());
