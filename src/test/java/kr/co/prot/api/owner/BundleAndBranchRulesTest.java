@@ -13,6 +13,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CompletableFuture;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -197,8 +201,66 @@ class BundleAndBranchRulesTest {
         assertEquals("PAID", jdbc.sql("select status from payments where pt_booking_id = :id").param("id", paid).query(String.class).single());
     }
 
+    @Test
+    void pauseCancelsFromTheFirstDayThroughTheLastDay() throws Exception {
+        long cu = num(data(call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01091230002", productPlain, false)), 200)).get("id"));
+        long[] requests = {waitingRequest(cu, 1), waitingRequest(cu, 2), waitingRequest(cu, 8), waitingRequest(cu, 9)};
+        approvePause(centerA, cu, 2);
+        assertEquals(List.of("PENDING", "CANCELED", "CANCELED", "PENDING"), Arrays.stream(requests).mapToObj(this::bookingStatus).toList());
+    }
+
+    @Test
+    void pauseCancelsAtThePartnerBranchOnlyOnDaysItCannotBeEntered() throws Exception {
+        long seller = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerA + ", '통합', '01091230003', '" + today + "', '" + now + "', '" + now + "')");
+        long partner = insert("insert into center_users (center_id, name, contact, joined_on, created_at, updated_at) values (" + centerB + ", '통합', '01091230003', '" + today + "', '" + now + "', '" + now + "')");
+        long sale = membershipRow(centerA, seller, today.plusDays(30));
+        jdbc.sql("update memberships set bundle_id = id where id = :id").param("id", sale).update();
+        jdbc.sql("update memberships set bundle_id = :b where id = :id").param("b", sale).param("id", membershipRow(centerB, partner, today.plusDays(30))).update();
+        membershipRow(centerB, partner, today.plusDays(3));
+        long[] requests = {waitingRequest(centerB, partner, 3), waitingRequest(centerB, partner, 4), waitingRequest(centerB, partner, 6), waitingRequest(centerB, partner, 7)};
+
+        Map<String, Object> preview = data(call(asOwner(get("/api/owner/membership-pauses/preview?center_user_id=" + seller + "&started_on=" + today + "&ended_on=" + today.plusDays(6)), centerA, null), 200));
+        assertEquals(2, ((List<?>) preview.get("cancellations")).size());
+        approvePause(centerA, seller, 0);
+        assertEquals(List.of("PENDING", "CANCELED", "CANCELED", "PENDING"), Arrays.stream(requests).mapToObj(this::bookingStatus).toList());
+    }
+
+    /** 수락은 신청 → 명부 순으로 잠근다. 휴회 승인이 명부를 먼저 잠그면 서로 기다리다 한쪽이 취소된다 */
+    @Test
+    void pauseApprovalAndAcceptingARequestDoNotDeadlock() throws Exception {
+        long cu = num(data(call(asOwner(post("/api/owner/center-users"), centerA, saleBody("홍길동", "01091230004", productPlain, false)), 200)).get("id"));
+        long booking = waitingRequest(cu, 2);
+        CountDownLatch holding = new CountDownLatch(1);
+        CompletableFuture<Void> accepting = CompletableFuture.runAsync(() -> tx.executeWithoutResult(status -> {
+            jdbc.sql("select id from pt_bookings where id = :id for update").param("id", booking).query().listOfRows();
+            holding.countDown();
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            jdbc.sql("select id from center_users where id = :id for update").param("id", cu).query().listOfRows();
+        }));
+        assertTrue(holding.await(10, TimeUnit.SECONDS), "수락 쪽이 첫 잠금을 얻지 못했다");
+        approvePause(centerA, cu, 0);
+        accepting.get(20, TimeUnit.SECONDS);
+        assertEquals("CANCELED", bookingStatus(booking));
+    }
+
+    private String bookingStatus(long id) {
+        return jdbc.sql("select status from pt_bookings where id = :id").param("id", id).query(String.class).single();
+    }
+
+    private long membershipRow(long center, long cu, LocalDate end) {
+        return insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, pause_rule, created_at, updated_at) values (" + center + ", " + cu + ", '일반', 1, 0, '" + today.minusDays(5) + "', '" + end + "', '" + ALLOWED + "', '" + now + "', '" + now + "')");
+    }
+
     private long waitingRequest(long cu, int days) {
-        return insert("insert into pt_bookings (center_id, center_user_id, trainer_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (" + centerA + ", " + cu + ", " + trainer + ", 'PT 1회권', 60, '" + today.plusDays(days) + " 10:00:00', '" + today.plusDays(days) + " 11:00:00', 'PENDING', '" + now + "', '" + now + "')");
+        return waitingRequest(centerA, cu, days);
+    }
+
+    private long waitingRequest(long center, long cu, int days) {
+        return insert("insert into pt_bookings (center_id, center_user_id, trainer_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (" + center + ", " + cu + ", " + trainer + ", 'PT 1회권', 60, '" + today.plusDays(days) + " 10:00:00', '" + today.plusDays(days) + " 11:00:00', 'PENDING', '" + now + "', '" + now + "')");
     }
 
     // ---- 상품 ----
@@ -832,7 +894,7 @@ class BundleAndBranchRulesTest {
     /** approvePause 와 같지만 거절되면 null (HTTP 를 거치지 않아 요청 제한에 걸리지 않는다) */
     private Long tryApprovePause(long center, long cu, int from) {
         return tx.execute(st -> {
-            pauses.lock(pauses.linked(cu));
+            pauses.lock(pauses.linked(cu), List.of());
             String started = today.plusDays(from).toString();
             String ended = today.plusDays(from + 6).toString();
             if (pauses.rejectedMessage(cu, started, ended, null) != null) {

@@ -195,7 +195,7 @@ public class MembershipPauseController {
         long id = ((Number) pause.get("id")).longValue();
         List<Long> linked = pauses.linked(((Number) cu.get("id")).longValue());
         String rejected = tx.execute(st -> {
-            pauses.lock(linked);
+            pauses.lock(linked, List.of());
             return pauses.release(jdbc.sql("select * from membership_pauses where id = :id for update").param("id", id).query().listOfRows().get(0));
         });
         if (rejected != null) {
@@ -293,8 +293,9 @@ public class MembershipPauseController {
         // 거절되면 방금 만든 행까지 남기지 않는다
         Object[] out = new Object[2];
         List<Long> linked = pauses.linked(cuId);
+        List<Long> bookings = pauses.openBookings(linked);
         tx.executeWithoutResult(st -> {
-            pauses.lock(linked);
+            pauses.lock(linked, bookings);
             String rejected = pauses.rejectedMessage(cuId, r.get("started_on"), r.get("ended_on"), null);
             if (rejected != null) {
                 out[0] = rejected;
@@ -343,8 +344,9 @@ public class MembershipPauseController {
         }
         long id = ((Number) pause.get("id")).longValue();
         List<Long> linked = pauses.linked(((Number) pause.get("center_user_id")).longValue());
+        List<Long> bookings = pauses.openBookings(linked);
         String rejected = tx.execute(st -> {
-            pauses.lock(linked);
+            pauses.lock(linked, bookings);
             Map<String, Object> locked = jdbc.sql("select * from membership_pauses where id = :id for update").param("id", id).query().listOfRows().get(0);
             if (!MembershipPauseService.PENDING.equals(locked.get("status"))) {
                 return DECIDED_MESSAGE;

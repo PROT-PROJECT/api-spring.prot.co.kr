@@ -372,6 +372,20 @@ public class AdminTrainerController {
             pending.add(m);
         }
         data.put("pending_reports", pending);
+        // 처리한 신고는 알린 결과와 사유를 다시 볼 수 있게 붙인다
+        List<Map<String, Object>> handled = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.sql("select * from review_reports where review_id = :id and handled_at is not null order by id").param("id", data.get("id")).query().listOfRows()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", r.get("id"));
+            m.put("reporter_type", r.get("user_id") != null ? "user" : "trainer");
+            m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+            m.put("handled_at", Dates.plain(ts(r.get("handled_at"))));
+            for (String f : List.of("result_message", "result_reason", "appeal_reason", "appeal_result_message", "appeal_result_reason")) {
+                m.put(f, r.get(f));
+            }
+            handled.add(m);
+        }
+        data.put("handled_reports", handled);
         return out;
     }
 

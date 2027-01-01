@@ -239,6 +239,9 @@ class ConversationReportHistoryTest {
             r = send(patch(handle), AccountType.ADMIN, admin, "{\"report_last_id\":" + id + ",\"report_result_message\":\"비공개 처리\",\"report_result_reason\":\"운영 기준\"}");
             assertEquals(200, r.getStatus(), text(r));
             assertEquals(1L, jdbc.sql("select count(*) from notifications where account_type = 'user' and account_id = :u and type = 'REPORT_RESULT'").param("u", user).query(Long.class).single());
+            // 처리한 신고의 결과와 사유는 관리자 상세에서 다시 본다
+            String detail = text(send(get(handle), AccountType.ADMIN, admin, ""));
+            assertTrue(detail.contains("\"handled_reports\":[{") && detail.contains("\"result_reason\":\"운영 기준\""), detail);
             String body = text(call("/api/conversation-reports", AccountType.USER, user));
             String reviews = body.substring(body.indexOf("\"review_reports\""));
             assertTrue(reviews.contains("\"result_message\":\"비공개 처리\"") && reviews.contains("\"result_reason\":\"운영 기준\"") && reviews.contains("\"first_checked_at\":\"")
@@ -260,6 +263,11 @@ class ConversationReportHistoryTest {
             assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, answer + "}").getStatus());
             assertEquals(200, send(patch(handle), AccountType.ADMIN, admin, answer + ",\"report_appealed_ids\":[" + id + "]}").getStatus());
             assertEquals(0L, jdbc.sql("select count(*) from review_reports where review_id = :r and handled_at is null").param("r", review).query(Long.class).single());
+            // 이의제기한 앞 신고에는 이의 사유와 답, 답 사유도 보인다
+            detail = text(send(get(handle), AccountType.ADMIN, admin, ""));
+            String first = detail.substring(detail.indexOf("\"handled_reports\":[{"), detail.indexOf("}", detail.indexOf("\"handled_reports\":[{")));
+            assertTrue(first.contains("\"id\":" + id + ",") && first.contains("\"appeal_reason\":\"다시\"") && first.contains("\"appeal_result_message\":\"유지\"")
+                    && first.contains("\"appeal_result_reason\":\"같은 기준\""), detail);
 
             // 처리를 마친 뒤에는 다시 신고할 수 있고, 처리 전에 후기가 지워지면 끝난 것으로 보인다
             jdbc.sql("delete from reviews where id = :id").param("id", review).update();
