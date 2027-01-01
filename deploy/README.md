@@ -19,6 +19,11 @@ nginx 가 (메서드, 경로) 로 Spring 과 PHP 를 고른다. 지도는 `auth/
 | `nginx/groups.py` | 전환용 스위치(`prot-switch-cutover.conf`)의 그룹 줄(R1~W5)별 라우트 수와 Spring 전용 경로를 세고, 라우트가 줄 하나에만 걸리는지 검사한다 (CI 의 fresh.py 가 같이 돌린다) |
 | `nginx/test-local.conf` | 로컬 docker 시험용 |
 
+## 이용이 끝난 지점 자료 지우기 (`ClosedCenterEraser`, 매일 04:00)
+
+해지로 끝난 지점을 자료 내려받기 30일이 지난 뒤 지운다. 결제, 계약 기록은 남기고 출석은 분리해 1년 둔다. 남은 이용권이 있는 지점은 지우지 않는다. 계정을 쓰는 회원의 출석은 누적 출석일이 줄지 않게 남긴다.
+**되돌릴 수 없어 기본은 지울 건수만 로그에 남긴다.** 며칠 로그를 확인한 뒤 환경 파일에 `PROT_CLOSED_CENTER_ERASE=true` 를 넣어야 지운다. 지운 건수는 `center_data_erasures` 표에 남는다.
+
 ## 라우트를 옮길 때
 
 1. 컨트롤러에 핸들러를 만들고 `contract/write-cases*.json` 에 쓰기 비교 케이스를 넣어 PHP 와 같게 맞춘다 (쓰기는 케이스가 없으면 check.py 가 막는다)

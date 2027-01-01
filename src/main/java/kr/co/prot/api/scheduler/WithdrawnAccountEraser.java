@@ -35,7 +35,7 @@ public class WithdrawnAccountEraser {
     private static final int VERIFIED_TTL_MINUTES = 30;
     private static final int CHUNK = 1000;
     /** 서버가 트레이너 이름으로 만든 수업 안내 카드. 회원이 수업일지를 계속 열 수 있게 직접 쓴 글에서 뺀다 */
-    private static final List<String> LESSON_NOTICE_TYPES = List.of("LESSON_ENDED", "JOURNAL_ARRIVED");
+    static final List<String> LESSON_NOTICE_TYPES = List.of("LESSON_ENDED", "JOURNAL_ARRIVED");
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -264,7 +264,7 @@ public class WithdrawnAccountEraser {
      * 모델에 올린 파일을 저장소에서 지우고 미디어 행을 지운다. 다 지웠으면 true 다. 지우지 못한 파일은 행을 남겨 다음 날 다시 지운다 (id 는 remaining 에 더한다).
      * PHP 처럼 원본과 경량본의 키를 직접 지운다 (폴더 목록을 부르지 않아 목록 권한이 없어도 된다). 지운 결과(오류)는 저장소가 던진다
      */
-    private boolean eraseMedia(String modelType, long modelId, List<Long> remaining) {
+    boolean eraseMedia(String modelType, long modelId, List<Long> remaining) {
         for (Map<String, Object> media : jdbc.sql("select id, file_name, disk, conversions_disk, generated_conversions from media where model_type = :t and model_id = :i order by id")
                 .param("t", modelType).param("i", modelId).query().listOfRows()) {
             long mediaId = id(media.get("id"));
