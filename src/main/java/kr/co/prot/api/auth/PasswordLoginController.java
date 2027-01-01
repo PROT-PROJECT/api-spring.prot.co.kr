@@ -103,7 +103,7 @@ public class PasswordLoginController {
         }
         activityLog.recordSignIn(id, AuthThrottle.clientIp(request));
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("token", jwt.issue(AccountType.ADMIN, id, request.getRequestURL().toString(), defaultTtl));
+        data.put("token", jwt.issue(AccountType.ADMIN, id, request.getRequestURL().toString(), AccountType.ADMIN_TOKEN_TTL_MINUTES));
         data.put("admin", admins.resource(new Account(AccountType.ADMIN, id)));
         return success(data);
     }

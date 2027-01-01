@@ -15,6 +15,9 @@ public enum AccountType {
     OWNER("App\\Models\\Owner", "owner", "owners"),
     ADMIN("App\\Models\\Admin", "admin", "admins");
 
+    /** PHP Admin::TOKEN_TTL_MINUTES — 관리자 로그인 유지 시간(분) */
+    static final long ADMIN_TOKEN_TTL_MINUTES = 720;
+
     private final String prv;
     private final String morph;
     private final String table;

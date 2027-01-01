@@ -64,6 +64,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if ((type.get() == AccountType.OWNER || type.get() == AccountType.ADMIN) && issuedBeforePasswordChange(type.get() == AccountType.OWNER ? "owners" : "admins", Long.parseLong(sub), jwt.getIssuedAt())) {
                 return Optional.empty();
             }
+            // 관리자 토큰은 exp 가 더 길어도 발급한 지 12시간이 지나면 막는다
+            if (type.get() == AccountType.ADMIN && (jwt.getIssuedAt() == null
+                    || !jwt.getIssuedAt().isAfter(Instant.now().minus(Duration.ofMinutes(AccountType.ADMIN_TOKEN_TTL_MINUTES))))) {
+                return Optional.empty();
+            }
             // TrainerMiddleware, UserMiddleware: 탈퇴 후 복구(restored_at)하면 그 전에 발급한 토큰은 되살리지 않는다 (복구한 그 초에 발급한 토큰은 통과)
             if ((type.get() == AccountType.USER || type.get() == AccountType.TRAINER) && issuedBefore(type.get().table(), "restored_at", Long.parseLong(sub), jwt.getIssuedAt())) {
                 return Optional.empty();
