@@ -622,6 +622,9 @@ public class OwnerMemberWriteController {
             }
             register(centerUser, r.get("name"), r, membership, pt, trainer, today, now);
             if (trainerChanged) {
+                // 코드로 등록했던 예전 담당의 연결이 이용권이 옮겨 간 뒤에도 담당 중으로 세어지지 않게 한다
+                jdbc.sql("update trainer_users set source = 'TICKET', updated_at = :now where trainer_id = :t and center_user_id = :cu and source = 'CODE'")
+                        .param("now", now).param("t", num(currentTicket.get("trainer_id"))).param("cu", id).update();
                 jdbc.sql("update pt_tickets set trainer_id = :t, updated_at = :now where id = :id").param("t", num(trainer.get("id"))).param("now", now).param("id", num(currentTicket.get("id"))).update();
                 assignTrainer(trainer, centerUser, r.get("name"), now);
             }

@@ -203,6 +203,9 @@ public class OwnerTrainerController {
             if ("RESIGNED".equals(fresh.get("status")) && !r.get("name").equals(trainer.get("name"))) {
                 return "퇴사한 트레이너의 이름은 바꿀 수 없습니다.";
             }
+            if (fresh.get("reactivated_at") != null && !r.get("name").equals(trainer.get("name"))) {
+                return "퇴사한 적이 있는 트레이너의 이름은 바꿀 수 없습니다.";
+            }
             if ("RESIGNED".equals(fresh.get("status")) && !"RESIGNED".equals(r.get("status")) && fresh.get("consent_withdrawn_at") != null) {
                 return CenterTrainerService.CONSENT_WITHDRAWN;
             }
@@ -213,7 +216,7 @@ public class OwnerTrainerController {
             }
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
             jdbc.sql("update trainers set updated_at = if(name <=> :n, updated_at, :now), name = :n where id = :id").param("n", r.get("name")).param("now", now).param("id", trainerId).update();
-            jdbc.sql("update center_trainers set updated_at = if(status <=> :s, updated_at, :now), status = :s where id = :id").param("s", r.get("status")).param("now", now).param("id", id).update();
+            jdbc.sql("update center_trainers set updated_at = if(status <=> :s, updated_at, :now), reactivated_at = if(status = 'RESIGNED' and :s <> 'RESIGNED', :now, reactivated_at), status = :s where id = :id").param("s", r.get("status")).param("now", now).param("id", id).update();
             if (r.filled("joined_on")) {
                 jdbc.sql("update center_trainers set updated_at = if(joined_on <=> :j, updated_at, :now), joined_on = :j where id = :id").param("j", r.get("joined_on")).param("now", now).param("id", id).update();
             }
