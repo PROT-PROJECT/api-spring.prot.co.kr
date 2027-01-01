@@ -306,14 +306,23 @@ public class MembershipPauseService {
 
     /**
      * 휴회를 처리하는 트랜잭션의 첫 문장. linked 로 구한 명부와 그 회원권을 id 순으로 잠근다 (판매 행 다음 이용 행, 환불과 같은 순서).
-     * 두 지점의 휴회 처리가 차례로 돌고, 뒤에 도는 쪽은 앞 처리가 바꾼 날짜를 본다
+     * 두 지점의 휴회 처리가 차례로 돌고, 뒤에 도는 쪽은 앞 처리가 바꾼 날짜를 본다.
+     * 승인은 예약 신청도 바꾸므로 openBookings 의 신청을 명부보다 먼저 잠근다. 수락, 취소, 반려와 같은 순서(신청 → 명부)라 서로 기다리다 한쪽이 취소되지 않는다
      */
-    public void lock(List<Long> cuIds) {
+    public void lock(List<Long> cuIds, List<Long> bookingIds) {
+        if (!bookingIds.isEmpty()) {
+            jdbc.sql("select id from pt_bookings where id in (:ids) order by id for update").param("ids", bookingIds).query(Long.class).list();
+        }
         jdbc.sql("select id from center_users where id in (:ids) order by id for update").param("ids", cuIds).query(Long.class).list();
         List<Long> memberships = jdbc.sql("select id from memberships where center_user_id in (:ids)").param("ids", cuIds).query(Long.class).list();
         if (!memberships.isEmpty()) {
             jdbc.sql("select id from memberships where id in (:ids) order by id for update").param("ids", memberships).query(Long.class).list();
         }
+    }
+
+    /** 아직 취소될 수 있는 신청. 트랜잭션 전에 읽는다 (안에서 먼저 읽으면 잠금을 기다리기 전의 값을 보게 된다) */
+    public List<Long> openBookings(List<Long> cuIds) {
+        return jdbc.sql("select id from pt_bookings where center_user_id in (:ids) and status in ('PENDING', 'ACCEPTED') order by id").param("ids", cuIds).query(Long.class).list();
     }
 
     private List<Map<String, Object>> approvedPausesOf(List<Long> cuIds) {
