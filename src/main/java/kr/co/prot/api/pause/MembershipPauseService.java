@@ -688,10 +688,13 @@ public class MembershipPauseService {
                 .param("c", cuId).param("a", startedOn + " 00:00:00").param("b", endedOn + " 23:59:59").param("now", Dates.plain(now())).query().listOfRows();
     }
 
+    /** 이용권 없는 1회권 신청도 함께 취소한다. 앱에서 결제한 신청은 토스 환불이 걸려 있어 두고, 반려·취소·승인 마감 때 환불하며 끝난다 */
     private List<Map<String, Object>> pendingBookings(long cuId, String startedOn, String endedOn) {
         return jdbc.sql("""
                 select b.*, tr.name trainer_name from pt_bookings b left join trainers tr on tr.id = b.trainer_id
-                where b.center_user_id = :c and b.pt_ticket_id is not null and b.status = 'PENDING' and b.scheduled_started_at between :a and :b order by b.id""")
+                where b.center_user_id = :c and b.status = 'PENDING' and b.scheduled_started_at between :a and :b
+                  and (b.pt_ticket_id is not null or not exists (select 1 from payments p where p.pt_booking_id = b.id and p.status = 'PAID'))
+                order by b.id""")
                 .param("c", cuId).param("a", startedOn + " 00:00:00").param("b", endedOn + " 23:59:59").query().listOfRows();
     }
 
