@@ -907,6 +907,33 @@ class BundleAndBranchRulesTest {
     }
 
     @Test
+    void releasingAnOldPauseAfterOneBranchPausedAloneDoesNotOverlap() throws Exception {
+        LocalDate end = today.plusDays(30);
+        int member = 0;
+        // 넘기기 전에 두 지점이 휴회하고, 넘긴 뒤 한 지점이 더 휴회한 다음 그 지점의 예전 휴회를 해제한다
+        for (boolean aReleases : new boolean[] {true, false}) {
+            long[] m = nextBundleSharedBy(member++, end, 0);
+            long center = aReleases ? centerA : centerB;
+            long cu = m[aReleases ? 0 : 1];
+            long first = aReleases ? approvePause(centerB, m[1], 0) : approvePause(centerA, m[0], 0);
+            long mine = approvePause(center, cu, 0);
+            handOver(centerB);
+            if (aReleases) {
+                approvePause(centerA, cu, 7);
+            } else {
+                call(asOwner(post("/api/owner/membership-pauses"), other, centerB, "{\"center_user_id\":" + cu + ",\"started_on\":\"" + today.plusDays(7) + "\",\"ended_on\":\"" + today.plusDays(13) + "\"}"), 200);
+            }
+            assertNull(tx.execute(st -> pauses.release(pauses.find(mine))));
+            for (int i = 0; i < 2; i++) {
+                long centerUser = m[i];
+                List<java.util.Map<String, Object>> rows = jdbc.sql("select started_on s, ended_on d from memberships where center_user_id = " + centerUser + " order by started_on, id").query().listOfRows();
+                assertTrue(((java.sql.Date) rows.get(1).get("s")).after((java.sql.Date) rows.get(0).get("d")), "aReleases=" + aReleases + " 지점 " + i + " " + rows + " first=" + first);
+            }
+            jdbc.sql("update centers set owner_id = " + owner + " where id = " + centerB).update();
+        }
+    }
+
+    @Test
     void aGapBeforeTheBundleIsKeptAndALaterPauseMovesItByItsWholeLength() throws Exception {
         LocalDate end = today.plusDays(30);
         long[] m = nextBundleSharedBy(0, end, 2);
