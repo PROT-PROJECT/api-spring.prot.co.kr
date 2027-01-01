@@ -92,6 +92,10 @@ public class OwnerTrainerUserController {
         if (data == null) {
             throw new FailedException("이 트레이너의 담당 회원이 아닙니다.");
         }
+        // 대체 트레이너를 정하는 곳. 다른 트레이너에게 넘긴 수업도 다시 바꿀 수 있게 이 센터의 예정 수업을 모두 싣는다
+        data.put("upcoming_lessons", jdbc.sql("select l.id, l.trainer_id, t.name as trainer_name, date_format(l.scheduled_started_at, '%Y-%m-%d %H:%i:%s') as scheduled_started_at"
+                        + " from lessons l join trainers t on t.id = l.trainer_id where l.center_user_id = :cu and l.center_id = :c and l.status = 'SCHEDULED' and l.scheduled_started_at > :now order by l.scheduled_started_at limit 20")
+                .param("cu", cu).param("c", ((Number) ct.get("center_id")).longValue()).param("now", java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL)).query().listOfRows());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", data);

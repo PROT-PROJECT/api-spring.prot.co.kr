@@ -13086,6 +13086,13 @@
   "before": "update lessons set status='COMPLETED', member_confirm_status='DISPUTED', member_confirm_requested_at='2026-12-26 10:00:00', member_confirm_due_at='2026-12-28 10:00:00' where id=842;"
  },
  {
+  "name": "트레이너 출결 기한 후 취소",
+  "method": "PATCH",
+  "path": "/api/trainer/lessons/15/late-cancel",
+  "as": "trainer",
+  "before": "update lessons set status='SCHEDULED', is_late_canceled=0, is_no_show=0, restored_at=null, restore_reason=null, scheduled_started_at='2026-12-25 19:00:00', round=12 where id=15; update lessons set status='COMPLETED', is_late_canceled=0, restored_at=null, restore_reason=null where id in (9,10); update lessons set round=id-3 where pt_ticket_id=4; update pt_tickets set is_restorable=1, refunded_at=null where id in (4,1);"
+ },
+ {
   "name": "트레이너 출결 노쇼",
   "method": "PATCH",
   "path": "/api/trainer/lessons/15/no-show",

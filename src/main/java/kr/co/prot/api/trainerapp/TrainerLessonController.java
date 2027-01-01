@@ -185,12 +185,20 @@ public class TrainerLessonController {
 
     /** PHP Trainer\\LessonAttendanceController::change — 잠금 뒤 변경, 거절 문구는 403 */
     private Map<String, Object> attendance(String idText, HttpServletRequest request, java.util.function.Function<Map<String, Object>, String> change) {
+        return attendance(idText, request, false, change);
+    }
+
+    private Map<String, Object> attendance(String idText, HttpServletRequest request, boolean locksCenter, java.util.function.Function<Map<String, Object>, String> change) {
         Map<String, Object> r = lessonOrFail(idText);
         checkMine(r, request);
         long id = ((Number) r.get("id")).longValue();
         String rejected = tx.execute(status -> {
             jdbc.sql("select id from trainers where id = :id lock in share mode").param("id", ((Number) r.get("trainer_id")).longValue()).query().listOfRows();
             jdbc.sql("select id from center_users where id = :id for update").param("id", ((Number) r.get("center_user_id")).longValue()).query().listOfRows();
+            // 정산 마감과 겹치지 않게 지점 줄을 잠근다. 마감과 같이 수업보다 먼저 잡는다
+            if (locksCenter) {
+                jdbc.sql("select id from centers where id = :id for update").param("id", ((Number) r.get("center_id")).longValue()).query().listOfRows();
+            }
             return change.apply(jdbc.sql("select * from lessons where id = :id for update").param("id", id).query().listOfRows().get(0));
         });
         if (rejected != null) {
@@ -220,6 +228,19 @@ public class TrainerLessonController {
         });
     }
 
+    /** 취소 마감이 지난 뒤 회원이 미리 연락한 수업을 기한 후 취소로 남긴다. 노쇼가 아니고 1회가 차감된다 */
+    @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/late-cancel")
+    Map<String, Object> lateCancel(@org.springframework.web.bind.annotation.PathVariable String id, HttpServletRequest request) {
+        return attendance(id, request, l -> {
+            if (!"SCHEDULED".equals(l.get("status")) || ((java.time.LocalDateTime) l.get("scheduled_started_at")).isAfter(now())) {
+                return "기한 후 취소로 처리할 수 있는 수업이 아닙니다.";
+            }
+            jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1, is_no_show = 0, updated_at = :now where id = :id").param("now", now()).param("id", ((Number) l.get("id")).longValue()).update();
+            notifyMember(l, "LESSON_CANCELED", "기한 후 취소로 처리되어 PT 1회가 차감됐어요");
+            return null;
+        });
+    }
+
     @org.springframework.web.bind.annotation.PatchMapping("/api/trainer/lessons/{id}/restore")
     Map<String, Object> restore(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         lessonOrFail(id);
@@ -232,30 +253,94 @@ public class TrainerLessonController {
         }
         rules.validate();
         String reason = rules.get("reason");
-        return attendance(id, request, l -> {
-            Object tid = l.get("pt_ticket_id");
-            Map<String, Object> t = tid == null ? null : jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ((Number) tid).longValue()).query().listOfRows().stream().findFirst().orElse(null);
-            Object late = l.get("is_late_canceled");
-            boolean isLate = late instanceof Boolean b ? b : late != null && ((Number) late).intValue() == 1;
-            if (!isLate || l.get("restored_at") != null || t == null || t.get("refunded_at") != null) {
-                return "복구할 수 있는 수업이 아닙니다.";
+        return attendance(id, request, true, l -> {
+            Map<String, Object> t = lockTicket(l);
+            String blocked = restoreRejected(l, t);
+            if (blocked != null) {
+                return blocked;
             }
-            if (!kr.co.prot.api.ptbooking.CancelChange.restorableNow(t)) {
-                return "이 이용권은 회차를 복구할 수 없습니다.";
+            // 확정한 정산 금액과 어긋나지 않게 마감에 들어간 수업은 트레이너가 바로 되돌리지 않는다. 마감 직후의 값을 읽게 잠금 읽기를 한다
+            if (isSettled(((Number) l.get("id")).longValue())) {
+                return "정산을 마감한 수업은 대표 승인이 있어야 복구할 수 있어요.";
             }
-            java.time.LocalDateTime now = now();
-            long lessonId = ((Number) l.get("id")).longValue();
-            jdbc.sql("update lessons set is_late_canceled = 0, restored_at = :now, restore_reason = :r, updated_at = :now where id = :id").param("now", now).param("r", reason).param("id", lessonId).update();
-            jdbc.sql("update lessons set round = round - 1, updated_at = :now where pt_ticket_id = :t and round > :round and (status != 'CANCELED' or is_late_canceled = 1)")
-                    .param("now", now).param("t", ((Number) tid).longValue()).param("round", ((Number) l.get("round")).longValue()).update();
-            String cuName = jdbc.sql("select name from center_users where id = :id").param("id", ((Number) l.get("center_user_id")).longValue()).query(String.class).single();
-            String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
-            notifyMember(l, "LESSON_RESTORED", "PT 1회가 복구됐어요");
-            long centerId = ((Number) l.get("center_id")).longValue();
-            Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
-            notifier.send("owner", List.of(ownerId), "OWNER_LESSON_RESTORED", trainerName + " 트레이너가 회차를 복구했어요", cuName + " 회원 · " + reason, "center", centerId);
+            applyRestore(l, t, reason);
             return null;
         });
+    }
+
+    private Map<String, Object> lockTicket(Map<String, Object> l) {
+        Object tid = l.get("pt_ticket_id");
+        return tid == null ? null : jdbc.sql("select * from pt_tickets where id = :id for update").param("id", ((Number) tid).longValue()).query().listOfRows().stream().findFirst().orElse(null);
+    }
+
+    private static String restoreRejected(Map<String, Object> l, Map<String, Object> t) {
+        Object late = l.get("is_late_canceled");
+        boolean isLate = late instanceof Boolean b ? b : late != null && ((Number) late).intValue() == 1;
+        if (!isLate || l.get("restored_at") != null || t == null || t.get("refunded_at") != null) {
+            return "복구할 수 있는 수업이 아닙니다.";
+        }
+        return kr.co.prot.api.ptbooking.CancelChange.restorableNow(t) ? null : "이 이용권은 회차를 복구할 수 없습니다.";
+    }
+
+    private boolean isSettled(long lessonId) {
+        return !jdbc.sql("select lesson_id from settlement_items where lesson_id = :l lock in share mode").param("l", lessonId).query().listOfRows().isEmpty();
+    }
+
+    /** 회차를 되돌린다. 확정한 정산(settlement_items)은 바꾸지 않는다 */
+    private void applyRestore(Map<String, Object> l, Map<String, Object> t, String reason) {
+        java.time.LocalDateTime now = now();
+        long lessonId = ((Number) l.get("id")).longValue();
+        jdbc.sql("update lessons set is_late_canceled = 0, restored_at = :now, restore_reason = :r, updated_at = :now where id = :id").param("now", now).param("r", reason).param("id", lessonId).update();
+        jdbc.sql("update lessons set round = round - 1, updated_at = :now where pt_ticket_id = :t and round > :round and (status != 'CANCELED' or is_late_canceled = 1)")
+                .param("now", now).param("t", ((Number) t.get("id")).longValue()).param("round", ((Number) l.get("round")).longValue()).update();
+        String cuName = jdbc.sql("select name from center_users where id = :id").param("id", ((Number) l.get("center_user_id")).longValue()).query(String.class).single();
+        String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
+        notifyMember(l, "LESSON_RESTORED", "PT 1회가 복구됐어요");
+        long centerId = ((Number) l.get("center_id")).longValue();
+        Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
+        notifier.send("owner", List.of(ownerId), "OWNER_LESSON_RESTORED", trainerName + " 트레이너가 회차를 복구했어요", cuName + " 회원 · " + reason, "center", centerId);
+    }
+
+    /** 마감한 수업의 회차 복구는 대표에게 요청한다. 승인하면 복구하고 확정한 정산 금액은 그대로다 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/trainer/lessons/{id}/restore-requests")
+    Map<String, Object> requestRestore(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        lessonOrFail(id);
+        Rules rules = Rules.ofBody(body, Map.of("reason", "복구 사유"));
+        rules.required("reason").string("reason", 200);
+        rules.validate();
+        String reason = rules.get("reason");
+        return attendance(id, request, true, l -> {
+            String blocked = restoreRejected(l, lockTicket(l));
+            if (blocked != null) {
+                return blocked;
+            }
+            long lessonId = ((Number) l.get("id")).longValue();
+            if (!isSettled(lessonId)) {
+                return "마감하지 않은 수업은 바로 복구할 수 있어요.";
+            }
+            if (!jdbc.sql("select id from lesson_requests where lesson_id = :l and type = 'RESTORE' and status = 'PENDING' for update").param("l", lessonId).query().listOfRows().isEmpty()) {
+                return "이미 요청한 수업입니다.";
+            }
+            java.time.LocalDateTime now = now();
+            jdbc.sql("insert into lesson_requests (center_id, type, lesson_id, center_user_id, trainer_id, reason, status, created_at, updated_at) values (:c, 'RESTORE', :l, :cu, :t, :r, 'PENDING', :now, :now)")
+                    .param("c", l.get("center_id")).param("l", lessonId).param("cu", l.get("center_user_id")).param("t", l.get("trainer_id")).param("r", reason).param("now", now).update();
+            long centerId = ((Number) l.get("center_id")).longValue();
+            Long ownerId = jdbc.sql("select owner_id from centers where id = :id").param("id", centerId).query(Long.class).single();
+            String trainerName = jdbc.sql("select name from trainers where id = :id").param("id", ((Number) l.get("trainer_id")).longValue()).query(String.class).single();
+            notifier.send("owner", java.util.Collections.singletonList(ownerId), "OWNER_LESSON_REQUESTED", "승인 요청이 들어왔습니다.", trainerName + " 트레이너 · 회차 복구 요청", "center", centerId);
+            return null;
+        });
+    }
+
+    /** 대표가 복구 요청을 승인할 때. 부른 쪽의 트랜잭션에서 명부 행, 지점, 수업 순서로 잠근 뒤 부른다. 복구할 수 없으면 이유 */
+    public String restoreApproved(Map<String, Object> lockedLesson, String reason) {
+        Map<String, Object> t = lockTicket(lockedLesson);
+        String blocked = restoreRejected(lockedLesson, t);
+        if (blocked != null) {
+            return blocked;
+        }
+        applyRestore(lockedLesson, t, reason);
+        return null;
     }
 
     /** PHP Trainer\\LessonAttendanceController::index — 확인을 요청했거나 차감, 복구한 내 수업 (지금 센터, 최근 30건) */
@@ -268,6 +353,11 @@ public class TrainerLessonController {
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> r : rows) {
             Map<String, Object> m = TrainerLessonView.of(r, TrainerLessonView.restorable(jdbc, r));
+            // 마감한 수업은 is_restorable 이 0 이고 대신 요청할 수 있다
+            Map<String, Object> asked = jdbc.sql("select status, reject_reason from lesson_requests where lesson_id = :l and type = 'RESTORE' order by id desc limit 1")
+                    .param("l", ((Number) r.get("id")).longValue()).query().listOfRows().stream().findFirst().orElse(null);
+            m.put("can_request_restore", (asked == null || !"PENDING".equals(asked.get("status"))) && TrainerLessonView.restorableAfterClose(jdbc, r) ? 1 : 0);
+            m.put("restore_request", asked);
             Map<String, Object> cu = new LinkedHashMap<>();
             cu.put("id", ((Number) r.get("center_user_id")).longValue());
             cu.put("name", r.get("cu_name"));

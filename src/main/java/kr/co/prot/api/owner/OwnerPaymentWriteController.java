@@ -39,8 +39,10 @@ public class OwnerPaymentWriteController {
     private final OwnerPaymentController payments;
     private final OwnerCenterView centerView;
     private final MembershipBundles bundles;
+    private final kr.co.prot.api.notification.Notifier notifier;
 
-    public OwnerPaymentWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerPaymentController payments, OwnerCenterView centerView, MembershipBundles bundles) {
+    public OwnerPaymentWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerPaymentController payments, OwnerCenterView centerView, MembershipBundles bundles, kr.co.prot.api.notification.Notifier notifier) {
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.tx = tx;
         this.ownerCenter = ownerCenter;
@@ -174,7 +176,9 @@ public class OwnerPaymentWriteController {
                 long ticket = lng(p.get("pt_ticket_id"));
                 jdbc.sql("select id from pt_tickets where id = :id for update").param("id", ticket).query().listOfRows();
                 jdbc.sql("update pt_tickets set refunded_at = :now, updated_at = :now where id = :id").param("now", now).param("id", ticket).update();
+                List<Long> canceled = jdbc.sql("select id from lessons where pt_ticket_id = :t and status = 'SCHEDULED' for update").param("t", ticket).query(Long.class).list();
                 jdbc.sql("update lessons set status = 'CANCELED', updated_at = :now where pt_ticket_id = :t and status = 'SCHEDULED'").param("now", now).param("t", ticket).update();
+                canceled.forEach(lessonId -> notifier.sendLessonChange(lessonId, "LESSON_CANCELED", label -> "환불로 " + label + " PT 수업이 취소됐어요"));
             }
             if (p.get("membership_id") != null) {
                 jdbc.sql("update memberships set refunded_at = :now, updated_at = :now where id = :id").param("now", now).param("id", lng(p.get("membership_id"))).update();

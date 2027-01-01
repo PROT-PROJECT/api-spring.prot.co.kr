@@ -489,6 +489,10 @@ public class AdminMemberController {
             for (long trainerId : rows.stream().map(row -> id(row.get("trainer_id"))).distinct().toList()) {
                 jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
             }
+            // 퇴사 기록을 지우면 트레이너가 가입 코드로 다시 소속될 수 있어 남긴다
+            if (!ids.isEmpty() && !jdbc.sql("select id from center_trainers where id in (:ids) and status = 'RESIGNED' for update").param("ids", ids).query().listOfRows().isEmpty()) {
+                throw new FailedException("퇴사 처리한 소속은 삭제할 수 없습니다. 다시 근무하게 하려면 상태를 바꿔주세요.");
+            }
             for (Map<String, Object> row : rows) {
                 long trainerId = id(row.get("trainer_id"));
                 jdbc.sql("delete from center_trainers where id = :id").param("id", id(row.get("id"))).update();

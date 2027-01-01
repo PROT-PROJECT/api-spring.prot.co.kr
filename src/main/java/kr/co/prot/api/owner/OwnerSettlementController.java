@@ -35,8 +35,10 @@ public class OwnerSettlementController {
     private final OwnerCenter ownerCenter;
     private final Settlement settlement;
     private final TransactionTemplate tx;
+    private final kr.co.prot.api.notification.Notifier notifier;
 
-    public OwnerSettlementController(JdbcClient jdbc, OwnerCenter ownerCenter, Settlement settlement, TransactionTemplate tx) {
+    public OwnerSettlementController(JdbcClient jdbc, OwnerCenter ownerCenter, Settlement settlement, TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier) {
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.settlement = settlement;
@@ -87,9 +89,9 @@ public class OwnerSettlementController {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
             for (Line line : ready) {
                 jdbc.sql("""
-                        insert into settlement_items (lesson_id, center_id, trainer_id, month, price, lesson_count, pay_rate, owner_id, closed_at)
-                        values (:l, :c, :t, :m, :p, :n, :r, :o, :now)""")
-                        .param("l", line.lessonId()).param("c", centerId).param("t", line.trainerId()).param("m", month.toString())
+                        insert into settlement_items (lesson_id, center_id, trainer_id, month, type, price, lesson_count, pay_rate, owner_id, closed_at)
+                        values (:l, :c, :t, :m, :type, :p, :n, :r, :o, :now)""")
+                        .param("l", line.lessonId()).param("c", centerId).param("t", line.trainerId()).param("m", month.toString()).param("type", line.type())
                         .param("p", line.price()).param("n", line.lessonCount()).param("r", line.payRate()).param("o", owner.id()).param("now", now).update();
             }
         });
@@ -123,7 +125,13 @@ public class OwnerSettlementController {
         long centerId = centerId(request);
         tx.executeWithoutResult(status -> {
             lockCenter(centerId);
-            jdbc.sql("delete from settlement_holds where lesson_id = :l").param("l", openLesson(centerId, id)).update();
+            long lessonId = openLesson(centerId, id);
+            // 트레이너가 낸 이의의 보류를 풀면 그 트레이너에게 알린다
+            Long objector = jdbc.sql("select trainer_id from settlement_holds where lesson_id = :l and trainer_id is not null").param("l", lessonId).query(Long.class).optional().orElse(null);
+            jdbc.sql("delete from settlement_holds where lesson_id = :l").param("l", lessonId).update();
+            if (objector != null) {
+                notifier.send("trainer", java.util.List.of(objector), "SETTLEMENT_ANSWERED", "정산 문의 답변", "대표가 확인해 그 수업을 정산에 다시 넣었어요", "lesson", lessonId);
+            }
         });
         return ok(null);
     }
@@ -171,9 +179,12 @@ public class OwnerSettlementController {
         return ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
     }
 
-    // 마감과 보류가 겹치지 않게 지점 줄을 잠근다
+    // 마감과 보류가 겹치지 않게 지점 줄을 잠근다. 그사이 지점이 이관됐으면 이전 대표의 처리는 멈춘다
     private void lockCenter(long centerId) {
-        jdbc.sql("select id from centers where id = :c for update").param("c", centerId).query(Long.class).single();
+        Long ownerId = jdbc.sql("select owner_id from centers where id = :c and deleted_at is null for update").param("c", centerId).query(Long.class).optional().orElse(null);
+        if (ownerId == null || ownerId != CurrentAccount.get().orElseThrow().id()) {
+            throw new FailedException("지점을 관리할 수 없어요. 새로고침해 주세요.");
+        }
     }
 
     // 이 지점의 아직 확정하지 않은 수업

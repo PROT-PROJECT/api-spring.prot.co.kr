@@ -147,6 +147,9 @@ public class TrainerUserController {
         if (rows(trainer.id(), centerId, centerUserId).isEmpty()) {
             throw new FailedException(NOT_MANAGED);
         }
+        if (!isOngoing(((Number) rows(trainer.id(), centerId, centerUserId).get(0).get("id")).longValue())) {
+            throw new FailedException("담당이 끝난 회원의 메모는 고칠 수 없습니다.");
+        }
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         jdbc.sql("update trainer_users set coaching_memo = :m, memo_updated_at = :now, updated_at = :now where trainer_id = :t and center_user_id = :cu")
                 .param("m", rules.get("coaching_memo"), java.sql.Types.VARCHAR).param("now", now).param("t", trainer.id()).param("cu", centerUserId).update();
@@ -195,13 +198,21 @@ public class TrainerUserController {
         return recent && ((Number) r.get("completed_count")).longValue() == 0 ? "NEW" : "ACTIVE";
     }
 
+    private boolean isOngoing(long trainerUserId) {
+        return jdbc.sql("select count(*) from trainer_users tu where tu.id = :id and" + AssignedTrainers.ONGOING)
+                .param("id", trainerUserId).param("today", LocalDate.now(Dates.SEOUL)).query(Long.class).single() > 0;
+    }
+
     private Map<String, Object> resource(Map<String, Object> r, boolean detail, Map<String, Object> todayLesson) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", ((Number) r.get("id")).longValue());
         m.put("trainer_id", ((Number) r.get("trainer_id")).longValue());
         m.put("center_user_id", ((Number) r.get("center_user_id")).longValue());
         m.put("source", r.get("source"));
-        m.put("coaching_memo", r.get("coaching_memo"));
+        // 담당이 끝난 회원의 메모는 트레이너에게 내려주지 않는다 (대표는 본다. 지우지 않아 담당이 다시 이어지면 트레이너에게도 보인다)
+        boolean ongoing = CurrentAccount.get().orElseThrow().type() != kr.co.prot.api.auth.AccountType.TRAINER || isOngoing(((Number) r.get("id")).longValue());
+        m.put("coaching_memo", ongoing ? r.get("coaching_memo") : null);
+        m.put("is_memo_locked", ongoing ? 0 : 1);
         m.put("memo_updated_at", Dates.plain(r.get("memo_updated_at")));
         m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at"))));
         m.put("status", statusOf(r));
