@@ -3,6 +3,8 @@ package kr.co.prot.api.scheduler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -10,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.media.MediaStorage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +29,7 @@ class ClosedCenterEraserTest {
 
     @Autowired JdbcClient jdbc;
     @Autowired ClosedCenterEraser eraser;
+    @Autowired MediaStorage storage;
 
     final LocalDate today = LocalDate.now(Dates.SEOUL);
     final LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
@@ -114,6 +118,158 @@ class ClosedCenterEraserTest {
 
         assertFalse(eraser.run(true).containsKey(old));
         assertEquals(1L, count("center_data_erasures", old));
+    }
+
+    /** NOT NULL 이고 기본값이 없는 칸은 아무 값으로 채우고, 준 값만 덮어쓴다 */
+    long row(String table, Map<String, Object> values) {
+        Map<String, Object> all = new java.util.LinkedHashMap<>();
+        jdbc.sql("select column_name n, data_type t from information_schema.columns where table_schema = database() and table_name = :t and is_nullable = 'NO' and column_default is null and extra not like '%auto_increment%'")
+                .param("t", table).query().listOfRows().forEach(c -> {
+                    String type = c.get("t").toString();
+                    all.put(c.get("n").toString(), type.contains("int") || type.equals("decimal") ? 1 : type.equals("json") ? "[]" : type.equals("date") ? today : type.equals("time") ? "09:00" : type.contains("time") ? now : "X");
+                });
+        all.putAll(values);
+        var k = new GeneratedKeyHolder();
+        var s = jdbc.sql("insert into " + table + " (`" + String.join("`, `", all.keySet()) + "`) values (:" + String.join(", :", all.keySet()) + ")");
+        for (var e : all.entrySet()) s = s.param(e.getKey(), e.getValue());
+        s.update(k);
+        return k.getKey() == null ? 0 : k.getKey().longValue();
+    }
+
+    long one(String sql, Object id) {
+        return jdbc.sql(sql).param("i", id).query(Long.class).single();
+    }
+
+    void photo(long id, String model, long modelId, String disk) {
+        row("media", Map.of("id", id, "model_type", model, "model_id", modelId, "disk", disk, "conversions_disk", disk, "file_name", "a.jpg", "uuid", "closed-" + id));
+        storage.put(id + "/a.jpg", new byte[] {1}, "image/jpeg");
+    }
+
+    /** 지점의 지울 대상 표마다 한 줄씩. 신고를 처리하지 않은 후기와 대화도 넣는다 */
+    Map<String, Long> everything(long center, long member) {
+        Map<String, Long> id = new java.util.LinkedHashMap<>();
+        long trainer = row("trainers", Map.of("name", "폐점트레이너", "trainer_code", "T" + (center % 10000)));
+        long second = row("trainers", Map.of("name", "폐점트레이너", "trainer_code", "U" + (center % 10000)));
+        id.put("trainer", trainer);
+        id.put("second", second);
+        Map<String, Object> mine = Map.of("center_id", center, "center_user_id", member, "trainer_id", trainer);
+        long ticket = row("pt_tickets", Map.of("center_id", center, "center_user_id", member, "expired_on", today.minusDays(40)));
+        id.put("ticket", ticket);
+        id.put("lesson", row("lessons", with(mine, "pt_ticket_id", ticket, "satisfaction_opinion", "의견")));
+        id.put("review", row("reviews", with(mine, "lesson_id", id.get("lesson"))));
+        id.put("reported_review", row("reviews", with(mine, "lesson_id", row("lessons", with(mine, "pt_ticket_id", ticket, "round", 2)))));
+        row("review_reports", Map.of("review_id", id.get("reported_review")));
+        long exercise = row("exercises", Map.of("name", "closed-" + center));
+        id.put("exercise", exercise);
+        long workout = row("workouts", Map.of("center_id", center, "center_user_id", member));
+        id.put("workout", workout);
+        id.put("set", row("workout_sets", Map.of("workout_id", workout, "exercise_id", exercise)));
+        long product = row("pt_products", Map.of("center_id", center, "trainer_id", trainer));
+        id.put("booking", row("pt_bookings", with(mine, "description", "설명", "pt_product_id", product)));
+        id.put("order", row("pt_booking_orders", with(mine, "description", "설명", "order_id", "closed-" + center, "pt_product_id", product)));
+        id.put("consultation", row("consultations", Map.of("center_id", center, "center_user_id", member, "description", "설명", "result", "결과")));
+        id.put("request", row("lesson_requests", with(mine, "reason", "사유", "type", "CHANGE")));
+        row("center_app_usages", Map.of("center_id", center, "center_user_id", member));
+        row("center_facilities", Map.of("center_id", center));
+        row("center_exercises", Map.of("center_id", center, "exercise_id", exercise));
+        row("availabilities", Map.of("center_id", center, "trainer_id", trainer));
+        long notice = row("notices", Map.of("center_id", center, "owner_id", owner));
+        id.put("notice", notice);
+        row("notice_views", Map.of("notice_id", notice, "account_type", "user", "account_id", member));
+        long user = row("users", Map.of("name", "폐점회원" + center));
+        id.put("user", user);
+        row("consent_records", Map.of("account_type", "user", "account_id", user, "document", "PT_HEALTH", "center_id", center));
+        row("pt_health_records", Map.of("center_id", center, "pt_ticket_id", ticket, "user_id", user, "trainer_id", trainer));
+        long open = row("conversations", Map.of("center_id", center, "center_user_id", member, "trainer_id", trainer, "type", "MEMBER_TRAINER"));
+        long reported = row("conversations", Map.of("center_id", center, "center_user_id", member, "trainer_id", second, "type", "MEMBER_TRAINER"));
+        row("conversation_reports", Map.of("conversation_id", reported));
+        id.put("open", open);
+        id.put("reported", reported);
+        id.put("message", row("messages", Map.of("conversation_id", open, "sender_type", "user", "sender_id", user, "type", "PHOTO")));
+        row("messages", Map.of("conversation_id", open, "sender_type", "trainer", "sender_id", trainer, "type", "TEXT"));
+        row("messages", Map.of("conversation_id", reported, "sender_type", "user", "sender_id", user, "type", "TEXT"));
+        return id;
+    }
+
+    static Map<String, Object> with(Map<String, Object> base, Object... extra) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>(base);
+        for (int i = 0; i < extra.length; i += 2) m.put((String) extra[i], extra[i + 1]);
+        return m;
+    }
+
+    void assertUntouched(long center, Map<String, Long> id) {
+        for (String t : List.of("reviews", "lesson_requests", "center_app_usages", "center_facilities", "center_exercises", "availabilities", "notices", "pt_health_records", "workouts", "inquiries")) {
+            assertTrue(count(t, center) > 0, t);
+        }
+        assertEquals(1, one("select count(*) from workout_sets where id = :i", id.get("set")));
+        assertEquals(1, one("select count(*) from messages where id = :i", id.get("message")));
+        assertEquals(1, one("select count(*) from pt_bookings where id = :i and description is not null", id.get("booking")));
+    }
+
+    /** 자식 표부터 지운다 */
+    void remove(long center, Map<String, Long> id, long photo) {
+        jdbc.sql("delete from review_reports where review_id = :i").param("i", id.get("reported_review")).update();
+        jdbc.sql("delete from notice_views where notice_id = :i").param("i", id.get("notice")).update();
+        jdbc.sql("delete from workout_sets where id = :i").param("i", id.get("set")).update();
+        for (String c : List.of("open", "reported")) {
+            jdbc.sql("delete from messages where conversation_id = :i").param("i", id.get(c)).update();
+            jdbc.sql("delete from conversation_reports where conversation_id = :i").param("i", id.get(c)).update();
+        }
+        jdbc.sql("delete from media where id in (:a, :b)").param("a", photo).param("b", photo + 1).update();
+        for (String t : List.of("reviews", "lessons", "workouts", "pt_booking_orders", "pt_bookings", "consultations", "lesson_requests", "center_app_usages", "center_facilities", "center_exercises", "availabilities", "notices", "pt_health_records", "pt_tickets", "pt_products", "conversations")) {
+            jdbc.sql("delete from " + t + " where center_id = :c").param("c", center).update();
+        }
+        jdbc.sql("delete from consent_records where account_type = 'user' and account_id = :i").param("i", id.get("user")).update();
+        jdbc.sql("delete from users where id = :i").param("i", id.get("user")).update();
+        jdbc.sql("delete from trainers where id in (:a, :b)").param("a", id.get("trainer")).param("b", id.get("second")).update();
+        jdbc.sql("delete from exercises where id = :i").param("i", id.get("exercise")).update();
+    }
+
+    @Test
+    void 표마다_지우고_신고_중인_것과_다른_지점은_두며_사진이_남으면_다음에_이어_지운다() {
+        long old = center("ENDED", today.minusDays(31));
+        long active = center("ACTIVE", today.plusDays(10));
+        long member = one("select id from center_users where center_id = :i", old);
+        Map<String, Long> mine = everything(old, member);
+        Map<String, Long> others = everything(active, one("select id from center_users where center_id = :i", active));
+        long photo = 6_000_000_000L + old * 10;
+        photo(photo, "inquiry", one("select id from inquiries where center_id = :i", old), "public");
+        photo(photo + 1, "message", mine.get("message"), "elsewhere");
+        // 계정을 쓰는 회원의 명부와 출석
+        long linked = row("users", Map.of("name", "다니는회원" + old));
+        long linkedMember = row("center_users", Map.of("center_id", old, "user_id", linked, "name", "다니는", "contact", "01022223333"));
+        row("check_ins", Map.of("center_id", old, "center_user_id", linkedMember, "checked_in_at", now.minusDays(40), "checked_in_on", today.minusDays(40)));
+        try {
+            assertThrows(IllegalStateException.class, () -> eraser.run(true));
+            assertEquals(0, one("select count(*) from center_data_erasures where center_id = :i and completed_at is not null", old));
+            jdbc.sql("update media set disk = 'public', conversions_disk = 'public' where id = :i").param("i", photo + 1).update();
+            eraser.run(true);
+
+            assertEquals(1, one("select count(*) from center_data_erasures where center_id = :i and completed_at is not null and json_extract(counts, '$.messages') = 1 and json_extract(counts, '$.workouts') = 1", old));
+            for (String t : List.of("lesson_requests", "center_app_usages", "center_hours", "center_facilities", "center_exercises", "availabilities", "notices", "pt_health_records", "workouts", "inquiries")) {
+                assertEquals(t.equals("lesson_requests") ? 1 : 0, count(t, old), t);
+            }
+            assertEquals(1, one("select count(*) from lesson_requests where id = :i and reason is null", mine.get("request")));
+            assertEquals(0, one("select count(*) from reviews where id = :i", mine.get("review")));
+            assertEquals(1, one("select count(*) from reviews where id = :i", mine.get("reported_review")));
+            assertEquals(1, one("select count(*) from lessons where id = :i and satisfaction_opinion is null", mine.get("lesson")));
+            assertEquals(1, one("select count(*) from pt_bookings where id = :i and description is null", mine.get("booking")));
+            assertEquals(1, one("select count(*) from pt_booking_orders where id = :i and description is null", mine.get("order")));
+            assertEquals(1, one("select count(*) from consultations where id = :i and description is null and result is null", mine.get("consultation")));
+            assertEquals(0, one("select count(*) from workout_sets where id = :i", mine.get("set")));
+            assertEquals(0, one("select count(*) from notice_views where notice_id = :i", mine.get("notice")));
+            assertEquals(1, one("select count(*) from consent_records where account_id = :i and withdrawn_at is not null", mine.get("user")));
+            assertEquals(1, one("select count(*) from messages where conversation_id = :i", mine.get("open")));
+            assertEquals(1, one("select count(*) from messages where conversation_id = :i", mine.get("reported")));
+            assertFalse(storage.exists(photo + "/a.jpg"));
+            assertFalse(storage.exists((photo + 1) + "/a.jpg"));
+            assertEquals(1, one("select count(*) from check_ins where center_id = :i", old));
+            assertUntouched(active, others);
+        } finally {
+            remove(old, mine, photo);
+            remove(active, others, photo);
+            jdbc.sql("delete from users where id = :i").param("i", linked).update();
+        }
     }
 
     @Test

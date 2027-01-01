@@ -212,6 +212,7 @@ CREATE TABLE `center_data_erasures` (
   `center_id` bigint unsigned NOT NULL,
   `counts` json NOT NULL,
   `erased_at` datetime NOT NULL,
+  `completed_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `center_data_erasures_center_id_index` (`center_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -43,11 +43,14 @@ public class ClosedCenterEraser {
     // 해지로 끝났고 자료 받는 기간이 지났고, 남은 이용권이 없고, 이번 종료 뒤에 아직 지우지 않은 지점
     private static final String ENDED = "from center_subscriptions s where s.status = 'ENDED' and s.end_reason = 'CANCELED' and s.is_exempt = 0 and s.billing_key is null and s.ended_at is not null"
             + " and " + CenterExportController.LAST_USED_ON + " < :before"
-            + " and not exists (select 1 from center_data_erasures e where e.center_id = s.center_id and e.erased_at >= s.ended_at)";
+            + " and not exists (select 1 from center_data_erasures e where e.center_id = s.center_id and e.erased_at >= s.ended_at and e.completed_at is not null)";
     private static final String NO_LIVE_PASS = " and not exists (select 1 from memberships m where m.center_id = s.center_id and m.deleted_at is null and m.refunded_at is null and m.ended_on >= :today)"
             + " and not exists (select 1 from pt_tickets t where t.center_id = s.center_id and t.deleted_at is null and t.refunded_at is null and t.expired_on >= :today)";
 
     private static final String MINE = "center_id = :c";
+
+    // 계정을 계속 쓰는 회원의 출석은 두고 간다. 누적 출석일과 칭호를 출석 행에서 다시 세서, 옮기면 다른 지점을 다니는 회원의 기록이 줄어든다 (탈퇴하면 그때 분리한다)
+    private static final String GONE_MEMBERS = "select cu.id from center_users cu where cu.center_id = :c and not exists (select 1 from users u where u.id in (cu.user_id, cu.withdrawn_user_id) and u.deleted_at is null)";
 
     /** 행을 지우거나(set 이 null) 칸을 비운다. 건수와 실행이 같은 조건을 쓴다 */
     private record Step(String table, String set, String where) {
@@ -55,6 +58,8 @@ public class ClosedCenterEraser {
             return set == null ? table : table + "." + set.substring(0, set.indexOf(' '));
         }
     }
+
+    private static final String OPEN_RECORD = "center_id = :c and completed_at is null";
 
     // 앞 단계가 지우는 행을 뒤 단계가 가리키므로 자식 표를 먼저 둔다
     private static final List<Step> STEPS = List.of(
@@ -148,7 +153,7 @@ public class ClosedCenterEraser {
         Map<String, Long> counts = new LinkedHashMap<>();
         STEPS.forEach(s -> counts.put(s.name(), count(s.table(), s.where(), center)));
         counts.put("pt_health_records", count("pt_health_records", MINE, center));
-        counts.put("check_ins", count("check_ins", MINE, center));
+        counts.put("check_ins", count("check_ins", "center_user_id in (" + GONE_MEMBERS + ")", center));
         WITH_MEDIA.forEach(m -> counts.put(m[1], count(m[1], m[2], center)));
         return counts;
     }
@@ -169,14 +174,17 @@ public class ClosedCenterEraser {
                 jdbc.sql("select id from pt_tickets where id = :t for update").param("t", record.get("pt_ticket_id")).query().listOfRows();
                 health.deleteAndWithdraw(record);
             }
-            retention.separate(jdbc.sql("select id from center_users where center_id = :c").param("c", center).query(Long.class).list());
+            retention.separate(jdbc.sql(GONE_MEMBERS).param("c", center).query(Long.class).list());
+            // 지운 것과 같은 트랜잭션에 건수를 남긴다. 사진 삭제가 실패해 다시 돌아도 처음 건수가 남는다
+            if (jdbc.sql("select count(*) from center_data_erasures where " + OPEN_RECORD).param("c", center).query(Long.class).single() == 0) {
+                jdbc.sql("insert into center_data_erasures (center_id, counts, erased_at) values (:c, cast(:j as json), :at)")
+                        .param("c", center).param("j", JSON.writeValueAsString(done)).param("at", now()).update();
+            }
             return done;
         });
         if (counts == null) {
             return null;
         }
-        // 아래 파일 삭제가 실패해 다시 돌면 건수가 0 이 되므로 여기서도 남긴다
-        LOG.info("지점 DB 자료를 지움 center={} {}", center, counts);
         List<Long> left = new ArrayList<>();
         for (String[] m : WITH_MEDIA) {
             for (Long id : jdbc.sql("select id from " + m[1] + " where " + m[2] + " order by id").param("c", center).query(Long.class).list()) {
@@ -185,12 +193,15 @@ public class ClosedCenterEraser {
                 }
             }
         }
-        // 파일이 남으면 기록하지 않아 다음 날 다시 지운다
+        // 파일이 남으면 끝난 것으로 적지 않아 다음 날 다시 지운다
         if (!left.isEmpty()) {
             throw new IllegalStateException("저장소에서 지우지 못한 파일이 있습니다. media id: " + left);
         }
-        jdbc.sql("insert into center_data_erasures (center_id, counts, erased_at) values (:c, cast(:j as json), :at)")
-                .param("c", center).param("j", JSON.writeValueAsString(counts)).param("at", LocalDateTime.now(Dates.SEOUL).withNano(0)).update();
+        jdbc.sql("update center_data_erasures set completed_at = :at where " + OPEN_RECORD).param("at", now()).param("c", center).update();
         return counts;
+    }
+
+    private static LocalDateTime now() {
+        return LocalDateTime.now(Dates.SEOUL).withNano(0);
     }
 }
