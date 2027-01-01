@@ -21,11 +21,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class BookingOptionsController {
 
     private final Bookability bookability;
+    private final Contracts contracts;
     private final JdbcClient jdbc;
     private final boolean prod;
 
-    public BookingOptionsController(Bookability bookability, JdbcClient jdbc, @Value("${prot.environment:local}") String environment) {
+    public BookingOptionsController(Bookability bookability, Contracts contracts, JdbcClient jdbc, @Value("${prot.environment:local}") String environment) {
         this.bookability = bookability;
+        this.contracts = contracts;
         this.jdbc = jdbc;
         this.prod = "prod".equals(environment);
     }
@@ -53,11 +55,13 @@ public class BookingOptionsController {
         }
 
         // 지금 PT 이용권 기준(기간 안, 남은 횟수 1 이상)에서 대기 신청 수를 뺀 남은 횟수가 1 이상인 것
+        // 서명 전인 이용권은 예약에 쓸 수 없어 따로 내려 준다 (화면이 서명을 안내하고 같은 상품을 다시 권하지 않게)
         List<Map<String, Object>> tickets = new ArrayList<>();
+        List<Map<String, Object>> unsigned = new ArrayList<>();
         for (Map<String, Object> t : jdbc.sql("""
                 select t.*, (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) as used_count,
                        (select count(*) from pt_bookings b where b.pt_ticket_id = t.id and b.status = 'PENDING') as pending_count
-                from pt_tickets t where t.center_user_id = :cu and t.trainer_id = :tr and t.deleted_at is null and t.refunded_at is null and""" + Contracts.signedTicket("t") + """
+                from pt_tickets t where t.center_user_id = :cu and t.trainer_id = :tr and t.deleted_at is null and t.refunded_at is null
                   and t.started_on <= :today and t.expired_on >= :today
                 order by t.expired_on, t.id""")
                 .param("cu", target.centerUserId()).param("tr", target.trainerId()).param("today", today).query().listOfRows()) {
@@ -80,13 +84,22 @@ public class BookingOptionsController {
             m.put("refunded_at", null);
             m.put("used_count", used);
             m.put("remaining_count", lessonCount - used);
-            tickets.add(m);
+            Long contractId = contracts.unsignedTicketContract(((Number) t.get("id")).longValue());
+            if (contractId == null) {
+                tickets.add(m);
+            } else {
+                m.put("contract_id", contractId);
+                unsigned.add(m);
+            }
         }
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("trial_products", trial);
         data.put("products", normal);
         data.put("pt_tickets", tickets);
+        if (!unsigned.isEmpty()) {
+            data.put("unsigned_tickets", unsigned);
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", data);
