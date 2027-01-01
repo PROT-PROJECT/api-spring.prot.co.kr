@@ -100,6 +100,7 @@ GET /api/admin/trainer-profiles
 GET /api/admin/trainer-profiles/{}
 GET /api/admin/trainers
 GET /api/admin/trainers/{}
+GET /api/admin/two-factor
 GET /api/admin/users
 GET /api/admin/users/{}
 GET /api/blocks
@@ -352,6 +353,8 @@ POST /api/admin/inquiries/{}/original
 POST /api/admin/login
 POST /api/admin/password-reset
 POST /api/admin/password-reset/code
+POST /api/admin/two-factor
+POST /api/admin/two-factor/confirm
 POST /api/app-install-clicks
 POST /api/app-installs
 POST /api/blocks
@@ -379,6 +382,7 @@ POST /api/owner/center-users
 POST /api/owner/center-users/link-requests
 POST /api/owner/center-users/{}/pt-sales
 POST /api/owner/center/trainer-invite
+POST /api/owner/center/trainer-invite-code
 POST /api/owner/centers
 POST /api/owner/contact-verifications
 POST /api/owner/contact-verifications/verify
