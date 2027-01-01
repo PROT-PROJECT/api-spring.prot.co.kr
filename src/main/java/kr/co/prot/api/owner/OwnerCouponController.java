@@ -31,7 +31,7 @@ public class OwnerCouponController {
     private static final Map<String, String> TARGET_LABELS = Map.of("ALL", "전체 상품", "PT", "PT 상품", "PRODUCT", "특정 상품");
     private static final Map<String, String> REASONS = Map.of(
             "CHECK_IN", "센터 체크인", "STREAK_TWO_WEEKS", "2주 연속 출석 보너스", "STREAK_FOUR_WEEKS", "4주 연속 출석 보너스",
-            "COUPON_EXCHANGE", "쿠폰 교환", "EXPIRE", "소멸", "ADJUST", "직원 조정");
+            "COUPON_EXCHANGE", "쿠폰 교환", "COUPON_REFUND", "쿠폰 회수 반환", "EXPIRE", "소멸", "ADJUST", "직원 조정");
     private static final Map<String, String> ATTRS = Map.of("per_page", "페이지 크기", "started_at", "시작일", "ended_at", "종료일");
 
     private final JdbcClient jdbc;
@@ -357,6 +357,13 @@ public class OwnerCouponController {
             LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
             jdbc.sql("update user_coupons set revoked_at = :now, revoke_reason = :r, revoked_owner_id = :o, updated_at = :now where id = :id")
                     .param("now", now).param("r", r.get("reason")).param("o", CurrentAccount.get().orElseThrow().id()).param("id", id).update();
+            // 교환에 실제로 쓴 만큼 돌려준다. 유효기간은 새로 1년. 두 번 돌려주지 않는 것은 위의 잠금과 상태 확인이 막는다
+            long spent = jdbc.sql("select coalesce(-sum(point), 0) from point_histories where user_coupon_id = :id and reason = 'COUPON_EXCHANGE'")
+                    .param("id", id).query(Long.class).single();
+            if (spent > 0) {
+                wallet.earn(((Number) locked.get("user_id")).longValue(), centerId, "COUPON_REFUND", (int) spent,
+                        Map.of("user_coupon_id", id, "owner_id", CurrentAccount.get().orElseThrow().id()));
+            }
             return null;
         });
         if (rejected != null) {
@@ -488,6 +495,7 @@ public class OwnerCouponController {
         int point = ((Number) r.get("point")).intValue();
         String label = switch (reason) {
             case "COUPON_EXCHANGE" -> couponName != null ? couponName + " 교환" : REASONS.get(reason);
+            case "COUPON_REFUND" -> couponName != null ? couponName + " 회수 포인트 반환" : REASONS.get(reason);
             case "ADJUST" -> "직원 조정: " + (r.get("memo") == null ? "" : r.get("memo"));
             default -> REASONS.get(reason);
         };

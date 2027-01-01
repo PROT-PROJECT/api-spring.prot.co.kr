@@ -29,9 +29,9 @@ public class PointWallet {
     public long earn(long userId, long centerId, String reason, int point, Map<String, Object> extra) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL);
         org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
-        jdbc.sql("insert into point_histories (user_id, center_id, reason, point, remaining_point, expires_on, check_in_id, memo, owner_id, created_at, updated_at) values (:u, :c, :r, :p, :p, :e, :ci, :memo, :o, :now, :now)")
+        jdbc.sql("insert into point_histories (user_id, center_id, reason, point, remaining_point, expires_on, check_in_id, user_coupon_id, memo, owner_id, created_at, updated_at) values (:u, :c, :r, :p, :p, :e, :ci, :uc, :memo, :o, :now, :now)")
                 .param("u", userId).param("c", centerId).param("r", reason).param("p", point).param("e", LocalDate.now(Dates.SEOUL).plusYears(1))
-                .param("ci", extra.get("check_in_id"), java.sql.Types.BIGINT).param("memo", extra.get("memo"), java.sql.Types.VARCHAR).param("o", extra.get("owner_id"), java.sql.Types.BIGINT).param("now", now).update(keys);
+                .param("ci", extra.get("check_in_id"), java.sql.Types.BIGINT).param("uc", extra.get("user_coupon_id"), java.sql.Types.BIGINT).param("memo", extra.get("memo"), java.sql.Types.VARCHAR).param("o", extra.get("owner_id"), java.sql.Types.BIGINT).param("now", now).update(keys);
         return keys.getKey().longValue();
     }
 

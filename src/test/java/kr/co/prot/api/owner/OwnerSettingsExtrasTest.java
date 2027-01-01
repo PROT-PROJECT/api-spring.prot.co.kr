@@ -177,6 +177,21 @@ class OwnerSettingsExtrasTest {
     }
 
     @Test
+    void revokeGivesTheExchangedPointsBackOnce() throws Exception {
+        insert("insert into center_users (center_id, user_id, name, contact, joined_on, linked_at) values (" + center + ", " + member + ", '회원', '01099990001', '2026-01-01', '" + now + "')");
+        long id = userCoupon(center, LocalDate.now().plusDays(30).toString(), now);
+        jdbc.sql("insert into point_histories (user_id, center_id, reason, point, remaining_point, user_coupon_id, created_at, updated_at) values (:u, :c, 'COUPON_EXCHANGE', -700, 0, :id, :n, :n)")
+                .param("u", member).param("c", center).param("id", id).param("n", now).update();
+        String revoke = "/api/owner/user-coupons/" + id + "/revoke";
+        MockHttpServletResponse r = mine(patch(revoke).contentType("application/json").content("{\"reason\":\"사유\"}"));
+        assertEquals(200, r.getStatus(), body(r));
+        assertEquals(403, mine(patch(revoke).contentType("application/json").content("{\"reason\":\"사유\"}")).getStatus());
+        assertEquals(1L, jdbc.sql("select count(*) from point_histories where user_coupon_id = :id and reason = 'COUPON_REFUND' and point = 700 and remaining_point = 700 and expires_on = :e")
+                .param("id", id).param("e", LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusYears(1)).query(Long.class).single());
+        assertEquals(1L, jdbc.sql("select count(*) from point_histories where user_coupon_id = :id and reason = 'COUPON_REFUND'").param("id", id).query(Long.class).single());
+    }
+
+    @Test
     void onlyOneOfManySimultaneousCouponUsesSucceeds() throws Exception {
         long id = userCoupon(center, LocalDate.now().plusDays(30).toString(), now);
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6);
