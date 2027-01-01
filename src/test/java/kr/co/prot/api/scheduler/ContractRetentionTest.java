@@ -133,11 +133,13 @@ class ContractRetentionTest {
         long inReview = contract("membership_id", reviewing, Map.of());
         long unsigned = contract("membership_id", membership(over, Map.of()), new LinkedHashMap<>(Map.of("is_required", 0)) {{ put("signed_at", null); put("signature", null); }});
 
-        assertEquals(new ContractRetention.Result(2, 1, 3), run(false));
+        long unsignedRequired = contract("membership_id", membership(over, Map.of()), new LinkedHashMap<>() {{ put("signed_at", null); put("signature", null); }});
+
+        assertEquals(new ContractRetention.Result(2, 1, 4), run(false));
         assertTrue(contracts.stream().allMatch(this::exists));
 
-        assertEquals(new ContractRetention.Result(2, 1, 3), run(true));
-        assertEquals(List.of(onEdge, extended, noEnd, lateSign, bundle, noPass, inReview), contracts.stream().filter(this::exists).toList());
+        assertEquals(new ContractRetention.Result(2, 1, 4), run(true));
+        assertEquals(List.of(onEdge, extended, noEnd, lateSign, bundle, noPass, inReview, unsignedRequired), contracts.stream().filter(this::exists).toList());
         assertTrue(!exists(gone) && !exists(refunded) && !exists(unsigned));
         assertEquals(1, jdbc.sql("select count(*) from memberships where id = :i").param("i", ended).query(Long.class).single());
         assertEquals(1, jdbc.sql("select count(*) from payments where id = :i").param("i", payment).query(Long.class).single());
@@ -161,7 +163,17 @@ class ContractRetentionTest {
         lesson(lateLesson, "COMPLETED", today.minusYears(1));
         long after = contract("pt_ticket_id", lateLesson, Map.of());
 
-        assertEquals(new ContractRetention.Result(2, 0, 2), run(true));
+        long disputed = ticket(over, 2);
+        lesson(disputed, "COMPLETED", over);
+        jdbc.sql("update lessons set member_confirm_status = 'DISPUTED' where pt_ticket_id = :t").param("t", disputed).update();
+        long held = contract("pt_ticket_id", disputed, Map.of());
+        long ranLate = ticket(over, 2);
+        lesson(ranLate, "COMPLETED", over);
+        jdbc.sql("update lessons set ended_at = :at where pt_ticket_id = :t").param("at", today.atTime(9, 0)).param("t", ranLate).update();
+        long endedLater = contract("pt_ticket_id", ranLate, Map.of());
+
+        assertEquals(new ContractRetention.Result(2, 0, 3), run(true));
+        assertTrue(exists(held) && exists(endedLater));
         assertTrue(!exists(expired) && !exists(usedUp));
         assertTrue(exists(left) && exists(scheduled) && exists(after));
     }

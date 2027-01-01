@@ -30,7 +30,7 @@ public class OwnerMemberController {
 
     private static final List<String> STATUSES = List.of("ACTIVE", "EXPIRING", "EXPIRED", "DORMANT");
     // 회차가 차감된 수업 (lessons l). 재등록률의 PT 소진도 같은 기준이다
-    static final String DEDUCTED_LESSON = "(l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED'))))";
+    public static final String DEDUCTED_LESSON = "(l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED'))))";
     private static final String DEDUCTED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and " + DEDUCTED_LESSON + ")";
     private static final String USED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1))";
 

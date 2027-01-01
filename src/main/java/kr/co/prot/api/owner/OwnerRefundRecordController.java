@@ -36,8 +36,10 @@ public class OwnerRefundRecordController {
 
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public OwnerRefundRecordController(JdbcClient jdbc, OwnerCenter ownerCenter) {
+    public OwnerRefundRecordController(JdbcClient jdbc, OwnerCenter ownerCenter, org.springframework.transaction.support.TransactionTemplate tx) {
+        this.tx = tx;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
     }
@@ -138,7 +140,12 @@ public class OwnerRefundRecordController {
         for (String field : List.of("received_on", "processed_on", "review_result", "used_portion", "deduction_basis")) {
             insert = insert.param(field, r.filled(field) ? r.get(field) : null, java.sql.Types.VARCHAR);
         }
-        insert.update(keys);
+        var statement = insert;
+        // 결제 행을 먼저 잡는다. 계약서 정기 삭제가 같은 행을 잡고 환불 접수를 확인한다
+        tx.executeWithoutResult(status -> {
+            jdbc.sql("select id from payments where id = :id for update").param("id", paymentId).query().listOfRows();
+            statement.update(keys);
+        });
         List<Map<String, Object>> rows = jdbc.sql("select * from refund_records where id = :id").param("id", keys.getKey().longValue()).query().listOfRows();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
