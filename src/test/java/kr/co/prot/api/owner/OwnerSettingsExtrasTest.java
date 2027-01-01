@@ -187,8 +187,15 @@ class OwnerSettingsExtrasTest {
         assertEquals(200, r.getStatus(), body(r));
         assertEquals(403, mine(patch(revoke).contentType("application/json").content("{\"reason\":\"사유\"}")).getStatus());
         assertEquals(1L, jdbc.sql("select count(*) from point_histories where user_coupon_id = :id and reason = 'COUPON_REFUND' and point = 700 and remaining_point = 700 and expires_on = :e")
-                .param("id", id).param("e", LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusYears(1)).query(Long.class).single());
+                .param("id", id).param("e", kr.co.prot.api.point.PointWallet.expiresOn(LocalDate.now(java.time.ZoneId.of("Asia/Seoul")))).query(Long.class).single());
         assertEquals(1L, jdbc.sql("select count(*) from point_histories where user_coupon_id = :id and reason = 'COUPON_REFUND'").param("id", id).query(Long.class).single());
+    }
+
+    @Test
+    void pointsEarnedOnLeapDayExpireOnMarchFirstLikePhp() {
+        assertEquals(LocalDate.of(2029, 3, 1), kr.co.prot.api.point.PointWallet.expiresOn(LocalDate.of(2028, 2, 29)));
+        assertEquals(LocalDate.of(2029, 2, 28), kr.co.prot.api.point.PointWallet.expiresOn(LocalDate.of(2028, 2, 28)));
+        assertEquals(LocalDate.of(2028, 3, 1), kr.co.prot.api.point.PointWallet.expiresOn(LocalDate.of(2027, 3, 1)));
     }
 
     @Test
