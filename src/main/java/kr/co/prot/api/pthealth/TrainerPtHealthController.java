@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** PHP Api\Trainer\PtHealthRecordController — 지정 트레이너의 PT 건강정보. 동의, 담당, 소속, 계약이 모두 살아 있을 때만 보고 쓴다 */
+/** PHP Api\Trainer\PtHealthRecordController — 지정 트레이너의 PT 건강정보. 동의, 담당, 소속, 계약, 명부 연결이 모두 살아 있을 때만 보고 쓴다 */
 @RestController
 public class TrainerPtHealthController {
 
@@ -25,6 +25,7 @@ public class TrainerPtHealthController {
     private static final String ACCESSIBLE = " from pt_health_records r join pt_tickets t on t.id = r.pt_ticket_id and t.deleted_at is null"
             + " where r.trainer_id = :tr and t.trainer_id = :tr"
             + " and r.user_id in (select id from users where deleted_at is null)"
+            + " and exists (select 1 from center_users cu where cu.id = t.center_user_id and cu.deleted_at is null and cu.user_id = r.user_id)"
             + " and r.center_id in (select center_id from center_trainers where trainer_id = :tr and status = 'ACTIVE') and" + PtHealthRecords.inContract("t");
 
     private final JdbcClient jdbc;

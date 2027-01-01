@@ -638,12 +638,16 @@ class SocialLoginTest {
     @Test
     void withdrawnMemberFoundByPhoneRestoresAndLinks() throws Exception {
         long id = newUser("테스트소셜", "01077770001", false);
+        String before = jwt.issue(AccountType.USER, id, "http://x/");
+        Thread.sleep(1100);
         jdbc.sql("update users set deleted_at = date_sub('" + seoul() + "', interval 1 day) where id = :i").param("i", id).update();
         Map<String, Object> w = data(call("/api/social/kakao", kakaoBody("t-phone-existing", ""), null, 200));
         assertEquals("withdrawn", w.get("result"));
         Map<String, Object> ok = data(call("/api/social/restore", "{\"restore_ticket\":\"" + w.get("restore_ticket") + "\"}", null, 200));
         assertEquals(false, ok.get("needs_contact"));
         assertEquals(1, jdbc.sql("select count(*) from user_social_accounts where user_id = :i and provider = 'KAKAO'").param("i", id).query(Long.class).single());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/users/me").header("Authorization", "Bearer " + before)).andExpect(status().isUnauthorized());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/users/me").header("Authorization", "Bearer " + ok.get("token"))).andExpect(status().isOk());
     }
 
     String codeOf(String body) {

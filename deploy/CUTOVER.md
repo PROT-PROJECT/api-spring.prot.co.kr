@@ -32,7 +32,7 @@
 1. **[사용자]** 새 Spring 인스턴스를 띄울 곳을 정한다(같은 서버의 컨테이너 또는 systemd. `deploy/README.md` 의 "컨테이너 / systemd" 참고). 메모리는 컨테이너 1GiB 이상 권장(512MiB 는 부하를 오래 주면 OOM 킬이 나 권장하지 않는다), `JAVA_OPTS` 기본값 그대로(측정표와 이유는 README).
 2. **[사용자]** 환경 변수를 PHP `.env` 와 같은 값으로 새 인스턴스에 넣는다. 이름 목록과 확인은 `deploy/preflight.sh` (값은 출력하지 않고 있음/없음만 보여 준다). 반드시 같아야 하는 것:
    - `JWT_SECRET` (PHP 가 발급한 토큰을 Spring 이, 그 반대도 받아야 한다)
-   - `PROT_ENVIRONMENT=prod` (아니면 인증번호가 123456 으로 고정된다. `EnvironmentGuard` 가 시작을 막기도 한다)
+   - `PROT_ENVIRONMENT=prod` (아니면 인증번호 문자가 나가지 않는다. `EnvironmentGuard` 가 시작을 막기도 한다)
    - DB 접속(`SPRING_DATASOURCE_*`), NCP SENS, Firebase, Reverb, 토스(결제) 값
    - 관리자 비밀번호 찾기 메일: `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, 제목의 `APP_NAME` (암호화는 `MAIL_ENCRYPTION` 이 아니라 포트로 정한다)
    - 사진: `AWS_BUCKET`, `PROT_MEDIA_BASE_URL` (S3 키는 서버 IAM 역할이면 `AWS_*` 를 생략할 수 있다)

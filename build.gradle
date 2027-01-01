@@ -43,6 +43,11 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+tasks.named('bootRun') {
+	// 로컬 실행: PROT_ENVIRONMENT 를 정하지 않았으면 local (인증번호 123456)
+	environment 'PROT_ENVIRONMENT', System.getenv('PROT_ENVIRONMENT') ?: 'local'
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 	// 운영과 같은 JVM 시간대 (main 을 안 타는 @SpringBootTest 가 실행 PC 시간대를 따르지 않게)

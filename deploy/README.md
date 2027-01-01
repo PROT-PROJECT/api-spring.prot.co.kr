@@ -68,7 +68,7 @@ Spring 에 토스 연동이 없어서, 일부 라우트는 토스 결제가 얽�
 
 ## 운영 환경 변수 (인증, 문자)
 
-Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 인증번호가 123456 고정이다. 운영에서 빠뜨리면 아무 번호나 로그인된다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
+Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 값이 아니면 문자를 보내지 않는다. 인증번호 123456 고정은 `local`, `dev` 로 지정한 곳만이고, 값이 없거나 다른 값이면 매번 새로 만든다), `NCP_ACCESS_KEY`, `NCP_SECRET_KEY`, `NCP_SENS_SERVICE_ID`, `NCP_SENS_FROM`, 심사용 `REVIEW_CONTACTS`, `REVIEW_CODE`, 토큰용 `JWT_SECRET`, `JWT_TTL` 이 PHP 와 같은 값이어야 한다. 문자 호출은 `contract/fake_sens.py` 가짜 서버(`PROT_SMS_BASE_URL`)로 시험했다.
 
 ## 긴급 신고 문자
 
@@ -98,7 +98,7 @@ Spring 이 인증번호를 문자로 보내려면 `PROT_ENVIRONMENT=prod`(이 �
 ## 운영 띄우기 주의
 
 - 운영은 반드시 `gradle bootJar` 로 만든 jar 를 `java -jar` 로 띄운다. `gradle bootRun`(로컬용)은 DevTools 가 켜져 오류 응답에 스택이 실린다.
-- 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (`PROT_ENVIRONMENT=prod` 가 아니면 인증번호가 123456 으로 고정되어 기동이 거부된다).
+- 띄우기 전에 `sh deploy/preflight.sh` 로 환경 변수를 점검한다 (운영은 `PROT_ENVIRONMENT=prod` 여야 한다. 아니면 인증번호 문자가 나가지 않고, DB 가 다른 서버에 있으면 기동이 거부된다).
 - `prot.scheduler.trigger`(시험용 `/internal/scheduler/**`)는 운영 환경 변수에 넣지 않는다.
 - nginx 서버 설정에 `server_tokens off;` 와 `recursive_error_pages on;` 이 있어야 한다. `/actuator`, `/internal` 은 Spring 으로 넘기지 않는다.
 - **Spring 포트는 nginx 가 있는 같은 서버 안에서만 열린다.** 로그인, 인증번호, 업로드의 횟수 제한은 요청의 `X-Real-IP` 를 믿는데, nginx 가 이 값을 `$remote_addr` 로 덮어쓰기 때문에 안전하다. Spring 포트가 보안 그룹이나 방화벽으로 밖에 열려 있으면 요청자가 이 값을 바꿔 제한을 피할 수 있다. 같은 서버에서 jar 를 띄우면 `SERVER_ADDRESS=127.0.0.1` 로 묶는다 (컨테이너는 포트를 `127.0.0.1:8080:8080` 으로만 내보낸다).

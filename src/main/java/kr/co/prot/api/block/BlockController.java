@@ -8,9 +8,11 @@ import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.center.CurrentCenter;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.trainer.TrainerAccess;
 import kr.co.prot.api.trainer.TrainerSummaries;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import kr.co.prot.api.common.FailedException;
@@ -29,10 +31,14 @@ public class BlockController {
 
     private final JdbcClient jdbc;
     private final TrainerSummaries trainers;
+    private final CurrentCenter currentCenter;
+    private final TrainerAccess trainerAccess;
 
-    public BlockController(JdbcClient jdbc, TrainerSummaries trainers) {
+    public BlockController(JdbcClient jdbc, TrainerSummaries trainers, CurrentCenter currentCenter, TrainerAccess trainerAccess) {
         this.jdbc = jdbc;
         this.trainers = trainers;
+        this.currentCenter = currentCenter;
+        this.trainerAccess = trainerAccess;
     }
 
     @GetMapping("/api/blocks")
@@ -63,12 +69,17 @@ public class BlockController {
     }
 
     @PostMapping("/api/blocks")
-    Map<String, Object> store(@RequestBody(required = false) Map<String, Object> body) {
+    Map<String, Object> store(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Rules rules = Rules.ofBody(body, Map.of()).required("trainer_id").integerWithin("trainer_id", Integer.MIN_VALUE, Integer.MAX_VALUE);
         rules.validate();
         Account user = CurrentAccount.get().orElseThrow();
         long trainerId = Long.parseLong(rules.get("trainer_id").replaceFirst("^\\+", ""));
-        if (jdbc.sql("select count(*) from trainers where id = :id and deleted_at is null").param("id", trainerId).query(Long.class).single() == 0) {
+        Long centerId = currentCenter.idOrNull(user, request.getHeader("X-Center-Id"));
+        // 지금 보이는 트레이너는 그 지점 명부에 있는 회원에게만 해당한다 (트레이너 목록과 같다)
+        boolean viewable = centerId != null && trainerAccess.isViewable(user.id(), trainerId, centerId);
+        // 볼 수 없고 이력도 없는 트레이너는 없는 트레이너와 같이 답한다
+        if (jdbc.sql("select count(*) from trainers where id = :id and deleted_at is null").param("id", trainerId).query(Long.class).single() == 0
+                || (!viewable && !hasHistory(user.id(), trainerId))) {
             throw new FailedException("트레이너만 차단할 수 있습니다.");
         }
         if (jdbc.sql("select count(*) from blocks where user_id = :u and trainer_id = :t").param("u", user.id()).param("t", trainerId).query(Long.class).single() > 0) {
@@ -86,6 +97,16 @@ public class BlockController {
         m.put("created_at", Dates.isoUtc(Dates.plain(now)));
         m.put("trainer", byId.get(trainerId));
         return success(m);
+    }
+
+    // 내 명부(지운 것, 지점을 나가 연결이 끊긴 것 포함)에 수업, 예약 신청, 대화 이력이 있는 트레이너
+    private boolean hasHistory(long userId, long trainerId) {
+        return jdbc.sql("""
+                select count(*) from center_users cu where (cu.user_id = :u or cu.withdrawn_user_id = :u) and (
+                  exists (select 1 from lessons l where l.center_user_id = cu.id and l.trainer_id = :t)
+                  or exists (select 1 from pt_bookings b where b.center_user_id = cu.id and b.trainer_id = :t)
+                  or exists (select 1 from conversations c where c.center_user_id = cu.id and c.trainer_id = :t))""")
+                .param("u", userId).param("t", trainerId).query(Long.class).single() > 0;
     }
 
     @DeleteMapping("/api/blocks/{id}")

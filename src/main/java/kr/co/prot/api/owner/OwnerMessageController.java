@@ -112,8 +112,9 @@ public class OwnerMessageController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", ownerId);
         m.put("name", o.get("name"));
-        m.put("contact", o.get("contact"));
-        m.put("email", o.get("email"));
+        // 이관 전 대표의 글에서는 연락처와 이메일을 주지 않는다
+        m.put("contact", ownerId == me.id() ? o.get("contact") : null);
+        m.put("email", ownerId == me.id() ? o.get("email") : null);
         m.put("center_id", ownerId == me.id() ? ownerCenter.responded(me, request.getHeader("X-Center-Id")) : o.get("center_id") == null ? null : ((Number) o.get("center_id")).longValue());
         m.put("created_at", Dates.isoUtc(Dates.plain(ts(o.get("created_at")))));
         m.put("deleted_at", Dates.isoUtc(Dates.plain(ts(o.get("deleted_at")))));

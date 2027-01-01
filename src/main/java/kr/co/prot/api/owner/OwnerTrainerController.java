@@ -199,6 +199,10 @@ public class OwnerTrainerController {
                     && !r.get("name").equals(trainer.get("name"))) {
                 return "탈퇴하고 7일이 지난 트레이너의 이름은 바꿀 수 없습니다.";
             }
+            // 이름은 모든 센터가 같이 쓰므로 퇴사한 소속에서는 바꾸지 않는다 (화면이 다시 보낸 같은 이름은 통과)
+            if ("RESIGNED".equals(fresh.get("status")) && !r.get("name").equals(trainer.get("name"))) {
+                return "퇴사한 트레이너의 이름은 바꿀 수 없습니다.";
+            }
             boolean resigning = "RESIGNED".equals(r.get("status")) && !"RESIGNED".equals(fresh.get("status"));
             String rejected = resigning ? membership.resignRejectedMessage(centerId, trainerId) : null;
             if (rejected != null) {
