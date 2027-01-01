@@ -366,6 +366,7 @@ CREATE TABLE `center_trainers` (
   `trainer_id` bigint unsigned NOT NULL,
   `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `joined_on` date NOT NULL,
+  `consent_withdrawn_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -613,6 +614,10 @@ CREATE TABLE `conversation_reports` (
   `user_id` bigint unsigned DEFAULT NULL,
   `trainer_id` bigint unsigned DEFAULT NULL,
   `reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `detail` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `range_started_at` datetime DEFAULT NULL,
+  `range_ended_at` datetime DEFAULT NULL,
+  `range_message_count` int unsigned DEFAULT NULL,
   `handled_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -1177,7 +1182,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=171 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=175 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

@@ -149,6 +149,10 @@ public class TrainerDirectLessonController {
             jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
             long memberId = ((Number) member.get("id")).longValue();
             jdbc.sql("select id from center_users where id = :id for update").param("id", memberId).query().listOfRows();
+            // 확인한 뒤 잠그기 전에 동의 철회(퇴사)가 끝났을 수 있다
+            if (!trainerCenter.canUse(trainer.id(), ((Number) member.get("center_id")).longValue())) {
+                return "담당 회원이 아닙니다.";
+            }
             List<Map<String, Object>> found = jdbc.sql("select * from pt_tickets where id = :id and center_user_id = :cu and trainer_id = :t and refunded_at is null and deleted_at is null for update")
                     .param("id", Long.parseLong(rules.get("pt_ticket_id"))).param("cu", memberId).param("t", trainer.id()).query().listOfRows();
             if (found.isEmpty()) {

@@ -349,6 +349,47 @@ public class TrainerCatalogController {
         return done(null);
     }
 
+    /** PHP Trainer\CenterTrainerController::withdrawConsent — 지점 개인정보 제공 동의 철회는 그 지점의 퇴사로 처리한다. 이미 퇴사한 소속은 철회만 남긴다 */
+    @PostMapping("/api/trainer/centers/{centerId}/withdraw-consent")
+    Map<String, Object> withdrawCenterConsent(@PathVariable("centerId") String idText) {
+        Account trainer = CurrentAccount.get().orElseThrow();
+        String notMine = "소속된 헬스장이 아닙니다.";
+        if (!idText.matches("\\d{1,18}")) {
+            throw new FailedException(notMine);
+        }
+        long centerId = Long.parseLong(idText);
+        String message = tx.execute(status -> {
+            jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
+            List<Map<String, Object>> rows = jdbc.sql("select * from center_trainers where center_id = :c and trainer_id = :t order by id limit 1")
+                    .param("c", centerId).param("t", trainer.id()).query().listOfRows();
+            if (rows.isEmpty()) {
+                return notMine;
+            }
+            java.time.LocalDateTime now = java.time.LocalDateTime.now(kr.co.prot.api.common.Dates.SEOUL).withNano(0);
+            if (!"RESIGNED".equals(rows.get(0).get("status"))) {
+                // 이용이 끝난 센터는 수업을 끝내거나 신청에 답할 수 없어 막지 않는다 (근무 센터 삭제와 같다)
+                if (centers.isUsable(centerId)) {
+                    if (membership.hasUnfinishedLesson(centerId, trainer.id())) {
+                        return "예정된 수업이 있어 철회할 수 없어요. 수업을 먼저 정리해 주세요.";
+                    }
+                    if (membership.hasAwaitingBooking(centerId, trainer.id())) {
+                        return "대기 중인 예약 신청이 있어 철회할 수 없어요. 신청에 먼저 답해 주세요.";
+                    }
+                }
+            }
+            // 지점 동의 기록이 없는 예전 소속도 되돌리지 못하게 소속 행에도 남긴다
+            jdbc.sql("update center_trainers set status = 'RESIGNED', consent_withdrawn_at = :now, updated_at = :now where id = :id").param("now", now).param("id", rows.get(0).get("id")).update();
+            jdbc.sql("update consent_records set withdrawn_at = :now, updated_at = :now where account_type = 'trainer' and account_id = :t and document = 'CENTER_THIRD_PARTY' and center_id = :c and withdrawn_at is null")
+                    .param("now", now).param("t", trainer.id()).param("c", centerId).update();
+            membership.reassignCurrentCenter(trainer.id());
+            return null;
+        });
+        if (message != null) {
+            throw new FailedException(message);
+        }
+        return done(null);
+    }
+
     @GetMapping("/api/trainer/center-trainers")
     Map<String, Object> centerTrainers() {
         Account trainer = CurrentAccount.get().orElseThrow();

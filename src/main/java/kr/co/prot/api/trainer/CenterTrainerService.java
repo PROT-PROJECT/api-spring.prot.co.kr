@@ -72,6 +72,8 @@ public class CenterTrainerService {
         return null;
     }
 
+    public static final String CONSENT_WITHDRAWN = "트레이너가 개인정보 제공 동의를 철회한 소속이라 되돌릴 수 없습니다. 지점 대표가 트레이너 목록에서 삭제한 뒤 트레이너가 헬스장 코드로 다시 등록해야 합니다.";
+
     public Map<String, Object> row(long centerTrainerId) {
         return jdbc.sql("select * from center_trainers where id = :id").param("id", centerTrainerId).query().listOfRows().stream().findFirst().orElse(null);
     }
