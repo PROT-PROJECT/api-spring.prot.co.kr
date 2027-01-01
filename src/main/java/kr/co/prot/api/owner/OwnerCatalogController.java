@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class OwnerCatalogController {
 
     private static final List<String> WEEKDAYS = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "HOLIDAY");
-    private static final List<String> PARTS = List.of("LOWER", "UPPER", "CHEST", "BACK", "SHOULDER", "CORE", "FULL_BODY", "CARDIO");
+    static final List<String> PARTS = List.of("LOWER", "UPPER", "CHEST", "BACK", "SHOULDER", "CORE", "FULL_BODY", "CARDIO");
 
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
@@ -475,31 +475,32 @@ public class OwnerCatalogController {
                 .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
-        String search = " from exercises e where e.deleted_at is null";
+        // ce 는 이 센터의 보유 기구 행 (센터와 운동마다 하나). 분류는 센터가 따로 정한 값이 있으면 그것을 쓴다
+        String search = " from exercises e left join center_exercises ce on ce.exercise_id = e.id and ce.center_id = :c where e.deleted_at is null";
         Map<String, Object> bind = new HashMap<>();
         bind.put("c", centerId);
         if (rules.filled("part")) {
-            search += " and e.part = :part";
+            search += " and coalesce(ce.part, e.part) = :part";
             bind.put("part", rules.get("part"));
         }
         if (rules.filled("word")) {
             search += " and (e.name like :w or e.equipment like :w)";
             bind.put("w", "%" + rules.get("word") + "%");
         }
-        String owned = " and exists (select 1 from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c)";
-        String where = search + ("owned".equals(rules.get("ownership")) ? owned : "not_owned".equals(rules.get("ownership")) ? " and not exists (select 1 from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c)" : "");
+        String owned = " and ce.id is not null";
+        String where = search + ("owned".equals(rules.get("ownership")) ? owned : "not_owned".equals(rules.get("ownership")) ? " and ce.id is null" : "");
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
         int page = Paginator.pageOf(params.get("page"));
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
         List<Map<String, Object>> items = new ArrayList<>();
-        for (Map<String, Object> r : jdbc.sql("select e.*, exists (select 1 from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c) as is_owned, "
-                + "(select ce.quantity from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c) as quantity" + where + " order by e.`order`, e.id limit :limit offset :offset")
+        for (Map<String, Object> r : jdbc.sql("select e.*, ce.id is not null as is_owned, ce.quantity as quantity, coalesce(ce.part, e.part) as center_part" + where + " order by e.`order`, e.id limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", ((Number) r.get("id")).longValue());
             m.put("name", r.get("name"));
             m.put("equipment", r.get("equipment"));
-            m.put("part", r.get("part"));
+            m.put("part", r.get("center_part"));
+            m.put("default_part", r.get("part"));
             m.put("order", ((Number) r.get("order")).longValue());
             m.put("is_owned", asInt(r.get("is_owned")));
             m.put("quantity", r.get("quantity") == null ? null : ((Number) r.get("quantity")).intValue());
@@ -509,7 +510,7 @@ public class OwnerCatalogController {
         Map<String, Object> counts = new LinkedHashMap<>();
         counts.put("total", jdbc.sql("select count(*)" + search).params(bind).query(Long.class).single());
         counts.put("owned", jdbc.sql("select count(*)" + search + owned).params(bind).query(Long.class).single());
-        counts.put("total_quantity", jdbc.sql("select coalesce(sum((select ce.quantity from center_exercises ce where ce.exercise_id = e.id and ce.center_id = :c)), 0)" + search + owned).params(bind).query(Long.class).single());
+        counts.put("total_quantity", jdbc.sql("select coalesce(sum(ce.quantity), 0)" + search + owned).params(bind).query(Long.class).single());
         body.put("counts", counts);
         return body;
     }

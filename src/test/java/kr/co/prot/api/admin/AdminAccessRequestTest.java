@@ -293,9 +293,10 @@ class AdminAccessRequestTest {
         // 검색은 사건번호만 (제목, 내용 글로는 찾지 않는다)
         assertEquals(0, ((List<?>) call(as(get("/api/admin/inquiries?word=" + TAG), applicant, null), 200).get("data")).size());
         assertEquals(0, ((List<?>) call(as(get("/api/admin/inquiries?word=" + java.net.URLEncoder.encode("문의 본문", StandardCharsets.UTF_8)), applicant, null), 200).get("data")).stream().filter(o -> ((Number) ((Map<String, Object>) o).get("id")).longValue() == inquiry).count());
-        // 유형, 제목만 고치는 것은 담당자가 아니어도 된다. 내용, 답변은 담당자만
+        // 유형만 고치는 것은 담당자가 아니어도 된다. 제목, 내용, 답변은 담당자만
         String titleOnly = "{\"type\":\"ETC\",\"title\":\"" + TAG + "\"}";
-        call(as(patch("/api/admin/inquiries/" + inquiry), approver, titleOnly), 200);
+        call(as(patch("/api/admin/inquiries/" + inquiry), approver, "{\"type\":\"ETC\"}"), 200);
+        call(as(patch("/api/admin/inquiries/" + inquiry), approver, titleOnly), 403);
         call(as(patch("/api/admin/inquiries/" + inquiry), approver, "{\"type\":\"ETC\",\"title\":\"" + TAG + "\",\"description\":\"x\"}"), 403);
         call(as(patch("/api/admin/inquiries/" + inquiry), applicant, "{\"type\":\"ETC\",\"title\":\"" + TAG + "\",\"description\":\"새 본문\"}"), 200);
         assertEquals("새 본문", jdbc.sql("select description from inquiries where id = :i").param("i", inquiry).query(String.class).single());

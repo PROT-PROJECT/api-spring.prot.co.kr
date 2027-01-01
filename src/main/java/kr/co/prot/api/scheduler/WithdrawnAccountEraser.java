@@ -337,6 +337,9 @@ public class WithdrawnAccountEraser {
             jdbc.sql("update " + requests + " set description = null, updated_at = :now where center_user_id in (:ids) and description is not null").param("now", now()).param("ids", centerUserIds).update();
         }
 
+        // 상담 결과는 담당자가 회원에 대해 적은 글이라 설명과 같이 지운다
+        jdbc.sql("update consultations set result = null, updated_at = :now where center_user_id in (:ids) and result is not null").param("now", now()).param("ids", centerUserIds).update();
+
         // 예약 변경·취소 요청에 회원이 적은 사유 (회차 복구 사유는 트레이너가 적은 글이다)
         jdbc.sql("update lesson_requests set reason = null where center_user_id in (:ids) and type != 'RESTORE'").param("ids", centerUserIds).update();
     }

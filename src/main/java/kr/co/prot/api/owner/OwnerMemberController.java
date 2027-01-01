@@ -29,7 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class OwnerMemberController {
 
     private static final List<String> STATUSES = List.of("ACTIVE", "EXPIRING", "EXPIRED", "DORMANT");
-    private static final String DEDUCTED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and (l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED')))))";
+    // 회차가 차감된 수업 (lessons l). 재등록률의 PT 소진도 같은 기준이다
+    static final String DEDUCTED_LESSON = "(l.is_late_canceled = 1 or (l.status = 'COMPLETED' and (l.member_confirm_status is null or l.member_confirm_status in ('CONFIRMED', 'AUTO_CONFIRMED'))))";
+    private static final String DEDUCTED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and " + DEDUCTED_LESSON + ")";
     private static final String USED = "(select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1))";
 
     private final JdbcClient jdbc;
@@ -247,10 +249,10 @@ public class OwnerMemberController {
         d.put("total_count", jdbc.sql(alive).params(bind).query(Long.class).single());
         d.put("joined_this_month_count", jdbc.sql(alive + " and cu.joined_on between :first and :today").params(bind).param("first", today.withDayOfMonth(1)).query(Long.class).single());
         d.put("pt_active_count", jdbc.sql(alive + " and exists (select 1 from pt_tickets t where t.center_user_id = cu.id and t.deleted_at is null and t.refunded_at is null and t.started_on <= :today and t.expired_on >= :today and " + USED + " < t.lesson_count)").params(bind).query(Long.class).single());
-        String ended = "t.type = 'NORMAL' and t.deleted_at is null and (t.refunded_at is not null or t.expired_on < :today or not (" + USED + " < t.lesson_count))";
-        long endedCount = jdbc.sql(alive + " and exists (select 1 from pt_tickets t where t.center_user_id = cu.id and " + ended + ")").params(bind).query(Long.class).single();
-        long reCount = jdbc.sql(alive + " and exists (select 1 from pt_tickets t where t.center_user_id = cu.id and " + ended + ") and (select count(*) from pt_tickets t where t.center_user_id = cu.id and t.type = 'NORMAL' and t.deleted_at is null) >= 2").params(bind).query(Long.class).single();
-        d.put("re_registration_rate", endedCount == 0 ? null : (Object) Math.round((double) reCount / endedCount * 100));
+        // 지난달의 시설·PT 재등록률. 예전 화면이 읽는 re_registration_rate 는 PT 값이다
+        Map<String, Object> reRegistration = ReRegistration.of(jdbc, centerId, java.time.YearMonth.from(today).minusMonths(1), today);
+        d.put("re_registration_rate", ((Map<?, ?>) reRegistration.get("pt")).get("rate"));
+        d.put("re_registration", reRegistration);
         Map<String, Object> counts = new LinkedHashMap<>();
         StringBuilder sums = new StringBuilder();
         for (String s : STATUSES) {

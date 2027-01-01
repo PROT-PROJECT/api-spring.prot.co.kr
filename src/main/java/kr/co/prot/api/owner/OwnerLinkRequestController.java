@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import kr.co.prot.api.user.UserCenterSelectController;
 import kr.co.prot.api.center.ProcessingAgreement;
 import kr.co.prot.api.auth.CurrentAccount;
 import kr.co.prot.api.auth.SmsSender;
@@ -164,8 +165,8 @@ public class OwnerLinkRequestController {
     /** 한 행을 연결한다. 회원 행, 명부 행 순서로 잠근다 (회원이 앱에서 직접 연동하는 요청과 같은 순서) */
     private String link(long centerId, long centerUserId, long userId) {
         return tx.execute(st -> {
-            List<Map<String, Object>> account = jdbc.sql("select contact from users where id = :u and deleted_at is null and suspended_at is null for update").param("u", userId).query().listOfRows();
-            List<Map<String, Object>> locked = jdbc.sql("select user_id, contact, withdrawn_user_id from center_users where id = :id and center_id = :c and deleted_at is null for update").param("id", centerUserId).param("c", centerId).query().listOfRows();
+            List<Map<String, Object>> account = jdbc.sql("select contact, name from users where id = :u and deleted_at is null and suspended_at is null for update").param("u", userId).query().listOfRows();
+            List<Map<String, Object>> locked = jdbc.sql("select user_id, name, contact, contact_changed_at, withdrawn_user_id from center_users where id = :id and center_id = :c and deleted_at is null for update").param("id", centerUserId).param("c", centerId).query().listOfRows();
             // 잠근 뒤에 다시 확인한다: 계정이 그대로 쓸 수 있고 양쪽 번호가 같아야 한다
             if (account.isEmpty() || locked.isEmpty() || !String.valueOf(locked.get(0).get("contact")).equals(String.valueOf(account.get(0).get("contact")))) {
                 return "NEED_REQUEST";
@@ -179,7 +180,8 @@ public class OwnerLinkRequestController {
             }
             // 철회하고 남은 행은 원래 계정만 이어받는다
             Object withdrawnBy = locked.get(0).get("withdrawn_user_id");
-            if (withdrawnBy != null && ((Number) withdrawnBy).longValue() != userId) {
+            if (withdrawnBy != null && ((Number) withdrawnBy).longValue() != userId
+                    || UserCenterSelectController.nameMismatch(locked.get(0), account.get(0).get("name"))) {
                 return "NEED_REQUEST";
             }
             if (jdbc.sql("select count(*) from consent_records where account_type = 'user' and account_id = :u and document = 'CENTER_THIRD_PARTY' and center_id = :c and withdrawn_at is null").param("u", userId).param("c", centerId).query(Long.class).single() == 0) {

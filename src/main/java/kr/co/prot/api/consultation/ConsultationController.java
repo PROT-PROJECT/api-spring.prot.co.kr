@@ -115,6 +115,10 @@ public class ConsultationController {
         m.put("status", r.get("status"));
         m.put("reject_reason", r.get("reject_reason"));
         m.put("answered_at", Dates.plain(r.get("answered_at")));
+        m.put("completed_at", Dates.plain(r.get("completed_at")));
+        m.put("result", r.get("result"));
+        m.put("result_recorded_at", Dates.plain(r.get("result_recorded_at")));
+        m.put("result_viewed_at", Dates.plain(r.get("result_viewed_at")));
         m.put("created_at", Dates.isoUtc(Dates.plain(r.get("created_at"))));
         Map<String, Object> center = new LinkedHashMap<>();
         center.put("id", ((Number) r.get("center_id")).longValue());
@@ -149,6 +153,10 @@ public class ConsultationController {
         Object owner = jdbc.sql("select user_id from center_users where id = :cu").param("cu", ((Number) found.get(0).get("center_user_id")).longValue()).query().listOfRows().get(0).get("user_id");
         if (owner == null || ((Number) owner).longValue() != user.id()) {
             throw new FailedException("본인 상담 신청이 아닙니다.");
+        }
+        // 결과를 처음 연 시각. 앱은 이 값이 없는 결과가 있으면 결과 화면을 한 번 띄운다
+        if (found.get(0).get("result_recorded_at") != null && found.get(0).get("result_viewed_at") == null) {
+            jdbc.sql("update consultations set result_viewed_at = :now where id = :id").param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", found.get(0).get("id")).update();
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);

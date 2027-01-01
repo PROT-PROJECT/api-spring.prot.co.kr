@@ -2,11 +2,14 @@ package kr.co.prot.api.owner;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.auth.Account;
 import kr.co.prot.api.auth.CurrentAccount;
+import kr.co.prot.api.auth.AuthThrottle;
+import kr.co.prot.api.auth.LoginThrottle;
 import kr.co.prot.api.center.CenterService;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
@@ -18,19 +21,22 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 지점 자료 내려받기(CSV, PHP 에 없는 기능). 이용이 끝난 지점도 종료일부터 30일까지 대표가 받을 수 있다.
- * UsableCenterFilter 가 이 경로를 열어 두므로 기간은 여기서 확인한다. 건강정보(PT 건강 기록, 수업 메모와 일지, 만족도 의견)는 넣지 않는다
+ * UsableCenterFilter 가 이 경로를 열어 두므로 기간은 여기서 확인한다. 끝난 지점은 비밀번호를 다시 확인한다 (X-Reauth-Password 머리글, UTF-8 을 base64 로). 건강정보(PT 건강 기록, 수업 메모와 일지, 만족도 의견)는 넣지 않는다
  */
 @RestController
 public class CenterExportController {
 
     static final int AFTER_END_DAYS = 30;
     public static final String EXPIRED = "이용 종료일부터 30일이 지나 자료를 받을 수 없어요.";
+    public static final String REAUTH = "비밀번호를 다시 확인해 주세요.";
+    private static final String REAUTH_HEADER = "X-Reauth-Password";
 
     private static final Logger LOG = LoggerFactory.getLogger(CenterExportController.class);
 
@@ -79,8 +85,11 @@ public class CenterExportController {
     private final JdbcClient jdbc;
     private final OwnerCenter ownerCenter;
     private final CenterService centers;
+    private final LoginThrottle throttle;
+    private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
 
-    public CenterExportController(JdbcClient jdbc, OwnerCenter ownerCenter, CenterService centers) {
+    public CenterExportController(JdbcClient jdbc, OwnerCenter ownerCenter, CenterService centers, LoginThrottle throttle) {
+        this.throttle = throttle;
         this.jdbc = jdbc;
         this.ownerCenter = ownerCenter;
         this.centers = centers;
@@ -92,8 +101,11 @@ public class CenterExportController {
         rules.validate();
         Account owner = CurrentAccount.get().orElseThrow();
         long centerId = ownerCenter.currentOrFail(owner, request.getHeader("X-Center-Id"));
-        if (!centers.isUsable(centerId) && !endedRecently(centerId)) {
-            throw new FailedException(EXPIRED);
+        if (!centers.isUsable(centerId)) {
+            if (!endedRecently(centerId)) {
+                throw new FailedException(EXPIRED);
+            }
+            reauthenticate(owner.id(), request);
         }
         String type = rules.get("type");
         Sheet sheet = SHEETS.get(type);
@@ -112,6 +124,31 @@ public class CenterExportController {
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"prot-" + type + ".csv\"")
                 .body(csv.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // 틀린 비밀번호는 로그인과 같이 5번까지다
+    private void reauthenticate(long ownerId, HttpServletRequest request) {
+        String key = LoginThrottle.key("owner-reauth", ownerId, "", AuthThrottle.clientIp(request));
+        String locked = throttle.lockedMessage(key);
+        if (locked != null) {
+            throw new FailedException(locked);
+        }
+        String header = request.getHeader(REAUTH_HEADER);
+        if (header == null) {
+            throw new FailedException(REAUTH);
+        }
+        String password;
+        try {
+            password = new String(Base64.getDecoder().decode(header), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            throw new FailedException(REAUTH);
+        }
+        String hash = jdbc.sql("select password from owners where id = :id and deleted_at is null").param("id", ownerId).query(String.class).single();
+        if (!bcrypt.matches(password, hash)) {
+            throttle.hit(key);
+            throw new FailedException(REAUTH);
+        }
+        throttle.clear(key);
     }
 
     // 마지막으로 이용한 날부터 30일까지. 날짜는 화면(ownerBilling.js getLastUsedOn)이 보여 주는 이용 종료일과 같다:

@@ -342,8 +342,8 @@ public class AdminBoardController {
         long id = ((Number) found.get(0).get("id")).longValue();
         boolean hasDescription = in.containsKey("description");
         boolean hasAnswer = in.containsKey("answer");
-        // 내용과 답변은 배정된 담당자가 처리 전인 문의에서만 고친다 (PHP getOriginalRejectedMessage). 유형, 제목은 그대로
-        if (hasDescription || hasAnswer) {
+        // 제목, 내용, 답변(원문)은 배정된 담당자가 처리 전인 문의에서만 고친다. 유형은 누구나 고친다
+        if (in.containsKey("title") || hasDescription || hasAnswer) {
             Object assigned = found.get(0).get("assigned_admin_id");
             if (assigned == null || ((Number) assigned).longValue() != CurrentAccount.get().orElseThrow().id()) {
                 throw new FailedException("배정된 담당자만 원문을 열람할 수 있습니다.");
