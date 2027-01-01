@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * PHP Console\ReapplyErasures (accounts:reapply-erasures). DB 백업을 되살린 뒤 손으로 돌린다. 예약 작업에 넣지 않는다.
- * java -jar app.jar --prot.erasures.run=list|apply|record --prot.scheduler.enabled=false --server.port=0
+ * java -jar app.jar --prot.erasures.run=list|apply|record (웹 포트와 정기 작업은 켜지 않는다)
  * list 는 다시 지울 계정 수만 보고, apply 가 지운다. record 는 이미 지운 계정을 DB 에서 읽어 목록에 채운다 (복원 전에 돌린다)
  */
 @Component
@@ -26,8 +26,8 @@ public class ErasureReapplier implements ApplicationRunner {
     private static final Logger LOG = LoggerFactory.getLogger(ErasureReapplier.class);
     private static final int REJOIN_BLOCKED_DAYS = 7;
 
-    /** found: 되살아난 계정, erased: 이번에 다시 지운 계정, failed: 지우지 못한 계정 */
-    record Result(int found, int erased, int failed) {
+    /** found: 되살아난 계정, erased: 다 지운 계정, waiting: 처리 전 신고가 있어 일부를 남긴 계정, failed: 지우지 못한 계정 */
+    record Result(int found, int erased, int waiting, int failed) {
     }
 
     private final JdbcClient jdbc;
@@ -55,8 +55,8 @@ public class ErasureReapplier implements ApplicationRunner {
                 code = recordErased() == 0 ? 0 : 1;
             } else if (mode.equals("list") || mode.equals("apply")) {
                 Result result = reapply(mode.equals("apply"));
-                LOG.info("다시 지울 계정 {}건, 지움 {}건, 실패 {}건", result.found(), result.erased(), result.failed());
-                code = result.failed() == 0 ? 0 : 1;
+                LOG.info("다시 지울 계정 {}건, 지움 {}건, 신고 처리 대기 {}건, 실패 {}건", result.found(), result.erased(), result.waiting(), result.failed());
+                code = result.failed() == 0 && result.waiting() == 0 ? 0 : 1;
             } else {
                 LOG.error("prot.erasures.run 은 list, apply, record 중 하나입니다");
             }
@@ -83,6 +83,7 @@ public class ErasureReapplier implements ApplicationRunner {
     Result reapply(boolean apply) {
         int found = 0;
         int erased = 0;
+        int waiting = 0;
         int failed = 0;
         for (ErasureLedger.Entry entry : ledger.entries()) {
             String table = entry.type() + "s";
@@ -106,13 +107,19 @@ public class ErasureReapplier implements ApplicationRunner {
                     jdbc.sql("update owners set withdrawn_at = :d where id = :id and withdrawn_at is null").param("d", deletedAt).param("id", entry.id()).update();
                 }
                 eraser.eraseAgain(entry.type(), find(table, entry.id()));
-                erased++;
+                // 처리 전 신고가 있는 대화의 메시지는 남기고 지움 표시를 하지 않는다. 신고를 처리하면 매일 삭제가 마저 지운다
+                if (find(table, entry.id()).get("personal_info_erased_at") == null) {
+                    LOG.warn("신고 처리 대기로 일부를 남김 type={} id={}", entry.type(), entry.id());
+                    waiting++;
+                } else {
+                    erased++;
+                }
             } catch (RuntimeException e) {
                 LOG.error("다시 지우지 못함 type={} id={}", entry.type(), entry.id(), SafeLog.scrub(e));
                 failed++;
             }
         }
-        return new Result(found, erased, failed);
+        return new Result(found, erased, waiting, failed);
     }
 
     private Map<String, Object> find(String table, long id) {

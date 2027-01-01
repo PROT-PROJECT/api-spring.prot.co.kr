@@ -155,16 +155,16 @@ class WithdrawnAccountEraserTest {
         restore("users", user);
         addGrowth();
 
-        assertEquals(new ErasureReapplier.Result(1, 0, 0), reapplier.reapply(false));
+        assertEquals(new ErasureReapplier.Result(1, 0, 0, 0), reapplier.reapply(false));
         assertEquals("되살아남", row("users", user).get("name"));
 
-        assertEquals(new ErasureReapplier.Result(1, 1, 0), reapplier.reapply(true));
+        assertEquals(new ErasureReapplier.Result(1, 1, 0, 0), reapplier.reapply(true));
         Map<String, Object> erased = row("users", user);
         assertEquals("알 수 없음", erased.get("name"));
         assertNotNull(erased.get("deleted_at"));
         assertNotNull(erased.get("personal_info_erased_at"));
         assertGrowthErased();
-        assertEquals(new ErasureReapplier.Result(0, 0, 0), reapplier.reapply(true));
+        assertEquals(new ErasureReapplier.Result(0, 0, 0, 0), reapplier.reapply(true));
     }
 
     @Test
@@ -172,7 +172,7 @@ class WithdrawnAccountEraserTest {
         eraser.erase("user", row("users", user));
         restore("users", user);
         jdbc.sql("update users set created_at = :at where id = :id").param("at", now.minusDays(1)).param("id", user).update();
-        assertEquals(new ErasureReapplier.Result(0, 0, 0), reapplier.reapply(true));
+        assertEquals(new ErasureReapplier.Result(0, 0, 0, 0), reapplier.reapply(true));
         assertEquals("되살아남", row("users", user).get("name"));
 
         jdbc.sql("update users set deleted_at = :n, personal_info_erased_at = :n where id = :id").param("n", now).param("id", user).update();
@@ -186,8 +186,23 @@ class WithdrawnAccountEraserTest {
         jdbc.sql("insert into center_subscriptions (center_id, is_exempt, status, customer_key, billing_key, created_at, updated_at) values (:c, 0, 'ACTIVE', :k, 'billing', :n, :n)")
                 .param("c", center).param("k", "erase-" + center).param("n", now).update();
 
-        assertEquals(new ErasureReapplier.Result(1, 0, 1), reapplier.reapply(true));
+        assertEquals(new ErasureReapplier.Result(1, 0, 0, 1), reapplier.reapply(true));
         assertEquals("대표", row("owners", owner).get("name"));
+    }
+
+    @Test
+    void 신고를_처리하기_전이면_지움이_아니라_대기로_센다() {
+        message("user", user, "TEXT");
+        ledger.record("user", user, ErasureLedger.time(row("users", user).get("created_at")), now);
+        jdbc.sql("insert into conversation_reports (conversation_id, trainer_id, reason, created_at, updated_at) values (:c, :t, 'ETC', :n, :n)")
+                .param("c", conversation).param("t", trainer).param("n", now).update();
+
+        assertEquals(new ErasureReapplier.Result(1, 0, 1, 0), reapplier.reapply(true));
+    }
+
+    @Test
+    void 목록_폴더가_없으면_0건이_아니라_실패다() {
+        assertThrows(IllegalStateException.class, () -> reapplier.reapply(false));
     }
 
     @Test

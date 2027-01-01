@@ -130,8 +130,9 @@ public class ErasureLedger {
         if (!bucket.isEmpty()) {
             return s3().listObjectsV2Paginator(r -> r.bucket(bucket)).contents().stream().map(o -> o.key()).sorted().toList();
         }
+        // 다른 폴더를 보거나 읽을 수 없는데 0건으로 끝나지 않게 한다
         if (!Files.isDirectory(root)) {
-            return List.of();
+            throw new IllegalStateException("지운 계정 목록 폴더가 없거나 읽을 수 없습니다: " + root.toAbsolutePath() + " (PROT_ERASURE_ROOT 또는 ERASURE_BUCKET 확인)");
         }
         try (Stream<Path> files = Files.walk(root)) {
             return files.filter(Files::isRegularFile).map(f -> root.relativize(f).toString().replace('\\', '/')).sorted().toList();

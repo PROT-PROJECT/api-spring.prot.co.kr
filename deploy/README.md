@@ -177,8 +177,10 @@ Apple 탈퇴 철회: `SOCIAL_TOKEN_KEY`(base64 32바이트)가 있으면 Apple �
 개인정보를 지운 계정의 종류, 번호, 시각은 DB 밖(`ERASURE_BUCKET`, 비우면 `PROT_ERASURE_ROOT` 폴더)에 남는다. DB 백업을 되살렸으면 정기 작업을 켜기 전에 손으로 돌린다. PHP 의 `accounts:reapply-erasures` 와 같은 목록이다.
 
 ```bash
-java -jar app.jar --prot.erasures.run=list --prot.scheduler.enabled=false --server.port=0    # 되살아난 계정 수만 본다
-java -jar app.jar --prot.erasures.run=apply --prot.scheduler.enabled=false --server.port=0   # 다시 지운다
+java -jar app.jar --prot.erasures.run=list    # 되살아난 계정 수만 본다
+java -jar app.jar --prot.erasures.run=apply   # 다시 지운다
 ```
 
-`record` 는 이미 지운 계정을 DB 에서 읽어 목록을 채운다(되살리기 전에 돌린다). 결제 카드가 남은 대표는 실패로 세고 PHP 명령으로 지운다.
+서비스와 같은 환경 파일로 돌린다. 버킷 없이 폴더를 쓰면 `PROT_ERASURE_ROOT` 에 서비스와 같은 절대 경로를 준다(폴더가 없으면 실패한다).
+
+`record` 는 이미 지운 계정을 DB 에서 읽어 목록을 채운다. 삭제 때 목록 저장이 실패했을 수 있으니 DB 를 되살리기 전에 돌리고, 종료 코드 0 을 확인한 뒤 되살린다. 결제 카드가 남은 대표는 실패로 세고 PHP 명령으로 지운다.
