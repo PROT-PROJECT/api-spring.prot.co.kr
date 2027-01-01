@@ -155,6 +155,13 @@ public class AdminConversationController {
             java.time.LocalDateTime reportedAt = (java.time.LocalDateTime) ts(r.get("created_at"));
             for (String column : List.of("first_checked_at", "result_message", "result_reason", "result_notified_at", "appeal_reason", "appealed_at", "appeal_result_message", "appeal_result_reason")) {
                 m.put(column, Dates.plain(ts(r.get(column))));
+                // 직접 적은 사유 본문은 중요 원문이라 여기서는 있는지만 알린다 (본문은 original 에서)
+                if ("first_checked_at".equals(column)) {
+                    m.put("has_detail", r.get("detail") != null);
+                    m.put("range_started_at", Dates.plain(ts(r.get("range_started_at"))));
+                    m.put("range_ended_at", Dates.plain(ts(r.get("range_ended_at"))));
+                    m.put("range_message_count", r.get("range_message_count") == null ? null : id(r.get("range_message_count")));
+                }
             }
             m.put("first_check_due_at", (urgent ? urgentDueAt(reportedAt) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             m.put("is_urgent", urgent);
@@ -263,6 +270,9 @@ public class AdminConversationController {
             List<Map<String, Object>> fresh = jdbc.sql("select " + SELECT + " from conversations t where t.id = :id").param("id", conversationId).query().listOfRows();
             boolean contactOpen = grants.stream().anyMatch(g -> g.allows("CONTACT"));
             Map<String, Object> d = render(fresh, true, false, contactOpen).get(0);
+            if (grants.stream().anyMatch(g -> g.allows("ORIGINAL"))) {
+                addReportDetails(d, conversationId);
+            }
             d.put("messages", messages(conversationId, grants, contactOpen));
             d.put("access_until", AdminAccessRequestController.accessUntil(grants));
             return d;
@@ -272,6 +282,18 @@ public class AdminConversationController {
         out.put("data", data);
         out.put("message", "성공적으로 처리되었습니다.");
         return out;
+    }
+
+    /** 신고자가 직접 적은 사유 (중요 원문 승인이 있을 때만) */
+    @SuppressWarnings("unchecked")
+    private void addReportDetails(Map<String, Object> conversation, long conversationId) {
+        Map<Long, Object> details = new HashMap<>();
+        for (Map<String, Object> r : jdbc.sql("select * from conversation_reports where conversation_id = :c").param("c", conversationId).query().listOfRows()) {
+            details.put(id(r.get("id")), r.get("detail"));
+        }
+        for (Map<String, Object> report : (List<Map<String, Object>>) conversation.get("reports")) {
+            report.put("detail", details.get(id(report.get("id"))));
+        }
     }
 
     /** 승인한 구간의 메시지만 읽는다. 본문은 중요 원문, 사진과 파일은 첨부 원본 승인이 그 메시지 시각을 덮을 때만 싣는다 */

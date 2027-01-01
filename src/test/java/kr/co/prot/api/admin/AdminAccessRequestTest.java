@@ -745,4 +745,19 @@ class AdminAccessRequestTest {
             jdbc.sql("delete from users where id = :i").param("i", sender).update();
         }
     }
+
+    static final String DETAIL = "ZQXK-직접-적은-사유";
+
+    /** 신고자가 직접 적은 사유는 중요 원문이라 original 에서만 보이고, 상세는 있는지와 구간만 알린다 */
+    @Test
+    void detailTextOnlyInApprovedOriginal() throws Exception {
+        jdbc.sql("update conversation_reports set detail = :d, range_started_at = '2027-01-04 10:00:00', range_ended_at = '2027-01-04 10:02:00', range_message_count = 3 where id = :id")
+                .param("d", DETAIL).param("id", report).update();
+        String plain = mvc.perform(as(get("/api/admin/conversations/" + conversation), applicant, null)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertFalse(plain.contains(DETAIL), plain);
+        assertTrue(plain.contains("\"has_detail\":true") && plain.contains("\"range_message_count\":3") && plain.contains("2027-01-04 10:00:00"), plain);
+        decide(approver, create(applicant, "CONVERSATION", conversation, 2), true, 200);
+        String open = String.valueOf(original("conversations", conversation, applicant, 200));
+        assertTrue(open.contains(DETAIL), open);
+    }
 }

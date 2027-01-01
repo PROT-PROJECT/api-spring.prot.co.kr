@@ -116,4 +116,20 @@ class TrainerJoinCenterConsentTest {
         assertEquals(true, join(null).getResponse().getContentAsString().contains("퇴사 처리된 헬스장입니다."));
         assertEquals(0, consents());
     }
+
+    int withdraw(long centerId) throws Exception {
+        return mvc.perform(post("/api/trainer/centers/" + centerId + "/withdraw-consent").header("Authorization", "Bearer " + token).header("X-Real-IP", "10.9.8.2"))
+                .andReturn().getResponse().getStatus();
+    }
+
+    /** 지점 개인정보 제공 동의 철회는 그 지점 퇴사로 처리한다 (PHP Trainer\CenterTrainerController::withdrawConsent) */
+    @Test
+    void withdrawingResignsFromTheCenter() throws Exception {
+        join("{\"third_party\":true}");
+        assertEquals(403, withdraw(center + 100000));
+        assertEquals(200, withdraw(center));
+        assertEquals("RESIGNED", jdbc.sql("select status from center_trainers where center_id = :c and trainer_id = :t").param("c", center).param("t", trainer).query(String.class).single());
+        assertEquals(1L, jdbc.sql("select count(*) from consent_records where account_type = 'trainer' and account_id = :t and center_id = :c and withdrawn_at is not null").param("t", trainer).param("c", center).query(Long.class).single());
+        assertEquals(true, join("{\"third_party\":true}").getResponse().getContentAsString().contains("퇴사 처리된 헬스장입니다."));
+    }
 }

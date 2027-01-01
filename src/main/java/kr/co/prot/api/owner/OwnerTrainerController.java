@@ -203,6 +203,9 @@ public class OwnerTrainerController {
             if ("RESIGNED".equals(fresh.get("status")) && !r.get("name").equals(trainer.get("name"))) {
                 return "퇴사한 트레이너의 이름은 바꿀 수 없습니다.";
             }
+            if ("RESIGNED".equals(fresh.get("status")) && !"RESIGNED".equals(r.get("status")) && membership.hasWithdrawnConsent(centerId, trainerId)) {
+                return CenterTrainerService.CONSENT_WITHDRAWN;
+            }
             boolean resigning = "RESIGNED".equals(r.get("status")) && !"RESIGNED".equals(fresh.get("status"));
             String rejected = resigning ? membership.resignRejectedMessage(centerId, trainerId) : null;
             if (rejected != null) {
