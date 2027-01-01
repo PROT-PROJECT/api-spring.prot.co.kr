@@ -27,7 +27,7 @@ public class PointController {
     private static final String DISABLED_MESSAGE = "포인트를 사용할 수 없는 매장입니다.";
     private static final Map<String, String> LABELS = Map.of(
             "CHECK_IN", "센터 체크인", "STREAK_TWO_WEEKS", "2주 연속 출석 보너스", "STREAK_FOUR_WEEKS", "4주 연속 출석 보너스",
-            "COUPON_EXCHANGE", "쿠폰 교환", "EXPIRE", "소멸", "ADJUST", "직원 조정");
+            "COUPON_EXCHANGE", "쿠폰 교환", "COUPON_REFUND", "쿠폰 회수 반환", "EXPIRE", "소멸", "ADJUST", "직원 조정");
     // 쓸 수 있는 적립분 (PointHistory::scopeWhereUsable)
     private static final String USABLE = "user_id = :u and center_id = :c and point > 0 and remaining_point > 0 and expires_on > :today";
 
@@ -92,6 +92,7 @@ public class PointController {
                     String couponName = rs.getString("coupon_name");
                     String label = switch (reason) {
                         case "COUPON_EXCHANGE" -> couponName != null ? couponName + " 교환" : LABELS.get(reason);
+                        case "COUPON_REFUND" -> couponName != null ? couponName + " 회수 포인트 반환" : LABELS.get(reason);
                         case "ADJUST" -> "직원 조정: " + (rs.getString("memo") == null ? "" : rs.getString("memo"));
                         default -> LABELS.get(reason);
                     };
