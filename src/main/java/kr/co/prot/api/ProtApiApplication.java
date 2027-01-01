@@ -11,7 +11,16 @@ public class ProtApiApplication {
 
 	public static void main(String[] args) {
 		pinTimeZone();
+		quietForManualRun(args);
 		SpringApplication.run(ProtApiApplication.class, args);
+	}
+
+	/** 손으로 돌리는 명령(--prot.erasures.run)은 웹 포트를 열지 않고 정기 작업도 켜지 않는다. 시스템 속성이라 환경 파일의 값보다 앞선다 */
+	static void quietForManualRun(String[] args) {
+		if (java.util.Arrays.stream(args).anyMatch(a -> a.startsWith("--prot.erasures.run="))) {
+			System.setProperty("server.port", "-1");
+			System.setProperty("prot.scheduler.enabled", "false");
+		}
 	}
 
 	/**
