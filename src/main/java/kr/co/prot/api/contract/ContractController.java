@@ -89,7 +89,7 @@ public class ContractController {
             current.put("template_id", row.get("template_id"));
             current.put("pages", row.get("pages") == null ? List.of() : contracts.read((String) row.get("pages")));
             current.put("terms", contracts.terms(row));
-            current.put("updated_at", Dates.plain(row.get("created_at")));
+            current.put("updated_at", time(row.get("created_at")));
         }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("current", current);
@@ -314,8 +314,8 @@ public class ContractController {
         m.put("pt_ticket_id", r.get("pt_ticket_id"));
         m.put("is_required", Contracts.truthy(r.get("is_required")));
         m.put("summary", contracts.read((String) r.get("summary")));
-        m.put("signed_at", Dates.plain(r.get("signed_at")));
-        m.put("created_at", Dates.plain(r.get("created_at")));
+        m.put("signed_at", time(r.get("signed_at")));
+        m.put("created_at", time(r.get("created_at")));
         return m;
     }
 
@@ -331,6 +331,11 @@ public class ContractController {
         return m;
     }
 
+    // timestamp 칸은 Timestamp 로 읽혀 그대로 글자로 바꾸면 끝에 .0 이 붙는다
+    private static String time(Object v) {
+        return Dates.plain(v instanceof java.sql.Timestamp t ? t.toLocalDateTime() : v);
+    }
+
     private static Map<String, Object> template(Map<String, Object> t, boolean withBody) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", t.get("id"));
@@ -341,7 +346,7 @@ public class ContractController {
         if (withBody) {
             m.put("body", t.get("body"));
         }
-        m.put("created_at", Dates.plain(t.get("created_at")));
+        m.put("created_at", time(t.get("created_at")));
         return m;
     }
 

@@ -41,7 +41,7 @@ public class Contracts {
 
     /** 발행할 때 채우는 칸 */
     private static final Set<String> AUTO = Set.of("계약번호", "체결일", "판매사업자명", "판매자대표자명", "사업자등록번호", "지점명", "사업장주소", "지점전화",
-            "회원명", "회원연락처", "상품명", "계약총액", "상품금액", "실납부액", "결제일", "결제수단", "약정일수", "이용시작일", "이용종료일", "총약정횟수", "회당수업시간", "담당트레이너",
+            "금액", "기간", "판매자", "회원명", "회원연락처", "상품명", "계약총액", "상품금액", "실납부액", "결제일", "결제수단", "약정일수", "이용시작일", "이용종료일", "총약정횟수", "회당수업시간", "담당트레이너",
             "판매자서명인_자격과성명", "판매자서명", "판매자서명일시", "회원서명", "회원서명일시", "최종문서번호", "전자서명필수여부");
 
     /** 센터 등록 정보가 기본값이고 대표가 다르게 적을 수 있는 칸 */
@@ -72,6 +72,17 @@ public class Contracts {
 
     public boolean isTicketUnsigned(long ticketId) {
         return jdbc.sql("select count(*) from member_contracts where pt_ticket_id = :id and is_required = 1 and signed_at is null").param("id", ticketId).query(Long.class).single() > 0;
+    }
+
+    /** 서명 전인 필수 계약서의 번호. 없으면 null. 통합 회원권의 이용 지점 행은 판매 행(bundle_id)의 계약서를 본다 */
+    public Long unsignedTicketContract(long ticketId) {
+        return jdbc.sql("select id from member_contracts where pt_ticket_id = :id and is_required = 1 and signed_at is null limit 1")
+                .param("id", ticketId).query(Long.class).optional().orElse(null);
+    }
+
+    public Long unsignedMembershipContract(long membershipId, Object bundleId) {
+        return jdbc.sql("select id from member_contracts where (membership_id = :id or membership_id = :b) and is_required = 1 and signed_at is null limit 1")
+                .param("id", membershipId).param("b", bundleId, java.sql.Types.BIGINT).query(Long.class).optional().orElse(null);
     }
 
     public Map<String, Object> latest(String productType, long productId) {
@@ -136,7 +147,7 @@ public class Contracts {
         values.put("사업자등록번호", text(center.get("business_number")));
         values.put("지점명", text(center.get("name")));
         values.put("사업장주소", text(center.get("address")));
-        values.put("지점전화", text(center.get("contact")));
+        values.put("지점전화", phone(center.get("contact")));
         for (String name : OVERRIDABLE) {
             String own = text(terms.get(name));
             if (!own.isBlank()) {
@@ -145,7 +156,7 @@ public class Contracts {
         }
         String price = String.format("%,d", num(item.get("price")));
         values.put("회원명", text(member.get("name")));
-        values.put("회원연락처", orDash(member.get("contact")));
+        values.put("회원연락처", orDash(phone(member.get("contact"))));
         values.put("상품명", text(item.get("name")));
         values.put("계약총액", price);
         values.put("상품금액", price);
@@ -157,6 +168,8 @@ public class Contracts {
         boolean noEnd = endedOn.getYear() == 9999;
         values.put("이용시작일", startedOn.toString());
         values.put("이용종료일", noEnd ? "기간 없음" : endedOn.toString());
+        values.put("금액", price);
+        values.put("기간", noEnd ? "기간 없음" : startedOn + " ~ " + endedOn);
         values.put("약정일수", noEnd ? "-" : String.valueOf(ChronoUnit.DAYS.between(startedOn, endedOn) + 1));
         String trainer = "-";
         if (pt) {
@@ -173,6 +186,8 @@ public class Contracts {
         for (String name : List.of("체결일", "판매자서명", "판매자서명일시", "회원서명", "회원서명일시")) {
             values.put(name, SEE_SIGNATURE);
         }
+
+        values.put("판매자", values.get("판매사업자명"));
 
         Map<String, Object> seller = new LinkedHashMap<>();
         seller.put("name", values.get("판매사업자명"));
@@ -325,6 +340,11 @@ public class Contracts {
 
     private static String text(Object v) {
         return v == null ? "" : v.toString();
+    }
+
+    /** 숫자만 저장된 전화번호에 하이픈을 넣는다. 모양이 다르면 그대로 둔다 */
+    static String phone(Object v) {
+        return text(v).replaceFirst("^(02|0\\d{2})(\\d{3,4})(\\d{4})$", "$1-$2-$3");
     }
 
     private static String orDash(Object v) {

@@ -99,6 +99,9 @@ public class TrainerDirectLessonController {
             m.put("lesson_minutes", ((Number) t.get("lesson_minutes")).intValue());
             m.put("remaining_count", lessonCount - deducted(ticketId));
             m.put("bookable_count", Math.max(0, lessonCount - uses(ticketId) - pending(ticketId)));
+            if (contracts.isTicketUnsigned(ticketId)) {
+                m.put("is_unsigned", 1);
+            }
             tickets.add(m);
         }
         Map<String, Object> data = new LinkedHashMap<>();
