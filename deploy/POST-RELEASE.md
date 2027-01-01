@@ -4,14 +4,14 @@
 
 ## 0. 남은 것의 정확한 수
 
-PHP 라우트 457개((메서드, 경로) 쌍, `deploy/nginx/php-routes.txt`) 가운데 Spring 이 처리하는 것을 빼면 다음이 남는다. 이전 문서의 "약 55개"는 옮긴 뒤 줄었다.
+PHP 라우트 469개((메서드, 경로) 쌍, `deploy/nginx/php-routes.txt`) 가운데 Spring 이 처리하는 것을 빼면 다음이 남는다. 이전 문서의 "약 55개"는 옮긴 뒤 줄었다.
 
 | 구분 | 개수 | 내용 |
 |---|---|---|
 | PHP 가 전부 처리 | 17 | 채팅 13(대화 열기 3, 메시지 3, 읽음 2, 신고 2, 접속 인증 3), 구독 카드와 결제 2, 토스 키 저장·삭제 2 |
-| Spring 이 일부만 처리(501 이면 PHP 로 되돌림, `fallback-501.txt` 18줄) | 18 | 토스 결제, 환불, 영수증, 구독, 센터 삭제와 수정, 대표 계정 삭제(빌링 키가 있을 때) 14, PT 건강정보 4(`APP_KEY` 가 없을 때만) |
+| Spring 이 일부만 처리(501 이면 PHP 로 되돌림, `fallback-501.txt` 19줄) | 19 | 토스 결제, 환불, 영수증, 구독, 센터 삭제와 수정, 대표 계정 삭제, 계약 조건 등록(빌링 키가 있을 때) 15, PT 건강정보 4(`APP_KEY` 가 없을 때만) |
 | Spring 핸들러는 있으나 nginx 가 PHP 로 보냄(`php-only.txt`) | 0 | 비어 있다 |
-| PHP 정기 작업 | 4 | Kernel 22개 가운데 Spring 에 없는 것: 토스 4(subscriptions:charge, confirm-payments, end-canceled, payments:close-unconfirmed-orders). 나머지 18개는 Spring 에 있다(꺼짐). PHP 크론이 계속 돈다, `CUTOVER.md` 6장 |
+| PHP 정기 작업 | 4 | Kernel 23개 가운데 Spring 에 없는 것: 토스 4(subscriptions:charge, confirm-payments, end-canceled, payments:close-unconfirmed-orders). 나머지 19개는 Spring 에 있다(꺼짐). PHP 크론이 계속 돈다, `CUTOVER.md` 6장 |
 
 PHP 가 전부 처리하는 17개를 컨트롤러별로 보면:
 
@@ -40,7 +40,7 @@ PHP 가 전부 처리하는 17개를 컨트롤러별로 보면:
 | 8 | 토스 결제 승인, 취소, 환불, 구독 카드, 정기 청구 | 큼 | 돈이 움직인다. 가장 마지막에 하나씩 | 남음 |
 | 9 | 정기 작업 토스 4개(charge, confirm-payments, end-canceled, close-unconfirmed-orders)와 스케줄러 전환 | 중간 | 8번 뒤. 그때 PHP 크론을 끈다 | 남음 |
 
-2~4번과 6번이 끝나 정기 작업 22개 가운데 18개가 Spring 에 있다(꺼짐). 남은 4개(토스)를 9번까지 끝내야 PHP 크론을 끌 수 있다.
+2~4번과 6번이 끝나 정기 작업 23개 가운데 19개가 Spring 에 있다(꺼짐). 남은 4개(토스)를 9번까지 끝내야 PHP 크론을 끌 수 있다.
 
 ---
 
@@ -158,7 +158,7 @@ PHP 가 전부 처리하는 17개를 컨트롤러별로 보면:
 **시험**: SMTP 가짜 서버(MailHog 류 컨테이너)로 메일 본문, 수신자를 비교. 코드는 메일에서 읽어 재설정 요청에 쓴다. 횟수 제한은 단위 시험.
 **위험**: 코드 노출(로그에 찍지 않기, `SafeLog`), 계정 존재 노출, 횟수 제한을 인스턴스 메모리에 두면 다중 인스턴스에서 약해짐.
 
-## 6. 정기 작업 (Kernel 22개 가운데 18개는 2026-12-29 까지 Spring 으로 옮겨 꺼 둠, 남은 4개가 토스)
+## 6. 정기 작업 (Kernel 23개 가운데 19개는 2026-12-31 까지 Spring 으로 옮겨 꺼 둠, 남은 4개가 토스)
 
 | # | 명령(시각) | PHP 위치 | 외부 연동 | 크기 | 비고 |
 |---|---|---|---|---|---|
@@ -173,8 +173,9 @@ PHP 가 전부 처리하는 17개를 컨트롤러별로 보면:
 | 9 | `subscriptions:charge` (10:00) | `ChargeSubscriptions`, `SubscriptionBilling::chargeScheduled` | 토스(자동결제) | 큼 | 이중 청구 위험 최고 |
 | 10 | `payments:close-unconfirmed-orders` (10분마다) | `CloseUnconfirmedPaymentOrders` | 토스(조회, 취소) | 중간 | 결과 모름 주문을 정리 |
 | 11 | `pt-health:purge` (매일 04:20) | `Console\Commands\PurgePtHealthRecords` | 없음 | 작음 | 계약이 끝난 PT 건강정보를 지우고 동의를 철회로 남김. **옮김** (PT 건강정보와 같이, `ScheduledCommands.purgePtHealthRecords`) |
+| 12 | `check-ins:purge-retained` (05:30) | `Console\Commands\PurgeRetainedCheckIns` | 없음 | 작음 | 탈퇴 회원의 분리 보관 출석과 명부의 마지막 방문일을 보관 기간이 지나면 지움. **옮김** (`scheduler/CheckInRetention`, 비교 `scheduler-cases-b-retention.json`) |
 
-**전환**: 1~6번과 11번은 옮겼고(꺼짐), 남은 7~10번(토스)은 토스 묶음 뒤에 옮긴다. PHP `Kernel.php` 에서 옮긴 것을 환경 변수로 끄는 변경을 먼저 배포하고(스케줄러 이중 실행 방지), Spring 에서 `PROT_SCHEDULER_ENABLED=true` 를 켠다(`CUTOVER.md` 6장 "나중에 옮길 때"). 모두 옮기면 PHP 크론 자체를 끌 수 있다. 비교는 `scheduler_compare.py` 에 케이스를 더한다(같은 시작 DB 에서 `artisan` 한 번, Spring 트리거 한 번, DB 변화 비교).
+**전환**: 1~6번, 11번, 12번은 옮겼고(꺼짐), 남은 7~10번(토스)은 토스 묶음 뒤에 옮긴다. PHP `Kernel.php` 에서 옮긴 것을 환경 변수로 끄는 변경을 먼저 배포하고(스케줄러 이중 실행 방지), Spring 에서 `PROT_SCHEDULER_ENABLED=true` 를 켠다(`CUTOVER.md` 6장 "나중에 옮길 때"). 모두 옮기면 PHP 크론 자체를 끌 수 있다. 비교는 `scheduler_compare.py` 에 케이스를 더한다(같은 시작 DB 에서 `artisan` 한 번, Spring 트리거 한 번, DB 변화 비교).
 
 ---
 

@@ -12,7 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** 계약 조건(PHP 가 등록한다)이 있는 지점은 Spring 에서도 청구 상태로 바꾸지 않고, 이용이 끝나면 조건을 취소한다 */
+/** 계약 조건이 있는 지점은 청구 상태로 바꾸지 않고, 이용이 끝나면 조건을 취소한다 */
 @SpringBootTest
 class ContractBillingGuardTest {
 

@@ -23,7 +23,10 @@ class SchedulerTrigger {
     private final HolidaySync holidays;
     private final WithdrawnAccountEraser eraser;
 
-    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays, WithdrawnAccountEraser eraser) {
+    private final CheckInRetention retention;
+
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays, WithdrawnAccountEraser eraser, CheckInRetention retention) {
+        this.retention = retention;
         this.commands = commands;
         this.prune = prune;
         this.hqNotices = hqNotices;
@@ -49,6 +52,7 @@ class SchedulerTrigger {
                     throw new IllegalStateException("일부 계정을 지우지 못했습니다");
                 }
             }
+            case "purge-retained-check-ins" -> retention.purge();
             case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
             case "pt-health-purge" -> commands.purgePtHealthRecords();

@@ -92,6 +92,8 @@ class WithdrawnAccountEraserTest {
         jdbc.sql("delete from trainer_social_accounts where trainer_id = :t").param("t", trainer).update();
         jdbc.sql("delete from xp_histories where user_id = :u").param("u", user).update();
         jdbc.sql("delete from check_ins where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from check_in_retentions where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from lesson_requests where center_id = :c").param("c", center).update();
         jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
         jdbc.sql("delete from users where id = :u").param("u", user).update();
         jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
@@ -189,25 +191,27 @@ class WithdrawnAccountEraserTest {
         assertEquals(0L, ((Number) erased.get("attendance_count")).longValue());
         assertNull(erased.get("representative_title"));
         assertEquals(0, count("select count(*) from xp_histories where user_id = :p0", user));
-        assertEquals(1, count("select count(*) from check_ins where center_user_id = :p0", centerUser));   // 헬스장 출석 기록은 남는다
+        assertEquals(0, count("select count(*) from check_ins where center_user_id = :p0", centerUser));
     }
 
     @Test
-    void 출석_횟수와_경험치를_지우고_헬스장_출석_기록은_남긴다() {
+    void 출석_횟수와_경험치를_지우고_헬스장_출석은_분리_보관한다() {
         addGrowth();
 
         eraser.erase("user", row("users", user));
 
         assertGrowthErased();
+        assertEquals(1, count("select count(*) from check_in_retentions where center_id = :p0 and name = '명부'", center));
     }
 
     @Test
     void 지운_뒤_관리자가_출석_기록을_고치거나_지워도_다시_세지_않는다() throws Exception {
         addGrowth();
+        eraser.erase("user", row("users", user));
+        // 지운 뒤 생긴 출석
         LocalDateTime second = now.minusDays(19);
         long other = insert("insert into check_ins (center_id, center_user_id, checked_in_at, checked_in_on, created_at, updated_at) values (:c, :cu, :a, :d, :n, :n)",
                 Map.of("c", center, "cu", centerUser, "a", second, "d", second.toLocalDate(), "n", now));
-        eraser.erase("user", row("users", user));
         long admin = insert("insert into admins (email, name, password, role, created_at, updated_at) values (:e, '삭제시험', 'x', 'SUPER', :n, :n)", Map.of("e", contact + "@t.kr", "n", now));
         String token = "Bearer " + jwt.issue(AccountType.ADMIN, admin, "http://x/");
 
@@ -232,6 +236,37 @@ class WithdrawnAccountEraserTest {
         eraser.eraseAll();
 
         assertGrowthErased();
+    }
+
+    long lessonRequest(String type, long centerUserId) {
+        return insert("insert into lesson_requests (center_id, type, lesson_id, center_user_id, trainer_id, reason, created_at, updated_at) values (:c, :ty, 1, :cu, :t, '사유', :n, :n)",
+                Map.of("c", center, "ty", type, "cu", centerUserId, "t", trainer, "n", now));
+    }
+
+    Object reason(long request) {
+        return row("lesson_requests", request).get("reason");
+    }
+
+    @Test
+    void 예약_변경_취소_사유는_회원과_함께_지우고_회차_복구_사유는_트레이너와_함께_지운다() {
+        // 지점 제공 동의를 철회해 연결이 끊기고 지점이 지운 명부
+        long unlinked = insert("insert into center_users (center_id, user_id, withdrawn_user_id, name, contact, joined_on, deleted_at, created_at, updated_at) values (:c, null, :u, '끊긴명부', :t, '2026-01-01', :n, :n, :n)",
+                Map.of("c", center, "u", user, "t", "0105" + contact.substring(4), "n", now));
+        long change = lessonRequest("CHANGE", centerUser);
+        long cancel = lessonRequest("CANCEL", unlinked);
+        long restore = lessonRequest("RESTORE", centerUser);
+
+        eraser.erase("user", row("users", user));
+
+        assertNull(reason(change));
+        assertNull(reason(cancel));
+        assertEquals("사유", reason(restore));
+
+        insert("insert into trainer_profiles (trainer_id, created_at, updated_at) values (:t, :n, :n)", Map.of("t", trainer, "n", now));
+        jdbc.sql("update trainers set deleted_at = :d where id = :t").param("d", now.minusDays(8)).param("t", trainer).update();
+        eraser.erase("trainer", row("trainers", trainer));
+
+        assertNull(reason(restore));
     }
 
     @Test
