@@ -143,6 +143,14 @@ class OwnerChatAndJoinedOnTest {
         assertTrue(rejected.contains("퇴사한 적이 있는 트레이너의 이름은 바꿀 수 없습니다."), rejected);
     }
 
+    void saveRoutine(long who, long centerUser, int status) throws Exception {
+        jdbc.sql("update trainers set center_id = " + center + " where id = " + who).update();
+        var res = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/trainer/routines")
+                .header("Authorization", "Bearer " + jwt.issue(AccountType.TRAINER, who, "http://x/")).header("X-Real-IP", "10.7.9." + IP.getAndIncrement())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"center_user_id\":" + centerUser + ",\"is_draft\":true,\"title\":\"routine\",\"routine_exercises\":[]}")).andReturn().getResponse();
+        assertEquals(status, res.getStatus(), res.getContentAsString(StandardCharsets.UTF_8));
+    }
+
     @Test
     void endsCodeLinkOfPreviousTrainerOnReassignment() throws Exception {
         long next = insert("insert into trainers (name, trainer_code) values ('" + TAG + "', 'CHT2')");
@@ -154,6 +162,10 @@ class OwnerChatAndJoinedOnTest {
         send(patch("/api/owner/center-users/" + centerUser).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"" + TAG + "\",\"contact\":\"01055500002\",\"trainer_id\":" + next + "}"), 200);
         assertEquals("TICKET", jdbc.sql("select source from trainer_users where trainer_id = " + trainer).query(String.class).single());
+        // 이전 담당은 루틴을 저장하지 못하고 새 담당은 저장한다
+        saveRoutine(trainer, centerUser, 403);
+        saveRoutine(next, centerUser, 200);
+        jdbc.sql("delete from routines where center_id = " + center).update();
         jdbc.sql("delete from trainer_users where center_user_id = " + centerUser).update();
         jdbc.sql("delete from pt_tickets where center_id = " + center).update();
     }

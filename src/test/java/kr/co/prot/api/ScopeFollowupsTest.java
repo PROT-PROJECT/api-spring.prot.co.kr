@@ -189,6 +189,25 @@ class ScopeFollowupsTest {
     }
 
     @Test
+    void resignedTrainerCannotReadOldChatButMemberCan() throws Exception {
+        jdbc.sql("update trainers set center_id = " + center + " where id = " + trainer).update();
+        long chat = insert("insert into conversations (center_id, type, center_user_id, trainer_id) values (" + center + ", 'USER_TRAINER', " + centerUser + ", " + trainer + ")");
+        String mine = "/api/trainer/conversations/" + chat;
+        String member = "/api/conversations/" + chat;
+        send(get(mine), token(AccountType.TRAINER, trainer), null, 200);
+
+        jdbc.sql("update center_trainers set status = 'RESIGNED' where id = " + membership).update();
+        send(get(mine), token(AccountType.TRAINER, trainer), null, 403);
+        send(get(mine + "/messages"), token(AccountType.TRAINER, trainer), null, 403);
+        send(get(member + "/messages"), token(AccountType.USER, user), null, 200);
+        assertEquals(1, ((Map<?, ?>) send(get(member), token(AccountType.USER, user), null, 200).get("data")).get("is_trainer_resigned"));
+
+        jdbc.sql("update center_trainers set status = 'ON_LEAVE' where id = " + membership).update();
+        send(get(mine + "/messages"), token(AccountType.TRAINER, trainer), null, 200);
+        assertEquals(0, ((Map<?, ?>) send(get(member), token(AccountType.USER, user), null, 200).get("data")).get("is_trainer_resigned"));
+    }
+
+    @Test
     void memberBlocksOnlyVisibleOrRelatedTrainers() throws Exception {
         String member = token(AccountType.USER, user);
         long elsewhere = center(code("E"));

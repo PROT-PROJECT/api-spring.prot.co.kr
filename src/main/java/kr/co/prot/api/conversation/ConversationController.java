@@ -101,7 +101,12 @@ public class ConversationController {
     Map<String, Object> show(@PathVariable("conversation") String idText, HttpServletRequest request) {
         Map<String, Object> row = participating(idText, CurrentAccount.get().orElseThrow());
         Account user = CurrentAccount.get().orElseThrow();
-        return ok(conversation(row, user, request.getHeader("X-Center-Id"), null, null));
+        Map<String, Object> data = conversation(row, user, request.getHeader("X-Center-Id"), null, null);
+        // 퇴사한 트레이너에게는 보낼 수 없어 회원 화면이 입력 줄을 막는다 (PHP ConversationController::findWithHeader)
+        data.put("is_trainer_resigned", row.get("trainer_id") != null
+                && jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'")
+                        .param("c", ((Number) row.get("center_id")).longValue()).param("t", ((Number) row.get("trainer_id")).longValue()).query(Long.class).single() == 0 ? 1 : 0);
+        return ok(data);
     }
 
     @GetMapping("/api/conversations/{conversation}/messages")
