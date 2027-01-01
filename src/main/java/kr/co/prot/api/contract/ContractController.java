@@ -1,6 +1,7 @@
 package kr.co.prot.api.contract;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import kr.co.prot.api.media.Upload;
 import kr.co.prot.api.media.Uploads;
@@ -141,13 +142,24 @@ public class ContractController {
             Uploads uploads = Uploads.of(request);
             pages = contracts.write(list.stream().map(page -> page(page, uploads)).toList());
         }
+        String termsJson = terms.isEmpty() ? null : contracts.write(terms);
+        // terms 칸은 TEXT (65,535바이트)
+        if (termsJson != null && termsJson.getBytes(StandardCharsets.UTF_8).length > 65_000) {
+            throw new FailedException("적은 조건이 너무 길어요. 줄여서 저장해 주세요.");
+        }
         LocalDateTime now = now();
-        jdbc.sql("""
+        String savedPages = pages;
+        Long savedTemplate = templateId;
+        long ownerId = account().id();
+        tx.executeWithoutResult(st -> {
+            requireOwned(centerId, ownerId);
+            jdbc.sql("""
                 insert into product_contracts (center_id, product_type, product_id, template_id, pages, terms, is_used, is_required, owner_id, created_at, updated_at)
                 values (:c, :type, :p, :t, :pages, :terms, :used, :required, :o, :now, :now)""")
-                .param("c", centerId).param("type", type).param("p", productId).param("t", templateId, java.sql.Types.BIGINT).param("pages", pages, java.sql.Types.LONGVARCHAR)
-                .param("terms", terms.isEmpty() ? null : contracts.write(terms), java.sql.Types.LONGVARCHAR).param("used", used ? 1 : 0).param("required", required ? 1 : 0)
-                .param("o", account().id()).param("now", now).update();
+                .param("c", centerId).param("type", type).param("p", productId).param("t", savedTemplate, java.sql.Types.BIGINT).param("pages", savedPages, java.sql.Types.LONGVARCHAR)
+                .param("terms", termsJson, java.sql.Types.LONGVARCHAR).param("used", used ? 1 : 0).param("required", required ? 1 : 0)
+                .param("o", ownerId).param("now", now).update();
+        });
         return ok(productData(type, productId));
     }
 
@@ -195,8 +207,11 @@ public class ContractController {
     @PostMapping("/api/member-contracts/{id}/sign")
     Map<String, Object> sign(@PathVariable("id") String id, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         Map<String, Object> in = body == null ? Map.of() : body;
-        // lock-order-ok: 계약서 줄을 먼저 for update 로 잠근다 (mineOrFail)
+        // 잠글 명부, 이용권 번호는 트랜잭션 밖에서 읽는다 (안에서는 잠그는 읽기가 먼저다)
+        Map<String, Object> found = mineOrFail(id, false);
+        // lock-order-ok: 명부, 이용권, 계약서를 먼저 for update 로 잠근다. detail 의 일반 SELECT 는 그 뒤다
         return ok(tx.execute(st -> {
+            lockItem(found);
             Map<String, Object> contract = mineOrFail(id, true);
             sign(contract, in, request, "APP", null);
             return detail(mineOrFail(id, false));
@@ -212,8 +227,12 @@ public class ContractController {
         if (!isTrue(in.get("identity_checked"))) {
             throw new FailedException("회원 본인인지 확인해 주세요.");
         }
-        // lock-order-ok: 계약서 줄을 먼저 for update 로 잠근다 (centerOrFail)
+        // 잠글 명부, 이용권 번호는 트랜잭션 밖에서 읽는다 (안에서는 잠그는 읽기가 먼저다)
+        Map<String, Object> found = centerOrFail(id, centerId, false);
+        // lock-order-ok: 지점, 명부, 이용권, 계약서를 먼저 잠근다. detail 의 일반 SELECT 는 그 뒤다
         return ok(tx.execute(st -> {
+            requireOwned(centerId, ownerId);
+            lockItem(found);
             Map<String, Object> contract = centerOrFail(id, centerId, true);
             sign(contract, in, request, "CENTER", ownerId);
             return detail(centerOrFail(id, centerId, false));
@@ -225,10 +244,7 @@ public class ContractController {
         if (contract.get("signed_at") != null) {
             return;
         }
-        boolean pt = contract.get("pt_ticket_id") != null;
-        boolean alive = jdbc.sql("select count(*) from " + (pt ? "pt_tickets" : "memberships") + " where id = :id and deleted_at is null and refunded_at is null")
-                .param("id", contract.get(pt ? "pt_ticket_id" : "membership_id")).query(Long.class).single() > 0;
-        if (!alive) {
+        if (!lockItem(contract)) {
             throw new FailedException("취소했거나 환불한 이용권이라 서명할 수 없습니다.");
         }
         if (!contract.get("document_hash").equals(in.get("document_hash"))) {
@@ -241,7 +257,7 @@ public class ContractController {
         if (!isTrue(in.get("is_adult"))) {
             throw new FailedException("만 19세 미만은 법정대리인 동의가 필요해요. 헬스장에 문의해 주세요.");
         }
-        Contracts.requireImage(in.get("signature"), MAX_SIGNATURE, "서명을 다시 해 주세요.");
+        Contracts.requireSignature(in.get("signature"), MAX_SIGNATURE, "서명을 다시 해 주세요.");
         String agent = request.getHeader("User-Agent");
         LocalDateTime now = now();
         jdbc.sql("""
@@ -253,6 +269,21 @@ public class ContractController {
     }
 
     // ---- 공통 ----
+
+    /** 명부, 이용권 순으로 잠근다. 둘 다 살아 있으면 true (환불, 삭제와 겹치지 않게) */
+    private boolean lockItem(Map<String, Object> contract) {
+        boolean pt = contract.get("pt_ticket_id") != null;
+        boolean member = !jdbc.sql("select id from center_users where id = :id and deleted_at is null for update").param("id", contract.get("center_user_id")).query().listOfRows().isEmpty();
+        boolean item = !jdbc.sql("select id from " + (pt ? "pt_tickets" : "memberships") + " where id = :id and deleted_at is null and refunded_at is null for update")
+                .param("id", contract.get(pt ? "pt_ticket_id" : "membership_id")).query().listOfRows().isEmpty();
+        return member && item;
+    }
+
+    private void requireOwned(long centerId, long ownerId) {
+        if (!ownerCenter.isStillOwned(centerId, ownerId)) {
+            throw new FailedException(OwnerCenter.NOT_SELECTED);
+        }
+    }
 
     private Map<String, Object> mineOrFail(String idText, boolean lock) {
         return find(idText, "cu.user_id = :k", account().id(), lock);

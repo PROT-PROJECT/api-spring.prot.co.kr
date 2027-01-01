@@ -31,7 +31,23 @@ class MemberContractTest {
 
     static final String TAG = "member-contract-test";
     static final AtomicInteger IP = new AtomicInteger(1);
-    static final String PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
+    static final String PNG = drawn(100);
+    static final String DOT = drawn(2);
+
+    static String drawn(int width) {
+        var image = new java.awt.image.BufferedImage(200, 80, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        g.setColor(java.awt.Color.BLACK);
+        g.fillRect(20, 40, width, 3);
+        g.dispose();
+        var out = new java.io.ByteArrayOutputStream();
+        try {
+            javax.imageio.ImageIO.write(image, "png", out);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(out.toByteArray());
+    }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
@@ -69,9 +85,11 @@ class MemberContractTest {
 
     @AfterEach
     void clean() {
-        for (String t : List.of("member_contracts", "product_contracts", "check_ins", "payments", "memberships", "membership_products", "center_users", "center_subscriptions")) {
+        for (String t : List.of("member_contracts", "product_contracts", "check_ins", "payments", "pt_booking_orders", "lessons", "pt_bookings", "pt_tickets", "pt_products", "center_trainers", "memberships", "membership_products", "center_users", "center_subscriptions")) {
             jdbc.sql("delete from " + t + " where center_id = :c").param("c", center).update();
         }
+        jdbc.sql("delete from trainer_users where center_user_id = :cu").param("cu", centerUser).update();
+        jdbc.sql("delete from trainers where name = :n").param("n", TAG).update();
         jdbc.sql("delete from xp_histories where user_id = :u").param("u", user).update();
         jdbc.sql("delete from contract_templates where admin_id = :a").param("a", admin).update();
         jdbc.sql("delete from admins where id = :a").param("a", admin).update();
@@ -142,6 +160,10 @@ class MemberContractTest {
         String hash = jdbc.sql("select document_hash from member_contracts where id = :id").param("id", contract).query(String.class).single();
         String wrong = text(call(post("/api/member-contracts/" + contract + "/sign"), AccountType.USER, user, "{\"document_hash\":\"x\",\"is_adult\":true,\"signature\":\"" + PNG + "\"}"));
         assertTrue(wrong.contains("계약서를 다시 열어"), wrong);
+        for (String bad : List.of("data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==", DOT)) {
+            String refused = text(call(post("/api/member-contracts/" + contract + "/sign"), AccountType.USER, user, "{\"document_hash\":\"" + hash + "\",\"is_adult\":true,\"signature\":\"" + bad + "\"}"));
+            assertTrue(refused.contains("서명을 다시 해 주세요"), refused);
+        }
         String signed = text(call(post("/api/member-contracts/" + contract + "/sign"), AccountType.USER, user, "{\"document_hash\":\"" + hash + "\",\"is_adult\":true,\"signature\":\"" + PNG + "\"}"));
         assertTrue(signed.contains("\"sign_method\":\"APP\""), signed);
         String entered = checkIn();
@@ -150,5 +172,34 @@ class MemberContractTest {
         connect("바뀐 조건");
         String after = text(call(get("/api/owner/member-contracts/" + contract), AccountType.OWNER, owner, null));
         assertTrue(after.contains("처음 조건") && !after.contains("바뀐 조건") && after.contains(PNG), after);
+    }
+
+    @Test
+    void paidBookingContractKeepsPaidAmountAndUnsignedLessonCannotBeCompleted() throws Exception {
+        text(call(post("/api/admin/contract-templates"), AccountType.ADMIN, admin,
+                "{\"type\":\"PT\",\"version\":\"p" + admin + "\",\"title\":\"" + "긴".repeat(100) + "\",\"body\":\"{{실납부액}}원 {{결제수단}}\"}"));
+        long ptTemplate = count("select max(id) from contract_templates where admin_id = " + admin);
+        long trainer = insert("insert into trainers (name, trainer_code, center_id) values ('" + TAG + "', '" + String.format("%05d", ThreadLocalRandom.current().nextInt(100000)) + "', " + center + ")");
+        jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on) values (:c, :t, 'ACTIVE', '2026-01-01')").param("c", center).param("t", trainer).update();
+        long pt = insert("insert into pt_products (center_id, trainer_id, type, name, lesson_count, lesson_minutes, price, valid_months) values (" + center + ", " + trainer + ", 'NORMAL', '시험 PT', 10, 50, 100000, 3)");
+        String connected = text(call(post("/api/owner/product-contracts"), AccountType.OWNER, owner,
+                "{\"product_type\":\"PT\",\"product_id\":" + pt + ",\"template_id\":" + ptTemplate + ",\"is_required\":true}"));
+        assertTrue(connected.contains("\"success\":true"), connected);
+        LocalDate day = LocalDate.now().plusDays(1);
+        long booking = insert("insert into pt_bookings (center_id, center_user_id, trainer_id, pt_product_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (" + center + ", " + centerUser + ", " + trainer + ", " + pt
+                + ", '시험 PT', 50, '" + day + " 10:00:00', '" + day + " 10:50:00', 'PENDING', '" + now + "', '" + now + "')");
+        jdbc.sql("insert into pt_booking_orders (order_id, center_id, center_user_id, trainer_id, pt_product_id, pt_booking_id, order_name, amount, lesson_count, lesson_minutes, valid_months, date, start_time, created_at, updated_at) values (:o, :c, :cu, :t, :p, :b, '시험 PT', 90000, 10, 50, 3, :d, '10:00', now(), now())")
+                .param("o", TAG + booking).param("c", center).param("cu", centerUser).param("t", trainer).param("p", pt).param("b", booking).param("d", day).update();
+        jdbc.sql("insert into payments (center_id, center_user_id, pt_booking_id, product_name, amount, method, status, paid_at) values (:c, :cu, :b, '시험 PT', 90000, 'TOSS', 'PAID', now())")
+                .param("c", center).param("cu", centerUser).param("b", booking).update();
+
+        String accepted = text(call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/trainer/pt-bookings/" + booking + "/accept"), AccountType.TRAINER, trainer, "{}"));
+        assertTrue(accepted.contains("\"success\":true"), accepted);
+        assertEquals("90,000원 토스", jdbc.sql("select body from member_contracts where center_id = :c").param("c", center).query(String.class).single());
+
+        long lesson = count("select id from lessons where pt_booking_id = " + booking);
+        jdbc.sql("update lessons set scheduled_started_at = now() - interval 2 hour, scheduled_ended_at = now() - interval 1 hour where id = :id").param("id", lesson).update();
+        String refused = text(call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/trainer/lesson-records/" + lesson + "/confirm"), AccountType.TRAINER, trainer, "{\"started_at\":\"00:00\",\"ended_at\":\"00:01\"}"));
+        assertTrue(refused.contains("서명한 뒤 작성"), refused);
     }
 }

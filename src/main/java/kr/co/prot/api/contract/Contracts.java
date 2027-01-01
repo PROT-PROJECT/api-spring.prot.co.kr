@@ -1,5 +1,8 @@
 package kr.co.prot.api.contract;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -16,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -47,6 +51,8 @@ public class Contracts {
 
     private static final Map<String, String> METHOD = Map.of("CARD", "카드", "CASH", "현금", "TRANSFER", "계좌이체", "TOSS", "토스", "KAKAO", "카카오");
 
+    private static final int MAX_PIXELS = 6_000_000;
+
     private final JdbcClient jdbc;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -66,12 +72,6 @@ public class Contracts {
 
     public boolean isTicketUnsigned(long ticketId) {
         return jdbc.sql("select count(*) from member_contracts where pt_ticket_id = :id and is_required = 1 and signed_at is null").param("id", ticketId).query(Long.class).single() > 0;
-    }
-
-    /** 상품의 지금 조건. 연결한 적이 없거나 사용하지 않기로 했으면 null */
-    public Map<String, Object> current(String productType, long productId) {
-        Map<String, Object> row = latest(productType, productId);
-        return row != null && truthy(row.get("is_used")) ? row : null;
     }
 
     public Map<String, Object> latest(String productType, long productId) {
@@ -100,20 +100,26 @@ public class Contracts {
     public void issueMembership(long membershipId, LocalDateTime now) {
         Map<String, Object> row = jdbc.sql("select * from memberships where id = :id").param("id", membershipId).query().singleRow();
         if (row.get("membership_product_id") != null) {
-            issue("MEMBERSHIP", row, num(row.get("membership_product_id")), now);
+            issue("MEMBERSHIP", row, num(row.get("membership_product_id")), now, now);
         }
     }
 
     public void issuePtTicket(long ticketId, LocalDateTime now) {
+        issuePtTicket(ticketId, now, now);
+    }
+
+    /** termsAt: 이 시각에 상품에 연결돼 있던 조건으로 발행한다 */
+    public void issuePtTicket(long ticketId, LocalDateTime now, LocalDateTime termsAt) {
         Map<String, Object> row = jdbc.sql("select * from pt_tickets where id = :id").param("id", ticketId).query().singleRow();
         if (row.get("pt_product_id") != null) {
-            issue("PT", row, num(row.get("pt_product_id")), now);
+            issue("PT", row, num(row.get("pt_product_id")), now, termsAt);
         }
     }
 
-    private void issue(String type, Map<String, Object> item, long productId, LocalDateTime now) {
-        Map<String, Object> setting = current(type, productId);
-        if (setting == null) {
+    private void issue(String type, Map<String, Object> item, long productId, LocalDateTime now, LocalDateTime termsAt) {
+        Map<String, Object> setting = jdbc.sql("select * from product_contracts where product_type = :t and product_id = :p and created_at <= :at order by id desc limit 1")
+                .param("t", type).param("p", productId).param("at", termsAt).query().listOfRows().stream().findFirst().orElse(null);
+        if (setting == null || !truthy(setting.get("is_used"))) {
             return;
         }
         boolean pt = type.equals("PT");
@@ -196,7 +202,9 @@ public class Contracts {
         String source = null;
         if (setting.get("template_id") != null) {
             Map<String, Object> template = jdbc.sql("select * from contract_templates where id = :id").param("id", setting.get("template_id")).query().singleRow();
-            title = text(template.get("title")) + " " + text(template.get("version"));
+            String version = " " + text(template.get("version"));
+            String name = text(template.get("title"));
+            title = name.substring(0, name.offsetByCodePoints(0, Math.min(name.codePointCount(0, name.length()), 100 - version.length()))) + version;
             source = text(template.get("body"));
         }
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
@@ -248,21 +256,48 @@ public class Contracts {
         return json.writeValueAsString(value);
     }
 
-    /** PNG, JPEG data URL 만 받는다 */
-    public static void requireImage(Object value, int maxLength, String message) {
-        if (!(value instanceof String s) || s.length() > maxLength) {
+    /** 끝까지 읽히는 PNG, JPEG data URL 만 받는다. 돌려주는 그림은 크기를 먼저 확인해 펼친 것이다 */
+    public static BufferedImage requireImage(Object value, int maxLength, String message) {
+        if (!(value instanceof String s) || s.length() > maxLength
+                || !(s.startsWith("data:image/png;base64,") || s.startsWith("data:image/jpeg;base64,"))) {
             throw new FailedException(message);
         }
-        boolean png = s.startsWith("data:image/png;base64,");
-        if (!png && !s.startsWith("data:image/jpeg;base64,")) {
-            throw new FailedException(message);
-        }
-        try {
-            byte[] bytes = Base64.getDecoder().decode(s.substring(s.indexOf(',') + 1));
-            if (bytes.length < 8 || (png ? bytes[1] != 'P' || bytes[2] != 'N' || bytes[3] != 'G' : bytes[0] != (byte) 0xFF || bytes[1] != (byte) 0xD8)) {
+        try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(s.substring(s.indexOf(',') + 1))))) {
+            var readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
                 throw new FailedException(message);
             }
-        } catch (IllegalArgumentException e) {
+            var reader = readers.next();
+            try {
+                reader.setInput(in);
+                if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                    throw new FailedException(message);
+                }
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            throw new FailedException(message);
+        }
+    }
+
+    /** 서명은 선을 그은 것이어야 한다: 어두운 점이 가로나 세로로 40 이상 퍼져 있어야 한다 (빈 그림, 점 하나는 아니다) */
+    public static void requireSignature(Object value, int maxLength, String message) {
+        BufferedImage image = requireImage(value, maxLength, message);
+        int left = image.getWidth(), right = -1, top = image.getHeight(), bottom = -1;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int argb = image.getRGB(x, y);
+                if ((argb >>> 24) > 128 && ((argb >> 16 & 255) + (argb >> 8 & 255) + (argb & 255)) < 384) {
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top = Math.min(top, y);
+                    bottom = Math.max(bottom, y);
+                }
+            }
+        }
+        if (right - left < 40 && bottom - top < 40) {
             throw new FailedException(message);
         }
     }
