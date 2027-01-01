@@ -531,7 +531,7 @@ public class LessonController {
         if (journalIds.isEmpty()) {
             return out;
         }
-        List<Map<String, Object>> rows = jdbc.sql("select e.*, x.name x_name, x.equipment x_equipment, x.part x_part, x.`order` x_order from lesson_journal_exercises e left join exercises x on x.id = e.exercise_id where e.lesson_journal_id in (:ids) order by e.`order`, e.id")
+        List<Map<String, Object>> rows = jdbc.sql("select e.*, coalesce(e.exercise_name, x.name) x_name, x.equipment x_equipment, x.part x_part, x.`order` x_order from lesson_journal_exercises e left join exercises x on x.id = e.exercise_id where e.lesson_journal_id in (:ids) order by e.`order`, e.id")
                 .param("ids", journalIds).query().listOfRows();
         Map<Long, List<Map<String, Object>>> sets = new HashMap<>();
         if (withSets && !rows.isEmpty()) {

@@ -515,7 +515,7 @@ public class WorkoutController {
             }
             resume(locked);
             LocalDateTime now = now();
-            jdbc.sql("insert into workout_sets (workout_id, routine_set_id, exercise_id, weight, reps, created_at, updated_at) values (:w, :rs, :e, :wt, :rp, :now, :now)")
+            jdbc.sql("insert into workout_sets (workout_id, routine_set_id, exercise_id, exercise_name, weight, reps, created_at, updated_at) values (:w, :rs, :e, (select re.exercise_name from routine_exercises re join routine_sets s on s.routine_exercise_id = re.id where s.id = :rs), :wt, :rp, :now, :now)")
                     .param("w", id(w)).param("rs", routineSetId).param("e", ((Number) rs.get("exercise_id")).longValue()).param("wt", new java.math.BigDecimal(r.get("weight"))).param("rp", Integer.parseInt(r.get("reps").replaceFirst("^\\+", ""))).param("now", now).update();
             long remaining = jdbc.sql("select count(*) from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where re.routine_id = :r and not exists (select 1 from workout_sets ws where ws.routine_set_id = rs.id and ws.workout_id = :w)")
                     .param("r", ((Number) locked.get("routine_id")).longValue()).param("w", id(w)).query(Long.class).single();

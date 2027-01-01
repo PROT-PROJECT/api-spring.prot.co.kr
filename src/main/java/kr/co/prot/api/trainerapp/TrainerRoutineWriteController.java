@@ -430,6 +430,9 @@ public class TrainerRoutineWriteController {
         return ok(routineId);
     }
 
+    // 새로 담는 운동에 남기는 그때의 지점 이름 (안 붙였으면 null). 이미 담긴 운동의 이름은 바꾸지 않는다. %s 는 루틴 번호
+    private static final String BRANCH_NAME = "(select ce.custom_name from center_exercises ce join routines r on r.center_id = ce.center_id where r.id = %s and ce.exercise_id = :x)";
+
     /** 보낸 대로 운동, 세트를 맞춘다 (보내지 않은 것은 지운다, 순서는 배열 순서대로 1 부터) */
     private void sync(long routineId, List<Map<String, Object>> exercises, LocalDateTime now) {
         List<Long> keepEx = new ArrayList<>();
@@ -453,12 +456,12 @@ public class TrainerRoutineWriteController {
             long reId;
             if (!isBlank(e.get("id"))) {
                 reId = Long.parseLong(e.get("id").toString().replaceFirst("^\\+", ""));
-                jdbc.sql("update routine_exercises set updated_at = if(exercise_id <=> :x and `order` <=> :o and rest_seconds <=> :rs and tempo <=> :tp and target_rpe <=> :rpe and comment <=> :cm, updated_at, :now), exercise_id = :x, `order` = :o, rest_seconds = :rs, tempo = :tp, target_rpe = :rpe, comment = :cm where id = :id")
+                jdbc.sql("update routine_exercises set updated_at = if(exercise_id <=> :x and `order` <=> :o and rest_seconds <=> :rs and tempo <=> :tp and target_rpe <=> :rpe and comment <=> :cm, updated_at, :now), exercise_name = if(exercise_id = :x, exercise_name, " + BRANCH_NAME.formatted("routine_exercises.routine_id") + "), exercise_id = :x, `order` = :o, rest_seconds = :rs, tempo = :tp, target_rpe = :rpe, comment = :cm where id = :id")
                         .param("x", exerciseId).param("o", order).param("rs", rest, java.sql.Types.INTEGER).param("tp", tempo, java.sql.Types.VARCHAR).param("rpe", rpe, java.sql.Types.INTEGER)
                         .param("cm", comment, java.sql.Types.VARCHAR).param("now", now).param("id", reId).update();
             } else {
                 GeneratedKeyHolder keys = new GeneratedKeyHolder();
-                jdbc.sql("insert into routine_exercises (routine_id, exercise_id, `order`, rest_seconds, tempo, target_rpe, comment, created_at, updated_at) values (:r, :x, :o, :rs, :tp, :rpe, :cm, :now, :now)")
+                jdbc.sql("insert into routine_exercises (routine_id, exercise_id, exercise_name, `order`, rest_seconds, tempo, target_rpe, comment, created_at, updated_at) values (:r, :x, " + BRANCH_NAME.formatted(":r") + ", :o, :rs, :tp, :rpe, :cm, :now, :now)")
                         .param("r", routineId).param("x", exerciseId).param("o", order).param("rs", rest, java.sql.Types.INTEGER).param("tp", tempo, java.sql.Types.VARCHAR).param("rpe", rpe, java.sql.Types.INTEGER)
                         .param("cm", comment, java.sql.Types.VARCHAR).param("now", now).update(keys);
                 reId = keys.getKey().longValue();

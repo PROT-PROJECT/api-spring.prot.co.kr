@@ -668,7 +668,7 @@ public class TrainerLessonController {
             long journalId = keys.getKey().longValue();
             int order = 1;
             for (Map<String, Object> e : exercises) {
-                jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, routine_exercise_id, exercise_id, `order`, created_at, updated_at) values (:j, :re, :e, :o, :now, :now)")
+                jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, routine_exercise_id, exercise_id, exercise_name, `order`, created_at, updated_at) values (:j, :re, :e, (select exercise_name from routine_exercises where id = :re), :o, :now, :now)")
                         .param("j", journalId).param("re", ((Number) e.get("id")).longValue()).param("e", ((Number) e.get("exercise_id")).longValue()).param("o", order++).param("now", now).update();
             }
             return null;
@@ -717,7 +717,7 @@ public class TrainerLessonController {
             if (exerciseRow == null) {
                 long nextOrder = jdbc.sql("select coalesce(max(`order`), 0) + 1 from lesson_journal_exercises where lesson_journal_id = :j").param("j", journalId).query(Long.class).single();
                 org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
-                jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, routine_exercise_id, exercise_id, `order`, created_at, updated_at) values (:j, :re, :e, :o, :now, :now)")
+                jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, routine_exercise_id, exercise_id, exercise_name, `order`, created_at, updated_at) values (:j, :re, :e, (select exercise_name from routine_exercises where id = :re), :o, :now, :now)")
                         .param("j", journalId).param("re", reId).param("e", ((Number) rs.get("exercise_id")).longValue()).param("o", nextOrder).param("now", now).update(keys);
                 exerciseRow = keys.getKey().longValue();
             }
@@ -837,8 +837,8 @@ public class TrainerLessonController {
                 if (row == null) {
                     long nextOrder = jdbc.sql("select coalesce(max(`order`), 0) + 1 from lesson_journal_exercises where lesson_journal_id = :j").param("j", journalId).query(Long.class).single();
                     org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
-                    jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, exercise_id, `order`, created_at, updated_at) values (:j, :e, :o, :now, :now)")
-                            .param("j", journalId).param("e", exerciseId).param("o", nextOrder).param("now", now).update(keys);
+                    jdbc.sql("insert into lesson_journal_exercises (lesson_journal_id, exercise_id, exercise_name, `order`, created_at, updated_at) values (:j, :e, (select ce.custom_name from center_exercises ce join lessons l on l.center_id = ce.center_id where l.id = :l and ce.exercise_id = :e), :o, :now, :now)")
+                            .param("l", lessonId).param("j", journalId).param("e", exerciseId).param("o", nextOrder).param("now", now).update(keys);
                     row = keys.getKey().longValue();
                 }
                 for (Object st : (List<?>) em.get("sets")) {
@@ -1284,7 +1284,7 @@ public class TrainerLessonController {
     @SuppressWarnings("unchecked")
     private Map<String, Object> draftItem(Map<String, Object> d) {
         Map<String, Object> content = JSON.readValue(d.get("content").toString(), Map.class);
-        List<Map<String, Object>> exercises = jdbc.sql("select e.id, x.name from lesson_journal_exercises e left join exercises x on x.id = e.exercise_id where e.lesson_journal_id = :j order by e.`order`, e.id")
+        List<Map<String, Object>> exercises = jdbc.sql("select e.id, coalesce(e.exercise_name, x.name) name from lesson_journal_exercises e left join exercises x on x.id = e.exercise_id where e.lesson_journal_id = :j order by e.`order`, e.id")
                 .param("j", ((Number) d.get("lesson_journal_id")).longValue()).query().listOfRows();
         Map<Long, Map<String, Object>> byId = new HashMap<>();
         for (Object o : (List<Object>) content.getOrDefault("exercises", List.of())) {

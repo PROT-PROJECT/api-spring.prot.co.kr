@@ -89,7 +89,7 @@ public class RoutineController {
         if (routineIds.isEmpty()) {
             return out;
         }
-        List<Map<String, Object>> rows = jdbc.sql("select e.*, x.name x_name, x.equipment x_equipment, x.part x_part, x.`order` x_order from routine_exercises e left join exercises x on x.id = e.exercise_id where e.routine_id in (:ids) order by e.`order`, e.id")
+        List<Map<String, Object>> rows = jdbc.sql("select e.*, coalesce(e.exercise_name, x.name) x_name, x.equipment x_equipment, x.part x_part, x.`order` x_order from routine_exercises e left join exercises x on x.id = e.exercise_id where e.routine_id in (:ids) order by e.`order`, e.id")
                 .param("ids", routineIds).query().listOfRows();
         for (Map<String, Object> r : rows) {
             Map<String, Object> m = new LinkedHashMap<>();

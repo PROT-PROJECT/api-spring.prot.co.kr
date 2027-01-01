@@ -97,7 +97,7 @@ public class TrainerRoutineController {
         rules.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
         long centerId = trainerCenter.currentOrFail(trainer, request.getHeader("X-Center-Id"));
-        // cx 는 이 센터의 보유 기구 행. 분류는 센터가 따로 정한 값이 있으면 그것을 쓴다
+        // cx 는 이 센터의 보유 기구 행. 분류와 이름은 센터가 따로 정한 값이 있으면 그것을 쓴다
         StringBuilder where = new StringBuilder(" from exercises e left join center_exercises cx on cx.exercise_id = e.id and cx.center_id = :c where e.deleted_at is null");
         Map<String, Object> bind = new java.util.HashMap<>();
         bind.put("c", centerId);
@@ -109,7 +109,7 @@ public class TrainerRoutineController {
             bind.put("part", rules.get("part"));
         }
         if (rules.filled("word")) {
-            where.append(" and (e.name like :w or e.equipment like :w)");
+            where.append(" and (e.name like :w or cx.custom_name like :w or e.equipment like :w)");
             bind.put("w", "%" + rules.get("word") + "%");
         }
         int perPage = rules.filled("per_page") ? Integer.parseInt(rules.get("per_page")) : 10;
@@ -117,11 +117,11 @@ public class TrainerRoutineController {
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
         String owned = library ? ", cx.id is not null as is_owned" : "";
         List<Map<String, Object>> items = new ArrayList<>();
-        for (Map<String, Object> r : jdbc.sql("select e.*, coalesce(cx.part, e.part) as center_part" + owned + where + " order by " + (library ? "is_owned, " : "") + "e.`order`, e.id limit :limit offset :offset")
+        for (Map<String, Object> r : jdbc.sql("select e.*, coalesce(cx.part, e.part) as center_part, coalesce(cx.custom_name, e.name) as center_name" + owned + where + " order by " + (library ? "is_owned, " : "") + "e.`order`, e.id limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", ((Number) r.get("id")).longValue());
-            m.put("name", r.get("name"));
+            m.put("name", r.get("center_name"));
             m.put("equipment", r.get("equipment"));
             m.put("part", r.get("center_part"));
             m.put("order", ((Number) r.get("order")).longValue());

@@ -224,7 +224,7 @@ public class CheckInController {
         }
         Map<Long, List<Map<String, Object>>> exercises = new HashMap<>();
         for (Map<String, Object> e : jdbc.sql("""
-                select ws.workout_id, ws.exercise_id, ex.name, count(*) as set_count, sum(ws.reps) as total_reps, max(ws.weight) as max_weight
+                select ws.workout_id, ws.exercise_id, coalesce(max(ws.exercise_name), ex.name) as name, count(*) as set_count, sum(ws.reps) as total_reps, max(ws.weight) as max_weight
                 from workout_sets ws join exercises ex on ex.id = ws.exercise_id where ws.workout_id in (:ids)
                 group by ws.workout_id, ws.exercise_id, ex.name order by min(ws.id)""").param("ids", ids).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
