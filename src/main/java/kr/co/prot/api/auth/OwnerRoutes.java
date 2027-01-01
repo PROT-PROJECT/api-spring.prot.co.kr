@@ -19,6 +19,7 @@ public final class OwnerRoutes {
             "/api/owner/center/beacon",
             "/api/owner/subscription/payments",
             "/api/owner/dashboard",
+            "/api/owner/product-contracts", "/api/owner/member-contracts", "/api/owner/member-contracts/*", "/api/owner/member-contracts/*/sign",
             "/api/owner/conversations/*/messages",
             "/api/owner/lessons/*",
             "/api/owner/lessons/*/confirmation",

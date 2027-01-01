@@ -1,5 +1,6 @@
 package kr.co.prot.api.trainerapp;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -32,7 +33,10 @@ public class TrainerLessonController {
     private final kr.co.prot.api.conversation.ConversationWriter conversations;
     private final TrainerMeController trainerMe;
 
-    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, kr.co.prot.api.center.CenterService centers, kr.co.prot.api.conversation.ConversationWriter conversations, TrainerMeController trainerMe) {
+    private final Contracts contracts;
+
+    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, kr.co.prot.api.center.CenterService centers, kr.co.prot.api.conversation.ConversationWriter conversations, TrainerMeController trainerMe, Contracts contracts) {
+        this.contracts = contracts;
         this.trainerMe = trainerMe;
         this.conversations = conversations;
         this.centers = centers;
@@ -222,6 +226,9 @@ public class TrainerLessonController {
             if (!"SCHEDULED".equals(l.get("status")) || ((java.time.LocalDateTime) l.get("scheduled_started_at")).isAfter(now())) {
                 return "노쇼로 처리할 수 있는 수업이 아닙니다.";
             }
+            if (isUnsigned(l)) {
+                return "회원이 계약서에 서명하기 전에는 차감할 수 없어요.";
+            }
             jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1, is_no_show = 1, updated_at = :now where id = :id").param("now", now()).param("id", ((Number) l.get("id")).longValue()).update();
             notifyMember(l, "LESSON_NO_SHOW", "노쇼로 처리되어 PT 1회가 차감됐어요");
             return null;
@@ -234,6 +241,9 @@ public class TrainerLessonController {
         return attendance(id, request, l -> {
             if (!"SCHEDULED".equals(l.get("status")) || ((java.time.LocalDateTime) l.get("scheduled_started_at")).isAfter(now())) {
                 return "기한 후 취소로 처리할 수 있는 수업이 아닙니다.";
+            }
+            if (isUnsigned(l)) {
+                return "회원이 계약서에 서명하기 전에는 차감할 수 없어요.";
             }
             jdbc.sql("update lessons set status = 'CANCELED', is_late_canceled = 1, is_no_show = 0, updated_at = :now where id = :id").param("now", now()).param("id", ((Number) l.get("id")).longValue()).update();
             notifyMember(l, "LESSON_CANCELED", "기한 후 취소로 처리되어 PT 1회가 차감됐어요");
@@ -559,6 +569,9 @@ public class TrainerLessonController {
             if (!confirmable) {
                 return "진행을 확인할 수 있는 지난 수업이 아닙니다.";
             }
+            if (startMissed && isUnsigned(l)) {
+                return "회원이 계약서에 서명한 뒤 작성할 수 있어요.";
+            }
             java.time.LocalDate date = ((java.time.LocalDateTime) l.get("scheduled_started_at")).toLocalDate();
             java.time.LocalDateTime endedAt = endedText.equals("24:00") ? date.plusDays(1).atStartOfDay() : java.time.LocalDateTime.of(date, java.time.LocalTime.parse(endedText));
             if (endedAt.isAfter(now)) {
@@ -589,6 +602,10 @@ public class TrainerLessonController {
             throw new FailedException(rejected);
         }
         return notified[0] ? reloadWithTrainerAndCenter(lessonId, request) : reload(lessonId);
+    }
+
+    private boolean isUnsigned(Map<String, Object> lesson) {
+        return lesson.get("pt_ticket_id") != null && contracts.isTicketUnsigned(((Number) lesson.get("pt_ticket_id")).longValue());
     }
 
     private boolean journalSent(long lessonId) {
@@ -632,6 +649,9 @@ public class TrainerLessonController {
             }
             if (!"SCHEDULED".equals(lesson.get("status"))) {
                 return "예정된 수업만 시작할 수 있습니다.";
+            }
+            if (isUnsigned(lesson)) {
+                return "회원이 계약서에 서명한 뒤 시작할 수 있어요.";
             }
             java.time.LocalDateTime now = now();
             if (!((java.time.LocalDateTime) lesson.get("scheduled_ended_at")).isAfter(now)) {

@@ -38,6 +38,7 @@ public final class UserRoutes {
             "/api/growth",
             "/api/growth/representative-title",
             "/api/check-ins",
+            "/api/member-contracts", "/api/member-contracts/*", "/api/member-contracts/*/sign",
             "/api/center-users",
             "/api/trainer-users", "/api/trainer-users/lookup", "/api/conversation-reports", "/api/conversation-reports/*/appeal", "/api/my-payments",
             "/api/check-ins/reward",

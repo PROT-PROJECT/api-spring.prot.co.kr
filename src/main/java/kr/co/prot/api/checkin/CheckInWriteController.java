@@ -1,5 +1,6 @@
 package kr.co.prot.api.checkin;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -150,6 +151,11 @@ public class CheckInWriteController {
         boolean alive = jdbc.sql("select count(*) from memberships where center_user_id = :cu and deleted_at is null and refunded_at is null and started_on <= :t and ended_on >= :t").param("cu", centerUserId).param("t", today).query(Long.class).single() > 0;
         if (!alive) {
             throw new FailedException("등록된 회원권이 없어요");
+        }
+        // 서명을 마친(또는 서명이 필요 없는) 회원권이 하나라도 있어야 한다
+        if (jdbc.sql("select count(*) from memberships m where m.center_user_id = :cu and m.deleted_at is null and m.refunded_at is null and m.started_on <= :t and m.ended_on >= :t and" + Contracts.signedMembership("m"))
+                .param("cu", centerUserId).param("t", today).query(Long.class).single() == 0) {
+            throw new FailedException(Contracts.SIGN_FIRST);
         }
         Integer minor = has(in, "beacon_minor") && !qr ? Integer.valueOf(in.get("beacon_minor").toString().replaceFirst("^\\+", "")) : null;
         Integer rssi = has(in, "beacon_rssi") && !qr ? Integer.valueOf(in.get("beacon_rssi").toString().replaceFirst("^\\+", "")) : null;
