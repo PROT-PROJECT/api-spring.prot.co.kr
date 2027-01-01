@@ -158,7 +158,7 @@ public class PtBookingController {
                     .map(PtBookingController::paymentSummary).orElse(null));
             // 확정된 수업의 시간 변경은 트레이너가 승인해야 바뀐다. 취소는 마감 안이면 바로 한다. 가장 최근 변경 요청 하나를 같이 싣는다
             m.put("change_approval_required", accepted && lessonScheduled && !lessonStartPassed ? 1 : 0);
-            m.put("change_request", jdbc.sql("select r.status, r.requested_started_at, r.reject_reason, l.status as lesson_status, l.scheduled_started_at from lesson_requests r join lessons l on l.id = r.lesson_id where r.pt_booking_id = :id and r.type = 'RESCHEDULE' order by r.id desc limit 1")
+            m.put("change_request", jdbc.sql("select r.status, r.requested_started_at, r.previous_started_at, r.reject_reason, l.status as lesson_status, l.scheduled_started_at from lesson_requests r join lessons l on l.id = r.lesson_id where r.pt_booking_id = :id and r.type = 'RESCHEDULE' order by r.id desc limit 1")
                     .param("id", id).query().listOfRows().stream().findFirst()
                     .map(r2 -> changeRequest(r2, now)).orElse(null));
             m.put("trainer", trainerById.get(trainerId));
@@ -178,6 +178,8 @@ public class PtBookingController {
         String status = LessonRequestController.statusNow((String) r.get("status"), (String) r.get("lesson_status"), startedAt, requested, now);
         m.put("status", status);
         m.put("requested_started_at", Dates.plain(r.get("requested_started_at")));
+        // 승인한 뒤 수업 시각이 다시 바뀌었으면 지난 변경이라 싣지 않는다
+        m.put("previous_started_at", "APPROVED".equals(status) && startedAt.equals(requested) ? Dates.plain(r.get("previous_started_at")) : null);
         m.put("reject_reason", r.get("reject_reason"));
         // 승인되면 수업 시각이 바뀌어 마감을 다시 계산할 수 없다. 기다리는 요청에만 싣는다
         m.put("approval_deadline_at", "PENDING".equals(status) ? Dates.plain(LessonRequestController.deadline(startedAt, requested)) : null);
