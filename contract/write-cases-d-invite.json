@@ -1,3 +1,6 @@
 [
-  {"name": "owner 트레이너 초대 코드 복사 (만료 시각 새로)", "method": "POST", "path": "/api/owner/center/trainer-invite", "as": "owner"}
+  {"name": "owner 트레이너 초대 코드 복사 (만료 시각 새로)", "method": "POST", "path": "/api/owner/center/trainer-invite", "as": "owner"},
+  {"name": "owner 트레이너 초대 코드 새 발급 (처음)", "method": "POST", "path": "/api/owner/center/trainer-invite-code", "as": "owner"},
+  {"name": "owner 트레이너 초대 코드 새 발급 (이전 코드는 남기고 만료)", "method": "POST", "path": "/api/owner/center/trainer-invite-code", "as": "owner", "before": "update centers set trainer_invite_code='ABCDE', trainer_invite_expires_at='{T+1d}' where id=1;"},
+  {"name": "owner 트레이너 초대 코드 새 발급: 트레이너 토큰은 거절", "method": "POST", "path": "/api/owner/center/trainer-invite-code", "as": "trainer"}
 ]

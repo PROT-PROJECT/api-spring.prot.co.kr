@@ -250,6 +250,8 @@ public class LessonRequestController {
                     return "희망 시간으로 바꿀 수 없어 원래 예약을 유지해요. " + blocked;
                 }
                 bookings.move(b, lesson, requested.toLocalDate(), start);
+                // 수업 시각이 바뀌어 남지 않으므로 회원 승인 상세에 보일 바꾸기 전 시각을 적어 둔다
+                jdbc.sql("update lesson_requests set previous_started_at = :p where id = :id").param("p", startedAt).param("id", id).update();
             }
             close(id, approve ? "APPROVED" : "REJECTED", rejectReason, now);
             notifyMember(r, approve ? "PT 시간 변경 요청이 승인됐어요 · " + requested.format(WHEN)

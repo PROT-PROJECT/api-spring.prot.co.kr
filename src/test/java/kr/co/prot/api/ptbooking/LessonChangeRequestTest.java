@@ -174,6 +174,18 @@ class LessonChangeRequestTest {
         assertEquals(today.plusDays(4).atTime(14, 0).format(SQL), startsAt());
         assertEquals("APPROVED", status(id));
         call(as(post("/api/trainer/change-requests/" + id + "/approve"), AccountType.TRAINER, trainer, null), 403);
+        // 승인 상세에 보일 바꾸기 전 시각
+        assertEquals(original.format(SQL), memberChangeRequest().get("previous_started_at"));
+        // 그 뒤에 수업 시각이 다시 바뀌면 지난 변경이라 싣지 않는다
+        jdbc.sql("update pt_bookings set scheduled_started_at = :s where id = :id").param("s", today.plusDays(5).atTime(9, 0)).param("id", booking).update();
+        jdbc.sql("update lessons set scheduled_started_at = :s where id = :id").param("s", today.plusDays(5).atTime(9, 0)).param("id", lesson).update();
+        assertNull(memberChangeRequest().get("previous_started_at"));
+    }
+
+    @SuppressWarnings("unchecked")
+    Map<String, Object> memberChangeRequest() throws Exception {
+        var data = (Map<String, Object>) call(as(get("/api/pt-bookings/" + booking), AccountType.USER, user, null), 200).get("data");
+        return (Map<String, Object>) data.get("change_request");
     }
 
     @Test
