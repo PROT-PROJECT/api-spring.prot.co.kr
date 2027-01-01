@@ -47,15 +47,25 @@ public class MembershipBundles {
                 .param("ids", ids).query(Long.class).list();
     }
 
-    /** 이 행의 시작일, 종료일을 같은 묶음의 다른 행에 그대로 옮긴다 */
-    public void copyPeriod(long membershipId, LocalDateTime now) {
+    /** 이 행의 묶음에 대표가 다른 지점의 행이 있는가 (지점을 넘긴 통합권). 휴회는 지점마다 따로 적용한다. 환불, 삭제, 관리자 수정은 두 행이 함께 간다 */
+    public boolean separated(long membershipId) {
+        return jdbc.sql("""
+                select count(*) from memberships m join memberships o on o.bundle_id = m.bundle_id and o.id <> m.id
+                join centers mine on mine.id = m.center_id join centers theirs on theirs.id = o.center_id
+                where m.id = :id and mine.owner_id <> theirs.owner_id""").param("id", membershipId).query(Long.class).single() > 0;
+    }
+
+    /**
+     * 이 행의 시작일, 종료일이 움직인 일수만큼 같은 묶음의 다른 행을 움직인다. 두 행의 날짜가 같으면 그대로 옮긴 것과 같고,
+     * 지점을 넘긴 뒤 한쪽만 휴회해 날짜가 달라진 행에는 그 차이가 넘어가지 않는다
+     */
+    public void shiftOthers(long membershipId, long startDays, long endDays, LocalDateTime now) {
         List<Long> others = others(membershipId);
-        if (others.isEmpty()) {
+        if (others.isEmpty() || (startDays == 0 && endDays == 0)) {
             return;
         }
-        Map<String, Object> row = jdbc.sql("select started_on, ended_on from memberships where id = :id").param("id", membershipId).query().listOfRows().get(0);
-        jdbc.sql("update memberships set updated_at = if(started_on <=> :s and ended_on <=> :e, updated_at, :now), started_on = :s, ended_on = :e where id in (:ids) and deleted_at is null")
-                .param("s", row.get("started_on")).param("e", row.get("ended_on")).param("now", now).param("ids", others).update();
+        jdbc.sql("update memberships set updated_at = :now, started_on = date_add(started_on, interval :s day), ended_on = date_add(ended_on, interval :e day) where id in (:ids) and deleted_at is null")
+                .param("s", startDays).param("e", endDays).param("now", now).param("ids", others).update();
     }
 
     /** 이 행의 환불 시각을 같은 묶음의 다른 행에 옮긴다 (이미 환불한 행은 그대로) */

@@ -441,6 +441,75 @@ class BundleAndBranchRulesTest {
         assertEquals(0L, jdbc.sql("select count(*) from check_ins where center_user_id = :c").param("c", cuB).query(Long.class).single());
     }
 
+    // ---- 지점을 넘긴 통합 회원권: 휴회는 지점마다 따로 ----
+
+    private void handOver(long center) {
+        jdbc.sql("update centers set owner_id = " + other + " where id = " + center).update();
+    }
+
+    private LocalDate endOf(long cu) {
+        return ((java.sql.Date) memberships(cu).get(0).get("ended_on")).toLocalDate();
+    }
+
+    private long pauseWeek(long cu, int from) throws Exception {
+        return num(data(call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cu + ",\"started_on\":\"" + today.plusDays(from) + "\",\"ended_on\":\"" + today.plusDays(from + 6) + "\"}"), 200)).get("id"));
+    }
+
+    @Test
+    void afterHandOverPauseAndReleaseStayAtTheOwnersBranch() throws Exception {
+        long cuA = sell("01077786661");
+        long cuB = partnerRow("01077786661");
+        LocalDate from = endOf(cuA);
+        long ticket = insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on, created_at, updated_at) values (" + centerB + ", " + cuB + ", " + trainer + ", 'PT', 'PAID', 10, 60, 0, '" + today + "', '" + today.plusDays(20) + "', '" + now + "', '" + now + "')");
+        long request = waitingRequest(centerB, cuB, 2);
+        handOver(centerB);
+
+        long pause = pauseWeek(cuA, 0);
+        assertEquals(from.plusDays(7), endOf(cuA));
+        assertEquals(from, endOf(cuB));
+        assertEquals(java.sql.Date.valueOf(today.plusDays(20)), jdbc.sql("select expired_on from pt_tickets where id = " + ticket).query().singleRow().get("expired_on"));
+        assertEquals("PENDING", bookingStatus(request));
+        assertTrue(!pauses.bundleStopped(cuB, today));
+
+        assertNull(tx.execute(st -> pauses.release(pauses.find(pause))));
+        assertEquals(from, endOf(cuA));
+        assertEquals(from, endOf(cuB));
+    }
+
+    @Test
+    void pauseFromBeforeHandOverReleasesBothAndLaterOwnPauseDoesNotLeak() throws Exception {
+        long cuA = sell("01077786662");
+        long cuB = partnerRow("01077786662");
+        LocalDate from = endOf(cuA);
+        long before = pauseWeek(cuA, 0);
+        handOver(centerB);
+        pauseWeek(cuA, 7);
+        assertEquals(from.plusDays(14), endOf(cuA));
+        assertEquals(from.plusDays(7), endOf(cuB));
+        assertNull(tx.execute(st -> pauses.release(pauses.find(before))));
+        assertEquals(from.plusDays(7), endOf(cuA));
+        assertEquals(from, endOf(cuB));
+    }
+
+    @Test
+    void afterHandOverTheNextBundleRowAtMyBranchIsPushedWithoutMovingTheOtherOwnersRow() throws Exception {
+        long cuA = sell("01077786663");
+        long cuB = partnerRow("01077786663");
+        LocalDate end = endOf(cuA);
+        // 지점 B 가 판 통합권의 이용 행이 A 에서 다음 차례다
+        String dates = "'" + end.plusDays(1) + "', '" + end.plusDays(30) + "', '" + now + "', '" + now + "'";
+        long sale = insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, created_at, updated_at) values (" + centerB + ", " + cuB + ", '다음', 1, 0, " + dates + ")");
+        long usage = insert("insert into memberships (center_id, center_user_id, name, months, price, started_on, ended_on, created_at, updated_at) values (" + centerA + ", " + cuA + ", '다음', 1, 0, " + dates + ")");
+        jdbc.sql("update memberships set bundle_id = " + sale + " where id in (" + sale + ", " + usage + ")").update();
+        handOver(centerB);
+
+        pauseWeek(cuA, 0);
+        String startedOn = "select started_on from memberships where id = ";
+        assertEquals(java.sql.Date.valueOf(end.plusDays(8)), jdbc.sql(startedOn + usage).query().singleRow().get("started_on"));
+        assertEquals(java.sql.Date.valueOf(end.plusDays(1)), jdbc.sql(startedOn + sale).query().singleRow().get("started_on"));
+        assertEquals(end, endOf(cuB));
+    }
+
     // ---- 지점 규정: 여러 이용권 휴회 ----
 
     private long cuWithTwoMemberships() {
