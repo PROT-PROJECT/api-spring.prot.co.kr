@@ -27,6 +27,7 @@ public final class UserRoutes {
             "/api/trainers/*/availabilities/slots",
             "/api/trainers/*/booking-options",
             "/api/inquiries",
+            "/api/support-channels",
             "/api/inquiries/summary",
             "/api/inquiries/centers",
             "/api/lessons",

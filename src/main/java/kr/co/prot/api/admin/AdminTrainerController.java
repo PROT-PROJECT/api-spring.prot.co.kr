@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.function.Function;
 import kr.co.prot.api.center.MediaUrls;
 import kr.co.prot.api.common.Dates;
+import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.notification.Notifier;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
@@ -45,8 +47,10 @@ public class AdminTrainerController {
     private final AdminAccountController accounts;
     private final MediaService mediaService;
     private final TransactionTemplate tx;
+    private final Notifier notifier;
 
-    public AdminTrainerController(JdbcClient jdbc, MediaUrls media, AdminAccountController accounts, MediaService mediaService, TransactionTemplate tx) {
+    public AdminTrainerController(JdbcClient jdbc, MediaUrls media, AdminAccountController accounts, MediaService mediaService, TransactionTemplate tx, Notifier notifier) {
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.media = media;
         this.accounts = accounts;
@@ -294,6 +298,7 @@ public class AdminTrainerController {
                 m.put("author_name", author != null && !"알 수 없음".equals(author) ? AdminAccountController.maskName(author) : author);
             }
             m.put("report_count", id(r.get("report_count")));
+            m.put("pending_report_count", id(r.get("pending_report_count")));
             m.put("trainer", trainers.get(id(r.get("trainer_id"))));
             out.add(m);
         }
@@ -301,7 +306,8 @@ public class AdminTrainerController {
     }
 
     private static final String REVIEW_FROM = "reviews t left join lessons l on l.id = t.lesson_id left join center_users cu on cu.id = t.center_user_id";
-    private static final String REVIEW_SELECT = "t.*, l.round as lesson_round, cu.name as author_name, (select count(*) from review_reports rr where rr.review_id = t.id) as report_count";
+    private static final String REVIEW_SELECT = "t.*, l.round as lesson_round, cu.name as author_name, (select count(*) from review_reports rr where rr.review_id = t.id) as report_count, "
+            + "(select count(*) from review_reports rr where rr.review_id = t.id and rr.handled_at is null) as pending_report_count";
 
     @GetMapping("/api/admin/reviews")
     Map<String, Object> reviewIndex(@RequestParam Map<String, String> params, HttpServletRequest request) {
@@ -340,7 +346,75 @@ public class AdminTrainerController {
 
     @GetMapping("/api/admin/reviews/{id}")
     Map<String, Object> reviewShow(@PathVariable("id") String id) {
-        return show(REVIEW_FROM, REVIEW_SELECT, id, "Review", this::reviews);
+        // 상세를 처음 연 때를 신고의 최초 확인 시각으로 남긴다 (대화 신고와 같다)
+        if (id.matches("\\d{1,18}")) {
+            jdbc.sql("update review_reports set first_checked_at = :now where review_id = :id and handled_at is null and first_checked_at is null")
+                    .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", Long.parseLong(id)).update();
+        }
+        return reviewData(id);
+    }
+
+    // 상세에는 처리 전 신고를 붙인다. 이의제기면 앞서 알린 결과, 사유와 이의 사유를 함께 본다
+    private Map<String, Object> reviewData(String idText) {
+        Map<String, Object> out = show(REVIEW_FROM, REVIEW_SELECT, idText, "Review", this::reviews);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) out.get("data");
+        List<Map<String, Object>> pending = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.sql("select * from review_reports where review_id = :id and handled_at is null order by id").param("id", data.get("id")).query().listOfRows()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", r.get("id"));
+            m.put("reporter_type", r.get("user_id") != null ? "user" : "trainer");
+            m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
+            m.put("appealed_at", Dates.plain(ts(r.get("appealed_at"))));
+            m.put("appeal_reason", r.get("appeal_reason"));
+            m.put("result_message", r.get("result_message"));
+            m.put("result_reason", r.get("result_reason"));
+            pending.add(m);
+        }
+        data.put("pending_reports", pending);
+        return out;
+    }
+
+    /** 후기 신고 처리: 화면에서 본 처리 전 신고(report_last_id 까지)에 결과와 사유를 남기고 신고한 사람에게 알린다 (대화 신고 처리와 같은 규칙) */
+    private void handleReviewReports(long reviewId, Map<String, Object> in) {
+        Rules r = Rules.ofBody(in, Map.of("report_result_message", "처리 결과", "report_result_reason", "처리 사유"));
+        r.required("report_last_id").integerBetween("report_last_id", 1, Integer.MAX_VALUE);
+        stringRule(r, in, "report_result_message", "처리 결과", 1000, true);
+        stringRule(r, in, "report_result_reason", "처리 사유", 1000, true);
+        if (in.get("report_appealed_ids") != null && !(in.get("report_appealed_ids") instanceof List<?> ids && ids.stream().allMatch(value -> String.valueOf(value).matches("\\d{1,18}")))) {
+            r.addError("report_appealed_ids", "이의제기 목록", ":attribute 형식이 올바르지 않습니다.");
+        }
+        r.validate();
+        String message = ((String) in.get("report_result_message")).strip();
+        String reason = ((String) in.get("report_result_reason")).strip();
+        long last = Long.parseLong(r.get("report_last_id").replaceFirst("^\\+", ""));
+        java.util.Set<String> seen = in.get("report_appealed_ids") instanceof List<?> ids
+                ? ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.toSet()) : java.util.Set.of();
+        LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
+        tx.executeWithoutResult(status -> {
+            jdbc.sql("select id from reviews where id = :r for update").param("r", reviewId).query().listOfRows();
+            List<Map<String, Object>> pending = jdbc.sql("select id, user_id, trainer_id, appealed_at from review_reports where review_id = :r and handled_at is null and id <= :last for update")
+                    .param("r", reviewId).param("last", last).query().listOfRows();
+            if (pending.isEmpty()) {
+                throw new FailedException("처리할 신고가 없습니다.");
+            }
+            // 화면을 연 뒤에 들어온 이의제기는 읽지 않은 채 종결하지 않는다
+            if (pending.stream().anyMatch(report -> report.get("appealed_at") != null && !seen.contains(String.valueOf(report.get("id"))))) {
+                throw new FailedException("그사이 이의제기가 들어왔습니다. 새로고침한 뒤 확인해 주세요.");
+            }
+            // 처음 안내와 이의제기 답은 따로 남긴다
+            for (boolean appealed : new boolean[] {false, true}) {
+                String columns = appealed ? "appeal_result_message = :m, appeal_result_reason = :reason, appeal_result_notified_at = :now" : "result_message = :m, result_reason = :reason, result_notified_at = :now";
+                jdbc.sql("update review_reports set " + columns + " where review_id = :r and handled_at is null and id <= :last and appealed_at is " + (appealed ? "not null" : "null"))
+                        .param("m", message).param("reason", reason).param("now", now).param("r", reviewId).param("last", last).update();
+            }
+            jdbc.sql("update review_reports set handled_at = :now, updated_at = :now where review_id = :r and handled_at is null and id <= :last")
+                    .param("now", now).param("r", reviewId).param("last", last).update();
+            for (String type : List.of("user", "trainer")) {
+                List<Long> reporters = pending.stream().map(report -> report.get(type + "_id")).filter(java.util.Objects::nonNull).map(value -> ((Number) value).longValue()).toList();
+                notifier.send(type, reporters, "REPORT_RESULT", "신고 처리 결과", "신고하신 내용의 처리 결과를 확인해 주세요.", null, null);
+            }
+        });
     }
 
     // ---- 쓰기 (PHP Admin\\ReviewController, TrainerCertificateController 의 update, destroy) ----
@@ -369,11 +443,16 @@ public class AdminTrainerController {
     Map<String, Object> reviewUpdate(@PathVariable("id") String idText, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> review = findRow("reviews", idText, "Review");
         Map<String, Object> in = body == null ? Map.of() : body;
+        // 신고 처리는 후기 내용을 고치지 않는다
+        if (in.containsKey("report_last_id")) {
+            handleReviewReports(id(review.get("id")), in);
+            return reviewData(idText);
+        }
         // 이미 나만 보기인 후기를 관리자 비공개로 확정한다. 내용과 답글은 그대로 둔다
         if (List.of("1", "true").contains(String.valueOf(in.get("hidden_by_admin")))) {
             jdbc.sql("update reviews set updated_at = if(is_private = 1 and hidden_by_admin = 1, updated_at, :now), is_private = 1, hidden_by_admin = 1 where id = :id")
                     .param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id(review.get("id"))).update();
-            return show(REVIEW_FROM, REVIEW_SELECT, idText, "Review", this::reviews);
+            return reviewData(idText);
         }
         Rules r = Rules.ofBody(in, ATTRS);
         stringRule(r, in, "content", "content", 500, true);
@@ -390,12 +469,21 @@ public class AdminTrainerController {
             jdbc.sql("update reviews set reply = :r, replied_at = :at, updated_at = :now where id = :id")
                     .param("r", reply, java.sql.Types.VARCHAR).param("at", reply == null ? null : now, java.sql.Types.TIMESTAMP).param("now", now).param("id", id).update();
         }
-        return show(REVIEW_FROM, REVIEW_SELECT, String.valueOf(id), "Review", this::reviews);
+        return reviewData(String.valueOf(id));
     }
 
     @DeleteMapping("/api/admin/reviews")
     Map<String, Object> reviewDestroy(@RequestBody(required = false) Map<String, Object> body) {
-        return hardDelete("reviews", body);
+        // 처리 전(이의제기 포함) 신고가 있는 후기는 신고한 사람에게 결과를 알리지 않은 채 지우지 않는다
+        // 확인과 삭제 사이에 신고나 이의제기가 들어오지 않게 후기 행(신고 등록)과 신고 행(이의제기)을 잠근다
+        List<Long> ids = AdminCatalogController.validateIds(body);
+        return tx.execute(s -> {
+            jdbc.sql("select id from reviews where id in (:ids) order by id for update").param("ids", ids).query().listOfRows();
+            if (jdbc.sql("select handled_at from review_reports where review_id in (:ids) for update").param("ids", ids).query().listOfRows().stream().anyMatch(report -> report.get("handled_at") == null)) {
+                throw new FailedException("처리하지 않은 신고가 있는 후기는 신고를 먼저 처리해 주세요.");
+            }
+            return hardDelete("reviews", body);
+        });
     }
 
     @RequestMapping(value = "/api/admin/trainer-certificates/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})

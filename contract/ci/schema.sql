@@ -590,6 +590,8 @@ CREATE TABLE `conversation_reports` (
   `appealed_at` datetime DEFAULT NULL,
   `appeal_result_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `appeal_result_notified_at` datetime DEFAULT NULL,
+  `result_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appeal_result_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `conversation_reports_user_id_foreign` (`user_id`),
   KEY `conversation_reports_trainer_id_foreign` (`trainer_id`),
@@ -1104,7 +1106,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=160 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=168 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1566,17 +1568,26 @@ DROP TABLE IF EXISTS `review_reports`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `review_reports` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `review_id` bigint unsigned NOT NULL,
+  `review_id` bigint unsigned DEFAULT NULL,
   `user_id` bigint unsigned DEFAULT NULL,
   `trainer_id` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `first_checked_at` datetime DEFAULT NULL,
+  `handled_at` datetime DEFAULT NULL,
+  `result_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `result_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `result_notified_at` datetime DEFAULT NULL,
+  `appeal_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appealed_at` datetime DEFAULT NULL,
+  `appeal_result_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appeal_result_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appeal_result_notified_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `review_reports_review_id_user_id_unique` (`review_id`,`user_id`),
-  UNIQUE KEY `review_reports_review_id_trainer_id_unique` (`review_id`,`trainer_id`),
   KEY `review_reports_user_id_foreign` (`user_id`),
   KEY `review_reports_trainer_id_foreign` (`trainer_id`),
-  CONSTRAINT `review_reports_review_id_foreign` FOREIGN KEY (`review_id`) REFERENCES `reviews` (`id`) ON DELETE CASCADE,
+  KEY `review_reports_review_id_index` (`review_id`),
+  CONSTRAINT `review_reports_review_id_foreign` FOREIGN KEY (`review_id`) REFERENCES `reviews` (`id`) ON DELETE SET NULL,
   CONSTRAINT `review_reports_trainer_id_foreign` FOREIGN KEY (`trainer_id`) REFERENCES `trainers` (`id`),
   CONSTRAINT `review_reports_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -2004,6 +2015,7 @@ CREATE TABLE `users` (
   `attendance_count` int unsigned NOT NULL DEFAULT '0',
   `representative_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `restored_at` datetime DEFAULT NULL COMMENT '이 시각 전에 발급한 토큰은 받지 않는다',
+  `kept_title` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_nickname_unique` (`nickname`),
   KEY `users_center_id_index` (`center_id`),

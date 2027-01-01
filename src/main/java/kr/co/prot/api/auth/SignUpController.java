@@ -46,13 +46,10 @@ public class SignUpController {
         accepted(rules, body, "age", "만 14세 이상");
         accepted(rules, body, "terms", "서비스 이용약관");
         accepted(rules, body, "privacy", "개인정보 처리방침");
-        Object marketing = agree(body, "marketing");
-        if (marketing != null && !List.of("1", "0", "true", "false").contains(marketing.toString()) || marketing instanceof String s && !List.of("1", "0").contains(s)) {
-            rules.addError("agrees.marketing", "마케팅 정보 수신", ":attribute(은)는 참 또는 거짓이어야 합니다.");
-        }
+        boolean marketingAgreed = optional(rules, body, "marketing", "마케팅 정보 수신");
+        boolean locationAgreed = optional(rules, body, "location", "위치기반서비스 이용약관");
         rules.validate();
         String contact = rules.get("contact").replaceAll("[^0-9]", "");
-        boolean marketingAgreed = marketing != null && List.of("1", "true", "on", "yes").contains(marketing.toString().toLowerCase());
         String platform = platform(request);
         return signUp(AccountType.USER, contact, request, now -> {
             long id = insert("insert into users (name, contact, terms_agreed_at, marketing_agreed_at, created_at, updated_at) values (:n, :c, :now, :m, :now, :now)",
@@ -60,6 +57,10 @@ public class SignUpController {
             consent("user", id, "USER_TERMS", platform, now);
             if (marketingAgreed) {
                 consent("user", id, "MARKETING", platform, now);
+            }
+            if (locationAgreed) {
+                jdbc.sql("update users set location_agreed_at = :now where id = :id").param("now", now).param("id", id).update();
+                consent("user", id, "LOCATION_TERMS", platform, now);
             }
             return id;
         });
@@ -172,6 +173,15 @@ public class SignUpController {
 
     private static Object agree(Map<String, Object> body, String key) {
         return body != null && body.get("agrees") instanceof Map<?, ?> m ? m.get(key) : null;
+    }
+
+    // 선택 동의 (nullable|boolean): 1, 0, true, false 만 받고 빠졌으면 동의하지 않은 것
+    private static boolean optional(Rules rules, Map<String, Object> body, String key, String label) {
+        Object v = agree(body, key);
+        if (v != null && !List.of("1", "0", "true", "false").contains(v.toString()) || v instanceof String s && !List.of("1", "0").contains(s)) {
+            rules.addError("agrees." + key, label, ":attribute(은)는 참 또는 거짓이어야 합니다.");
+        }
+        return v != null && List.of("1", "true").contains(v.toString());
     }
 
     // accepted — "yes", "on", 1, "1", true, "true" 만 동의로 본다. 빠졌어도 실패한다

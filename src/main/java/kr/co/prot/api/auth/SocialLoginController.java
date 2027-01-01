@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import kr.co.prot.api.common.Dates;
@@ -278,18 +279,21 @@ public class SocialLoginController {
                 r.addError("agrees." + e.getKey(), e.getValue(), ":attribute에 동의해야 합니다.");
             }
         }
-        // 마케팅(선택): 번호 가입과 같은 검사 (1, 0, true, false 만)
-        Object mk = a.get("marketing");
-        if (mk != null && !List.of("1", "0", "true", "false").contains(mk.toString())) {
-            r.addError("agrees.marketing", "마케팅 정보 수신", ":attribute(은)는 참 또는 거짓이어야 합니다.");
+        // 마케팅, 위치기반서비스(선택): 번호 가입과 같은 검사 (1, 0, true, false 만)
+        for (Map.Entry<String, String> e : Map.of("marketing", "마케팅 정보 수신", "location", "위치기반서비스 이용약관").entrySet()) {
+            Object v = a.get(e.getKey());
+            if (v != null && !List.of("1", "0", "true", "false").contains(v.toString())) {
+                r.addError("agrees." + e.getKey(), e.getValue(), ":attribute(은)는 참 또는 거짓이어야 합니다.");
+            }
         }
-        boolean marketing = mk != null && ACCEPTED.contains(mk.toString().toLowerCase());
+        boolean marketing = ACCEPTED.contains(String.valueOf(a.get("marketing")).toLowerCase());
+        boolean location = ACCEPTED.contains(String.valueOf(a.get("location")).toLowerCase());
         r.validate();
         // 번호와 이메일이 서로 다른 회원을 가리킨 경우: 같은 번호의 계정을 하나 더 만들지 않는다
         if (phoneOwner != null) {
             throw new FailedException("이미 가입된 휴대폰 번호입니다. 쓰던 방법으로 로그인한 뒤 연결해 주세요.");
         }
-        long id = createUser(who, request, marketing);
+        long id = createUser(who, request, marketing, location);
         insertLink(id, who);
         return signedIn(jdbc.sql("select * from users where id = :id").param("id", id).query().listOfRows().get(0), true, false, request);
     }
@@ -335,19 +339,27 @@ public class SocialLoginController {
                 "restore_ticket", tickets.issueFor("social_restore", 600_000, Map.of("user_id", ((Number) u.get("id")).longValue(), "provider", who.provider(), "puid", who.id()))));
     }
 
-    private long createUser(SocialIdentity who, HttpServletRequest request, boolean marketing) {
+    private long createUser(SocialIdentity who, HttpServletRequest request, boolean marketing, boolean location) {
         LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
         String name = who.name() == null ? "" : Rules.phpTrim(who.name().replaceAll("\\p{Cntrl}", ""));
         if (name.isEmpty() || name.codePointCount(0, name.length()) > 50) {
             name = "회원";   // 번호 가입의 이름 규칙(문자열, 50자 이하)에 어긋나면 기본값
         }
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
-        jdbc.sql("insert into users (name, contact, terms_agreed_at, marketing_agreed_at, created_at, updated_at) values (:n, :c, :t, :m, :now, :now)")
-                .param("n", name).param("c", who.phone(), java.sql.Types.VARCHAR).param("t", now).param("m", marketing ? now : null, java.sql.Types.TIMESTAMP).param("now", now).update(keys);
+        jdbc.sql("insert into users (name, contact, terms_agreed_at, marketing_agreed_at, location_agreed_at, created_at, updated_at) values (:n, :c, :t, :m, :l, :now, :now)")
+                .param("n", name).param("c", who.phone(), java.sql.Types.VARCHAR).param("t", now).param("m", marketing ? now : null, java.sql.Types.TIMESTAMP)
+                .param("l", location ? now : null, java.sql.Types.TIMESTAMP).param("now", now).update(keys);
         long id = keys.getKey().longValue();
         String platform = request.getHeader("X-Client-Platform");
         boolean known = platform != null && List.of("IOS", "ANDROID", "WEB").contains(platform);
-        for (String doc : marketing ? List.of("USER_TERMS", "MARKETING") : List.of("USER_TERMS")) {
+        List<String> docs = new ArrayList<>(List.of("USER_TERMS"));
+        if (marketing) {
+            docs.add("MARKETING");
+        }
+        if (location) {
+            docs.add("LOCATION_TERMS");
+        }
+        for (String doc : docs) {
             jdbc.sql("insert into consent_records (account_type, account_id, document, version, center_id, platform, agreed_at, created_at, updated_at) values ('user', :id, :d, :v, null, :p, :now, :now, :now)")
                     .param("id", id).param("d", doc).param("v", ConsentVersions.of(doc)).param("p", known ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
         }

@@ -153,7 +153,7 @@ public class AdminConversationController {
             m.put("created_at", Dates.isoUtc(Dates.plain(ts(r.get("created_at")))));
             boolean urgent = kr.co.prot.api.common.ReportUrgency.is(r.get("reason"));
             java.time.LocalDateTime reportedAt = (java.time.LocalDateTime) ts(r.get("created_at"));
-            for (String column : List.of("first_checked_at", "result_message", "result_notified_at", "appeal_reason", "appealed_at", "appeal_result_message")) {
+            for (String column : List.of("first_checked_at", "result_message", "result_reason", "result_notified_at", "appeal_reason", "appealed_at", "appeal_result_message", "appeal_result_reason")) {
                 m.put(column, Dates.plain(ts(r.get(column))));
             }
             m.put("first_check_due_at", (urgent ? urgentDueAt(reportedAt) : firstCheckDueAt(reportedAt)).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));

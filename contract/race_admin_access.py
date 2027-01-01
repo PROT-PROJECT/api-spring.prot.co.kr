@@ -166,7 +166,7 @@ def scenario_revoke(ids, tokens, kind):
     time.sleep(0.6)
     if kind == "conversation":
         rep = sql("select max(id) from conversation_reports where conversation_id=%d" % cid)
-        code = http("PATCH", "/api/admin/conversations/%d/reports/handle" % cid, tokens["applicant"], {"last_report_id": int(rep)})[0]
+        code = http("PATCH", "/api/admin/conversations/%d/reports/handle" % cid, tokens["applicant"], {"result_message": "확인", "result_reason": "확인", "last_report_id": int(rep)})[0]
     else:
         code = http("PATCH", "/api/admin/inquiries/%d" % cid, tokens["applicant"], {"type": "ETC", "title": TAG, "description": "본문", "answer": "답"})[0]
     done = time.monotonic()

@@ -253,19 +253,25 @@ public class CheckInWriteController {
         m.put("xp", xp);
         m.put("is_first_check_in", !rewardedToday && previousXp == 0 ? 1 : 0);
         m.put("is_return", !rewardedToday && previousDate != null && ChronoUnit.DAYS.between(previousDate, today) - 1 >= RETURN_ABSENT_DAYS ? 1 : 0);
-        String title = GrowthController.findTitle(xp);
-        String oldTitle = GrowthController.findTitle((int) previousXp);
-        String next = GrowthController.findNextTitle(xp);
-        String goal = xp < GrowthController.threshold("NOVICE") ? "NOVICE" : next;
-        m.put("new_title", java.util.Objects.equals(title, oldTitle) ? null : title);
+        // 칭호는 누적 출석일 기준이다. 오늘 다른 지점에서 이미 출석했으면 날짜가 늘지 않는다
+        String kept = jdbc.sql("select kept_title from users where id = :u").param("u", userId).query().listOfRows().get(0).get("kept_title") instanceof String k ? k : null;
+        int titleDays = GrowthController.titleDays(jdbc, userId, today);
+        int previousDays = jdbc.sql("select count(distinct checked_in_on) from check_ins where center_user_id in (select id from center_users where user_id = :u) and checked_in_on <= :t and id <> :id")
+                .param("u", userId).param("t", today).param("id", checkInId).query(Integer.class).single();
+        int level = GrowthController.level(titleDays, kept);
+        String title = GrowthController.titleAt(level);
+        String next = GrowthController.titleAt(level + 1);
+        String goal = GrowthController.goalTitle(level);
+        m.put("new_title", level > GrowthController.level(previousDays, kept) ? title : null);
         m.put("title", title);
-        m.put("title_xp", title == null ? null : GrowthController.threshold(title));
+        m.put("title_xp", title == null ? null : GrowthController.threshold(title) * CHECK_IN_XP);
         m.put("next_title", next);
-        m.put("next_title_xp", next == null ? null : GrowthController.threshold(next));
+        m.put("next_title_xp", next == null ? null : GrowthController.threshold(next) * CHECK_IN_XP);
         m.put("goal_title", goal);
-        m.put("remaining_check_ins", goal == null ? null : (int) Math.ceil((GrowthController.threshold(goal) - xp) / (double) CHECK_IN_XP));
-        m.put("earned_title_count", (int) GrowthController.TITLES.stream().filter(t -> t.getValue() <= xp).count());
+        m.put("remaining_check_ins", goal == null ? null : GrowthController.threshold(goal) - titleDays);
+        m.put("earned_title_count", level + 1);
         m.put("title_count", GrowthController.TITLES.size());
+        m.put("title_days", titleDays);
         return m;
     }
 

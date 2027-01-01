@@ -96,7 +96,7 @@ public class WithdrawnAccountEraser {
         hasFailed |= eraseOwners();
         // 이미 개인정보를 지운 회원에게 출석 횟수와 경험치가 남아 있으면 지운다 (경험치를 남기던 때에 지운 계정)
         for (Long userId : jdbc.sql("select u.id from users u where u.deleted_at is not null and u.personal_info_erased_at is not null and (u.xp > 0 or u.attendance_count > 0"
-                + " or u.representative_title is not null or exists (select 1 from xp_histories x where x.user_id = u.id))").query(Long.class).list()) {
+                + " or u.representative_title is not null or u.kept_title is not null or exists (select 1 from xp_histories x where x.user_id = u.id))").query(Long.class).list()) {
             eraseGrowth(userId);
         }
         // 이미 개인정보를 지운 회원의 출석이 남아 있으면 분리해 보관한다 (출석을 분리하기 전에 지운 계정)
@@ -158,7 +158,7 @@ public class WithdrawnAccountEraser {
     /** User::eraseGrowth — 계정에 딸린 출석 횟수, 경험치, 칭호. 헬스장 명부의 출석 기록(check_ins)은 eraseCenterUserRecords 가 분리 보관한다 */
     private void eraseGrowth(long userId) {
         jdbc.sql("delete from xp_histories where user_id = :id").param("id", userId).update();
-        jdbc.sql("update users set xp = 0, attendance_count = 0, representative_title = null, updated_at = :now where id = :id and (xp <> 0 or attendance_count <> 0 or representative_title is not null)")
+        jdbc.sql("update users set xp = 0, attendance_count = 0, representative_title = null, kept_title = null, updated_at = :now where id = :id and (xp <> 0 or attendance_count <> 0 or representative_title is not null or kept_title is not null)")
                 .param("now", now()).param("id", userId).update();
     }
 

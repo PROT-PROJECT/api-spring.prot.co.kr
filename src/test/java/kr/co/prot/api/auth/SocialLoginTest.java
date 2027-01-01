@@ -512,6 +512,14 @@ class SocialLoginTest {
         jdbc.sql("delete from users where id = (select user_id from user_social_accounts where provider_user_id = 'apple-020')").update();
     }
 
+    @Test
+    void locationConsentIsRecordedOnlyWhenChosen() throws Exception {
+        call("/api/social/kakao", kakaoBody("t-nophone", ",\"agrees\":{\"age\":true,\"terms\":true,\"privacy\":true,\"location\":\"x\"}"), null, 422);
+        call("/api/social/kakao", kakaoBody("t-nophone", ",\"agrees\":{\"age\":\"1\",\"terms\":\"1\",\"privacy\":\"1\",\"location\":\"1\"}"), null, 200);
+        assertEquals(1, userCount("name = '번호없음' and location_agreed_at is not null and marketing_agreed_at is null"));
+        assertEquals(2, jdbc.sql("select count(*) from consent_records where account_type = 'user' and document in ('USER_TERMS','LOCATION_TERMS') and account_id = (select id from users where name = '번호없음')").query(Long.class).single());
+    }
+
     /** 웹 화면의 multipart(agrees[age]=1 ...)는 RequestNormalizeFilter 가 모든 값이 문자열인 중첩 JSON 으로 바꿔 준다 (MockMvc 는 multipart 본문을 풀지 않아 그 결과 모양으로 시험한다) */
     @Test
     void normalizedMultipartShapeWorks() throws Exception {
