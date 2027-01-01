@@ -33,10 +33,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class CenterExportController {
 
-    static final int AFTER_END_DAYS = 30;
+    public static final int AFTER_END_DAYS = 30;
     // 이용 종료일(마지막으로 이용한 날, center_subscriptions s). 화면(ownerBilling.js getLastUsedOn)과 같다:
     // 결제한 기간 안에 해지를 신청했으면 그 기간의 끝(끝내는 작업은 다음 날 돈다), 그 밖에는 끝낸 날
-    static final String LAST_USED_ON = """
+    public static final String LAST_USED_ON = """
             cast(case when s.status = 'CANCEL_RESERVED' then s.period_ended_on
                       when s.end_reason = 'CANCELED' and date(s.cancel_requested_at) <= s.period_ended_on then s.period_ended_on
                       else date(s.ended_at) end as char)""";

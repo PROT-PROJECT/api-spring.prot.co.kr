@@ -24,8 +24,10 @@ class SchedulerTrigger {
     private final WithdrawnAccountEraser eraser;
 
     private final CheckInRetention retention;
+    private final ClosedCenterEraser closedCenters;
 
-    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays, WithdrawnAccountEraser eraser, CheckInRetention retention) {
+    SchedulerTrigger(ScheduledCommands commands, HqNoticeController hqNotices, PruneCommands prune, HolidaySync holidays, WithdrawnAccountEraser eraser, CheckInRetention retention, ClosedCenterEraser closedCenters) {
+        this.closedCenters = closedCenters;
         this.retention = retention;
         this.commands = commands;
         this.prune = prune;
@@ -53,6 +55,7 @@ class SchedulerTrigger {
                 }
             }
             case "purge-retained-check-ins" -> retention.purge();
+            case "erase-closed-centers" -> closedCenters.eraseScheduled();
             case "push-notices" -> commands.pushNotices();
             case "hq-notices" -> hqNotices.publishDue();
             case "pt-health-purge" -> commands.purgePtHealthRecords();
