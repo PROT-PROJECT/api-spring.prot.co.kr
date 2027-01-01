@@ -1,6 +1,7 @@
 package kr.co.prot.api.owner;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -105,12 +106,12 @@ public class CenterExerciseController {
         return ok();
     }
 
-    /** 보유 기구의 수량과 이 센터에서 보일 분류를 바꾼다 (part 를 안 보내면 그대로, 공용 분류와 같으면 비운다). 이름은 전 센터 공용이라 바꾸지 않는다 */
+    /** 보유 기구의 수량, 이 센터에서 보일 분류와 이름을 바꾼다 (part, name 을 안 보내면 그대로, 공용 값과 같으면 비운다. name 은 빈 값도 비운다). 공용 운동 목록은 바꾸지 않는다 */
     @PatchMapping("/api/owner/center-exercises/{exerciseId}")
     Map<String, Object> ownerQuantity(@PathVariable("exerciseId") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         int quantity = quantity(body, true);
-        Rules part = Rules.ofBody(body, Map.of("part", "분류")).in("part", OwnerCatalogController.PARTS);
-        part.validate();
+        Rules own = Rules.ofBody(body, Map.of("part", "분류", "name", "기구 이름")).in("part", OwnerCatalogController.PARTS).string("name", 50).noControlChars("name");
+        own.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
         if (!idText.matches("\\d{1,18}")) {
             throw new FailedException("보유 중인 기구가 아닙니다.");
@@ -121,9 +122,16 @@ public class CenterExerciseController {
         }
         jdbc.sql("update center_exercises set updated_at = if(quantity <=> :q, updated_at, :now), quantity = :q where center_id = :c and exercise_id = :e")
                 .param("q", quantity).param("now", LocalDateTime.now(Dates.SEOUL)).param("c", centerId).param("e", exerciseId).update();
-        if (part.filled("part")) {
+        if (own.filled("part")) {
             jdbc.sql("update center_exercises set part = (select nullif(:p, e.part) from exercises e where e.id = :e), updated_at = :now where center_id = :c and exercise_id = :e")
-                    .param("p", part.get("part")).param("now", LocalDateTime.now(Dates.SEOUL)).param("c", centerId).param("e", exerciseId).update();
+                    .param("p", own.get("part")).param("now", LocalDateTime.now(Dates.SEOUL)).param("c", centerId).param("e", exerciseId).update();
+        }
+        // 빈 글은 null 로 들어오므로 키가 있는지로 본다
+        if (body.containsKey("name")) {
+            String common = jdbc.sql("select name from exercises where id = :e").param("e", exerciseId).query(String.class).single();
+            String name = own.filled("name") && !own.get("name").equals(common) ? own.get("name") : null;
+            jdbc.sql("update center_exercises set custom_name = :n, updated_at = :now where center_id = :c and exercise_id = :e")
+                    .param("n", name, Types.VARCHAR).param("now", LocalDateTime.now(Dates.SEOUL)).param("c", centerId).param("e", exerciseId).update();
         }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("exercise_id", exerciseId);

@@ -475,7 +475,7 @@ public class OwnerCatalogController {
                 .integerBetween("page", 1, Integer.MAX_VALUE).integerBetween("per_page", 1, Integer.MAX_VALUE);
         rules.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
-        // ce 는 이 센터의 보유 기구 행 (센터와 운동마다 하나). 분류는 센터가 따로 정한 값이 있으면 그것을 쓴다
+        // ce 는 이 센터의 보유 기구 행 (센터와 운동마다 하나). 분류와 이름은 센터가 따로 정한 값이 있으면 그것을 쓴다
         String search = " from exercises e left join center_exercises ce on ce.exercise_id = e.id and ce.center_id = :c where e.deleted_at is null";
         Map<String, Object> bind = new HashMap<>();
         bind.put("c", centerId);
@@ -484,7 +484,7 @@ public class OwnerCatalogController {
             bind.put("part", rules.get("part"));
         }
         if (rules.filled("word")) {
-            search += " and (e.name like :w or e.equipment like :w)";
+            search += " and (e.name like :w or ce.custom_name like :w or e.equipment like :w)";
             bind.put("w", "%" + rules.get("word") + "%");
         }
         String owned = " and ce.id is not null";
@@ -493,11 +493,12 @@ public class OwnerCatalogController {
         int page = Paginator.pageOf(params.get("page"));
         long total = jdbc.sql("select count(*)" + where).params(bind).query(Long.class).single();
         List<Map<String, Object>> items = new ArrayList<>();
-        for (Map<String, Object> r : jdbc.sql("select e.*, ce.id is not null as is_owned, ce.quantity as quantity, coalesce(ce.part, e.part) as center_part" + where + " order by e.`order`, e.id limit :limit offset :offset")
+        for (Map<String, Object> r : jdbc.sql("select e.*, ce.id is not null as is_owned, ce.quantity as quantity, coalesce(ce.part, e.part) as center_part, coalesce(ce.custom_name, e.name) as center_name" + where + " order by e.`order`, e.id limit :limit offset :offset")
                 .params(bind).param("limit", perPage).param("offset", (long) (page - 1) * perPage).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", ((Number) r.get("id")).longValue());
-            m.put("name", r.get("name"));
+            m.put("name", r.get("center_name"));
+            m.put("default_name", r.get("name"));
             m.put("equipment", r.get("equipment"));
             m.put("part", r.get("center_part"));
             m.put("default_part", r.get("part"));
