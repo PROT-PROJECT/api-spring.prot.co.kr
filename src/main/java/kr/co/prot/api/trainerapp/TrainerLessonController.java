@@ -1,5 +1,6 @@
 package kr.co.prot.api.trainerapp;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -32,7 +33,10 @@ public class TrainerLessonController {
     private final kr.co.prot.api.conversation.ConversationWriter conversations;
     private final TrainerMeController trainerMe;
 
-    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, kr.co.prot.api.center.CenterService centers, kr.co.prot.api.conversation.ConversationWriter conversations, TrainerMeController trainerMe) {
+    private final Contracts contracts;
+
+    public TrainerLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, kr.co.prot.api.lesson.LessonController lessons, kr.co.prot.api.routine.RoutineController routines, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, kr.co.prot.api.center.CenterService centers, kr.co.prot.api.conversation.ConversationWriter conversations, TrainerMeController trainerMe, Contracts contracts) {
+        this.contracts = contracts;
         this.trainerMe = trainerMe;
         this.conversations = conversations;
         this.centers = centers;
@@ -632,6 +636,9 @@ public class TrainerLessonController {
             }
             if (!"SCHEDULED".equals(lesson.get("status"))) {
                 return "예정된 수업만 시작할 수 있습니다.";
+            }
+            if (lesson.get("pt_ticket_id") != null && contracts.isTicketUnsigned(((Number) lesson.get("pt_ticket_id")).longValue())) {
+                return "회원이 계약서에 서명한 뒤 시작할 수 있어요.";
             }
             java.time.LocalDateTime now = now();
             if (!((java.time.LocalDateTime) lesson.get("scheduled_ended_at")).isAfter(now)) {

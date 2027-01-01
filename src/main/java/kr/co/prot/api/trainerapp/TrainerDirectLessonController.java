@@ -1,5 +1,6 @@
 package kr.co.prot.api.trainerapp;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -39,7 +40,10 @@ public class TrainerDirectLessonController {
     private final Notifier notifier;
     private final MembershipPauseService pauses;
 
-    public TrainerDirectLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, TransactionTemplate tx, Notifier notifier, MembershipPauseService pauses) {
+    private final Contracts contracts;
+
+    public TrainerDirectLessonController(JdbcClient jdbc, TrainerCenter trainerCenter, TransactionTemplate tx, Notifier notifier, MembershipPauseService pauses, Contracts contracts) {
+        this.contracts = contracts;
         this.pauses = pauses;
         this.jdbc = jdbc;
         this.trainerCenter = trainerCenter;
@@ -152,6 +156,9 @@ public class TrainerDirectLessonController {
             }
             Map<String, Object> ticket = found.get(0);
             long ticketId = ((Number) ticket.get("id")).longValue();
+            if (contracts.isTicketUnsigned(ticketId)) {
+                return "회원이 계약서에 서명한 뒤 등록할 수 있어요.";
+            }
             LocalDateTime end = start.plusMinutes(((Number) ticket.get("lesson_minutes")).longValue());
             if (jdbc.sql("select count(*) from lessons where trainer_id = :t and status != 'CANCELED' and scheduled_started_at < :e and scheduled_ended_at > :s")
                     .param("t", trainer.id()).param("e", end).param("s", start).query(Long.class).single() > 0) {

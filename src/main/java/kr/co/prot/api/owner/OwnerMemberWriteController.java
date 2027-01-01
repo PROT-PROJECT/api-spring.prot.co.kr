@@ -1,5 +1,6 @@
 package kr.co.prot.api.owner;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,7 +54,10 @@ public class OwnerMemberWriteController {
     private final Notifier notifier;
     private final MembershipPauseService pauses;
 
-    public OwnerMemberWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerMemberController members, OwnerPaymentController paymentView, Notifier notifier, MembershipPauseService pauses) {
+    private final Contracts contracts;
+
+    public OwnerMemberWriteController(JdbcClient jdbc, TransactionTemplate tx, OwnerCenter ownerCenter, OwnerMemberController members, OwnerPaymentController paymentView, Notifier notifier, MembershipPauseService pauses, Contracts contracts) {
+        this.contracts = contracts;
         this.pauses = pauses;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -403,6 +407,7 @@ public class OwnerMemberWriteController {
             item.put("name", membership.get("name"));
             item.put("price", membership.get("price"));
             createPaid("membership", item, membershipId, r, now);
+            contracts.issueMembership(membershipId, now);
         }
         if (pt != null) {
             LocalDate expiredOn = PtPeriod.expiredOn(today, pt.get("valid_days"), pt.get("valid_months"));
@@ -428,6 +433,7 @@ public class OwnerMemberWriteController {
             item.put("name", pt.get("name"));
             item.put("price", pt.get("price"));
             ptPayment = createPaid("pt", item, ticketId, r, now);
+            contracts.issuePtTicket(ticketId, now);
             assignTrainer(trainer, centerUser, centerUserName, now);
         }
         return ptPayment;

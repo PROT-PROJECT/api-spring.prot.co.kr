@@ -1,5 +1,6 @@
 package kr.co.prot.api.trainerapp;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,7 +40,10 @@ public class TrainerBookingController {
     private final kr.co.prot.api.notification.Notifier notifier;
     private final MembershipPauseService pauses;
 
-    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, TrainerMeController me, MembershipPauseService pauses) {
+    private final Contracts contracts;
+
+    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, TrainerMeController me, MembershipPauseService pauses, Contracts contracts) {
+        this.contracts = contracts;
         this.pauses = pauses;
         this.me = me;
         this.tx = tx;
@@ -316,6 +320,7 @@ public class TrainerBookingController {
                 .param("cp", policy, java.sql.Types.VARCHAR).param("ch", hours, java.sql.Types.INTEGER).param("s", startedOn).param("e", expiredOn)
                 .param("pr", pauseRule == null ? null : pauseRule.toString(), java.sql.Types.VARCHAR).param("r", ((Number) rule.get("is_booking_restorable")).intValue()).param("now", now).update(keys);
         long ticketId = keys.getKey().longValue();
+        contracts.issuePtTicket(ticketId, now);
         jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source, created_at, updated_at) select :t, :cu, 'TICKET', :now, :now from dual where not exists (select 1 from trainer_users where trainer_id = :t and center_user_id = :cu)")
                 .param("t", b.get("trainer_id")).param("cu", b.get("center_user_id")).param("now", now).update();
         return ticketId;
