@@ -1,5 +1,6 @@
 package kr.co.prot.api.trainerapp;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,7 +40,10 @@ public class TrainerBookingController {
     private final kr.co.prot.api.notification.Notifier notifier;
     private final MembershipPauseService pauses;
 
-    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, TrainerMeController me, MembershipPauseService pauses) {
+    private final Contracts contracts;
+
+    public TrainerBookingController(JdbcClient jdbc, TrainerCenter trainerCenter, CenterService centers, TrainerUserController users, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.notification.Notifier notifier, TrainerMeController me, MembershipPauseService pauses, Contracts contracts) {
+        this.contracts = contracts;
         this.pauses = pauses;
         this.me = me;
         this.tx = tx;
@@ -196,6 +200,9 @@ public class TrainerBookingController {
                 pauses.stopNewTicket(ticketId);
                 jdbc.sql("update payments set pt_ticket_id = :t, updated_at = :now where pt_booking_id = :b and status = 'PAID'")
                         .param("t", ticketId).param("now", now).param("b", bookingId).update();
+                // 결제를 이용권에 이은 뒤에 발행해야 실납부액, 결제일, 수단이 계약서에 남는다. 조건은 주문(결제) 때의 것을 쓴다
+                contracts.issuePtTicket(ticketId, now, jdbc.sql("select created_at from pt_booking_orders where pt_booking_id = :b limit 1").param("b", bookingId)
+                        .query(LocalDateTime.class).optional().orElse(now));
             }
             jdbc.sql("""
                     insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, pt_booking_id, round, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at)

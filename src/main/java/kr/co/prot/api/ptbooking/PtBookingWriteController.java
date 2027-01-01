@@ -1,5 +1,6 @@
 package kr.co.prot.api.ptbooking;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -51,8 +52,11 @@ public class PtBookingWriteController {
     private final String environment;
     private final MembershipPauseService pauses;
 
+    private final Contracts contracts;
+
     public PtBookingWriteController(JdbcClient jdbc, TransactionTemplate tx, CurrentCenter currentCenter, CenterService centers, AvailabilityController availability, Notifier notifier,
-                                    PtBookingController bookings, @Value("${prot.environment:local}") String environment, MembershipPauseService pauses) {
+                                    PtBookingController bookings, @Value("${prot.environment:local}") String environment, MembershipPauseService pauses, Contracts contracts) {
+        this.contracts = contracts;
         this.pauses = pauses;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -292,6 +296,9 @@ public class PtBookingWriteController {
             ticket = lockedTicket;
             if (ticket == null) {
                 return NOT_BOOKABLE_PRODUCT;
+            }
+            if (contracts.isTicketUnsigned(num(ticket.get("id")))) {
+                return Contracts.SIGN_FIRST;
             }
             long pending = jdbc.sql("select count(*) from pt_bookings where pt_ticket_id = :t and status = 'PENDING'").param("t", num(ticket.get("id"))).query(Long.class).single();
             if (num(ticket.get("lesson_count")) - usedCount(num(ticket.get("id"))) - pending < 1) {

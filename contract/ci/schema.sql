@@ -575,6 +575,22 @@ CREATE TABLE `contact_verifications` (
   UNIQUE KEY `contact_verifications_contact_account_type_unique` (`contact`,`account_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `contract_templates`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `contract_templates` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `version` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `body` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `admin_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `contract_templates_type_version_unique` (`type`,`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `conversation_reports`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1007,6 +1023,42 @@ CREATE TABLE `media` (
   KEY `media_model_type_model_id_index` (`model_type`,`model_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `member_contracts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `member_contracts` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `center_id` bigint unsigned NOT NULL,
+  `center_user_id` bigint unsigned NOT NULL,
+  `membership_id` bigint unsigned DEFAULT NULL,
+  `pt_ticket_id` bigint unsigned DEFAULT NULL,
+  `product_contract_id` bigint unsigned NOT NULL,
+  `is_required` tinyint(1) NOT NULL,
+  `title` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `body` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summary` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `document_hash` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `seller_owner_id` bigint unsigned NOT NULL,
+  `signed_at` datetime DEFAULT NULL,
+  `signer_name` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sign_method` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `signature` longtext COLLATE utf8mb4_unicode_ci,
+  `signer_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `signer_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `witness_owner_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `member_contracts_membership_id_unique` (`membership_id`),
+  UNIQUE KEY `member_contracts_pt_ticket_id_unique` (`pt_ticket_id`),
+  KEY `member_contracts_center_id_foreign` (`center_id`),
+  KEY `member_contracts_product_contract_id_foreign` (`product_contract_id`),
+  KEY `member_contracts_center_user_id_signed_at_index` (`center_user_id`,`signed_at`),
+  CONSTRAINT `member_contracts_center_id_foreign` FOREIGN KEY (`center_id`) REFERENCES `centers` (`id`),
+  CONSTRAINT `member_contracts_center_user_id_foreign` FOREIGN KEY (`center_user_id`) REFERENCES `center_users` (`id`),
+  CONSTRAINT `member_contracts_product_contract_id_foreign` FOREIGN KEY (`product_contract_id`) REFERENCES `product_contracts` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `membership_pauses`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1342,6 +1394,30 @@ CREATE TABLE `point_histories` (
   CONSTRAINT `point_histories_owner_id_foreign` FOREIGN KEY (`owner_id`) REFERENCES `owners` (`id`),
   CONSTRAINT `point_histories_user_coupon_id_foreign` FOREIGN KEY (`user_coupon_id`) REFERENCES `user_coupons` (`id`),
   CONSTRAINT `point_histories_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `product_contracts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `product_contracts` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `center_id` bigint unsigned NOT NULL,
+  `product_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `product_id` bigint unsigned NOT NULL,
+  `template_id` bigint unsigned DEFAULT NULL,
+  `pages` longtext COLLATE utf8mb4_unicode_ci,
+  `terms` text COLLATE utf8mb4_unicode_ci,
+  `is_used` tinyint(1) NOT NULL DEFAULT '1',
+  `is_required` tinyint(1) NOT NULL DEFAULT '0',
+  `owner_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `product_contracts_center_id_foreign` (`center_id`),
+  KEY `product_contracts_template_id_foreign` (`template_id`),
+  KEY `product_contracts_product_type_product_id_index` (`product_type`,`product_id`),
+  CONSTRAINT `product_contracts_center_id_foreign` FOREIGN KEY (`center_id`) REFERENCES `centers` (`id`),
+  CONSTRAINT `product_contracts_template_id_foreign` FOREIGN KEY (`template_id`) REFERENCES `contract_templates` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `pt_booking_orders`;

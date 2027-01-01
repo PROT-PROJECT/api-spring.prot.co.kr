@@ -1,5 +1,6 @@
 package kr.co.prot.api.booking;
 
+import kr.co.prot.api.contract.Contracts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ public class BookingOptionsController {
         for (Map<String, Object> t : jdbc.sql("""
                 select t.*, (select count(*) from lessons l where l.pt_ticket_id = t.id and (l.status != 'CANCELED' or l.is_late_canceled = 1)) as used_count,
                        (select count(*) from pt_bookings b where b.pt_ticket_id = t.id and b.status = 'PENDING') as pending_count
-                from pt_tickets t where t.center_user_id = :cu and t.trainer_id = :tr and t.deleted_at is null and t.refunded_at is null
+                from pt_tickets t where t.center_user_id = :cu and t.trainer_id = :tr and t.deleted_at is null and t.refunded_at is null and""" + Contracts.signedTicket("t") + """
                   and t.started_on <= :today and t.expired_on >= :today
                 order by t.expired_on, t.id""")
                 .param("cu", target.centerUserId()).param("tr", target.trainerId()).param("today", today).query().listOfRows()) {
