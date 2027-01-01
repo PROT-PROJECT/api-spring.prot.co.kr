@@ -477,6 +477,22 @@ class BundleAndBranchRulesTest {
     }
 
     @Test
+    void afterHandOverRetroPauseDoesNotSeeTheOtherBranchesLessons() throws Exception {
+        long cuA = sell("01077786664");
+        long cuB = partnerRow("01077786664");
+        jdbc.sql("update memberships set started_on = '" + today.minusDays(10) + "' where center_user_id in (" + cuA + ", " + cuB + ")").update();
+        long ticket = insert("insert into pt_tickets (center_id, center_user_id, trainer_id, name, type, lesson_count, lesson_minutes, price, started_on, expired_on, created_at, updated_at) values (" + centerB + ", " + cuB + ", " + trainer + ", 'PT', 'PAID', 10, 60, 0, '" + today.minusDays(10) + "', '" + today.plusDays(20) + "', '" + now + "', '" + now + "')");
+        insert("insert into lessons (center_id, center_user_id, trainer_id, pt_ticket_id, round, status, scheduled_started_at, scheduled_ended_at, created_at, updated_at) values (" + centerB + ", " + cuB + ", " + trainer + ", " + ticket + ", 1, 'COMPLETED', '" + today.minusDays(2) + " 10:00:00', '" + today.minusDays(2) + " 11:00:00', '" + now + "', '" + now + "')");
+        String range = "\"started_on\":\"" + today.minusDays(3) + "\",\"ended_on\":\"" + today.plusDays(3) + "\"";
+        String preview = "/api/owner/membership-pauses/preview?center_user_id=" + cuA + "&started_on=" + today.minusDays(3) + "&ended_on=" + today.plusDays(3);
+        assertEquals(1, ((List<?>) data(call(asOwner(get(preview), centerA, null), 200)).get("used_records")).size());
+
+        handOver(centerB);
+        assertEquals(0, ((List<?>) data(call(asOwner(get(preview), centerA, null), 200)).get("used_records")).size());
+        call(asOwner(post("/api/owner/membership-pauses"), centerA, "{\"center_user_id\":" + cuA + "," + range + ",\"retro_reason\":\"입원\"}"), 200);
+    }
+
+    @Test
     void pauseFromBeforeHandOverReleasesBothAndLaterOwnPauseDoesNotLeak() throws Exception {
         long cuA = sell("01077786662");
         long cuB = partnerRow("01077786662");
@@ -858,6 +874,15 @@ class BundleAndBranchRulesTest {
 
     @Test
     void releasingEitherCenterKeepsTheBundleRightAfterTheLongerMembership() throws Exception {
+        releaseBothWays(false);
+    }
+
+    @Test
+    void releasingPausesFromBeforeHandOverKeepsTheBundleAfterBothBranches() throws Exception {
+        releaseBothWays(true);
+    }
+
+    private void releaseBothWays(boolean handedOver) throws Exception {
         LocalDate end = today.plusDays(30);
         int member = 0;
         for (boolean aFirst : new boolean[] {true, false}) {
@@ -867,12 +892,16 @@ class BundleAndBranchRulesTest {
                 pause[aFirst ? 0 : 1] = approvePause(aFirst ? centerA : centerB, m[aFirst ? 0 : 1], 0);
                 pause[aFirst ? 1 : 0] = approvePause(aFirst ? centerB : centerA, m[aFirst ? 1 : 0], 0);
                 String message = "aFirst=" + aFirst + " releaseAFirst=" + releaseAFirst;
+                if (handedOver) {
+                    handOver(centerB);
+                }
                 long first = pause[releaseAFirst ? 0 : 1];
                 long second = pause[releaseAFirst ? 1 : 0];
                 assertNull(tx.execute(st -> pauses.release(pauses.find(first))));
                 assertBundle(m, end.plusDays(8), message + " 다른 지점은 아직 휴회 중");
                 assertNull(tx.execute(st -> pauses.release(pauses.find(second))));
                 assertBundle(m, end.plusDays(1), message);
+                jdbc.sql("update centers set owner_id = " + owner + " where id = " + centerB).update();
             }
         }
     }

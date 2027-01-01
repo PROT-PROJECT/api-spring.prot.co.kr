@@ -55,6 +55,14 @@ public class MembershipBundles {
                 where m.id = :id and mine.owner_id <> theirs.owner_id""").param("id", membershipId).query(Long.class).single() > 0;
     }
 
+    /** 이 명부들의 회원권에 지점을 넘긴 통합권이 있는가 */
+    public boolean anySeparated(List<Long> centerUserIds) {
+        return jdbc.sql("""
+                select count(*) from memberships m join memberships o on o.bundle_id = m.bundle_id and o.id <> m.id
+                join centers mine on mine.id = m.center_id join centers theirs on theirs.id = o.center_id
+                where m.center_user_id in (:ids) and mine.owner_id <> theirs.owner_id""").param("ids", centerUserIds).query(Long.class).single() > 0;
+    }
+
     /**
      * 이 행의 시작일, 종료일이 움직인 일수만큼 같은 묶음의 다른 행을 움직인다. 두 행의 날짜가 같으면 그대로 옮긴 것과 같고,
      * 지점을 넘긴 뒤 한쪽만 휴회해 날짜가 달라진 행에는 그 차이가 넘어가지 않는다
