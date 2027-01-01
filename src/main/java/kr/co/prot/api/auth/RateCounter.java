@@ -32,6 +32,15 @@ public class RateCounter {
         return true;
     }
 
+    /** 먼저 세고 본다. decay 초 안에 max 번을 넘으면 false */
+    public synchronized boolean tryHit(String key, int max, int decaySeconds) {
+        if (tooMany(key, max)) {
+            return false;
+        }
+        hit(key, decaySeconds);
+        return true;
+    }
+
     /** RateLimiter::clear */
     public void clear(String key) {
         entries.remove(key);
