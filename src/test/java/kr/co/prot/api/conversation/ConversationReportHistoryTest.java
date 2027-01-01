@@ -263,6 +263,11 @@ class ConversationReportHistoryTest {
             assertEquals(403, send(patch(handle), AccountType.ADMIN, admin, answer + "}").getStatus());
             assertEquals(200, send(patch(handle), AccountType.ADMIN, admin, answer + ",\"report_appealed_ids\":[" + id + "]}").getStatus());
             assertEquals(0L, jdbc.sql("select count(*) from review_reports where review_id = :r and handled_at is null").param("r", review).query(Long.class).single());
+            // 이의제기한 앞 신고에는 이의 사유와 답, 답 사유도 보인다
+            detail = text(send(get(handle), AccountType.ADMIN, admin, ""));
+            String first = detail.substring(detail.indexOf("\"handled_reports\":[{"), detail.indexOf("}", detail.indexOf("\"handled_reports\":[{")));
+            assertTrue(first.contains("\"id\":" + id + ",") && first.contains("\"appeal_reason\":\"다시\"") && first.contains("\"appeal_result_message\":\"유지\"")
+                    && first.contains("\"appeal_result_reason\":\"같은 기준\""), detail);
 
             // 처리를 마친 뒤에는 다시 신고할 수 있고, 처리 전에 후기가 지워지면 끝난 것으로 보인다
             jdbc.sql("delete from reviews where id = :id").param("id", review).update();
