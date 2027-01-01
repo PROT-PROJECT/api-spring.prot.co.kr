@@ -9,6 +9,7 @@ import java.util.Map;
 import kr.co.prot.api.admin.AdminCenterController;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.FailedException;
+import kr.co.prot.api.common.LaravelCrypt;
 import kr.co.prot.api.common.PasswordRule;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.common.ValidationFailedException;
@@ -28,6 +29,8 @@ public class PasswordLoginController {
 
     private static final String OWNER_FAILED = "헬스장 코드 또는 비밀번호가 맞지 않습니다.";
     private static final String ADMIN_FAILED = "이메일 또는 비밀번호를 잘못 입력했습니다.";
+    private static final String TOTP_WRONG = "인증 코드가 맞지 않습니다.";
+    private static final String TOTP_LOCKED = "인증 코드를 여러 번 잘못 입력했습니다. 15분 후 다시 시도해주세요.";
     private static final long SHORT_LOGIN_TTL_MINUTES = 1440;
     static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$");
 
@@ -41,9 +44,11 @@ public class PasswordLoginController {
     private final SignInController auth;
     private final org.springframework.transaction.support.TransactionTemplate tx;
     private final kr.co.prot.api.admin.AdminActivityLog activityLog;
+    private final LaravelCrypt crypt;
+    private final RateCounter counter;
 
     public PasswordLoginController(JdbcClient jdbc, JwtIssuer jwt, LoginThrottle throttle, OwnerAccountController owners, AdminCenterController admins, SignInController auth, org.springframework.transaction.support.TransactionTemplate tx,
-                                   kr.co.prot.api.admin.AdminActivityLog activityLog,
+                                   kr.co.prot.api.admin.AdminActivityLog activityLog, LaravelCrypt crypt, RateCounter counter,
                                    @org.springframework.beans.factory.annotation.Value("${prot.jwt.ttl:43200}") long defaultTtl) {
         this.jdbc = jdbc;
         this.jwt = jwt;
@@ -54,20 +59,28 @@ public class PasswordLoginController {
         this.auth = auth;
         this.tx = tx;
         this.activityLog = activityLog;
+        this.crypt = crypt;
+        this.counter = counter;
     }
 
     @PostMapping("/api/admin/login")
     Map<String, Object> adminLogin(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Rules rules = SignInController.newRules(body, "email", "password");
+        Rules rules = SignInController.newRules(body, Map.of("code", "인증 코드"), "email", "password", "code");
         // email 규칙에는 string 규칙이 없다. 글자가 아닌 값은 형식 오류다
         rules.required("email").string("email", 254);
         if (rules.filled("email") && !rules.hasError("email") && (!(body.get("email") instanceof String) || !EMAIL.matcher(rules.get("email")).matches())) {
             rules.addError("email", "이메일", ":attribute(은)는 이메일 형태여야 합니다.");
         }
         string(rules, body, "password", "비밀번호", 500);
+        Object rawCode = body == null ? null : body.get("code");
+        if (rawCode != null && !(rawCode instanceof String)) {
+            rules.addError("code", "인증 코드", ":attribute(은)는 문자열이어야 합니다.");
+        } else {
+            rules.string("code", 10);
+        }
         rules.validate();
         String email = rules.get("email");
-        List<Map<String, Object>> found = jdbc.sql("select id, password from admins where email = :e and deleted_at is null limit 1").param("e", email).query().listOfRows();
+        List<Map<String, Object>> found = jdbc.sql("select id, password, totp_secret, totp_confirmed_at from admins where email = :e and deleted_at is null limit 1").param("e", email).query().listOfRows();
         Long id = found.isEmpty() ? null : ((Number) found.get(0).get("id")).longValue();
         String key = LoginThrottle.key("admin", id, email, AuthThrottle.clientIp(request));
         String locked = throttle.lockedMessage(key);
@@ -81,11 +94,35 @@ public class PasswordLoginController {
             throw new ValidationFailedException(errors);
         }
         throttle.clear(key);
+        // 2단계 인증을 등록한 관리자는 코드까지 맞아야 토큰을 준다
+        if (found.get(0).get("totp_confirmed_at") != null) {
+            if (!rules.filled("code") || rules.get("code").isEmpty()) {
+                return success(Map.of("two_factor_required", true));
+            }
+            consumeTotpCode(id, (String) found.get(0).get("totp_secret"), rules.get("code"));
+        }
         activityLog.recordSignIn(id, AuthThrottle.clientIp(request));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("token", jwt.issue(AccountType.ADMIN, id, request.getRequestURL().toString(), defaultTtl));
         data.put("admin", admins.resource(new Account(AccountType.ADMIN, id)));
         return success(data);
+    }
+
+    // PHP Admin::consumeTotpCode: 계정마다 15분에 10번까지, 한 번 쓴 시간 칸은 다시 받지 않는다. APP_KEY 가 없으면 로그인하지 못한다
+    private void consumeTotpCode(long adminId, String encrypted, String code) {
+        String key = "admin-totp|" + adminId;
+        if (!counter.tryHit(key, 10, 900)) {
+            throw new FailedException(TOTP_LOCKED);
+        }
+        Long step = Totp.matchedStep(crypt.decryptString(encrypted), code);
+        boolean used = step != null && jdbc.sql("update admins set totp_last_step = :s where id = :id and totp_secret = :secret and (totp_last_step is null or totp_last_step < :s)")
+                .param("s", step).param("id", adminId).param("secret", encrypted).update() == 1;
+        if (!used) {
+            Map<String, List<String>> errors = new LinkedHashMap<>();
+            errors.put("code", List.of(TOTP_WRONG));
+            throw new ValidationFailedException(errors);
+        }
+        counter.clear(key);
     }
 
     @PostMapping("/api/owner/sign-in")
