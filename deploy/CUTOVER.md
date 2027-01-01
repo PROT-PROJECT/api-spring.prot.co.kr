@@ -124,6 +124,7 @@ PHP 정기 작업 23개 가운데 Spring 이 옮긴 것은 **19개**다 (모두 
 
 **결정 (A, 2026-12-28): 방법 1.** PHP 크론(`schedule:run`)은 그대로 두고, Spring 은 `PROT_SCHEDULER_ENABLED=false` 로 둔다. 나머지 4개는 출시 뒤 토스, 구독과 같이 Spring 으로 옮긴 다음 이 장을 다시 쓴다.
 
+- **탈퇴 계정 삭제(`accounts:erase-withdrawn`)는 PHP 가 맡는다.** Spring 의 `WithdrawnAccountEraser` 는 삭제 목록 기록, 대표의 구독 정리, 빌링키 삭제를 하지 않는다. Spring 이 먼저 완료 표시를 하면 PHP 가 그 일을 건너뛰므로, 이 세 가지를 Spring 에 옮기기 전에는 Spring 스케줄러를 켜지 않는다.
 - 이 결정이면 **정기 작업 인계 단계는 전환 때 없다.** PHP 크론을 끄지 않고, Spring 에서 스케줄러를 켜지 않는다. 중복도 공백도 생기지 않는다.
 - **[사용자]** 전환 때 확인할 것: Spring 인스턴스 환경에 `PROT_SCHEDULER_ENABLED` 가 없거나 `false` 인지(`preflight.sh` 가 꺼짐/켜짐을 보여 준다), PHP 서버의 `crontab` 이 그대로인지.
 - **[AI]** Spring 의 정기 작업 19개 코드와 `SchedulerLeader` 는 켜지 않은 채 남는다. 나중에 옮길 때 쓰는 시험(`scheduler_compare.py`, 2 인스턴스 중복 0)은 이미 있다.

@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * PHP Console\EraseWithdrawnAccounts + Traits\ErasesPersonalInfo (accounts:erase-withdrawn, 매일 05:00).
  * 탈퇴하고 7일(계정 복구 기간)이 지난 회원, 트레이너 계정의 개인정보를 지운다. 계정 행은 다른 기록이 가리켜서 이름, 연락처를 지운 채 남기고,
  * 본인이 쓴 글과 올린 파일은 지운다. 센터 명부, 회원권, 이용권, 예약, 수업, 루틴, 결제는 센터의 기록이라 남긴다. 출석은 이름과 시각만 분리 보관하고 원본을 지운다 (CheckInRetention).
- * 대표 계정은 지우지 않는다.
+ * 대표는 직접 탈퇴한(withdrawn_at) 계정만 같은 기간 뒤에 지운다 (eraseOwners).
  * 저장소의 파일 삭제는 되돌릴 수 없어 트랜잭션으로 묶지 않고 몇 번을 불러도 같은 결과가 되게 한다 (PHP 와 같다).
  * 중간에 오류가 나거나, 신고를 처리하지 않은 대화의 메시지가 남거나, 파일을 지우지 못하면 personal_info_erased_at 이 비어 있어 다음 날 다시 지운다.
  * 한 계정의 오류로 다른 계정이 밀리지 않게 기록만 하고 넘어간다. 로그에는 계정 id 와 예외 종류만 남기고 개인정보는 남기지 않는다 (SafeLog)
@@ -93,6 +93,7 @@ public class WithdrawnAccountEraser {
                 }
             }
         }
+        hasFailed |= eraseOwners();
         // 이미 개인정보를 지운 회원에게 출석 횟수와 경험치가 남아 있으면 지운다 (경험치를 남기던 때에 지운 계정)
         for (Long userId : jdbc.sql("select u.id from users u where u.deleted_at is not null and u.personal_info_erased_at is not null and (u.xp > 0 or u.attendance_count > 0"
                 + " or u.representative_title is not null or exists (select 1 from xp_histories x where x.user_id = u.id))").query(Long.class).list()) {
@@ -104,6 +105,54 @@ public class WithdrawnAccountEraser {
             retention.separate(jdbc.sql("select id from center_users where user_id = :id").param("id", userId).query(Long.class).list());
         }
         return hasFailed;
+    }
+
+    /**
+     * PHP Owner::erasePersonalInfo. 센터와 거래 기록, 동의 기록은 남긴다. 관리자가 지운 대표(withdrawn_at 없음)는 지우지 않는다.
+     * 결제 카드가 남은 대표는 Toss 키를 지울 수 있는 PHP 의 같은 명령에 맡긴다
+     */
+    private boolean eraseOwners() {
+        boolean hasFailed = false;
+        for (Map<String, Object> owner : jdbc.sql("select o.id, o.contact from owners o where o.deleted_at <= :cutoff and o.withdrawn_at is not null and o.personal_info_erased_at is null"
+                        + " and not exists (select 1 from center_subscriptions s join centers c on c.id = s.center_id where c.owner_id = o.id and s.billing_key is not null) order by o.id")
+                .param("cutoff", now().minusDays(REJOIN_BLOCKED_DAYS)).query().listOfRows()) {
+            try {
+                eraseOwner(id(owner.get("id")), owner.get("contact"));
+            } catch (RuntimeException e) {
+                LOG.error("탈퇴 계정 개인정보 삭제 실패 type=owner id={}", owner.get("id"), SafeLog.scrub(e));
+                hasFailed = true;
+            }
+        }
+        return hasFailed;
+    }
+
+    private void eraseOwner(long id, Object contact) {
+        String reported = " exists (select 1 from conversation_reports r where r.conversation_id = m.conversation_id and r.handled_at is null)";
+        if (contact != null) {
+            jdbc.sql("delete from contact_verifications where contact = :c and account_type = 'owner' and updated_at < :before")
+                    .param("c", contact).param("before", now().minusMinutes(VERIFIED_TTL_MINUTES)).update();
+        }
+        for (String t : List.of("notifications", "notification_settings", "push_tokens", "client_errors")) {
+            jdbc.sql("delete from " + t + " where account_type = 'owner' and account_id = :id").param("id", id).update();
+        }
+        jdbc.sql("delete from owner_support_inquiries where owner_id = :id").param("id", id).update();
+        boolean keepContact = jdbc.sql("select count(*) from messages m where " + written("m") + " and" + reported)
+                .param("type", "owner").param("id", id).query(Long.class).single() > 0;
+        jdbc.sql("update owners set name = :n, contact = :c, email = null, password = '', updated_at = :now where id = :id")
+                .param("n", ERASED_NAME).param("c", keepContact ? contact : null, java.sql.Types.VARCHAR).param("now", now()).param("id", id).update();
+
+        List<Long> remainingMedia = new ArrayList<>();
+        for (Long messageId : jdbc.sql("select m.id from messages m where " + written("m") + " and not" + reported + " order by m.id")
+                .param("type", "owner").param("id", id).query(Long.class).list()) {
+            if (eraseMedia("message", messageId, remainingMedia)) {
+                jdbc.sql("delete from messages where id = :id").param("id", messageId).update();
+            }
+        }
+        if (!remainingMedia.isEmpty()) {
+            throw new IllegalStateException("저장소에서 지우지 못한 파일이 있습니다. media id: " + remainingMedia);
+        }
+        jdbc.sql("update owners set contact = null, personal_info_erased_at = :now where id = :id and not exists (select 1 from messages m where " + written("m") + ")")
+                .param("now", now()).param("type", "owner").param("id", id).update();
     }
 
     /** User::eraseGrowth — 계정에 딸린 출석 횟수, 경험치, 칭호. 헬스장 명부의 출석 기록(check_ins)은 eraseCenterUserRecords 가 분리 보관한다 */
