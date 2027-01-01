@@ -472,7 +472,7 @@ public class AdminMemberController {
             if (message != null) {
                 return message;
             }
-            jdbc.sql("update center_trainers set updated_at = if(status <=> :s and joined_on <=> :j, updated_at, :now), status = :s, joined_on = :j where id = :id")
+            jdbc.sql("update center_trainers set updated_at = if(status <=> :s and joined_on <=> :j, updated_at, :now), reactivated_at = if(status = 'RESIGNED' and :s <> 'RESIGNED', :now, reactivated_at), status = :s, joined_on = :j where id = :id")
                     .param("s", r.get("status")).param("j", AdminTrainerController.verifiedAt(r.get("joined_on")).toLocalDate()).param("now", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
             membership.reassignCurrentCenter(trainerId);
             return null;

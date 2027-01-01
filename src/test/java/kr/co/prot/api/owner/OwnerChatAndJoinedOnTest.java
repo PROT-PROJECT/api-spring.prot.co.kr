@@ -133,4 +133,28 @@ class OwnerChatAndJoinedOnTest {
         save("2025-13-01", 422);
         assertEquals("2025-03-04", joinedOn());
     }
+
+    @Test
+    void keepsNameOnceResignedMembershipIsReactivated() throws Exception {
+        jdbc.sql("update center_trainers set status = 'RESIGNED' where id = " + centerTrainer).update();
+        save(null, 200);
+        String rejected = send(patch("/api/owner/center-trainers/" + centerTrainer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"renamed\",\"status\":\"ACTIVE\"}"), 403);
+        assertTrue(rejected.contains("퇴사한 적이 있는 트레이너의 이름은 바꿀 수 없습니다."), rejected);
+    }
+
+    @Test
+    void endsCodeLinkOfPreviousTrainerOnReassignment() throws Exception {
+        long next = insert("insert into trainers (name, trainer_code) values ('" + TAG + "', 'CHT2')");
+        jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on) values (" + center + ", " + next + ", 'ACTIVE', '2026-01-02')").update();
+        long centerUser = jdbc.sql("select id from center_users where center_id = " + center).query(Long.class).single();
+        jdbc.sql("insert into trainer_users (trainer_id, center_user_id, source) values (" + trainer + ", " + centerUser + ", 'CODE')").update();
+        jdbc.sql("insert into pt_tickets (center_id, center_user_id, trainer_id, type, name, lesson_count, lesson_minutes, price, started_on, expired_on) values ("
+                + center + ", " + centerUser + ", " + trainer + ", 'PT', 'PT', 10, 50, 1000, curdate(), date_add(curdate(), interval 30 day))").update();
+        send(patch("/api/owner/center-users/" + centerUser).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"" + TAG + "\",\"contact\":\"01055500002\",\"trainer_id\":" + next + "}"), 200);
+        assertEquals("TICKET", jdbc.sql("select source from trainer_users where trainer_id = " + trainer).query(String.class).single());
+        jdbc.sql("delete from trainer_users where center_user_id = " + centerUser).update();
+        jdbc.sql("delete from pt_tickets where center_id = " + center).update();
+    }
 }

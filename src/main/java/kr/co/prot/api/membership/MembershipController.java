@@ -23,11 +23,13 @@ public class MembershipController {
     private final CurrentCenter currentCenter;
     private final CenterService centers;
     private final JdbcClient jdbc;
+    private final kr.co.prot.api.contract.Contracts contracts;
 
-    public MembershipController(CurrentCenter currentCenter, CenterService centers, JdbcClient jdbc) {
+    public MembershipController(CurrentCenter currentCenter, CenterService centers, JdbcClient jdbc, kr.co.prot.api.contract.Contracts contracts) {
         this.currentCenter = currentCenter;
         this.centers = centers;
         this.jdbc = jdbc;
+        this.contracts = contracts;
     }
 
     @GetMapping("/api/memberships/current")
@@ -64,6 +66,11 @@ public class MembershipController {
         Long responded = centers.respondedCenterId(user.id(), header);
         long membershipCenter = ((Number) r.get("center_id")).longValue();
         m.put("center", centers.basic(membershipCenter, responded));
+        // 서명 전이면 화면이 계약서로 안내한다 (없으면 칸 자체를 내리지 않는다)
+        Long unsigned = contracts.unsignedMembershipContract(((Number) r.get("id")).longValue(), r.get("bundle_id"));
+        if (unsigned != null) {
+            m.put("unsigned_contract_id", unsigned);
+        }
         return ok(m);
     }
 
@@ -110,6 +117,10 @@ public class MembershipController {
         m.put("used_count", used);
         m.put("remaining_count", lessonCount - used);
         m.put("bookable_count", Math.max(0, lessonCount - ((Number) r.get("uses_count")).longValue() - ((Number) r.get("pending_count")).longValue()));
+        Long unsigned = contracts.unsignedTicketContract(((Number) r.get("id")).longValue());
+        if (unsigned != null) {
+            m.put("unsigned_contract_id", unsigned);
+        }
         return ok(m);
     }
 

@@ -4854,6 +4854,16 @@
   "before": "insert ignore into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,is_visible,created_at,updated_at) values (1,1,'c',1,1,'ALL',0,1,1,now(),now());insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,created_at,updated_at) values (900,1,1,1,'k900','쿠폰',100,1000,'ALL',0,date_add(curdate(),interval 5 day),now(),now(),now());"
  },
  {
+  "name": "owner 쿠폰회수 교환 포인트 반환",
+  "method": "PATCH",
+  "path": "/api/owner/user-coupons/900/revoke",
+  "as": "owner",
+  "json": {
+   "reason": "사유"
+  },
+  "before": "insert ignore into coupons (id,center_id,name,required_point,discount_amount,target,min_payment_amount,valid_days,is_visible,created_at,updated_at) values (1,1,'c',1,1,'ALL',0,1,1,now(),now());insert into user_coupons (id,user_id,center_id,coupon_id,exchange_key,name,required_point,discount_amount,target,min_payment_amount,valid_until,issued_at,created_at,updated_at) values (900,1,1,1,'k900','쿠폰',100,1000,'ALL',0,date_add(curdate(),interval 5 day),now(),now(),now());insert into point_histories (user_id,center_id,reason,point,remaining_point,user_coupon_id,created_at,updated_at) values (1,1,'COUPON_EXCHANGE',-100,0,900,now(),now());"
+ },
+ {
   "name": "owner 쿠폰회수 이미 회수",
   "method": "PATCH",
   "path": "/api/owner/user-coupons/900/revoke",
