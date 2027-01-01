@@ -42,10 +42,12 @@ public class WithdrawnAccountEraser {
     private final MediaStorage storage;
     private final PtHealthRecords health;
     private final CheckInRetention retention;
+    private final ErasureLedger ledger;
     /** 이 서버가 파일을 지울 수 있는 저장소 이름 (media.disk, conversions_disk 와 맞춰 본다. PHP MEDIA_DISK) */
     private final String mediaDisk;
 
-    public WithdrawnAccountEraser(JdbcClient jdbc, TransactionTemplate tx, MediaStorage storage, PtHealthRecords health, CheckInRetention retention, @Value("${prot.media.disk:s3}") String mediaDisk) {
+    public WithdrawnAccountEraser(JdbcClient jdbc, TransactionTemplate tx, MediaStorage storage, PtHealthRecords health, CheckInRetention retention, ErasureLedger ledger, @Value("${prot.media.disk:s3}") String mediaDisk) {
+        this.ledger = ledger;
         this.jdbc = jdbc;
         this.tx = tx;
         this.storage = storage;
@@ -127,6 +129,7 @@ public class WithdrawnAccountEraser {
     }
 
     private void eraseOwner(long id, Object contact) {
+        remember("owner", id);
         String reported = " exists (select 1 from conversation_reports r where r.conversation_id = m.conversation_id and r.handled_at is null)";
         if (contact != null) {
             jdbc.sql("delete from contact_verifications where contact = :c and account_type = 'owner' and updated_at < :before")
@@ -170,10 +173,30 @@ public class WithdrawnAccountEraser {
         return ((Number) v).longValue();
     }
 
+    // 백업을 되살리면 지운 값이 돌아와서, 지우기 전에 DB 밖 목록에 남긴다 (ErasureReapplier)
+    private void remember(String type, long id) {
+        jdbc.sql("select created_at from " + table(type) + " where id = :id").param("id", id).query().listOfRows()
+                .forEach(r -> ledger.record(type, id, ErasureLedger.time(r.get("created_at")), now()));
+    }
+
+    /** 되살아난 계정 하나를 다시 지운다 (ErasureReapplier). 결제 카드가 남은 대표는 매일 삭제와 같게 PHP 에 맡긴다 */
+    void eraseAgain(String type, Map<String, Object> account) {
+        if (!type.equals("owner")) {
+            erase(type, account);
+            return;
+        }
+        long id = id(account.get("id"));
+        if (jdbc.sql("select count(*) from center_subscriptions s join centers c on c.id = s.center_id where c.owner_id = :id and s.billing_key is not null").param("id", id).query(Long.class).single() > 0) {
+            throw new IllegalStateException("결제 카드가 남은 대표는 PHP 의 accounts:reapply-erasures 로 지웁니다.");
+        }
+        eraseOwner(id, account.get("contact"));
+    }
+
     /** erasePersonalInfo — 몇 번을 불러도 같은 결과 */
     void erase(String type, Map<String, Object> account) {
         long id = id(account.get("id"));
         List<Long> remainingMedia = new ArrayList<>();
+        remember(type, id);
         // 연락처를 지우기 전에 그 번호의 인증 기록부터 지운다. 같은 번호로 새로 가입하는 중인 인증은 남긴다
         if (account.get("contact") != null) {
             jdbc.sql("delete from contact_verifications where contact = :c and account_type = :t and updated_at < :before")

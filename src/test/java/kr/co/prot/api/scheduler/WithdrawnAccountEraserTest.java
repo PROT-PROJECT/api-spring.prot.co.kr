@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** accounts:erase-withdrawn — 탈퇴 7일이 지난 계정의 개인정보 삭제 (PHP ErasesPersonalInfo). 지울 계정은 id 로 골라 부른다 (DB 에 있는 다른 탈퇴 계정은 건드리지 않는다) */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"prot.media.storage=local", "prot.media.local-root=build/test-media", "prot.media.disk=public"})
+@TestPropertySource(properties = {"prot.media.storage=local", "prot.media.local-root=build/test-media", "prot.media.disk=public", "PROT_ERASURE_ROOT=build/test-erasures"})
 class WithdrawnAccountEraserTest {
 
     static final String REASON = "erase-test-reason";
@@ -45,6 +45,8 @@ class WithdrawnAccountEraserTest {
     @Autowired MediaStorage storage;
     @Autowired MockMvc mvc;
     @Autowired JwtIssuer jwt;
+    @Autowired ErasureReapplier reapplier;
+    @Autowired ErasureLedger ledger;
 
     final LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
     long owner, center, trainer, user, centerUser, conversation;
@@ -58,8 +60,12 @@ class WithdrawnAccountEraserTest {
         return k.getKey().longValue();
     }
 
+    static final Path ERASURES = Path.of("build/test-erasures");
+
     @BeforeEach
-    void fixture() {
+    void fixture() throws Exception {
+        // 다시 지우기는 목록 전체를 보므로 앞선 시험의 파일을 비운다
+        org.springframework.util.FileSystemUtils.deleteRecursively(ERASURES);
         String u = String.format("%08d", System.nanoTime() % 100000000L);
         contact = "0109" + u.substring(0, 7);
         owner = insert("insert into owners (name, contact, email, password, created_at, updated_at) values ('대표', :c, :e, 'x', :n, :n)", Map.of("c", "0106" + u.substring(0, 7), "e", u + "@t.kr", "n", now));
@@ -95,6 +101,7 @@ class WithdrawnAccountEraserTest {
         jdbc.sql("delete from check_in_retentions where center_id = :c").param("c", center).update();
         jdbc.sql("delete from lesson_requests where center_id = :c").param("c", center).update();
         jdbc.sql("delete from center_users where center_id = :c").param("c", center).update();
+        jdbc.sql("delete from center_subscriptions where center_id = :c").param("c", center).update();
         jdbc.sql("delete from users where id = :u").param("u", user).update();
         jdbc.sql("delete from trainers where id = :t").param("t", trainer).update();
         jdbc.sql("delete from centers where id = :c").param("c", center).update();
@@ -135,6 +142,59 @@ class WithdrawnAccountEraserTest {
 
     long statCount() {
         return jdbc.sql("select coalesce(sum(`count`), 0) from withdraw_stats where account_type = 'user' and reason = :r").param("r", REASON).query(Long.class).single();
+    }
+
+    /** 백업을 되살린 것처럼 탈퇴 전 값으로 돌린다 */
+    void restore(String table, long id) {
+        jdbc.sql("update " + table + " set name = '되살아남', contact = :c, deleted_at = null, personal_info_erased_at = null where id = :id").param("c", contact).param("id", id).update();
+    }
+
+    @Test
+    void 백업을_되살리면_목록의_계정을_다시_지운다() {
+        eraser.erase("user", row("users", user));
+        restore("users", user);
+        addGrowth();
+
+        assertEquals(new ErasureReapplier.Result(1, 0, 0), reapplier.reapply(false));
+        assertEquals("되살아남", row("users", user).get("name"));
+
+        assertEquals(new ErasureReapplier.Result(1, 1, 0), reapplier.reapply(true));
+        Map<String, Object> erased = row("users", user);
+        assertEquals("알 수 없음", erased.get("name"));
+        assertNotNull(erased.get("deleted_at"));
+        assertNotNull(erased.get("personal_info_erased_at"));
+        assertGrowthErased();
+        assertEquals(new ErasureReapplier.Result(0, 0, 0), reapplier.reapply(true));
+    }
+
+    @Test
+    void 번호만_같고_만든_시각이_다른_계정은_두고_빠진_목록은_DB_에서_채운다() {
+        eraser.erase("user", row("users", user));
+        restore("users", user);
+        jdbc.sql("update users set created_at = :at where id = :id").param("at", now.minusDays(1)).param("id", user).update();
+        assertEquals(new ErasureReapplier.Result(0, 0, 0), reapplier.reapply(true));
+        assertEquals("되살아남", row("users", user).get("name"));
+
+        jdbc.sql("update users set deleted_at = :n, personal_info_erased_at = :n where id = :id").param("n", now).param("id", user).update();
+        reapplier.recordErased();
+        assertTrue(ledger.entries().stream().anyMatch(e -> e.type().equals("user") && e.id() == user && e.createdAt() == ErasureLedger.epoch(now.minusDays(1))));
+    }
+
+    @Test
+    void 결제_카드가_남은_대표는_지우지_않고_실패로_센다() {
+        ledger.record("owner", owner, ErasureLedger.time(row("owners", owner).get("created_at")), now);
+        jdbc.sql("insert into center_subscriptions (center_id, is_exempt, status, customer_key, billing_key, created_at, updated_at) values (:c, 0, 'ACTIVE', :k, 'billing', :n, :n)")
+                .param("c", center).param("k", "erase-" + center).param("n", now).update();
+
+        assertEquals(new ErasureReapplier.Result(1, 0, 1), reapplier.reapply(true));
+        assertEquals("대표", row("owners", owner).get("name"));
+    }
+
+    @Test
+    void 깨진_목록_파일은_건너뛰지_않고_멈춘다() throws Exception {
+        Files.createDirectories(ERASURES.resolve("user"));
+        Files.writeString(ERASURES.resolve("user/1_1.json"), "{}");
+        assertThrows(IllegalStateException.class, () -> reapplier.reapply(false));
     }
 
     @Test

@@ -31,6 +31,7 @@ for v in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION AWS_ENDPOINT
   if [ -z "$val" ]; then echo "선택  $v 없음 (IAM 역할이나 기본 AWS 주소를 쓰는 경우만 괜찮다)"; else echo "있음  $v"; fi
 done
 if [ -n "${PROT_MEDIA_STORAGE-}" ] && [ "${PROT_MEDIA_STORAGE-}" != "s3" ]; then echo "경고  PROT_MEDIA_STORAGE=$PROT_MEDIA_STORAGE (운영은 s3 여야 PHP 와 같은 사진을 본다)"; bad=1; fi
+[ -n "${ERASURE_BUCKET-}" ] || echo "경고  ERASURE_BUCKET 없음: 지운 계정 목록이 서버 폴더에만 남아 서버 디스크를 되돌리면 함께 사라진다"
 command -v "${PROT_MEDIA_CWEBP:-cwebp}" >/dev/null 2>&1 || echo "경고  cwebp(libwebp-tools) 없음: 경량본 없이 원본만 나간다"
 # PT 건강정보(암호화 칸)를 읽고 쓰는 키. PHP 서버의 APP_KEY 와 같은 값이어야 한다. 없으면 그 4개 라우트는 501 로 PHP 에 넘긴다
 eval "val=\${APP_KEY-}"

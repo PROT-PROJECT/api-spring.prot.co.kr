@@ -171,3 +171,14 @@ Apple 탈퇴 철회: `SOCIAL_TOKEN_KEY`(base64 32바이트)가 있으면 Apple �
 - 사진 파일은 PHP 처럼 원본(`{id}/{파일}`)과 만든 경량본(`{id}/conversions/{이름}-optimized.webp`)의 키를 직접 지운다 (`MediaStorage.delete`, 폴더 목록을 부르지 않아 `s3:DeleteObject` 만 있으면 된다). S3 의 DeleteObjects 가 키마다 돌려주는 오류(권한 등)를 확인해 하나라도 거부되면 실패로 본다. 지웠을 때만 media 행을 지우고, 못 지우면 행과 계정을 그대로 두고 다음 날 다시 한다 (한 계정이 실패해도 다음 계정으로 넘어간다). 행의 `disk`(경량본은 `conversions_disk`, 없으면 `disk`)가 이 서버의 `MEDIA_DISK` 와 다르면 그 저장소의 파일은 지울 수 없으니 지우지 않고 행도 남긴다 (PHP 는 행의 disk 로 그 저장소를 쓴다). 운영 전에 media 의 disk 값 분포(`select disk, conversions_disk, count(*) from media group by 1, 2`)를 확인한다.
 - 다 지우면 탈퇴 사유는 익명 통계 `withdraw_stats`(월, 계정 종류, 사유, 개수)에만 남기고 계정에서는 지운다. 표 `withdraw_stats` 가 필요하다 (PHP 마이그레이션 `2027_01_07_100000`).
 - 새 환경 변수는 없다. 로컬 비교: `MEDIA_ROOT`(PHP `storage/app/public`)를 Spring 의 `PROT_MEDIA_LOCAL_ROOT` 와 같게 두고 `python3 contract/scheduler_compare.py "탈퇴 계정 삭제"` (케이스의 `files` 는 시작 때 놓을 사진 파일, `readonly` 는 지우지 못하게 둘 폴더, `fails` 는 PHP, Spring 이 같이 실패해야 하는 케이스).
+
+## 백업을 되살린 뒤: 지운 계정 다시 지우기
+
+개인정보를 지운 계정의 종류, 번호, 시각은 DB 밖(`ERASURE_BUCKET`, 비우면 `PROT_ERASURE_ROOT` 폴더)에 남는다. DB 백업을 되살렸으면 정기 작업을 켜기 전에 손으로 돌린다. PHP 의 `accounts:reapply-erasures` 와 같은 목록이다.
+
+```bash
+java -jar app.jar --prot.erasures.run=list --prot.scheduler.enabled=false --server.port=0    # 되살아난 계정 수만 본다
+java -jar app.jar --prot.erasures.run=apply --prot.scheduler.enabled=false --server.port=0   # 다시 지운다
+```
+
+`record` 는 이미 지운 계정을 DB 에서 읽어 목록을 채운다(되살리기 전에 돌린다). 결제 카드가 남은 대표는 실패로 세고 PHP 명령으로 지운다.
