@@ -137,7 +137,7 @@ public class BlockController {
     Map<String, Object> trainerIndex() {
         long trainerId = CurrentAccount.get().orElseThrow().id();
         Map<Long, String> names = new java.util.HashMap<>();
-        for (Map<String, Object> c : jdbc.sql("select cu.user_id, cu.name from conversations c join center_users cu on cu.id = c.center_user_id where c.type = 'USER_TRAINER' and c.trainer_id = :t order by c.id")
+        for (Map<String, Object> c : jdbc.sql("select cu.user_id, cu.name from conversations c join center_users cu on cu.id = c.center_user_id where c.type = 'USER_TRAINER' and c.trainer_id = :t and c.center_id in (select center_id from center_trainers where trainer_id = :t and status != 'RESIGNED') order by c.id")
                 .param("t", trainerId).query().listOfRows()) {
             if (c.get("user_id") != null) {
                 names.put(((Number) c.get("user_id")).longValue(), (String) c.get("name"));
