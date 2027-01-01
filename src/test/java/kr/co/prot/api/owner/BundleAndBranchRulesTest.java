@@ -241,7 +241,7 @@ class BundleAndBranchRulesTest {
             }
             jdbc.sql("select id from center_users where id = :id for update").param("id", cu).query().listOfRows();
         }));
-        holding.await();
+        assertTrue(holding.await(10, TimeUnit.SECONDS), "수락 쪽이 첫 잠금을 얻지 못했다");
         approvePause(centerA, cu, 0);
         accepting.get(20, TimeUnit.SECONDS);
         assertEquals("CANCELED", bookingStatus(booking));
