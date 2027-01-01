@@ -13,6 +13,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import kr.co.prot.api.auth.AccountType;
 import kr.co.prot.api.auth.JwtIssuer;
+import kr.co.prot.api.common.Dates;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -185,11 +186,12 @@ class MemberContractTest {
         String connected = text(call(post("/api/owner/product-contracts"), AccountType.OWNER, owner,
                 "{\"product_type\":\"PT\",\"product_id\":" + pt + ",\"template_id\":" + ptTemplate + ",\"is_required\":true}"));
         assertTrue(connected.contains("\"success\":true"), connected);
-        LocalDate day = LocalDate.now().plusDays(1);
+        LocalDate day = LocalDate.now(Dates.SEOUL).plusDays(1);
         long booking = insert("insert into pt_bookings (center_id, center_user_id, trainer_id, pt_product_id, product_name, lesson_minutes, scheduled_started_at, scheduled_ended_at, status, created_at, updated_at) values (" + center + ", " + centerUser + ", " + trainer + ", " + pt
                 + ", '시험 PT', 50, '" + day + " 10:00:00', '" + day + " 10:50:00', 'PENDING', '" + now + "', '" + now + "')");
-        jdbc.sql("insert into pt_booking_orders (order_id, center_id, center_user_id, trainer_id, pt_product_id, pt_booking_id, order_name, amount, lesson_count, lesson_minutes, valid_months, date, start_time, created_at, updated_at) values (:o, :c, :cu, :t, :p, :b, '시험 PT', 90000, 10, 50, 3, :d, '10:00', now(), now())")
-                .param("o", TAG + booking).param("c", center).param("cu", centerUser).param("t", trainer).param("p", pt).param("b", booking).param("d", day).update();
+        jdbc.sql("insert into pt_booking_orders (order_id, center_id, center_user_id, trainer_id, pt_product_id, pt_booking_id, order_name, amount, lesson_count, lesson_minutes, valid_months, date, start_time, created_at, updated_at) values (:o, :c, :cu, :t, :p, :b, '시험 PT', 90000, 10, 50, 3, :d, '10:00', :at, :at)")
+                // 주문 시각은 앱과 같은 서울 시각이어야 한다 (DB 의 now() 는 CI 에서 UTC 라 조건 연결보다 앞선다)
+                .param("at", LocalDateTime.now(Dates.SEOUL).withNano(0)).param("o", TAG + booking).param("c", center).param("cu", centerUser).param("t", trainer).param("p", pt).param("b", booking).param("d", day).update();
         jdbc.sql("insert into payments (center_id, center_user_id, pt_booking_id, product_name, amount, method, status, paid_at) values (:c, :cu, :b, '시험 PT', 90000, 'TOSS', 'PAID', now())")
                 .param("c", center).param("cu", centerUser).param("b", booking).update();
 
