@@ -464,7 +464,7 @@ public class AdminMemberController {
         String rejected = tx.execute(st -> {
             jdbc.sql("select id from trainers where id = :id for update").param("id", trainerId).query().listOfRows();
             Map<String, Object> fresh = membership.row(id);
-            if ("RESIGNED".equals(fresh.get("status")) && !"RESIGNED".equals(r.get("status")) && membership.hasWithdrawnConsent(id(fresh.get("center_id")), trainerId)) {
+            if ("RESIGNED".equals(fresh.get("status")) && !"RESIGNED".equals(r.get("status")) && fresh.get("consent_withdrawn_at") != null) {
                 return kr.co.prot.api.trainer.CenterTrainerService.CONSENT_WITHDRAWN;
             }
             boolean resigning = "RESIGNED".equals(r.get("status")) && !"RESIGNED".equals(fresh.get("status"));

@@ -46,7 +46,7 @@
   "method": "PATCH",
   "path": "/api/owner/center-trainers/1",
   "as": "owner",
-  "before": "update center_trainers set status='RESIGNED' where id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; insert into consent_records (account_type, account_id, document, version, center_id, agreed_at, withdrawn_at, created_at, updated_at) values ('trainer', 1, 'CENTER_THIRD_PARTY', '2027-01-06', 1, now(), now(), now(), now()); ",
+  "before": "update center_trainers set status='RESIGNED' where id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; insert into consent_records (account_type, account_id, document, version, center_id, agreed_at, withdrawn_at, created_at, updated_at) values ('trainer', 1, 'CENTER_THIRD_PARTY', '2027-01-06', 1, now(), now(), now(), now()); update center_trainers set consent_withdrawn_at=now() where id=1; ",
   "json": {
    "name": "김민수",
    "status": "ACTIVE"
@@ -57,7 +57,7 @@
   "method": "PATCH",
   "path": "/api/admin/center-trainers/1",
   "as": "admin",
-  "before": "update center_trainers set status='RESIGNED' where id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; insert into consent_records (account_type, account_id, document, version, center_id, agreed_at, withdrawn_at, created_at, updated_at) values ('trainer', 1, 'CENTER_THIRD_PARTY', '2027-01-06', 1, now(), now(), now(), now()); ",
+  "before": "update center_trainers set status='RESIGNED' where id=1; delete from consent_records where account_type='trainer' and account_id=1 and document='CENTER_THIRD_PARTY'; insert into consent_records (account_type, account_id, document, version, center_id, agreed_at, withdrawn_at, created_at, updated_at) values ('trainer', 1, 'CENTER_THIRD_PARTY', '2027-01-06', 1, now(), now(), now(), now()); update center_trainers set consent_withdrawn_at=now() where id=1; ",
   "json": {
    "status": "ACTIVE",
    "joined_on": "2027-01-01"
@@ -80,5 +80,12 @@
   "path": "/api/admin/conversations/9001",
   "as": "admin",
   "before": "insert into conversations (id, center_id, type, trainer_id, created_at, updated_at) values (9001, 1, 'OWNER_TRAINER', 1, now(), now()); insert into conversation_reports (conversation_id, trainer_id, reason, detail, range_started_at, range_ended_at, range_message_count, created_at, updated_at) values (9001, 1, 'ABUSE', '직접 적은 사유', '2027-01-04 10:00:00', '2027-01-04 10:02:00', 3, now(), now()); "
+ },
+ {
+  "name": "지점 동의 기록 없는 소속 철회",
+  "method": "POST",
+  "path": "/api/trainer/centers/1/withdraw-consent",
+  "as": "trainer",
+  "before": "delete from pt_bookings where trainer_id=1 and center_id=1 and status='PENDING'; delete from lessons where trainer_id=1 and center_id=1 and status in ('SCHEDULED','IN_PROGRESS'); delete from consent_records where account_type='trainer' and account_id=1; "
  }
 ]

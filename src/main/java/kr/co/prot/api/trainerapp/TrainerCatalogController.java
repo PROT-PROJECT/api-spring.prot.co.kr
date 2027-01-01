@@ -376,8 +376,9 @@ public class TrainerCatalogController {
                         return "대기 중인 예약 신청이 있어 철회할 수 없어요. 신청에 먼저 답해 주세요.";
                     }
                 }
-                jdbc.sql("update center_trainers set status = 'RESIGNED', updated_at = :now where id = :id").param("now", now).param("id", rows.get(0).get("id")).update();
             }
+            // 지점 동의 기록이 없는 예전 소속도 되돌리지 못하게 소속 행에도 남긴다
+            jdbc.sql("update center_trainers set status = 'RESIGNED', consent_withdrawn_at = :now, updated_at = :now where id = :id").param("now", now).param("id", rows.get(0).get("id")).update();
             jdbc.sql("update consent_records set withdrawn_at = :now, updated_at = :now where account_type = 'trainer' and account_id = :t and document = 'CENTER_THIRD_PARTY' and center_id = :c and withdrawn_at is null")
                     .param("now", now).param("t", trainer.id()).param("c", centerId).update();
             membership.reassignCurrentCenter(trainer.id());

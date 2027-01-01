@@ -132,4 +132,11 @@ class TrainerJoinCenterConsentTest {
         assertEquals(1L, jdbc.sql("select count(*) from consent_records where account_type = 'trainer' and account_id = :t and center_id = :c and withdrawn_at is not null").param("t", trainer).param("c", center).query(Long.class).single());
         assertEquals(true, join("{\"third_party\":true}").getResponse().getContentAsString().contains("퇴사 처리된 헬스장입니다."));
     }
+
+    @Test
+    void withdrawalStaysOnTheMembershipWithoutAnyConsentRecord() throws Exception {
+        jdbc.sql("insert into center_trainers (center_id, trainer_id, status, joined_on, created_at, updated_at) values (:c, :t, 'ACTIVE', curdate(), :n, :n)").param("c", center).param("t", trainer).param("n", now).update();
+        assertEquals(200, withdraw(center));
+        assertEquals(1L, jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status = 'RESIGNED' and consent_withdrawn_at is not null").param("c", center).param("t", trainer).query(Long.class).single());
+    }
 }

@@ -54,11 +54,19 @@ public class TrainerMeController {
         if (!centers.isUsable(centerId)) {
             throw new kr.co.prot.api.common.FailedException("지금 이용할 수 없는 헬스장입니다.");
         }
-        if (jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'").param("c", centerId).param("t", account.id()).query(Long.class).single() == 0) {
+        // 동의 철회(퇴사)와 겹쳐 떠난 센터가 지금 센터로 다시 저장되지 않게 계정 행을 잡고 확인한다
+        boolean selected = Boolean.TRUE.equals(tx.execute(st -> {
+            jdbc.sql("select id from trainers where id = :id for update").param("id", account.id()).query().listOfRows();
+            if (jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'").param("c", centerId).param("t", account.id()).query(Long.class).single() == 0) {
+                return false;
+            }
+            jdbc.sql("update trainers set updated_at = if(center_id <=> :c, updated_at, :now), center_id = :c where id = :id")
+                    .param("c", centerId).param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", account.id()).update();
+            return true;
+        }));
+        if (!selected) {
             throw new kr.co.prot.api.common.FailedException("근무 중인 헬스장만 선택할 수 있습니다.");
         }
-        jdbc.sql("update trainers set updated_at = if(center_id <=> :c, updated_at, :now), center_id = :c where id = :id")
-                .param("c", centerId).param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", account.id()).update();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", resource(account, null));
