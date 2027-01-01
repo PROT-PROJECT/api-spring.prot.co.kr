@@ -58,6 +58,10 @@ class MemberContractTest {
     long owner, center, user, centerUser, otherUser, admin, product, template;
     final String now = LocalDateTime.now().withNano(0).toString().replace('T', ' ');
 
+    static List<Long> ids(String json, String path) {
+        return com.jayway.jsonpath.JsonPath.<List<Number>>read(json, path).stream().map(Number::longValue).toList();
+    }
+
     long insert(String sql) {
         jdbc.sql(sql).update();
         return jdbc.sql("select last_insert_id()").query(Long.class).single();
@@ -115,7 +119,7 @@ class MemberContractTest {
 
     String connect(String term) throws Exception {
         return text(call(post("/api/owner/product-contracts"), AccountType.OWNER, owner,
-                "{\"product_type\":\"MEMBERSHIP\",\"product_id\":" + product + ",\"template_id\":" + template + ",\"is_required\":true,\"terms\":{\"시험칸\":\"" + term + "\",\"금액\":\"1\",\"판매자\":\"남\"}}"));
+                "{\"product_type\":\"MEMBERSHIP\",\"product_id\":" + product + ",\"template_id\":" + template + ",\"is_required\":true,\"terms\":{\"시험칸\":\"" + term + "\"}}"));
     }
 
     String checkIn() throws Exception {
@@ -146,6 +150,8 @@ class MemberContractTest {
         jdbc.sql("delete from check_ins where center_id = :c").param("c", center).update();
         jdbc.sql("delete from memberships where id = :id").param("id", legacy).update();
 
+        // 자동 칸이 되기 전에 대표가 적어 저장한 금액, 판매자
+        jdbc.sql("update product_contracts set terms = :t where center_id = :c").param("t", "{\"시험칸\":\"처음 조건\",\"금액\":\"1\",\"판매자\":\"남\"}").param("c", center).update();
         MockHttpServletResponse sold = call(post("/api/owner/center-users/" + centerUser), AccountType.OWNER, owner,
                 "{\"_method\":\"patch\",\"name\":\"시험회원\",\"contact\":\"" + jdbc.sql("select contact from center_users where id = :id").param("id", centerUser).query(String.class).single()
                         + "\",\"membership_product_id\":" + product + ",\"method\":\"CASH\"}");
@@ -212,14 +218,17 @@ class MemberContractTest {
         jdbc.sql("update pt_tickets set started_on = :d where id = :id").param("d", LocalDate.now(Dates.SEOUL)).param("id", ticket).update();
         long contract = count("select id from member_contracts where center_id = " + center);
         String options = text(call(get("/api/trainers/" + trainer + "/booking-options"), AccountType.USER, user, null));
-        assertTrue(options.contains("\"pt_tickets\":[]") && options.contains("\"contract_id\":" + contract), options);
+        assertEquals(List.of(), ids(options, "$.data.pt_tickets[*].id"));
+        assertEquals(List.of(ticket), ids(options, "$.data.unsigned_tickets[*].id"));
+        assertEquals(List.of(contract), ids(options, "$.data.unsigned_tickets[*].contract_id"));
         String current = text(call(get("/api/pt-tickets/current"), AccountType.USER, user, null));
         assertTrue(current.contains("\"unsigned_contract_id\":" + contract), current);
         String direct = text(call(get("/api/trainer/users/" + centerUser + "/direct-lesson"), AccountType.TRAINER, trainer, null));
         assertTrue(direct.contains("\"is_unsigned\":1"), direct);
         jdbc.sql("update member_contracts set signed_at = :at where id = :id").param("at", now).param("id", contract).update();
         String usable = text(call(get("/api/trainers/" + trainer + "/booking-options"), AccountType.USER, user, null));
-        assertTrue(!usable.contains("unsigned_tickets") && usable.contains("\"remaining_count\":"), usable);
+        assertEquals(List.of(ticket), ids(usable, "$.data.pt_tickets[*].id"));
+        assertTrue(!usable.contains("unsigned_tickets"), usable);
         jdbc.sql("update member_contracts set signed_at = null where id = :id").param("id", contract).update();
 
         long lesson = count("select id from lessons where pt_booking_id = " + booking);
