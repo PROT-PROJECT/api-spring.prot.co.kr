@@ -34,7 +34,7 @@ public class OwnerSignUpController {
     private static final String CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final Map<String, String> NAMES = Map.of("contact", "대표자 휴대폰", "name", "대표자 이름", "agrees.privacy", "개인정보 수집 및 이용",
-            "center_name", "헬스장 이름", "business_number", "사업자 등록번호", "address", "주소", "latitude", "위도", "longitude", "경도");
+            "center_name", "헬스장 이름", "business_number", "사업자 등록번호", "address", "주소", "latitude", "위도", "longitude", "경도", "opened_on", "개업일");
     // CenterHour::DEFAULT_HOURS: 요일, 시작, 끝, 휴무
     private static final String[][] HOURS = {
             {"MON", "06:00", "23:00", "0"}, {"TUE", "06:00", "23:00", "0"}, {"WED", "06:00", "23:00", "0"}, {"THU", "06:00", "23:00", "0"},
@@ -79,9 +79,10 @@ public class OwnerSignUpController {
 
     @PostMapping("/api/owner/sign-up")
     Map<String, Object> signUp(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
-        Rules rules = rules(body, "center_name", "business_number", "contact", "address", "latitude", "longitude", "name", "email", "password");
+        Rules rules = rules(body, "center_name", "business_number", "contact", "opened_on", "address", "latitude", "longitude", "name", "email", "password");
         centerRules(rules, body);
         contact(rules, body);
+        openedOn(rules, body);
         string(rules, body, "name", 50);
         // 이메일은 받지 않아도 된다. 규칙 순서: email, max (각각 따로 검사해 둘 다 실패하면 오류가 2개)
         if (rules.filled("email")) {
@@ -105,6 +106,9 @@ public class OwnerSignUpController {
         String rejected = joinBlockedMessage(contact);
         if (rejected == null) {
             rejected = checker.rejectedMessage(rules.get("business_number"));
+        }
+        if (rejected == null) {
+            rejected = checker.mismatchMessage(rules.get("business_number"), rules.get("name"), rules.get("opened_on"));
         }
         if (rejected == null && alreadyRegistered(rules)) {
             rejected = ALREADY_REGISTERED;
@@ -185,6 +189,20 @@ public class OwnerSignUpController {
         rules.required("contact").string("contact", 20);
         if (rules.filled("contact") && !rules.get("contact").matches("(\\d-?){9,10}\\d")) {
             rules.addErrorAlso("contact", "대표자 휴대폰", ":attribute 형식이 올바르지 않습니다.");
+        }
+    }
+
+    // required, date_format:Y-m-d, before_or_equal:today
+    private static void openedOn(Rules rules, Map<String, Object> body) {
+        Object raw = body == null ? null : body.get("opened_on");
+        if (raw != null && !(raw instanceof String)) {
+            rules.addError("opened_on", "개업일", ":attribute(은)는 Y-m-d 형식과 일치하지 않습니다.");
+            return;
+        }
+        rules.required("opened_on").dateYmd("opened_on");
+        if (rules.filled("opened_on") && !rules.hasError("opened_on")
+                && java.time.LocalDate.parse(rules.get("opened_on")).isAfter(java.time.LocalDate.now(Dates.SEOUL))) {
+            rules.addError("opened_on", "개업일", "개업일은 오늘까지의 날짜만 입력할 수 있습니다.");
         }
     }
 
