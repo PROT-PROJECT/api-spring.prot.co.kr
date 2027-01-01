@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.LongPredicate;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.common.SafeLog;
 import kr.co.prot.api.owner.CenterExportController;
@@ -49,8 +50,8 @@ public class ClosedCenterEraser {
 
     private static final String MINE = "center_id = :c";
 
-    // 계정을 계속 쓰는 회원의 출석은 두고 간다. 누적 출석일과 칭호를 출석 행에서 다시 세서, 옮기면 다른 지점을 다니는 회원의 기록이 줄어든다 (탈퇴하면 그때 분리한다)
-    private static final String GONE_MEMBERS = "select cu.id from center_users cu where cu.center_id = :c and not exists (select 1 from users u where u.id in (cu.user_id, cu.withdrawn_user_id) and u.deleted_at is null)";
+    // 계정이 남은 회원의 출석은 두고 간다. 누적 출석일과 칭호를 출석 행에서 다시 세고, 탈퇴해도 7일 안에는 되살릴 수 있다 (탈퇴 정리 작업이 그때 분리한다)
+    private static final String GONE_MEMBERS = "select cu.id from center_users cu where cu.center_id = :c and not exists (select 1 from users u where u.id in (cu.user_id, cu.withdrawn_user_id) and u.personal_info_erased_at is null)";
 
     /** 행을 지우거나(set 이 null) 칸을 비운다. 건수와 실행이 같은 조건을 쓴다 */
     private record Step(String table, String set, String where) {
@@ -59,7 +60,8 @@ public class ClosedCenterEraser {
         }
     }
 
-    private static final String OPEN_RECORD = "center_id = :c and completed_at is null";
+    // 이번 종료의 기록만 본다. 지난 종료 때 끝내지 못한 기록은 그대로 둔다
+    private static final String OPEN_RECORD = "center_id = :c and completed_at is null and erased_at >= (select s.ended_at from center_subscriptions s where s.center_id = :c)";
 
     // 앞 단계가 지우는 행을 뒤 단계가 가리키므로 자식 표를 먼저 둔다
     private static final List<Step> STEPS = List.of(
@@ -116,12 +118,17 @@ public class ClosedCenterEraser {
 
     /** 지점 번호마다 표별 건수. apply 가 false 면 지우지 않고 센다 */
     Map<Long, Map<String, Long>> run(boolean apply) {
+        return run(apply, id -> true);
+    }
+
+    /** include 로 고른 지점만 (시험이 DB 의 다른 지점을 지우지 않게) */
+    Map<Long, Map<String, Long>> run(boolean apply, LongPredicate include) {
         Map<Long, Map<String, Long>> out = new LinkedHashMap<>();
         List<Long> ended = targets("select s.center_id " + ENDED + " order by s.center_id");
         List<Long> targets = targets("select s.center_id " + ENDED + NO_LIVE_PASS + " order by s.center_id");
         ended.stream().filter(id -> !targets.contains(id)).forEach(id -> LOG.warn("남은 이용권이 있어 지우지 않은 지점 center={}", id));
         RuntimeException failed = null;
-        for (long center : targets) {
+        for (long center : targets.stream().filter(include::test).toList()) {
             try {
                 Map<String, Long> counts = apply ? erase(center) : count(center);
                 if (counts != null) {
@@ -158,47 +165,59 @@ public class ClosedCenterEraser {
         return counts;
     }
 
-    /** 지우기 직전에 구독 행을 잠그고 조건을 다시 본다. 그 사이 다시 이용하기 시작했으면 null */
+    /**
+     * 한 트랜잭션에서 잠그고, 조건을 다시 보고, 사진 파일까지 지운다. 끝날 때까지 다시 이용 시작, 이용권 판매, 대화 신고가 기다리므로
+     * 지우는 사이에 생긴 자료나 신고된 대화를 지우지 않는다. 그 사이 조건이 바뀌었으면 null.
+     * 중간에 되돌려지면 이미 지운 파일의 행이 남고, 다음 날 다시 지운다
+     */
     private Map<String, Long> erase(long center) {
-        // lock-order-ok: 구독 행을 잠근 뒤에 읽는다. 건강 기록 목록은 일반 읽기여도 지우기 전에 이용권 → 기록 순서로 다시 잠근다
+        List<Long> left = new ArrayList<>();
+        // lock-order-ok: 이 트랜잭션의 첫 문장들이 잠금이라 그 뒤의 일반 읽기는 잠금을 얻은 뒤의 값을 본다
         Map<String, Long> counts = tx.execute(status -> {
-            jdbc.sql("select id from center_subscriptions where center_id = :c for update").param("c", center).query().listOfRows();
+            // 구독(다시 이용) → 지점(이용권 판매) → 이용권(기간 변경) → 대화, 신고(신고, 이의). 일반 SELECT 보다 먼저 모두 잠근다
+            lock("select id from center_subscriptions where center_id = :c for update", center);
+            lock("select id from centers where id = :c for update", center);
+            lock("select id from memberships where center_id = :c for update", center);
+            lock("select id from pt_tickets where center_id = :c for update", center);
+            lock("select id from conversations where center_id = :c for update", center);
+            lock("select r.id from conversation_reports r join conversations c on c.id = r.conversation_id where c.center_id = :c for update", center);
             if (!targets("select s.center_id " + ENDED + NO_LIVE_PASS + " order by s.center_id").contains(center)) {
                 return null;
             }
             Map<String, Long> done = count(center);
-            for (Step s : STEPS) {
-                jdbc.sql((s.set() == null ? "delete from " + s.table() : "update " + s.table() + " set " + s.set()) + " where " + s.where()).param("c", center).update();
-            }
-            for (Map<String, Object> record : jdbc.sql("select * from pt_health_records where center_id = :c order by pt_ticket_id, id").param("c", center).query().listOfRows()) {
-                jdbc.sql("select id from pt_tickets where id = :t for update").param("t", record.get("pt_ticket_id")).query().listOfRows();
-                health.deleteAndWithdraw(record);
-            }
-            retention.separate(jdbc.sql(GONE_MEMBERS).param("c", center).query(Long.class).list());
-            // 지운 것과 같은 트랜잭션에 건수를 남긴다. 사진 삭제가 실패해 다시 돌아도 처음 건수가 남는다
+            // 건수는 처음 한 번만 남긴다. 사진 삭제가 실패해 다시 돌아도 처음 건수가 남는다
             if (jdbc.sql("select count(*) from center_data_erasures where " + OPEN_RECORD).param("c", center).query(Long.class).single() == 0) {
                 jdbc.sql("insert into center_data_erasures (center_id, counts, erased_at) values (:c, cast(:j as json), :at)")
                         .param("c", center).param("j", JSON.writeValueAsString(done)).param("at", now()).update();
             }
-            return done;
-        });
-        if (counts == null) {
-            return null;
-        }
-        List<Long> left = new ArrayList<>();
-        for (String[] m : WITH_MEDIA) {
-            for (Long id : jdbc.sql("select id from " + m[1] + " where " + m[2] + " order by id").param("c", center).query(Long.class).list()) {
-                if (eraser.eraseMedia(m[0], id, left)) {
-                    jdbc.sql("delete from " + m[1] + " where id = :id").param("id", id).update();
+            for (Step s : STEPS) {
+                jdbc.sql((s.set() == null ? "delete from " + s.table() : "update " + s.table() + " set " + s.set()) + " where " + s.where()).param("c", center).update();
+            }
+            for (Map<String, Object> record : jdbc.sql("select * from pt_health_records where center_id = :c order by pt_ticket_id, id").param("c", center).query().listOfRows()) {
+                health.deleteAndWithdraw(record);
+            }
+            retention.separate(jdbc.sql(GONE_MEMBERS).param("c", center).query(Long.class).list());
+            for (String[] m : WITH_MEDIA) {
+                for (Long id : jdbc.sql("select id from " + m[1] + " where " + m[2] + " order by id").param("c", center).query(Long.class).list()) {
+                    if (eraser.eraseMedia(m[0], id, left)) {
+                        jdbc.sql("delete from " + m[1] + " where id = :id").param("id", id).update();
+                    }
                 }
             }
-        }
-        // 파일이 남으면 끝난 것으로 적지 않아 다음 날 다시 지운다
+            // 파일이 남으면 끝난 것으로 적지 않아 다음 날 다시 지운다
+            if (left.isEmpty()) {
+                jdbc.sql("update center_data_erasures set completed_at = :at where " + OPEN_RECORD).param("at", now()).param("c", center).update();
+            }
+            return done;
+        });
         if (!left.isEmpty()) {
             throw new IllegalStateException("저장소에서 지우지 못한 파일이 있습니다. media id: " + left);
         }
-        jdbc.sql("update center_data_erasures set completed_at = :at where " + OPEN_RECORD).param("at", now()).param("c", center).update();
         return counts;
+    }
+
+    private void lock(String sql, long center) {
+        jdbc.sql(sql).param("c", center).query().listOfRows();
     }
 
     private static LocalDateTime now() {

@@ -11,6 +11,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import kr.co.prot.api.common.Dates;
 import kr.co.prot.api.media.MediaStorage;
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 해지로 끝난 지점의 자료 삭제. run 은 DB 전체를 보므로 결과는 만든 지점 번호로만 본다 */
 @SpringBootTest
@@ -30,6 +34,7 @@ class ClosedCenterEraserTest {
     @Autowired JdbcClient jdbc;
     @Autowired ClosedCenterEraser eraser;
     @Autowired MediaStorage storage;
+    @Autowired TransactionTemplate tx;
 
     final LocalDate today = LocalDate.now(Dates.SEOUL);
     final LocalDateTime now = LocalDateTime.now(Dates.SEOUL).withNano(0);
@@ -94,12 +99,12 @@ class ClosedCenterEraserTest {
         membership(held, today);
         membership(old, today.minusDays(1));
 
-        Map<Long, Map<String, Long>> preview = eraser.run(false);
+        Map<Long, Map<String, Long>> preview = eraser.run(false, centers::contains);
         assertEquals(1L, preview.get(old).get("inquiries"));
         assertEquals(1L, count("inquiries", old));
         assertEquals(1L, count("check_ins", old));
 
-        Map<Long, Map<String, Long>> done = eraser.run(true);
+        Map<Long, Map<String, Long>> done = eraser.run(true, centers::contains);
         assertEquals(1L, done.get(old).get("check_ins"));
         assertEquals(1L, done.get(old).get("center_hours"));
         assertEquals(0L, count("inquiries", old));
@@ -116,7 +121,7 @@ class ClosedCenterEraserTest {
             assertEquals(1L, count("check_ins", kept));
         }
 
-        assertFalse(eraser.run(true).containsKey(old));
+        assertFalse(eraser.run(true, centers::contains).containsKey(old));
         assertEquals(1L, count("center_data_erasures", old));
     }
 
@@ -239,11 +244,14 @@ class ClosedCenterEraserTest {
         long linked = row("users", Map.of("name", "다니는회원" + old));
         long linkedMember = row("center_users", Map.of("center_id", old, "user_id", linked, "name", "다니는", "contact", "01022223333"));
         row("check_ins", Map.of("center_id", old, "center_user_id", linkedMember, "checked_in_at", now.minusDays(40), "checked_in_on", today.minusDays(40)));
+        long leaving = row("users", Map.of("name", "탈퇴직후" + old, "deleted_at", now.minusDays(1)));
+        long leavingMember = row("center_users", Map.of("center_id", old, "user_id", leaving, "name", "탈퇴", "contact", "01022224444"));
+        row("check_ins", Map.of("center_id", old, "center_user_id", leavingMember, "checked_in_at", now.minusDays(41), "checked_in_on", today.minusDays(41)));
         try {
-            assertThrows(IllegalStateException.class, () -> eraser.run(true));
+            assertThrows(IllegalStateException.class, () -> eraser.run(true, centers::contains));
             assertEquals(0, one("select count(*) from center_data_erasures where center_id = :i and completed_at is not null", old));
             jdbc.sql("update media set disk = 'public', conversions_disk = 'public' where id = :i").param("i", photo + 1).update();
-            eraser.run(true);
+            eraser.run(true, centers::contains);
 
             assertEquals(1, one("select count(*) from center_data_erasures where center_id = :i and completed_at is not null and json_extract(counts, '$.messages') = 1 and json_extract(counts, '$.workouts') = 1", old));
             for (String t : List.of("lesson_requests", "center_app_usages", "center_hours", "center_facilities", "center_exercises", "availabilities", "notices", "pt_health_records", "workouts", "inquiries")) {
@@ -263,12 +271,56 @@ class ClosedCenterEraserTest {
             assertEquals(1, one("select count(*) from messages where conversation_id = :i", mine.get("reported")));
             assertFalse(storage.exists(photo + "/a.jpg"));
             assertFalse(storage.exists((photo + 1) + "/a.jpg"));
-            assertEquals(1, one("select count(*) from check_ins where center_id = :i", old));
+            assertEquals(2, one("select count(*) from check_ins where center_id = :i", old));
             assertUntouched(active, others);
         } finally {
             remove(old, mine, photo);
             remove(active, others, photo);
-            jdbc.sql("delete from users where id = :i").param("i", linked).update();
+            jdbc.sql("delete from users where id in (:a, :b)").param("a", linked).param("b", leaving).update();
+        }
+    }
+
+    /** 먼저 write 를 끝내지 않은 채로 삭제를 시작한다. 삭제는 그 트랜잭션이 끝나기를 기다렸다가 다시 확인해야 한다 */
+    void eraseWhile(Runnable write) throws Exception {
+        CountDownLatch written = new CountDownLatch(1);
+        CompletableFuture<Void> other = CompletableFuture.runAsync(() -> tx.executeWithoutResult(status -> {
+            write.run();
+            written.countDown();
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        }));
+        assertTrue(written.await(10, TimeUnit.SECONDS));
+        eraser.run(true, centers::contains);
+        other.get(20, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void 삭제와_겹친_이용권_판매가_먼저면_그_지점은_지우지_않는다() throws Exception {
+        long center = center("ENDED", today.minusDays(31));
+        eraseWhile(() -> membership(center, today.plusDays(30)));
+        assertEquals(1L, count("inquiries", center));
+        assertEquals(0L, count("center_data_erasures", center));
+    }
+
+    @Test
+    void 삭제와_겹친_대화_신고가_먼저면_그_대화는_남긴다() throws Exception {
+        long center = center("ENDED", today.minusDays(31));
+        long member = one("select id from center_users where center_id = :i", center);
+        long trainer = row("trainers", Map.of("name", "폐점트레이너", "trainer_code", "V" + (center % 10000)));
+        long conversation = row("conversations", Map.of("center_id", center, "center_user_id", member, "trainer_id", trainer, "type", "MEMBER_TRAINER"));
+        long message = row("messages", Map.of("conversation_id", conversation, "sender_type", "user", "sender_id", member, "type", "TEXT"));
+        try {
+            eraseWhile(() -> row("conversation_reports", Map.of("conversation_id", conversation)));
+            assertEquals(1, one("select count(*) from messages where id = :i", message));
+            assertEquals(0L, count("inquiries", center));
+        } finally {
+            jdbc.sql("delete from messages where id = :i").param("i", message).update();
+            jdbc.sql("delete from conversation_reports where conversation_id = :i").param("i", conversation).update();
+            jdbc.sql("delete from conversations where id = :i").param("i", conversation).update();
+            jdbc.sql("delete from trainers where id = :i").param("i", trainer).update();
         }
     }
 
