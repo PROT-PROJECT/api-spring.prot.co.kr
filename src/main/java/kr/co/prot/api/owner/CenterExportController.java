@@ -34,6 +34,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class CenterExportController {
 
     static final int AFTER_END_DAYS = 30;
+    // 이용 종료일(마지막으로 이용한 날, center_subscriptions s). 화면(ownerBilling.js getLastUsedOn)과 같다:
+    // 결제한 기간 안에 해지를 신청했으면 그 기간의 끝(끝내는 작업은 다음 날 돈다), 그 밖에는 끝낸 날
+    static final String LAST_USED_ON = """
+            cast(case when s.status = 'CANCEL_RESERVED' then s.period_ended_on
+                      when s.end_reason = 'CANCELED' and date(s.cancel_requested_at) <= s.period_ended_on then s.period_ended_on
+                      else date(s.ended_at) end as char)""";
     public static final String EXPIRED = "이용 종료일부터 30일이 지나 자료를 받을 수 없어요.";
     public static final String REAUTH = "비밀번호를 다시 확인해 주세요.";
     private static final String REAUTH_HEADER = "X-Reauth-Password";
@@ -151,14 +157,9 @@ public class CenterExportController {
         throttle.clear(key);
     }
 
-    // 마지막으로 이용한 날부터 30일까지. 날짜는 화면(ownerBilling.js getLastUsedOn)이 보여 주는 이용 종료일과 같다:
-    // 결제한 기간 안에 해지를 신청했으면 그 기간의 끝(끝낸 작업은 다음 날 돈다), 그 밖에는 끝낸 날
+    // 마지막으로 이용한 날부터 30일까지
     private boolean endedRecently(long centerId) {
-        List<String> ended = jdbc.sql("""
-                select cast(case when status = 'CANCEL_RESERVED' then period_ended_on
-                                 when end_reason = 'CANCELED' and date(cancel_requested_at) <= period_ended_on then period_ended_on
-                                 else date(ended_at) end as char)
-                from center_subscriptions where center_id = :c""")
+        List<String> ended = jdbc.sql("select " + LAST_USED_ON + " from center_subscriptions s where s.center_id = :c")
                 .param("c", centerId).query(String.class).list();
         return !ended.isEmpty() && ended.get(0) != null && !LocalDate.now(Dates.SEOUL).isAfter(LocalDate.parse(ended.get(0)).plusDays(AFTER_END_DAYS));
     }
