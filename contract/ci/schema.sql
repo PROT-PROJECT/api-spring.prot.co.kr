@@ -411,6 +411,8 @@ CREATE TABLE `centers` (
   `owner_id` bigint unsigned NOT NULL,
   `name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `code` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `trainer_invite_code` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `trainer_invite_previous_code` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `beacon_uuid` varchar(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `business_number` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
   `contact` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -432,12 +434,14 @@ CREATE TABLE `centers` (
   `multi_pause_rule` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BLOCK',
   `refund_policy` text COLLATE utf8mb4_unicode_ci,
   `check_in_point` int unsigned NOT NULL DEFAULT '100',
+  `trainer_invite_expires_at` datetime DEFAULT NULL,
   `processing_agreement_required` tinyint(1) NOT NULL DEFAULT '0',
   `processing_agreed_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `centers_code_unique` (`code`),
   UNIQUE KEY `centers_check_in_code_unique` (`check_in_code`),
   UNIQUE KEY `centers_beacon_uuid_beacon_major_unique` (`beacon_uuid`,`beacon_major`),
+  UNIQUE KEY `centers_trainer_invite_code_unique` (`trainer_invite_code`),
   KEY `centers_owner_id_foreign` (`owner_id`),
   CONSTRAINT `centers_owner_id_foreign` FOREIGN KEY (`owner_id`) REFERENCES `owners` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -553,6 +557,7 @@ CREATE TABLE `contact_verifications` (
   `attempts` tinyint unsigned NOT NULL DEFAULT '0',
   `expires_at` datetime DEFAULT NULL,
   `verified_at` datetime DEFAULT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -1092,7 +1097,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=154 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=160 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notice_views`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1172,6 +1177,25 @@ CREATE TABLE `notifications` (
   PRIMARY KEY (`id`),
   KEY `notifications_account_type_account_id_created_at_index` (`account_type`,`account_id`,`created_at`),
   KEY `notifications_notifiable_type_notifiable_id_type_index` (`notifiable_type`,`notifiable_id`,`type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `owner_support_inquiries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `owner_support_inquiries` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `owner_id` bigint unsigned NOT NULL,
+  `center_id` bigint unsigned NOT NULL,
+  `type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `content` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `answer` text COLLATE utf8mb4_unicode_ci,
+  `answered_at` datetime DEFAULT NULL,
+  `admin_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `owner_support_inquiries_center_id_id_index` (`center_id`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `owners`;
@@ -1963,6 +1987,7 @@ CREATE TABLE `users` (
   `xp` int unsigned NOT NULL DEFAULT '0',
   `attendance_count` int unsigned NOT NULL DEFAULT '0',
   `representative_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `restored_at` datetime DEFAULT NULL COMMENT '이 시각 전에 발급한 토큰은 받지 않는다',
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_nickname_unique` (`nickname`),
   KEY `users_center_id_index` (`center_id`),

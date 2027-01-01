@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -85,6 +86,11 @@ class TrainerCodeLookupTest {
                 .header("X-Real-IP", "10.9.4." + IP.getAndIncrement())).andReturn().getResponse();
     }
 
+    MockHttpServletResponse register(String code) throws Exception {
+        return mvc.perform(post("/api/trainer-users").contentType("application/json").content("{\"trainer_code\":\"" + code + "\"}").header("X-Center-Id", center)
+                .header("Authorization", "Bearer " + jwt.issue(AccountType.USER, user, "http://x/")).header("X-Real-IP", "10.9.4." + IP.getAndIncrement())).andReturn().getResponse();
+    }
+
     static String text(MockHttpServletResponse r) throws Exception {
         return r.getContentAsString(StandardCharsets.UTF_8);
     }
@@ -142,6 +148,24 @@ class TrainerCodeLookupTest {
             }
         }
         assertTrue(refused >= 4, "1분에 20번을 넘으면 막힌다: " + refused);
+    }
+
+    @Test
+    void registeringAnswersLikeTheLookupAndSharesItsLimit() throws Exception {
+        MockHttpServletResponse unknown = register("ZZZZ9");
+        MockHttpServletResponse away = register(awayCode);
+        assertEquals(403, away.getStatus(), text(away));
+        assertEquals(text(unknown), text(away));
+        // 우리 헬스장 트레이너가 활동 중이 아닌 것은 알려 준다
+        jdbc.sql("update center_trainers set status = 'ON_LEAVE' where center_id = :c and trainer_id = :t").param("c", center).param("t", trainer).update();
+        MockHttpServletResponse onLeave = register(trainerCode);
+        assertTrue(text(onLeave).contains("이 헬스장에서 활동 중인 트레이너가 아닙니다."), text(onLeave));
+        // 확인과 등록은 1분 20번을 나눠 쓴다
+        for (int i = 0; i < 17; i++) {
+            lookup("ZZZ" + String.format("%02d", i));
+        }
+        MockHttpServletResponse stopped = register("ZZZZ9");
+        assertTrue(text(stopped).contains("잠시 후 다시 시도해주세요."), text(stopped));
     }
 
     @Test

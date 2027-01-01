@@ -12,7 +12,7 @@ public final class AuthRoutes {
             "/api/trainer/sign-up",
             "/api/admin/login", "/api/admin/password-reset/code", "/api/admin/password-reset",
             "/api/owner/sign-in",
-            "/api/owner/password-reset",
+            "/api/owner/password-reset", "/api/owner/find-code",
             "/api/owner/business-numbers/verify", "/api/owner/sign-up",
             "/api/social/kakao", "/api/social/apple", "/api/social/restore",
             "/api/trainer/social/kakao", "/api/trainer/social/apple",

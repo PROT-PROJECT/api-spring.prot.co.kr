@@ -121,6 +121,36 @@ public class PasswordLoginController {
         return success(data);
     }
 
+    /**
+     * 헬스장 코드 찾기: 대표자 휴대폰 인증을 마친 번호로 등록된 대표의 헬스장 이름과 코드를 알려 준다.
+     * 코드는 인증한 번호의 주인에게만 보이고(인증이 먼저), 한 번 쓰면 인증이 사라진다. 등록 내역이 없어도 인증은 쓴 것으로 본다
+     */
+    @PostMapping("/api/owner/find-code")
+    Map<String, Object> ownerFindCode(@RequestBody(required = false) Map<String, Object> body) {
+        Rules rules = SignInController.newRules(body, Map.of("contact", "대표자 휴대폰"), "contact");
+        SignInController.addContactRules(rules, body);
+        rules.validate();
+        String contact = rules.get("contact").replaceAll("[^0-9]", "");
+        // 새로 생긴 경로라 이전 인증 기록 예외를 두지 않는다
+        if (!auth.isVerified(AccountType.OWNER, contact) || !auth.hasVerificationToken(AccountType.OWNER, contact)) {
+            throw new FailedException("휴대폰 인증을 완료해 주세요.");
+        }
+        List<Map<String, Object>> centers = tx.execute(s -> {
+            if (!auth.consume(AccountType.OWNER, contact)) {
+                return null;
+            }
+            return jdbc.sql("select c.name, c.code from centers c join owners o on o.id = c.owner_id and o.deleted_at is null where o.contact = :c and c.deleted_at is null order by c.id")
+                    .param("c", contact).query().listOfRows();
+        });
+        if (centers == null) {
+            throw new FailedException("휴대폰 인증을 완료해 주세요.");
+        }
+        if (centers.isEmpty()) {
+            throw new FailedException("이 번호로 등록된 헬스장이 없어요.");
+        }
+        return success(Map.of("centers", centers));
+    }
+
     /** PHP Owner\\AuthController::resetPassword — 헬스장 코드와 대표자 휴대폰 인증으로 비밀번호를 바꾼다. 바꾼 시각을 남겨 그 전에 발급한 토큰을 막는다 */
     @PostMapping("/api/owner/password-reset")
     Map<String, Object> ownerResetPassword(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {

@@ -375,6 +375,7 @@ POST /api/owner/center-exercises
 POST /api/owner/center-users
 POST /api/owner/center-users/link-requests
 POST /api/owner/center-users/{}/pt-sales
+POST /api/owner/center/trainer-invite
 POST /api/owner/centers
 POST /api/owner/contact-verifications
 POST /api/owner/contact-verifications/verify

@@ -77,5 +77,6 @@ public final class AdminRoutes {
             "/api/admin/centers/*/processing-agreement",
             "/api/admin/processing-agreements",
             "/api/admin/support-channels",
+            "/api/admin/support-inquiries", "/api/admin/support-inquiries/*/answer",
     };
 }

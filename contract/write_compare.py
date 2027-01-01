@@ -140,6 +140,8 @@ def snapshot(now):
                 line = re.sub(r"'[A-HJ-NP-Z2-9]{5}'", "'<CODE5>'", line)  # 트레이너, 센터 코드는 만들 때마다 무작위
             line = re.sub(r"'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'", "'<UUID>'", line) if line.startswith("INSERT INTO `center_subscriptions` ") else line
             line = mask_encrypted(line)
+            if line.startswith("INSERT INTO `contact_verifications` "):
+                line = re.sub(r"'[0-9a-f]{64}'", "'<TOKEN_HASH>'", line)  # 확인할 때마다 새로 만드는 값의 해시
             if line.startswith("INSERT INTO `media` "):
                 line = re.sub(r"'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'", "'<UUID>'", line)
                 line = re.sub(r"'[A-Za-z0-9]{40}(\.[A-Za-z0-9]+)?'", lambda m: "'<RAND40>%s'" % (m.group(1) or ""), line)
@@ -154,7 +156,8 @@ def normalize_times(text, now):
         except ValueError:
             return m.group(0)
         # datetime 칸은 서울 시각, timestamp 칸은 mysqldump 가 UTC 로 내보낸다
-        for h in (0, 3 / 60, 24, 48, 72):   # 3/60 = 인증번호 만료 시각(발송 + 3분). 그 표만 (다른 표의 우연한 시각이 흔들리지 않게)
+        # 168 = 트레이너 초대 만료 (7일)
+        for h in (0, 3 / 60, 24, 48, 72, 168):   # 3/60 = 인증번호 만료 시각(발송 + 3분). 그 표만 (다른 표의 우연한 시각이 흔들리지 않게)
             if h == 3 / 60 and "contact_verifications" not in text:
                 continue
             base = now + datetime.timedelta(hours=h)
@@ -345,7 +348,7 @@ def norm_json(v, now, base):
     if isinstance(v, dict):
         if isinstance(v.get("token"), str) and v["token"].count(".") == 2:
             v = {**v, "token": jwt_shape(v["token"])}
-        return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else "<RAND32>" if k == "check_in_code" and isinstance(x, str) and len(x) == 32 else "<CODE5>" if k in ("trainer_code", "code") and isinstance(x, str) and re.fullmatch("[A-HJ-NP-Z2-9]{5}", x) else "<UUID>" if k == "customer_key" and isinstance(x, str) else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
+        return {k: ("<SEC>" if k == "elapsed_seconds" and isinstance(x, (int, float)) else "<RAND32>" if k == "check_in_code" and isinstance(x, str) and len(x) == 32 else "<TOKEN>" if k == "verification_token" and isinstance(x, str) else "<CODE5>" if k in ("trainer_code", "code") and isinstance(x, str) and re.fullmatch("[A-HJ-NP-Z2-9]{5}", x) else "<UUID>" if k == "customer_key" and isinstance(x, str) else norm_json(x, now, base)) for k, x in v.items() if k not in DEBUG_KEYS}
     if isinstance(v, list):
         return [norm_json(x, now, base) for x in v]
     if isinstance(v, float) and v == int(v):
@@ -362,7 +365,7 @@ def norm_json(v, now, base):
                 t = datetime.datetime.strptime(iso.group(1), "%Y-%m-%dT%H:%M:%S") + datetime.timedelta(hours=9)
             else:
                 return v
-            for h in (0, 24, 48, 72):
+            for h in (0, 24, 48, 72, 168):
                 if abs((t - now - datetime.timedelta(hours=h)).total_seconds()) < 120:
                     return "<NOW%s>" % ("" if h == 0 else "+%dh" % h)
             return v

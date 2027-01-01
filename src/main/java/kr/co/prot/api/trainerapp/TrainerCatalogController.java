@@ -32,7 +32,10 @@ public class TrainerCatalogController {
     private final kr.co.prot.api.trainer.CenterTrainerService membership;
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public TrainerCatalogController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, kr.co.prot.api.trainer.CenterTrainerService membership, org.springframework.transaction.support.TransactionTemplate tx) {
+    private final kr.co.prot.api.auth.RateCounter counter;
+
+    public TrainerCatalogController(JdbcClient jdbc, CenterService centers, TrainerCenter trainerCenter, kr.co.prot.api.trainer.CenterTrainerService membership, org.springframework.transaction.support.TransactionTemplate tx, kr.co.prot.api.auth.RateCounter counter) {
+        this.counter = counter;
         this.membership = membership;
         this.tx = tx;
         this.jdbc = jdbc;
@@ -224,6 +227,8 @@ public class TrainerCatalogController {
         return m;
     }
 
+    private static final String INVITE_EXPIRED = "초대 코드가 만료됐어요. 헬스장 대표에게 새 코드를 요청해 주세요.";
+
     /** PHP Trainer\\CenterTrainerController::store — 헬스장 코드로 근무 센터를 더한다 */
     @PostMapping("/api/trainer/center-trainers")
     Map<String, Object> joinCenter(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
@@ -240,10 +245,15 @@ public class TrainerCatalogController {
         r.integerBetween("center_id", Long.MIN_VALUE, Long.MAX_VALUE);
         r.validate();
         Account trainer = CurrentAccount.get().orElseThrow();
+        if (!counter.tryCode("trainer:" + trainer.id(), kr.co.prot.api.auth.AuthThrottle.clientIp(request))) {
+            throw new FailedException("잠시 후 다시 시도해주세요.");
+        }
         String code = r.get("code").toUpperCase().replaceAll("[^A-Z0-9]", "");
-        List<Map<String, Object>> found = jdbc.sql("select id from centers where code = :c and deleted_at is null").param("c", code).query().listOfRows();
+        // 초대 코드를 발급하기 전의 센터는 헬스장 코드로 받는다 (PHP Center::findByTrainerInviteCode)
+        List<Map<String, Object>> found = jdbc.sql("select id from centers where deleted_at is null and (trainer_invite_code = :c or (trainer_invite_code is null and code = :c)) order by trainer_invite_code is null").param("c", code).query().listOfRows();
         if (found.isEmpty()) {
-            throw new FailedException("헬스장 코드를 다시 확인해주세요.");
+            boolean replaced = jdbc.sql("select count(*) from centers where deleted_at is null and (trainer_invite_previous_code = :c or (trainer_invite_code is not null and code = :c))").param("c", code).query(Long.class).single() > 0;
+            throw new FailedException(replaced ? INVITE_EXPIRED : "헬스장 코드를 다시 확인해주세요.");
         }
         long centerId = ((Number) found.get(0).get("id")).longValue();
         if (r.filled("center_id") && centerId != Long.parseLong(r.get("center_id").replaceFirst("^\\+", ""))) {
@@ -252,13 +262,24 @@ public class TrainerCatalogController {
         if (!centers.isUsable(centerId)) {
             throw new FailedException("지금 이용할 수 없는 헬스장입니다.");
         }
+        // PHP Center::isTrainerInviteExpired — 초대 기간은 7일. 값이 없으면 센터를 만든 날부터 센다
+        if (jdbc.sql("select coalesce(coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) < :now, 0) from centers where id = :id")
+                .param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).query(Integer.class).single() == 1) {
+            throw new FailedException(INVITE_EXPIRED);
+        }
         boolean agreed = in.get("agrees") instanceof Map<?, ?> m && kr.co.prot.api.common.LaravelBool.of(m.get("third_party"));
         String header = request.getHeader("X-Client-Platform");
         String platform = header != null && List.of("IOS", "ANDROID", "WEB").contains(header) ? header : null;
         Object result = tx.execute(status -> {
             jdbc.sql("select id from trainers where id = :id for update").param("id", trainer.id()).query().listOfRows();
-            if (jdbc.sql("select id from centers where id = :id and deleted_at is null for update").param("id", centerId).query().listOfRows().isEmpty()) {
+            List<Map<String, Object>> locked = jdbc.sql("select coalesce(trainer_invite_code, code) as valid_code, coalesce(coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) < :now, 0) as expired "
+                    + "from centers where id = :id and deleted_at is null for update").param("now", LocalDateTime.now(Dates.SEOUL)).param("id", centerId).query().listOfRows();
+            if (locked.isEmpty()) {
                 return "헬스장을 찾을 수 없습니다.";
+            }
+            // 코드를 확인한 뒤 대표가 새 코드를 발급했으면 받지 않는다
+            if (!code.equalsIgnoreCase((String) locked.get(0).get("valid_code")) || ((Number) locked.get(0).get("expired")).intValue() == 1) {
+                return INVITE_EXPIRED;
             }
             List<Map<String, Object>> existing = jdbc.sql("select status from center_trainers where center_id = :c and trainer_id = :t").param("c", centerId).param("t", trainer.id()).query().listOfRows();
             if (!existing.isEmpty()) {

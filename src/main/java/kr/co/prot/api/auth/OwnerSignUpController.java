@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class OwnerSignUpController {
 
+    private static final String ALREADY_REGISTERED = "이미 등록된 센터입니다.";
     private static final String EMAIL_TAKEN = "이미 사용 중인 이메일입니다.";
     private static final String CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -105,6 +106,9 @@ public class OwnerSignUpController {
         if (rejected == null) {
             rejected = checker.rejectedMessage(rules.get("business_number"));
         }
+        if (rejected == null && alreadyRegistered(rules)) {
+            rejected = ALREADY_REGISTERED;
+        }
         if (rejected == null && email != null && jdbc.sql("select count(*) from owners where email = :e").param("e", email).query(Long.class).single() > 0) {
             rejected = EMAIL_TAKEN;
         }
@@ -123,6 +127,10 @@ public class OwnerSignUpController {
                         .param("n", rules.get("name")).param("c", contact).param("e", email)
                         .param("p", new BCryptPasswordEncoder(12).encode((String) body.get("password"))).param("now", now).update(keys);
                 long ownerId = keys.getKey().longValue();
+                String platform = request.getHeader("X-Client-Platform");
+                jdbc.sql("insert into consent_records (account_type, account_id, document, version, platform, agreed_at, created_at, updated_at) values ('owner', :id, 'OWNER_TERMS', :v, :p, :now, :now, :now)")
+                        .param("id", ownerId).param("v", kr.co.prot.api.common.ConsentVersions.of("OWNER_TERMS"))
+                        .param("p", platform != null && java.util.List.of("IOS", "ANDROID", "WEB").contains(platform) ? platform : null, java.sql.Types.VARCHAR).param("now", now).update();
                 addCenter(ownerId, rules, now);
                 return ownerId;
             });
@@ -152,8 +160,18 @@ public class OwnerSignUpController {
         if (rejected != null) {
             throw new FailedException(rejected);
         }
+        if (alreadyRegistered(rules)) {
+            throw new FailedException(ALREADY_REGISTERED);
+        }
         Account owner = kr.co.prot.api.auth.CurrentAccount.get().orElseThrow();
-        tx.executeWithoutResult(s -> addCenter(owner.id(), rules, LocalDateTime.now(Dates.SEOUL).withNano(0)));
+        // 두 탭에서 동시에 눌러도 같은 지점이 두 번 생기지 않게 대표 행을 잡고 다시 본다
+        tx.executeWithoutResult(s -> {
+            jdbc.sql("select id from owners where id = :id for update").param("id", owner.id()).query().listOfRows();
+            if (alreadyRegistered(rules)) {
+                throw new FailedException(ALREADY_REGISTERED);
+            }
+            addCenter(owner.id(), rules, LocalDateTime.now(Dates.SEOUL).withNano(0));
+        });
         return success(owners.profile(owner, null));
     }
 
@@ -175,6 +193,13 @@ public class OwnerSignUpController {
         businessNumber(rules, body);
         string(rules, body, "address", 255);
         rules.numericBetween("latitude", -90, 90, "-90", "90").numericBetween("longitude", -180, 180, "-180", "180");
+    }
+
+    // PHP Center::isAlreadyRegistered: 같은 사업자번호와 주소(띄어쓰기 무시). 사업자번호만 같은 것은 지점일 수 있어 막지 않는다
+    private boolean alreadyRegistered(Rules rules) {
+        // 탈퇴한 대표의 센터는 세지 않는다
+        return jdbc.sql("select count(*) from centers c join owners o on o.id = c.owner_id and o.deleted_at is null where c.business_number = :b and replace(c.address, ' ', '') = :a and c.deleted_at is null")
+                .param("b", rules.get("business_number")).param("a", rules.get("address").replace(" ", "")).query(Long.class).single() > 0;
     }
 
     private void addCenter(long ownerId, Rules rules, LocalDateTime now) {
@@ -211,7 +236,7 @@ public class OwnerSignUpController {
     private String newCode() {
         while (true) {
             String code = randomString(CODE_CHARACTERS, 5);
-            if (jdbc.sql("select count(*) from centers where code = :c").param("c", code).query(Long.class).single() == 0) {
+            if (jdbc.sql("select count(*) from centers where code = :c or trainer_invite_code = :c").param("c", code).query(Long.class).single() == 0) {
                 return code;
             }
         }

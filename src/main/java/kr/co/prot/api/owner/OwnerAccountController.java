@@ -85,6 +85,7 @@ public class OwnerAccountController {
 
     private static final String CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+    private static final String INVITE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     /** PHP Owner\\CenterController::reissueCheckInCode — 체크인 QR 코드를 새로 만든다 (Str::random(32)) */
     @org.springframework.web.bind.annotation.PatchMapping("/api/owner/center/check-in-code")
@@ -98,6 +99,56 @@ public class OwnerAccountController {
         jdbc.sql("update centers set updated_at = if(check_in_code <=> :c, updated_at, :now), check_in_code = :c where id = :id")
                 .param("c", code.toString()).param("now", java.time.LocalDateTime.now(Dates.SEOUL).withNano(0)).param("id", id).update();
         return ok(view.resource(id, false, false));
+    }
+
+    /** PHP Owner\\CenterController::renewTrainerInvite — 예전 화면이 초대 문구(헬스장 코드)를 복사할 때 부른다. 기간은 늘리지 않고, 그 코드로 가입할 수 없으면 거절한다 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/owner/center/trainer-invite")
+    Map<String, Object> trainerInviteExpiry(HttpServletRequest request) {
+        long id = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        Map<String, Object> center = jdbc.sql("select coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) as e, "
+                + "(trainer_invite_code is not null or coalesce(coalesce(trainer_invite_expires_at, date_add(created_at, interval 7 day)) < :now, 0)) as refused from centers where id = :id")
+                .param("now", java.time.LocalDateTime.now(Dates.SEOUL)).param("id", id).query().singleRow();
+        if (((Number) center.get("refused")).intValue() == 1) {
+            throw new kr.co.prot.api.common.FailedException("초대 코드가 바뀌었거나 만료됐어요. 화면을 새로고침한 뒤 새 코드를 발급해 주세요.");
+        }
+        Object expiresAt = center.get("e");
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("expires_at", Dates.plain(expiresAt instanceof java.sql.Timestamp t ? t.toLocalDateTime() : expiresAt));
+        return ok(data);
+    }
+
+    /** PHP Owner\\CenterController::issueTrainerInviteCode — 새 초대 코드를 7일 동안 받는다. 이전 코드는 바로 만료된다 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/owner/center/trainer-invite-code")
+    Map<String, Object> issueTrainerInviteCode(HttpServletRequest request) {
+        long id = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(Dates.SEOUL).withNano(0);
+        java.time.LocalDateTime expiresAt = now.plusDays(7);
+        for (int attempt = 1; ; attempt++) {
+            String code = centerCode();
+            try {
+                // MySQL 은 set 을 왼쪽부터 적용해서 previous 에는 바꾸기 전 코드가 남는다
+                jdbc.sql("update centers set trainer_invite_previous_code = trainer_invite_code, trainer_invite_code = :c, trainer_invite_expires_at = :e, updated_at = :now where id = :id")
+                        .param("c", code).param("e", expiresAt).param("now", now).param("id", id).update();
+                return ok(Map.of("code", code, "expires_at", Dates.plain(expiresAt)));
+            } catch (org.springframework.dao.DuplicateKeyException e) {
+                if (attempt >= 5) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    // 헬스장 코드, 초대 코드와 겹치지 않는 5자 (PHP Center::generateCode)
+    private String centerCode() {
+        while (true) {
+            StringBuilder code = new StringBuilder();
+            for (int i = 0; i < 5; i++) {
+                code.append(INVITE_CHARS.charAt(RANDOM.nextInt(INVITE_CHARS.length())));
+            }
+            if (jdbc.sql("select count(*) from centers where code = :c or trainer_invite_code = :c").param("c", code.toString()).query(Long.class).single() == 0) {
+                return code.toString();
+            }
+        }
     }
 
     @GetMapping("/api/owner/subscription/payments")

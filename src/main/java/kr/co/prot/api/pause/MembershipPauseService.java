@@ -1001,24 +1001,30 @@ public class MembershipPauseService {
         return item.get("days") == null ? returnedDays : Math.min(lng(item.get("days")), returnedDays);
     }
 
-    /** 해제로 줄어드는 기간에 예정 수업이나 대기 신청이 있으면 거절 문구. 휴회 중에는 앞 날짜가 막혀 있어 먼저 취소해야 한다 */
+    /** 해제로 줄어드는 기간에 예정 수업이나 대기 신청이 있으면 해제를 미루고 새 만료일과 걸리는 예약을 알려 준다. 새 만료일 당일 예약은 걸리지 않는다. 자동 취소는 하지 않는다 */
     private String lessonsAfterRelease(List<Map<String, Object>> items, Map<Long, Set<LocalDate>> partner, long returnedDays) {
-        Set<String> dates = new java.util.TreeSet<>();
+        Map<String, String> late = new java.util.TreeMap<>();
+        java.time.format.DateTimeFormatter when = java.time.format.DateTimeFormatter.ofPattern("M월 d일(E) HH:mm", java.util.Locale.KOREAN);
         for (Map<String, Object> item : items) {
             if (!"pt_ticket".equals(item.get("kind"))) {
                 continue;
             }
-            for (Map<String, Object> t : jdbc.sql("select id, expired_on d, center_user_id cu, started_on from pt_tickets where id = :id and deleted_at is null for update").param("id", lng(item.get("id"))).query().listOfRows()) {
+            for (Map<String, Object> t : jdbc.sql("select id, name, expired_on d, center_user_id cu, started_on from pt_tickets where id = :id and deleted_at is null for update").param("id", lng(item.get("id"))).query().listOfRows()) {
                 LocalDate expiredOn = LocalDate.parse(s(t.get("d")));
                 LocalDate reduced = expiredOn.minusDays(returned(item, t, partner, returnedDays));
-                for (String sql : List.of("select scheduled_started_at from lessons where pt_ticket_id = :t and status = 'SCHEDULED'",
-                        "select scheduled_started_at from pt_bookings where pt_ticket_id = :t and status = 'PENDING'")) {
-                    jdbc.sql(sql + " and scheduled_started_at >= :a and scheduled_started_at < :b").param("t", lng(t.get("id"))).param("a", reduced.plusDays(1)).param("b", expiredOn.plusDays(1))
-                            .query().listOfRows().forEach(r -> dates.add(s(r.get("scheduled_started_at")).substring(0, 10)));
+                for (var source : List.of(Map.entry("수업", "select id, scheduled_started_at from lessons where pt_ticket_id = :t and status = 'SCHEDULED'"),
+                        Map.entry("승인 대기", "select id, scheduled_started_at from pt_bookings where pt_ticket_id = :t and status = 'PENDING'"))) {
+                    for (Map<String, Object> r : jdbc.sql(source.getValue() + " and scheduled_started_at >= :a and scheduled_started_at < :b").param("t", lng(t.get("id"))).param("a", reduced.plusDays(1)).param("b", expiredOn.plusDays(1))
+                            .query().listOfRows()) {
+                        Object at = r.get("scheduled_started_at");
+                        LocalDateTime time = at instanceof java.sql.Timestamp stamp ? stamp.toLocalDateTime() : (LocalDateTime) at;
+                        late.put(time + source.getKey() + r.get("id"), "· " + time.format(when) + " " + t.get("name") + " " + source.getKey() + " (새 만료일 " + reduced.getMonthValue() + "월 " + reduced.getDayOfMonth() + "일)");
+                    }
                 }
             }
         }
-        return dates.isEmpty() ? null : "해제하면 이용 기간이 지난 뒤가 되는 PT 수업이 있어요 (" + String.join(", ", dates) + "). 예약을 취소한 뒤 해제해 주세요. 트레이너가 등록한 수업은 트레이너에게 취소를 요청해 주세요.";
+        return late.isEmpty() ? null : "휴회를 끝내기 전에 예약을 확인해 주세요. 아래 예약이 새 만료일을 넘어요. 예약을 취소한 뒤 해제해 주세요.\n" + String.join("\n", late.values())
+                + "\n트레이너가 등록한 수업은 트레이너에게 취소를 요청해 주세요.";
     }
 
     /**
