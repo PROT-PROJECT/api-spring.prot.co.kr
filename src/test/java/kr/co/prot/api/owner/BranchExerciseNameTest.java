@@ -233,6 +233,8 @@ class BranchExerciseNameTest {
         long set = jdbc.sql("select rs.id from routine_sets rs join routine_exercises re on re.id = rs.routine_exercise_id where re.routine_id = " + routine).query(Long.class).single();
         send(post("/api/workouts/" + workout + "/sets"), AccountType.USER, user, center, "{\"routine_set_id\":" + set + ",\"weight\":20,\"reps\":10}", 200);
         assertEquals("지점 프레스", recorded("workout_sets", "workout_id = " + workout));
+        String detail = send(get("/api/workouts/" + workout), AccountType.USER, user, center, null, 200).toString();
+        assertEquals(true, detail.contains("\"exercise_name\":\"지점 프레스\""), detail);
         String checkIns = send(get("/api/check-ins"), AccountType.USER, user, center, null, 200).toString();
         assertEquals(true, checkIns.contains("\"name\":\"지점 프레스\""), checkIns);
     }

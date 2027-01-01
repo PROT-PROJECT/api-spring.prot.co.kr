@@ -239,6 +239,9 @@ class ConversationReportHistoryTest {
             r = send(patch(handle), AccountType.ADMIN, admin, "{\"report_last_id\":" + id + ",\"report_result_message\":\"비공개 처리\",\"report_result_reason\":\"운영 기준\"}");
             assertEquals(200, r.getStatus(), text(r));
             assertEquals(1L, jdbc.sql("select count(*) from notifications where account_type = 'user' and account_id = :u and type = 'REPORT_RESULT'").param("u", user).query(Long.class).single());
+            // 처리한 신고의 결과와 사유는 관리자 상세에서 다시 본다
+            String detail = text(send(get(handle), AccountType.ADMIN, admin, ""));
+            assertTrue(detail.contains("\"handled_reports\":[{") && detail.contains("\"result_reason\":\"운영 기준\""), detail);
             String body = text(call("/api/conversation-reports", AccountType.USER, user));
             String reviews = body.substring(body.indexOf("\"review_reports\""));
             assertTrue(reviews.contains("\"result_message\":\"비공개 처리\"") && reviews.contains("\"result_reason\":\"운영 기준\"") && reviews.contains("\"first_checked_at\":\"")

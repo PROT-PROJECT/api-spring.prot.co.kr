@@ -111,6 +111,9 @@ public class CenterExerciseController {
     Map<String, Object> ownerQuantity(@PathVariable("exerciseId") String idText, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         int quantity = quantity(body, true);
         Rules own = Rules.ofBody(body, Map.of("part", "분류", "name", "기구 이름")).in("part", OwnerCatalogController.PARTS).string("name", 50).noControlChars("name");
+        if (body != null && body.get("name") != null && !(body.get("name") instanceof String)) {
+            own.addError("name", "기구 이름", ":attribute(은)는 문자열이어야 합니다.");
+        }
         own.validate();
         long centerId = ownerCenter.currentOrFail(CurrentAccount.get().orElseThrow(), request.getHeader("X-Center-Id"));
         if (!idText.matches("\\d{1,18}")) {
