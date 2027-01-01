@@ -99,9 +99,8 @@ public class OwnerWithdrawalController {
     private List<Map<String, Object>> branches(long ownerId) {
         LocalDate today = LocalDate.now(Dates.SEOUL);
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Map<String, Object> center : jdbc.sql("""
-                select c.id, c.name, s.id subscription_id, cast(case when s.status = 'CANCEL_RESERVED' then s.period_ended_on else date(s.ended_at) end as char) ended_on, s.end_reason
-                from centers c left join center_subscriptions s on s.center_id = c.id where c.owner_id = :o and c.deleted_at is null order by c.id""")
+        for (Map<String, Object> center : jdbc.sql("select c.id, c.name, s.id subscription_id, " + CenterExportController.LAST_USED_ON + " ended_on, s.end_reason"
+                + " from centers c left join center_subscriptions s on s.center_id = c.id where c.owner_id = :o and c.deleted_at is null order by c.id")
                 .param("o", ownerId).query().listOfRows()) {
             long id = ((Number) center.get("id")).longValue();
             long members = count("select count(distinct m.center_user_id) from memberships m where m.center_id = :c and m.deleted_at is null and m.refunded_at is null and m.ended_on >= :today", id, today);

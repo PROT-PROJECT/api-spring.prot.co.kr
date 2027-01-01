@@ -70,6 +70,17 @@ class OwnerWithdrawalTest {
     }
 
     @Test
+    void endedOnIsTheLastUsedDay() throws Exception {
+        // 결제한 기간 안에 해지하면 끝내는 작업은 다음 날 돌지만 이용 종료일은 기간의 마지막 날이다
+        jdbc.sql("update center_subscriptions set status = 'ENDED', end_reason = 'CANCELED', period_ended_on = '2026-12-20', cancel_requested_at = '2026-12-10 09:00:00', ended_at = '2026-12-21 00:10:00' where center_id = :c")
+                .param("c", center).update();
+        assertTrue(text(as(get("/api/owner/withdrawal"))).contains("\"ended_on\":\"2026-12-20\""));
+        // 결제 실패로 끝나면 끝낸 날이다
+        jdbc.sql("update center_subscriptions set end_reason = 'PAYMENT_FAILED' where center_id = :c").param("c", center).update();
+        assertTrue(text(as(get("/api/owner/withdrawal"))).contains("\"ended_on\":\"2026-12-21\""));
+    }
+
+    @Test
     void unconfirmedPaymentAndUnsettledLessonsBlock() throws Exception {
         end();
         // 끝난 지점은 환불과 정산만 열고 새 결제 등록은 막는다
