@@ -36,7 +36,7 @@ public class ClosedCenterEraser {
     static final Set<String> ERASED = Set.of("reviews", "lessons", "workouts", "pt_bookings", "pt_booking_orders", "consultations", "lesson_requests", "inquiries",
             "check_ins", "pt_health_records", "center_app_usages", "center_hours", "center_facilities", "center_exercises", "availabilities", "notices");
     static final Set<String> KEPT = Set.of("center_subscriptions", "center_contracts", "payments", "memberships", "pt_tickets", "membership_products", "pt_products",
-            "center_pt_products", "membership_pauses", "settlement_items", "settlement_confirmations", "consent_records", "check_in_retentions", "center_data_erasures");
+            "center_pt_products", "membership_pauses", "settlement_items", "settlement_confirmations", "consent_records", "check_in_retentions", "center_data_erasures", "product_contracts", "member_contracts");
     static final Set<String> HELD = Set.of("center_users", "users", "trainers", "owners", "center_trainers", "trainer_users", "trainer_pay_settings",
             "center_settlement_settings", "center_toss_keys", "center_transfers", "routines", "conversations", "coupons", "user_coupons", "point_histories",
             "owner_support_inquiries", "app_install_clicks");
