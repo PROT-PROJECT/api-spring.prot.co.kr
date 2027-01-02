@@ -100,7 +100,10 @@ public class TrainerConversationController {
             throw new ModelNotFoundException("App\\Models\\Conversation", idText);
         }
         boolean forTrainer = "USER_TRAINER".equals(row.get("type")) || "OWNER_TRAINER".equals(row.get("type"));
-        if (!forTrainer || ((Number) row.get("trainer_id")).longValue() != trainer.id()) {
+        // 퇴사한 트레이너(이 지점에 퇴사하지 않은 소속이 없다)는 지난 대화도 보지 못한다 (PHP Conversation::isParticipant)
+        if (!forTrainer || ((Number) row.get("trainer_id")).longValue() != trainer.id()
+                || jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'")
+                        .param("c", ((Number) row.get("center_id")).longValue()).param("t", trainer.id()).query(Long.class).single() == 0) {
             throw new FailedException("참여하지 않은 대화입니다.");
         }
         return row;

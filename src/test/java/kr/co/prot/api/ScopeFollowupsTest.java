@@ -89,6 +89,8 @@ class ScopeFollowupsTest {
         String centers = "(select id from centers where name = '" + TAG + "')";
         String trainers = "(select id from trainers where name like '" + TAG + "%')";
         String users = "(select id from users where name = '" + TAG + "')";
+        jdbc.sql("delete from messages where conversation_id in (select id from conversations where center_id in " + centers + ")").update();
+        jdbc.sql("delete from trainer_blocks where trainer_id in " + trainers).update();
         for (String table : List.of("routines", "lessons", "pt_bookings", "conversations", "inquiries", "pt_tickets")) {
             jdbc.sql("delete from " + table + " where center_id in " + centers).update();
         }
@@ -186,6 +188,36 @@ class ScopeFollowupsTest {
         send(patch(url), ownerToken, "{\"name\":\"" + TAG + "-a\",\"status\":\"RESIGNED\",\"joined_on\":\"2026-02-03\"}", 200);
         assertEquals(1, count("select count(*) from center_trainers where id = " + membership + " and joined_on = '2026-02-03'"));
         send(patch(url), ownerToken, "{\"name\":\"" + TAG + "-a\",\"status\":\"ACTIVE\"}", 200);
+    }
+
+    @Test
+    void resignedTrainerCannotReadOldChatButMemberCan() throws Exception {
+        jdbc.sql("update trainers set center_id = " + center + " where id = " + trainer).update();
+        long chat = insert("insert into conversations (center_id, type, center_user_id, trainer_id) values (" + center + ", 'USER_TRAINER', " + centerUser + ", " + trainer + ")");
+        String mine = "/api/trainer/conversations/" + chat;
+        String member = "/api/conversations/" + chat;
+        send(get(mine), token(AccountType.TRAINER, trainer), null, 200);
+        long message = insert("insert into messages (conversation_id, sender_type, sender_id, type, body) values (" + chat + ", 'trainer', " + trainer + ", 'TEXT', 'hello')");
+        jdbc.sql("insert into trainer_blocks (trainer_id, user_id) values (" + trainer + ", " + user + ")").update();
+        jdbc.sql("update center_users set name = 'roster' where id = " + centerUser).update();
+        assertEquals("roster", blockedName());
+
+        jdbc.sql("update center_trainers set status = 'RESIGNED' where id = " + membership).update();
+        assertEquals(TAG, blockedName());
+        send(get(mine), token(AccountType.TRAINER, trainer), null, 403);
+        send(get(mine + "/messages"), token(AccountType.TRAINER, trainer), null, 403);
+        List<?> old = (List<?>) send(get(member + "/messages"), token(AccountType.USER, user), null, 200).get("data");
+        assertEquals(message, ((Number) ((Map<?, ?>) old.get(0)).get("id")).longValue());
+        assertEquals(1, ((Map<?, ?>) send(get(member), token(AccountType.USER, user), null, 200).get("data")).get("is_trainer_resigned"));
+
+        jdbc.sql("update center_trainers set status = 'ON_LEAVE' where id = " + membership).update();
+        send(get(mine + "/messages"), token(AccountType.TRAINER, trainer), null, 200);
+        assertEquals(0, ((Map<?, ?>) send(get(member), token(AccountType.USER, user), null, 200).get("data")).get("is_trainer_resigned"));
+    }
+
+    Object blockedName() throws Exception {
+        List<?> blocks = (List<?>) send(get("/api/trainer/blocks"), token(AccountType.TRAINER, trainer), null, 200).get("data");
+        return ((Map<?, ?>) blocks.get(0)).get("name");
     }
 
     @Test
