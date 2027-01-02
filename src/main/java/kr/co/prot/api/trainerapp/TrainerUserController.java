@@ -122,7 +122,9 @@ public class TrainerUserController {
         Map<String, Object> row = found.get(0);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
-        body.put("data", resource(row, true, todayLesson(trainer.id(), centerUserId)));
+        Map<String, Object> data = resource(row, true, todayLesson(trainer.id(), centerUserId));
+        data.put("can_message", AssignedTrainers.canEnter(jdbc, trainer.id(), centerUserId) ? 1 : 0);
+        body.put("data", data);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
     }
