@@ -1127,6 +1127,56 @@ class BundleAndBranchRulesTest {
         assertEquals(List.of(), broken);
     }
 
+    /**
+     * 순서대로 실행한다. PA0 = A 지점이 오늘부터 7일 휴회, RB = B 지점의 첫 휴회 해제, H = 지점 B 를 다른 대표에게 넘김,
+     * D3 = 3일이 지난 셈으로 당김. =a/b 는 그때 A, B 일반 회원권이 늘어난 일수이고 통합권 행은 각자 그 다음 날 시작해야 한다
+     */
+    private void handedOverSteps(int member, String steps) throws Exception {
+        LocalDate end = today.plusDays(30);
+        jdbc.sql("update centers set owner_id = " + owner + " where id = " + centerB).update();
+        long[] m = bundleRowsSharedBy(member, end, 0);
+        Map<String, Long> made = new java.util.HashMap<>();
+        for (String op : steps.split(" ")) {
+            if (op.equals("H")) {
+                handOver(centerB);
+            } else if (op.equals("D3") || op.equals("D10")) {
+                jdbc.sql("update membership_pauses set started_on = date_sub(started_on, interval :n day), ended_on = date_sub(ended_on, interval :n day) where id in (:ids)")
+                        .param("n", Integer.parseInt(op.substring(1))).param("ids", made.values()).update();
+            } else if (op.startsWith("=")) {
+                String[] days = op.substring(1).split("/");
+                for (int i = 0; i < 2; i++) {
+                    LocalDate plain = end.plusDays(Integer.parseInt(days[i]));
+                    long bundle = m[i == 0 ? 3 : 2];
+                    String message = steps + " / " + op + " 지점 " + "AB".charAt(i);
+                    assertEquals(plain, ((java.sql.Date) jdbc.sql("select ended_on from memberships where center_user_id = " + m[i] + " and id <> " + bundle).query().singleRow().get("ended_on")).toLocalDate(), message);
+                    assertEquals(plain.plusDays(1), dateOf(bundle, "started_on"), message);
+                    assertEquals(plain.plusDays(30), dateOf(bundle, "ended_on"), message);
+                }
+            } else {
+                int c = op.charAt(1) == 'A' ? 0 : 1;
+                if (op.charAt(0) == 'P') {
+                    Long id = tryApprovePause(c == 0 ? centerA : centerB, m[c], Integer.parseInt(op.substring(2)));
+                    assertNotNull(id, steps + " " + op);
+                    made.put(op.substring(1), id);
+                } else {
+                    long id = made.get(op.substring(1));
+                    assertNull(tx.execute(st -> pauses.release(pauses.find(id))), steps + " " + op);
+                }
+            }
+        }
+    }
+
+    @Test
+    void releasingAroundAHandOverLeavesNoGapBeforeTheBundleAtEitherBranch() throws Exception {
+        call(asOwner(patch("/api/owner/center/branch-rules"), centerB, "{\"multi_pause_rule\":\"EXTEND\"}"), 200);
+        handedOverSteps(500, "PA0 H PB0 RA0 =0/7 RB0 =0/0");
+        handedOverSteps(501, "PA0 H PB0 RB0 =7/0 RA0 =0/0");
+        handedOverSteps(502, "PB0 H PA0 RB0 =7/0 RA0 =0/0");
+        handedOverSteps(503, "PA0 PA10 H PB0 RA0 =7/7");
+        handedOverSteps(504, "PA0 H PA10 RA0 =7/0 D10 RA10 =0/0");
+        handedOverSteps(505, "PA0 H PB0 D3 RA0 =3/7");
+    }
+
     private String retroMessage(long cu, LocalDate from, LocalDate to) {
         return tx.execute(st -> pauses.rejectedMessage(cu, from.toString(), to.toString(), null));
     }

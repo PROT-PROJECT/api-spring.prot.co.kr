@@ -337,13 +337,19 @@ public class MembershipPauseService {
         }
     }
 
-    private Map<Long, Moved> moved(List<Map<String, Object>> approved) {
+    /** apart 에 든 행에 넘기기 전 휴회의 기록이 있으면, 함께 밀렸던 다른 지점 행에도 같은 기록을 둔다 (판 행에만 기록돼 있다) */
+    private Map<Long, Moved> moved(List<Map<String, Object>> approved, Set<Long> apart) {
         Map<Long, Moved> out = new java.util.HashMap<>();
         for (Map<String, Object> p : approved) {
             for (Map<String, Object> i : items(p)) {
                 if ("membership".equals(i.get("kind")) && i.get("new_started_on") != null) {
                     boolean pushed = i.get("pushed_days") != null;
-                    out.merge(lng(i.get("id")), new Moved(LocalDate.parse((String) i.get("started_on")), pushed ? 0 : daysOf(p), pushed), Moved::and);
+                    long id = lng(i.get("id"));
+                    Moved record = new Moved(LocalDate.parse((String) i.get("started_on")), pushed ? 0 : daysOf(p), pushed);
+                    out.merge(id, record, Moved::and);
+                    if (i.get("handed_over") == null && apart.contains(id)) {
+                        bundles.others(id).forEach(other -> out.merge(other, record, Moved::and));
+                    }
                 }
             }
         }
@@ -372,7 +378,7 @@ public class MembershipPauseService {
     private List<Map<String, Object>> extensions(long cuId, String startedOn, String endedOn, boolean lockPartner) {
         long days = days(startedOn, endedOn);
         List<Map<String, Object>> out = new ArrayList<>();
-        Map<Long, Moved> moved = moved(approvedPausesOf(linked(cuId)));
+        Map<Long, Moved> moved = moved(approvedPausesOf(linked(cuId)), Set.of());
         List<Map<String, Object>> own = tickets(cuId, startedOn);
         List<Long> membershipIds = own.stream().filter(t -> "membership".equals(t.get("kind"))).map(t -> (Long) t.get("id")).toList();
         List<Long> bundles = membershipIds.isEmpty() ? List.of()
@@ -991,7 +997,15 @@ public class MembershipPauseService {
         Map<Long, Map<String, Object>> shifted = items.stream().filter(i -> i.get("new_started_on") != null).collect(java.util.stream.Collectors.toMap(i -> lng(i.get("id")), i -> i, (x, y) -> y));
         boolean beforeHandOver = items.stream().noneMatch(i -> i.get("handed_over") != null);
         Set<Long> apart = movedApart(network);
-        Map<Long, List<Long>> ahead = ahead(moved(approvedPausesOf(network)).keySet(), shifted, beforeHandOver, apart);
+        // 다른 지점 행도 이 휴회가 함께 민 것으로 본다 (그새 시작한 행도 당긴다. 바뀐 날짜는 사본에만 적힌다)
+        if (beforeHandOver) {
+            for (Long id : List.copyOf(shifted.keySet())) {
+                if (apart.contains(id)) {
+                    bundles.others(id).forEach(other -> shifted.putIfAbsent(other, new LinkedHashMap<>(shifted.get(id))));
+                }
+            }
+        }
+        Map<Long, List<Long>> ahead = ahead(moved(approvedPausesOf(network), apart).keySet(), apart);
         // 밀린 회원권을 다시 계산할 때 이 휴회는 실제로 쉰 날만 세도록 종료일부터 줄인다
         jdbc.sql("update membership_pauses set ended_on = :e, returned_days = :r, released_at = :now, updated_at = :now where id = :id")
                 .param("e", today().minusDays(1).toString()).param("r", returnedDays).param("now", now).param("id", lng(pause.get("id"))).update();
@@ -1014,7 +1028,7 @@ public class MembershipPauseService {
                 }
             }
         }
-        pullBack(shifted, moved(approvedPausesOf(network)), ahead, returnedDays, now, beforeHandOver ? null : lng(pause.get("center_id")), apart);
+        pullBack(shifted, moved(approvedPausesOf(network), apart), ahead, returnedDays, now, beforeHandOver ? null : lng(pause.get("center_id")), apart);
         jdbc.sql("update membership_pauses set items = cast(:i as json) where id = :id").param("i", json(items)).param("id", lng(pause.get("id"))).update();
         notifyMember(centerUser, items, "휴회를 해제했어요");
         String message = centerUser.get("name") + " 회원이 휴회를 해제했어요";
@@ -1064,15 +1078,12 @@ public class MembershipPauseService {
 
     /**
      * 회원권마다, 그 회원권이 있는 지점들에서 그 시작 전에 끝나는 회원권 id. 해제가 날짜를 바꾸기 전에 읽는다
-     * (줄인 뒤에 읽으면 원래 겹쳐 있던 회원권까지 앞 회원권으로 잡힌다)
+     * (줄인 뒤에 읽으면 원래 겹쳐 있던 회원권까지 앞 회원권으로 잡힌다). apart 의 행은 자기 지점만 본다
      */
-    private Map<Long, List<Long>> ahead(java.util.Set<Long> ids, Map<Long, Map<String, Object>> own, boolean beforeHandOver, Set<Long> apart) {
+    private Map<Long, List<Long>> ahead(java.util.Set<Long> ids, Set<Long> apart) {
         Map<Long, List<Long>> out = new java.util.HashMap<>();
         for (Long id : ids) {
-            // pullBack 이 다른 지점 행까지 옮기는지와 같은 판정 (넘기기 전에 승인한 휴회는 넘긴 뒤에도 두 지점을 옮긴다)
-            Map<String, Object> item = own.get(id);
-            boolean alone = apart.contains(id) || (item != null ? item.get("own_only") != null : !beforeHandOver && bundles.separated(id));
-            String rows = alone ? "id = :id" : "(id = :id or bundle_id = :id)";
+            String rows = apart.contains(id) ? "id = :id" : "(id = :id or bundle_id = :id)";
             out.put(id, jdbc.sql("""
                     select p.id from memberships p join memberships m on m.id = :id
                     where p.center_user_id in (select center_user_id from memberships where %s and deleted_at is null)
@@ -1082,12 +1093,19 @@ public class MembershipPauseService {
         return out;
     }
 
-    /** 한 지점만 따로 민 적이 있는 통합권의 행들. 두 행의 날짜가 달라졌으므로 해제할 때 함께 옮기지 않는다 */
+    /**
+     * 날짜를 함께 옮기지 않고 행마다 따로 당기는 통합권의 행들: 한 지점만 따로 민 적이 있는 것,
+     * 그리고 넘긴 뒤에 승인한 휴회가 있을 때 넘기기 전에 민 지점이 갈라진 통합권 (그 휴회가 한쪽 앞 회원권만 늘렸을 수 있다)
+     */
     private Set<Long> movedApart(List<Long> network) {
         Set<Long> out = new java.util.HashSet<>();
-        for (Map<String, Object> p : approvedPausesOf(network)) {
+        List<Map<String, Object>> approved = approvedPausesOf(network);
+        boolean pausedSinceHandOver = approved.stream().anyMatch(p -> items(p).stream().anyMatch(i -> i.get("handed_over") != null));
+        for (Map<String, Object> p : approved) {
             for (Map<String, Object> i : items(p)) {
-                if (i.get("own_only") != null && out.add(lng(i.get("id")))) {
+                boolean split = i.get("own_only") != null
+                        || (pausedSinceHandOver && i.get("new_started_on") != null && "membership".equals(i.get("kind")) && bundles.separated(lng(i.get("id"))));
+                if (split && out.add(lng(i.get("id")))) {
                     out.addAll(bundles.others(lng(i.get("id"))));
                 }
             }
@@ -1127,7 +1145,7 @@ public class MembershipPauseService {
             String newEnded = LocalDate.parse(s(row.get("d"))).minusDays(pulled).toString();
             if (pulled > 0) {
                 jdbc.sql("update memberships set started_on = :s, ended_on = :d, updated_at = :now where id = :id").param("s", newStarted).param("d", newEnded).param("now", now).param("id", id).update();
-                if (!apart.contains(id) && (item == null ? ownCenterId == null || !bundles.separated(id) : item.get("own_only") == null)) {
+                if (!apart.contains(id)) {
                     bundles.shiftOthers(id, -pulled, -pulled, now);
                 }
             }
