@@ -66,7 +66,10 @@ public class TrainerConversationController {
         Map<String, Object> row = participating(id, trainer);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
-        body.put("data", conversation(row, trainer, request.getHeader("X-Center-Id"), null, null, true));
+        Map<String, Object> data = conversation(row, trainer, request.getHeader("X-Center-Id"), null, null, true);
+        data.put("is_unassigned", "USER_TRAINER".equals(row.get("type"))
+                && !AssignedTrainers.isAssigned(jdbc, trainer.id(), ((Number) row.get("center_user_id")).longValue()) ? 1 : 0);
+        body.put("data", data);
         body.put("message", "성공적으로 처리되었습니다.");
         return body;
     }

@@ -22,6 +22,7 @@ import kr.co.prot.api.common.FailedException;
 import kr.co.prot.api.common.ModelNotFoundException;
 import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
+import kr.co.prot.api.trainerapp.AssignedTrainers;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -176,6 +177,8 @@ public class TrainerController {
 
         Long responded = this.centers.respondedCenterId(user.id(), request.getHeader("X-Center-Id"));
         Map<String, Object> m = detail(found.get(0), centerId, responded);
+        long centerUserId = jdbc.sql("select id from center_users where center_id = :c and user_id = :u and deleted_at is null").param("c", centerId).param("u", user.id()).query(Long.class).single();
+        m.put("can_message", AssignedTrainers.canEnter(jdbc, trainerId, centerUserId) ? 1 : 0);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
         body.put("data", m);

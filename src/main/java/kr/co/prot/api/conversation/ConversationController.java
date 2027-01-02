@@ -18,6 +18,7 @@ import kr.co.prot.api.common.Paginator;
 import kr.co.prot.api.common.Rules;
 import kr.co.prot.api.lesson.LessonController;
 import kr.co.prot.api.trainer.TrainerSummaries;
+import kr.co.prot.api.trainerapp.AssignedTrainers;
 import kr.co.prot.api.user.UserController;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -106,6 +107,8 @@ public class ConversationController {
         data.put("is_trainer_resigned", row.get("trainer_id") != null
                 && jdbc.sql("select count(*) from center_trainers where center_id = :c and trainer_id = :t and status != 'RESIGNED'")
                         .param("c", ((Number) row.get("center_id")).longValue()).param("t", ((Number) row.get("trainer_id")).longValue()).query(Long.class).single() == 0 ? 1 : 0);
+        data.put("is_unassigned", "USER_TRAINER".equals(row.get("type"))
+                && !AssignedTrainers.isAssigned(jdbc, ((Number) row.get("trainer_id")).longValue(), ((Number) row.get("center_user_id")).longValue()) ? 1 : 0);
         return ok(data);
     }
 
