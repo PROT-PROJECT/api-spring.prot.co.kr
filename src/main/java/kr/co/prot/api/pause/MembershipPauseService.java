@@ -337,7 +337,7 @@ public class MembershipPauseService {
         }
     }
 
-    /** apart 에 든 행에 넘기기 전 휴회의 기록이 있으면, 함께 밀렸던 다른 지점 행에도 같은 기록을 둔다 (판 행에만 기록돼 있다) */
+    /** apart 에 든 행에 넘기기 전 휴회의 기록이 있으면, 함께 밀렸던 다른 지점 행에는 다른 지점이 민 것으로 남긴다 (판 행에만 기록돼 있고, 그 지점에서 쉰 일수는 이 행의 몫이 아니다) */
     private Map<Long, Moved> moved(List<Map<String, Object>> approved, Set<Long> apart) {
         Map<Long, Moved> out = new java.util.HashMap<>();
         for (Map<String, Object> p : approved) {
@@ -348,7 +348,7 @@ public class MembershipPauseService {
                     Moved record = new Moved(LocalDate.parse((String) i.get("started_on")), pushed ? 0 : daysOf(p), pushed);
                     out.merge(id, record, Moved::and);
                     if (i.get("handed_over") == null && apart.contains(id)) {
-                        bundles.others(id).forEach(other -> out.merge(other, record, Moved::and));
+                        bundles.others(id).forEach(other -> out.merge(other, new Moved(record.original(), 0, true), Moved::and));
                     }
                 }
             }

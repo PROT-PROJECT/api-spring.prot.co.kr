@@ -1175,6 +1175,9 @@ class BundleAndBranchRulesTest {
         handedOverSteps(503, "PA0 PA10 H PB0 RA0 =7/7");
         handedOverSteps(504, "PA0 H PA10 RA0 =7/0 D10 RA10 =0/0");
         handedOverSteps(505, "PA0 H PB0 D3 RA0 =3/7");
+        handedOverSteps(506, "PB0 D3 H PA0 RB0 RA0 =0/3");
+        handedOverSteps(507, "PB0 H PA0 RA0 =0/7 RB0 =0/0");
+        handedOverSteps(508, "PA0 D3 H PB0 RA0 RB0 =3/0");
     }
 
     private String retroMessage(long cu, LocalDate from, LocalDate to) {
