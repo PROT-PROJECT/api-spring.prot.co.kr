@@ -103,7 +103,9 @@ class BundleAndBranchRulesTest {
 
     @AfterEach
     void clean() {
-        String mine = "select id from centers where name = '" + TAG + "'";
+        String mine = "select id from centers where name like '" + TAG + "%'";
+        jdbc.sql("delete from member_contracts where center_id in (" + mine + ")").update();
+        jdbc.sql("delete from product_contracts where center_id in (" + mine + ")").update();
         jdbc.sql("delete from refund_records where payment_id in (select id from payments where center_id in (" + mine + "))").update();
         jdbc.sql("delete from check_ins where center_id in (" + mine + ")").update();
         jdbc.sql("delete from payments where center_id in (" + mine + ")").update();
@@ -121,7 +123,7 @@ class BundleAndBranchRulesTest {
         jdbc.sql("delete from membership_products where center_id in (" + mine + ")").update();
         jdbc.sql("delete from center_subscriptions where center_id in (" + mine + ")").update();
         jdbc.sql("update owners set center_id = null where name like '" + TAG + "%'").update();
-        jdbc.sql("delete from centers where name = '" + TAG + "'").update();
+        jdbc.sql("delete from centers where name like '" + TAG + "%'").update();
         jdbc.sql("delete from owners where name like '" + TAG + "%'").update();
         for (String t : new String[] {"xp_histories", "point_histories"}) {
             jdbc.sql("delete from " + t + " where user_id in (select id from users where name = '" + TAG + "')").update();
@@ -290,6 +292,19 @@ class BundleAndBranchRulesTest {
     }
 
     // ---- 판매 ----
+
+    @Test
+    void bundleContractNamesTheSharedBranch() throws Exception {
+        jdbc.sql("update centers set name = :n where id = :id").param("n", TAG + "-B").param("id", centerB).update();
+        for (long product : new long[] {productBundle, productPlain}) {
+            insert("insert into product_contracts (center_id, product_type, product_id, pages, is_used, is_required, owner_id, created_at, updated_at) values (" + centerA + ", 'MEMBERSHIP', " + product + ", '[]', 1, 1, " + owner + ", '" + now + "', '" + now + "')");
+        }
+        long cuA = sell("01077772222");
+        long plain = num(data(call(asOwner(post("/api/owner/center-users"), centerA, saleBody("김일반", "01077773333", productPlain, false)), 200)).get("id"));
+        String sql = "select json_unquote(json_extract(summary, '$.product.shared_center')) as shared from member_contracts where center_user_id = :c";
+        assertEquals(TAG + "-B", jdbc.sql(sql).param("c", cuA).query().singleRow().get("shared"));
+        assertNull(jdbc.sql(sql).param("c", plain).query().singleRow().get("shared"));
+    }
 
     @Test
     @SuppressWarnings("unchecked")

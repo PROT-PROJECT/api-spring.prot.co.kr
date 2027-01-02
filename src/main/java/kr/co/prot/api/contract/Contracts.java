@@ -211,6 +211,11 @@ public class Contracts {
         product.put("trainer_name", pt ? trainer : null);
         product.put("payment_method", values.get("결제수단"));
         product.put("paid_amount", payment == null ? 0 : num(payment.get("amount")));
+        // 통합 회원권은 함께 쓰는 지점도 서명하는 내용이다
+        if (!pt && item.get("bundle_id") != null) {
+            product.put("shared_center", String.join(", ", jdbc.sql("select c.name from memberships m join centers c on c.id = m.center_id where m.bundle_id = :id and m.id <> :id order by m.id")
+                    .param("id", item.get("id")).query(String.class).list()));
+        }
         summary.put("product", product);
 
         String title = "헬스장 자체 계약서";
